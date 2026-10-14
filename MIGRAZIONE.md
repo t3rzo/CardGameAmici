@@ -1,5 +1,7 @@
 # Migrazione da PHP a Next.js (Vercel)
 
+> **Aggiornamento 2026-10-14.** Lo zip descritto qui non è mai arrivato nel repository e il porting viene rifatto. Rispetto a questo documento cambiano tre cose: il progetto sta in `cardgameamici-nextjs/` e non nella radice; il PHP resta intatto fino alla verifica (la rimozione è il task 0.5); il porting è una copia fedele del PHP, quindi le "Differenze rispetto al PHP" qui sotto non si applicano. Piano a passi e stato in `ROADMAP.md` (0.1a–0.1h) e `PROGRESS.md`.
+
 Porting del gioco esistente in Next.js 15 (App Router) + TypeScript. Stessi dati, stesse chiavi `localStorage`, stesse schermate. Nessun backend: il gioco è singleplayer e locale, quindi Vercel serve solo i file.
 
 ## Dove va ogni cosa

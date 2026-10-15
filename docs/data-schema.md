@@ -1,0 +1,88 @@
+# Contratto dati canonico (task 1.2) — APPROVATO
+
+Stato: approvato dall'utente il 2026-10-14 (decisioni A, B, C, D). Implementato in `lib/save.ts` (task 1.3); la migrazione dei dati legacy è il task 1.4.
+
+## Storage
+`localStorage` del browser, nessun server. Confermato dall'architettura del porting: tutto passa da `components/GameProvider.tsx` e `lib/storage.ts`.
+
+## Schema canonico, versione 1
+
+Una sola chiave: **`cardGame`**, contenente un unico oggetto JSON.
+
+```ts
+interface GameSaveV1 {
+  version: 1;
+  updatedAt: number;                       // millisecondi epoch, aggiornato a ogni scrittura
+  player: { level: number; xp: number };   // livello del GIOCATORE
+  currency: { fragments: number };
+  collection: Record<string, {             // chiave = nome della carta
+    collectedAt: number;
+    level: number;                         // livello della CARTA (oggi non cresce mai)
+    xp: number;                            // XP della CARTA
+  }>;
+  equipment: Record<string, {              // chiave = nome della carta
+    weapon?: string; armor?: string; accessory?: string;   // nome dell'oggetto
+  }>;
+  inventory: { potions: number; items: string[] };         // items = nomi, i doppioni sono copie
+  dailyTasks: Record<string, Record<string, true>>;        // data ISO "2026-10-14" → id task completati
+  flags: { welcomeBonusGranted: boolean };
+  settings: { theme: 'default' | 'dark' | 'light' };
+}
+```
+
+### Valori predefiniti (salvataggio assente)
+`version 1`, `updatedAt` = ora, `player {level 1, xp 0}`, `fragments 0`, `collection {}`, `equipment {}`, `inventory {potions 0, items []}`, `dailyTasks {}`, `welcomeBonusGranted false`, `theme 'default'`.
+Bonus di benvenuto: se non c'è né `cardGame` né dati legacy, si assegnano 100 Fragment **e** si imposta `welcomeBonusGranted` nella stessa scrittura, così non si può duplicare.
+
+### Cosa NON si salva (si ricava dalle definizioni in `lib/data/`)
+- Statistiche della carta e snapshot `stats_rpg`: oggi sono salvate ma derivano da nome e rarità, quindi non si perde nulla scartandole. Un cambio di bilanciamento si propaga a tutti.
+- Rarità: stessa ragione.
+- Zone sbloccate: oggi derivano dal livello giocatore; resta così finché il task 1.7 non decide altrimenti.
+- Oggetti come oggetti completi: si salva solo il nome; nome sconosciuto resta nei dati ma viene ignorato a runtime.
+
+### Regole di validazione (task 1.3)
+| Campo | Regola | Se non valido |
+|---|---|---|
+| `player.level` | intero ≥ 1 | 1 |
+| `player.xp` | intero ≥ 0 | 0 |
+| `currency.fragments` | intero finito ≥ 0 | 0 |
+| `inventory.potions` | intero ≥ 0 | 0 |
+| `collection[x]` | oggetto con `level` intero ≥ 1, `xp` intero ≥ 0, `collectedAt` numero | solo quella voce si ripara (level 1, xp 0); mai scartata se la carta esiste |
+| nomi carta/oggetti non presenti nelle definizioni | tenuti | non mostrati né usati |
+| `version` diversa da 1 | non si tocca il salvataggio | migrazione esplicita, mai lettura "a caso" |
+
+Principio: un campo non valido ripristina il default **solo per quel campo**; un salvataggio non leggibile non viene mai sovrascritto prima di averne conservato una copia.
+
+## Chiavi legacy e mappatura
+
+| Chiave legacy | Contenuto | Diventa |
+|---|---|---|
+| `gachaCurrency` | intero come stringa | `currency.fragments` |
+| `welcomeBonus` | flag `'true'` | `flags.welcomeBonusGranted = true` |
+| `cardGameSave.level`, `.xp` | livello e XP **giocatore** | `player.level`, `player.xp` |
+| `cardGameSave.equipped[carta][slot]` | oggetto completo | `equipment[carta][slot]` = `nome` dell'oggetto |
+| `cardGameCollection[carta]` | `rarity`, `collectedAt`, `stats`, `stats_rpg`, `level`, `xp`, `equipped` (sempre vuoto) | `collection[carta]` = `collectedAt`, `level` (1 se assente), `xp` (0 se assente); il resto scartato |
+| `equippedItems.potions` | intero | `inventory.potions` |
+| `equippedItems.inventory[]` | oggetti completi | `inventory.items` = nomi |
+| `dailyTasks` | chiave `toDateString()` | data ISO; nessun dato è mai stato scritto, quindi niente da convertire |
+| `dailyTask` (singolare) | solo il vecchio PHP | ignorata |
+
+Nota: le entry scritte dal vecchio `search.php` non hanno `level`/`xp`/`stats_rpg`: ricevono level 1 e xp 0.
+
+### Priorità in caso di conflitto
+1. Se esiste un `cardGame` valido, tutte le chiavi legacy vengono ignorate, non cancellate.
+2. Ogni chiave legacy si migra in modo indipendente: una chiave non valida si salta, le altre passano.
+3. La migrazione gira solo quando `cardGame` manca, quindi è ripetibile senza duplicare valuta, carte o bonus.
+4. Le chiavi legacy restano intatte come backup finché non decidi di rimuoverle.
+5. `welcomeBonus` legacy presente significa bonus già dato: non se ne assegna un secondo.
+
+## Decisioni (approvate)
+- **A.** Una sola chiave `cardGame` con `version`, al posto delle 6 attuali. Vantaggio: scrittura unica, migrazione chiara. Svantaggio: un dato corrotto colpisce tutto (mitigato dalla copia di sicurezza).
+- **B.** La collezione resta indicizzata per **nome** della carta. Le immagini e i suoni usano già il nome. Rischio: rinominare una carta ne orfana i salvataggi.
+- **C.** Niente statistiche né rarità nei salvataggi.
+- **D.** L'equipaggiamento si salva come riferimento per nome. Resta aperto se in futuro si equipaggia dal catalogo (oggi) o solo da ciò che si possiede.
+
+## Questioni aperte, non bloccanti per 1.2
+- Regola dei duplicati (copie, frammenti o XP): decisione di gioco della Fase 2. Quando verrà presa, si aggiunge un campo e si alza `version`.
+- Se le carte avranno davvero un livello proprio (Fase 4): i campi `level`/`xp` di `collection` restano, a 1 e 0, per non dover migrare di nuovo.
+- Il premio dei task giornalieri (quando si incassa): task 1.6.

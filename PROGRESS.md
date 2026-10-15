@@ -1,61 +1,15 @@
 # Memoria di lavoro — Gacha Game
 
-<<<<<<< HEAD
-> Questo file è il registro operativo tra sessioni. Aggiornarlo alla fine di ogni task, anche se il task non è riuscito. Non registrare come fatto ciò che è soltanto pianificato.
-
-## Stato attuale
-- **Fase attiva:** Fase 1 — Stabilizzazione dati e salvataggi.
-- **Task attivo:** 1.1 — Ricognizione mirata del sistema attuale.
-- **Stato task:** Da verificare sul repository.
-- **Ultimo aggiornamento:** 2026-10-12 (data di creazione di questo documento; aggiornare dopo il primo intervento effettivo).
-- **Ultimo commit verificato:** da compilare.
-- **Test eseguiti:** nessuno registrato in questo documento.
-
-## Contesto noto dalle note iniziali
-Le seguenti sono ipotesi/criticità segnalate in una precedente analisi e devono essere verificate sul codice attuale:
-- Possibile uso di chiavi separate: `cardGameSave`, `cardGameCollection`, `gachaCurrency`, `equippedItems`, `dailyTask`, `dailyTasks`, `welcomeBonus`.
-- Possibili incoerenze tra statistiche con accenti e chiavi ASCII.
-- Possibile differenza tra `save.equipped` e `equippedItems`.
-- Possibile gestione incompleta di JSON corrotto, migrazioni, duplicati, task giornalieri e progressione zone.
-- Possibile presenza di una vecchia applicazione `search.php`.
-
-Non assumere che questi problemi siano ancora presenti senza controllare i file.
-
-## Decisioni confermate
-- Procedere per piccoli task isolati.
-- Priorità iniziale: dati e salvataggi.
-- Non iniziare restyling o bilanciamento prima di avere una base dati affidabile.
-- Evitare modifiche distruttive e mantenere compatibilità finché la migrazione non è verificata.
-- Le statistiche canoniche proposte nelle note sono `attack`, `health`, `defense`, `speed`, ma la mappatura semantica delle statistiche legacy deve essere verificata prima di applicarla.
-
-## Registro degli interventi
-### Nessun intervento tecnico ancora verificato
-Non sono ancora documentati commit, file modificati o test superati. Il primo agente che esegue il task 1.1 deve compilare la sezione qui sotto.
-
-Formato da replicare a ogni task:
-
-#### [Data] — [ID e titolo task]
-- **Esito:** completato / parziale / bloccato.
-- **Analisi effettuata:** ...
-- **File modificati:** ...
-- **Modifiche effettuate:** ...
-- **Verifiche eseguite:** ...
-- **Risultati dei test:** ...
-- **Rischi o problemi residui:** ...
-- **Commit/PR:** ...
-- **Prossimo task singolo:** ...
-
-## Prossima azione esatta
-Eseguire soltanto il task 1.1 di `ROADMAP.md`: ricognizione mirata dei punti di lettura/scrittura dei dati e delle statistiche. Non creare ancora un nuovo sistema di storage e non modificare il codice durante questa prima ricognizione.
-=======
 > Registro operativo tra sessioni. Aggiornarlo alla fine di ogni task, anche se non riuscito. Non registrare come fatto ciò che è soltanto pianificato.
 
 ## Stato attuale
-- **Fase attiva:** Fase 0 — Migrazione a Next.js/Vercel (porting scritto, build non ancora verificata).
-- **Task attivo:** 0.2 — Verifica sul repository reale (azione dell'utente).
-- **Ultimo aggiornamento:** 2026-10-13.
+- **Fase attiva:** Fase 0 aperta (0.3 e 0.4 non verificati) e Fase 1 in corso su richiesta esplicita dell'utente.
+- **Task attivo:** 1.4 — Migrazione compatibile dei salvataggi legacy (non iniziato).
+- **Ultimo aggiornamento:** 2026-10-14.
+- **Aperti dalla Fase 0 (azioni dell'utente):** `npm audit`, prova nel browser (0.3), commit/push e deploy Vercel (0.4).
 - **Ultimo commit verificato:** non verificabile (nessun accesso a git).
-- **Test eseguiti:** 21 test su `lib/` (tsx) e `tsc` strict su `lib/` e `tests/`. Nessun `npm install`, nessun `next build`, nessuna esecuzione nel browser.
+- **Test eseguiti:** sul repository dell'utente (output incollato in chat, Node 24, Next 15.5.27): `npm install`, `npm run typecheck` pulito, `npm test` 21 su 21, `npm run build` riuscito con 5 rotte. Nessuna esecuzione nel browser.
+- **Verifiche nel mio ambiente (non ancora sul repo dell'utente):** 39 test con tsx (21 preesistenti + 18 nuovi su `lib/save.ts` e `lib/storage.ts`), `tsc` strict su `lib/` e `tests/`.
 
 ## Decisioni confermate
 - Procedere per piccoli task isolati. Priorità: dati e salvataggi, poi gacha, combattimento, progressione, restyling.
@@ -82,11 +36,32 @@ Eseguire soltanto il task 1.1 di `ROADMAP.md`: ricognizione mirata dei punti di 
 - **Rischi residui:** i componenti non sono mai stati compilati con i tipi reali; l'hydration (scelta del nemico, lettura di `localStorage`) è gestita via effetti ma non provata; Next 15 e React 19 sono versioni dedotte da `^`, non installate qui.
 - **Problemi noti non toccati:** elenco in `MIGRAZIONE.md`.
 
+#### 2026-10-14 — 0.2 Verifica sul repository reale
+- **Esito:** completato.
+- **Verifiche eseguite (dall'utente):** `npm install` (30 pacchetti), `npm run typecheck` senza errori con i tipi veri di React e Next, `npm test` 21 su 21, `npm run build` riuscito: `/` e `/battle` dinamiche (leggono `searchParams`), `/collection`, `/gacha` e `/_not-found` statiche.
+- **Rischi residui:** `npm install` segnala 2 vulnerabilità (1 moderata, 1 alta) non ancora esaminate; avviso sugli script di installazione di `esbuild` (dipendenza di `tsx`, usata solo per i test). Comportamento nel browser non verificato.
+
+#### 2026-10-14 — 1.2 Contratto dati canonico
+- **Esito:** completato. Schema approvato dall'utente (decisioni A, B, C, D) il 2026-10-14. Nessun codice modificato.
+- **File creati:** `docs/data-schema.md` (schema `cardGame` versione 1, valori predefiniti, regole di validazione, mappatura legacy → nuovo, priorità nei conflitti, 4 decisioni da approvare).
+- **Analisi effettuata:** rilettura di `lib/types.ts`, `GameProvider.tsx` e `lib/storage.ts` per i campi realmente usati; confronto con i formati scritti dal vecchio PHP e da `search.php`.
+- **Verifiche eseguite:** nessuna esecuzione (task solo documentale).
+- **Rischi residui:** la Fase 0 non è chiusa: se la prova nel browser (0.3) rivela problemi di dati, lo schema potrebbe richiedere ritocchi.
+
+#### 2026-10-14 — 1.3 Caricamento, validazione e salvataggio centralizzati
+- **Esito:** completato come modulo isolato. **Non è collegato al gioco**: `GameProvider` usa ancora le 6 chiavi legacy. Il collegamento viene dopo la migrazione (1.4) e nel task 1.6, per non far perdere di vista le partite esistenti.
+- **File creati/modificati:** `lib/save.ts` (nuovo: tipi `GameSaveV1`, `defaultSave`, `newGameSave`, `parseSave`, `serializeSave`, riparazione campo per campo); `lib/storage.ts` (aggiunti `SAVE_KEY = 'cardGame'` e `loadGameSave`, con `persist` che rifiuta di scrivere se la sessione non è scrivibile; le funzioni preesistenti sono invariate); `tests/save.test.ts` (nuovo, 18 test); `docs/data-schema.md` (marcato approvato).
+- **Comportamento:** assente → predefiniti, nessuna scrittura; JSON illeggibile o non oggetto → copia del testo originale in `cardGame.backup.<ora>` prima di consentire la scrittura, e se la copia fallisce la sessione resta in sola lettura; versione assente o diversa da 1 → sola lettura, dati intatti; storage illeggibile → sola lettura; campo non valido → predefinito solo per quel campo, con segnalazione in `issues`; carte sconosciute e campi di primo livello sconosciuti conservati; chiave `__proto__` nei dati non altera i prototipi.
+- **Verifiche eseguite (nel mio ambiente):** 39 test su 39, ripetuti 3 volte; `tsc` strict su `lib/` e `tests/` senza errori; due mutazioni deliberate del codice (controllo del minimo sui numeri tolto; copia di sicurezza tolta) fanno fallire i test, poi codice ripristinato e 39 su 39 di nuovo.
+- **Verifiche non eseguite:** `npm test`, `npm run typecheck` e `npm run build` sul repo dell'utente; nessuna prova con un `localStorage` reale.
+- **Decisioni prese nel codice (da confermare se non vanno bene):** una voce di collezione non valida viene riparata e non scartata; uno slot di equipaggiamento con valore non valido viene svuotato; gli slot diversi da `weapon`, `armor`, `accessory` non vengono conservati; il bonus di benvenuto non è assegnato da `parseSave` ma da `newGameSave`, da usare solo dopo la migrazione; un salvataggio corrotto riparte da predefiniti senza bonus (i dati vecchi restano nel backup, il ripristino guidato è nel task 1.7).
+- **Rischi residui:** il formato è definito ma nessuna schermata lo usa ancora; la migrazione dei vecchi dati (1.4) non esiste, quindi chi ha già una partita deve continuare con le chiavi legacy finché non è fatta.
+
 ## Prossima azione esatta
-1. L'utente applica `MIGRAZIONE.md` ed esegue `npm install`, `npm run typecheck`, `npm test`, `npm run build`, `npm run dev`.
-2. L'utente riporta l'output degli errori (se ci sono) o conferma che gira.
-3. Solo dopo, task 1.2 di `ROADMAP.md` sul codice Next.js: schema canonico e mappatura vecchio → nuovo.
->>>>>>> ad70a31 (versione nextJS)
+1. L'utente inserisce nel repo i file della consegna 1.3 ed esegue `npm test` (attesi 39 su 39), `npm run typecheck`, `npm run build`.
+2. In parallelo (Fase 0): `npm audit` senza `audit fix --force`; poi `npm run dev` e percorre la lista di controllo nel browser (benvenuto 100 Fragment, evocazione, refresh, collezione, scheda carta, combattimento, equipaggiamento), con la console aperta.
+3. Se tutto funziona: commit, push del branch `nextjs-migration`, deploy su Vercel.
+4. Task 1.4: migrazione delle chiavi legacy verso `cardGame`, ripetibile e senza cancellare le chiavi vecchie, con test su dati parziali, conflitti e migrazione ripetuta.
 
 ## Prompt breve da usare a ogni nuova sessione
 Leggi `AGENTS.md`, `ROADMAP.md` e `PROGRESS.md`. Verifica sul repository lo stato del task attivo. Lavora esclusivamente sul prossimo task singolo indicato in `PROGRESS.md`, seguendo i criteri di accettazione della roadmap. Riduci il contesto al minimo necessario: ispeziona solo i file pertinenti, non fare refactor fuori ambito e non implementare task futuri. Esegui verifiche mirate e aggiorna `PROGRESS.md` con risultati reali, file modificati, test effettivamente eseguiti, rischi residui e prossimo task. Se il task attivo è già completato, verifica le prove e passa al successivo solo se i criteri sono soddisfatti.

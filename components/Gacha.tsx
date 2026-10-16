@@ -279,10 +279,10 @@ export default function Gacha() {
                 <SafeImg className="result-card-img" src={imageUrl(single.card.name)} alt={single.card.name} />
                 <p className="result-desc">{single.card.desc}</p>
                 <div className="result-stats">
-                  <span>Attacco {single.card.stats.forza}</span>
-                  <span>Vita {single.card.stats.mentalità}</span>
-                  <span>Difesa {single.card.stats.tecnica}</span>
-                  <span>Velocità {single.card.stats.velocità}</span>
+                  <span>Attacco {single.card.stats.attack}</span>
+                  <span>Vita {single.card.stats.health}</span>
+                  <span>Difesa {single.card.stats.defense}</span>
+                  <span>Velocità {single.card.stats.speed}</span>
                 </div>
                 <div className="result-actions">
                   <button type="button" className="result-collect-btn" disabled={!single.wasNew || single.collected} onClick={collectSingle}>

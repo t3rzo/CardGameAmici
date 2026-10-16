@@ -6,7 +6,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { useGame } from './GameProvider';
 import SafeImg from './SafeImg';
 import { TASKS } from '@/lib/data/tasks';
-import { entryPoints } from '@/lib/game/collection';
+import { cardPoints } from '@/lib/game/collection';
 import { imageUrl } from '@/lib/assets';
 import { RARITY_COLORS } from '@/lib/rarity';
 import { KEYS, readJSON } from '@/lib/storage';
@@ -43,7 +43,7 @@ export default function Shell({ children }: { children: ReactNode }) {
   }
 
   const names = Object.keys(game.collection);
-  const totalPoints = names.reduce((sum, n) => sum + entryPoints(game.collection[n]), 0);
+  const totalPoints = names.reduce((sum, n) => sum + cardPoints(n), 0);
 
   return (
     <>
@@ -97,7 +97,7 @@ export default function Shell({ children }: { children: ReactNode }) {
                   <div>
                     <div className="cc-name">{name} <span style={{ color }}>[{c.level ?? 1}]</span></div>
                     <div className="cc-rarity" style={{ color }}>{c.rarity}</div>
-                    <div className="collection-stats">⚔{entryPoints(c)}pts</div>
+                    <div className="collection-stats">⚔{cardPoints(name)}pts</div>
                   </div>
                 </div>
               );

@@ -1,12 +1,12 @@
 import type { Rarity } from '../rarity';
-import { genStatsLegacy, type LegacyStats } from '../game/stats';
+import { genStats, type Stats } from '../game/stats';
 
 export interface Card {
   name: string;
   desc: string;
   rarity: Rarity;
   extraGif?: string;
-  stats: LegacyStats;
+  stats: Stats;
 }
 
 type CardSeed = Omit<Card, 'stats'>;
@@ -85,7 +85,7 @@ export const CUSTOM_CARDS: CardSeed[] = [];
 
 const byName = new Map<string, Card>();
 for (const seed of [...BASE_CARDS, ...CUSTOM_CARDS]) {
-  byName.set(seed.name, { ...seed, stats: genStatsLegacy(seed.name, seed.rarity) });
+  byName.set(seed.name, { ...seed, stats: genStats(seed.name, seed.rarity) });
 }
 
 export const CARDS: readonly Card[] = [...byName.values()];

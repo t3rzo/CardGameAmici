@@ -3,7 +3,6 @@ import { EQUIPMENT, type EquipmentItem } from '../data/equipment';
 import { ZONES, type Zone } from '../data/zones';
 import type { Card } from '../data/cards';
 import type { SaveData } from '../types';
-import { legacyToRpg } from './stats';
 import type { Rng } from './gacha';
 
 export const HP_MULTIPLIER = 5;
@@ -23,9 +22,9 @@ export interface BattleStats {
 /** Carta sconosciuta o assente: combattente di riserva con statistiche fisse. */
 export function playerBattleStats(card?: Card): BattleStats {
   if (!card) return { attacco: 20, vita: 100, maxVita: 100, difesa: 15, velocità: 15 };
-  const s = legacyToRpg(card.stats);
-  const hp = s.vita * HP_MULTIPLIER;
-  return { attacco: s.attacco, vita: hp, maxVita: hp, difesa: s.difesa, velocità: s.velocità };
+  const s = card.stats;
+  const hp = s.health * HP_MULTIPLIER;
+  return { attacco: s.attack, vita: hp, maxVita: hp, difesa: s.defense, velocità: s.speed };
 }
 
 export function calcDamage(attack: number, defense: number, rng: Rng = Math.random) {

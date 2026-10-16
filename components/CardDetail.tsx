@@ -14,10 +14,10 @@ import { RARITY_COLORS } from '@/lib/rarity';
 import { sumStats } from '@/lib/game/stats';
 
 const STAT_ROWS = [
-  { key: 'forza', label: 'Attacco', cls: 'stat-forza' },
-  { key: 'mentalità', label: 'Vita', cls: 'stat-mentalità' },
-  { key: 'tecnica', label: 'Difesa', cls: 'stat-tecnica' },
-  { key: 'velocità', label: 'Velocità', cls: 'stat-velocità' },
+  { key: 'attack', label: 'Attacco', cls: 'stat-forza' },
+  { key: 'health', label: 'Vita', cls: 'stat-mentalità' },
+  { key: 'defense', label: 'Difesa', cls: 'stat-tecnica' },
+  { key: 'speed', label: 'Velocità', cls: 'stat-velocità' },
 ] as const;
 
 const SLOTS: EquipSlot[] = ['weapon', 'armor', 'accessory'];

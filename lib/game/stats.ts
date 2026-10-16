@@ -44,15 +44,6 @@ export function genStatsLegacy(name: string, rarity: Rarity): LegacyStats {
   return { forza: pick(1), velocità: pick(11), tecnica: pick(7), mentalità: pick(3) };
 }
 
-export function legacyToRpg(s: Partial<LegacyStats>): RpgStats {
-  return {
-    attacco: s.forza ?? 50,
-    vita: s.mentalità ?? 50,
-    difesa: s.tecnica ?? 50,
-    velocità: s.velocità ?? 50,
-  };
-}
-
 /**
  * Statistiche canoniche: nomi ASCII, uniche usate dal codice nuovo.
  * Mappatura verificata sul codice: forza=attacco=attack, mentalità=vita=health, tecnica=difesa=defense, velocità=speed.
@@ -72,6 +63,20 @@ export function fromLegacy(s: LegacyStats): Stats {
 
 export function fromRpg(s: RpgStats): Stats {
   return { attack: s.attacco, health: s.vita, defense: s.difesa, speed: s.velocità };
+}
+
+/** Inverse di `fromLegacy`/`fromRpg`: servono solo a scrivere il formato storico dei salvataggi finché non è collegato lo schema v1 (task 1.6). */
+export function toLegacy(s: Stats): LegacyStats {
+  return { forza: s.attack, velocità: s.speed, tecnica: s.defense, mentalità: s.health };
+}
+
+export function toRpg(s: Stats): RpgStats {
+  return { attacco: s.attack, vita: s.health, difesa: s.defense, velocità: s.speed };
+}
+
+/** Statistiche di una carta dalle sue definizioni (nome e rarità). */
+export function genStats(name: string, rarity: Rarity): Stats {
+  return fromLegacy(genStatsLegacy(name, rarity));
 }
 
 /** Nomi con cui una statistica è comparsa nei dati salvati: forma storica, forma RPG, forma canonica e variante senza accento. */
@@ -102,6 +107,6 @@ export function parseStats(input: unknown): Stats | undefined {
   return out as Stats;
 }
 
-export function sumStats(s: Partial<LegacyStats> | RpgStats): number {
-  return (Object.values(s) as Array<number | undefined>).reduce<number>((total, v) => total + (v ?? 0), 0);
+export function sumStats(s: Stats): number {
+  return s.attack + s.health + s.defense + s.speed;
 }

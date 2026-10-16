@@ -4,14 +4,14 @@ import Link from 'next/link';
 import { useGame } from './GameProvider';
 import SafeImg from './SafeImg';
 import { imageUrl } from '@/lib/assets';
-import { entryPoints } from '@/lib/game/collection';
-import { legacyToRpg } from '@/lib/game/stats';
+import { findCard } from '@/lib/data/cards';
+import { cardPoints } from '@/lib/game/collection';
 import { RARITY_COLORS } from '@/lib/rarity';
 
 export default function CollectionView() {
   const { collection, ready } = useGame();
   const names = Object.keys(collection);
-  const total = names.reduce((sum, n) => sum + entryPoints(collection[n]), 0);
+  const total = names.reduce((sum, n) => sum + cardPoints(n), 0);
 
   return (
     <div className="gacha-container collection-page">
@@ -24,7 +24,7 @@ export default function CollectionView() {
 
       {names.map((name) => {
         const c = collection[name];
-        const s = c.stats_rpg ?? legacyToRpg(c.stats);
+        const s = findCard(name)?.stats;
         const color = RARITY_COLORS[c.rarity] ?? '#fff';
         return (
           <Link key={name} href={`/?author=${encodeURIComponent(name)}`} className="collection-row" style={{ borderColor: color }}>
@@ -32,7 +32,9 @@ export default function CollectionView() {
             <div>
               <div className="collection-row-name">{name} <span style={{ color }}>Lv.{c.level ?? 1}</span></div>
               <div className="collection-row-rarity">{c.rarity}</div>
-              <div className="collection-row-stats">ATK:{s.attacco} VITA:{s.vita} DIF:{s.difesa} SPD:{s.velocità}</div>
+              <div className="collection-row-stats">
+                {s ? `ATK:${s.attack} VITA:${s.health} DIF:${s.defense} SPD:${s.speed}` : 'Statistiche non disponibili'}
+              </div>
             </div>
           </Link>
         );

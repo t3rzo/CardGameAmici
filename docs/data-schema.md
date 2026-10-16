@@ -84,6 +84,7 @@ Nota: le entry scritte dal vecchio `search.php` non hanno `level`/`xp`/`stats_rp
 Nomi canonici, solo ASCII: `attack`, `health`, `defense`, `speed` (`lib/game/stats.ts`, tipo `Stats`).
 Mappatura verificata sul codice: `forza` = `attacco` = `attack`; `mentalità` = `vita` = `health`; `tecnica` = `difesa` = `defense`; `velocità` = `speed`.
 I salvataggi non contengono statistiche (decisione C): vengono dalle definizioni. `parseStats` serve a leggere eventuali statistiche in dati vecchi: accetta le forme storica, RPG, canonica e senza accento, confronta le chiavi in Unicode NFC e restituisce `undefined` se ne manca una (nessun 50 inventato).
+Dal task 1.5a `Card.stats` usa i nomi canonici e i componenti leggono le statistiche (e i punti) dalle definizioni delle carte, non dalle copie salvate. `makeEntry` scrive ancora il formato storico (`stats`, `stats_rpg`) finché lo schema v1 non è collegato (task 1.6); un test blocca quel formato.
 Un controllo automatico (`tests/unicode.test.ts`) garantisce che i sorgenti non contengano lettere accentate in forma scomposta, che su macOS hanno lo stesso aspetto ma sono chiavi diverse.
 
 ## Decisioni (approvate)

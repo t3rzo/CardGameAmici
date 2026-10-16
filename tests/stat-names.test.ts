@@ -2,16 +2,18 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { CARDS } from '../lib/data/cards';
 import { ENEMIES } from '../lib/data/enemies';
-import { fromLegacy, fromRpg, legacyToRpg, parseStats, STAT_KEYS } from '../lib/game/stats';
+import { fromLegacy, fromRpg, genStatsLegacy, parseStats, STAT_KEYS, toLegacy, toRpg } from '../lib/game/stats';
 
 test('mappatura canonica: forza→attack, mentalità→health, tecnica→defense, velocità→speed', () => {
   assert.deepEqual(fromLegacy({ forza: 1, mentalità: 2, tecnica: 3, velocità: 4 }), { attack: 1, health: 2, defense: 3, speed: 4 });
   assert.deepEqual(fromRpg({ attacco: 1, vita: 2, difesa: 3, velocità: 4 }), { attack: 1, health: 2, defense: 3, speed: 4 });
 });
 
-test('le due vie di conversione danno lo stesso risultato per ogni carta', () => {
+test('le conversioni sono una l\'inversa dell\'altra, per ogni carta', () => {
   for (const card of CARDS) {
-    assert.deepEqual(fromRpg(legacyToRpg(card.stats)), fromLegacy(card.stats), card.name);
+    assert.deepEqual(fromLegacy(toLegacy(card.stats)), card.stats, card.name);
+    assert.deepEqual(fromRpg(toRpg(card.stats)), card.stats, card.name);
+    assert.deepEqual(toLegacy(card.stats), genStatsLegacy(card.name, card.rarity), `${card.name}: formato storico invariato`);
   }
 });
 

@@ -30,16 +30,20 @@ Ogni task va verificato sul codice corrente prima di implementarlo: le note potr
 - **Criterio di completamento:** test su salvataggio valido, mancante, incompleto e corrotto; nessuna perdita dei dati validi.
 
 ### 1.4 — Migrazione compatibile dei salvataggi legacy
-- [ ] Migrare le chiavi legacy (`dailyTask`, entry di `search.php` senza `stats_rpg`, ecc.).
-- [ ] Rendere la migrazione ripetibile senza duplicare valuta, copie o bonus.
-- [ ] Conservare temporaneamente il vecchio formato o un backup fino alla verifica.
-- [ ] Testare dati parziali, conflitti e migrazione ripetuta.
+- [x] Migrare le chiavi legacy (`lib/migrate.ts`; `dailyTask`/`dailyTasks` ignorate perché mai popolate; entry di `search.php` senza `level`/`xp` gestite).
+- [x] Rendere la migrazione ripetibile senza duplicare valuta, copie o bonus.
+- [x] Conservare temporaneamente il vecchio formato o un backup fino alla verifica (le chiavi legacy non vengono mai toccate).
+- [x] Testare dati parziali, conflitti e migrazione ripetuta (55 test nel mio ambiente; da confermare sul repo).
 - **Criterio di completamento:** vecchi dati recuperati correttamente e migrazione idempotente.
 
 ### 1.5 — Normalizzare le statistiche
-- [ ] Definire nomi interni ASCII (`attack`, `health`, `defense`, `speed`) con la mappatura verificata: forza→attack, mentalità→health, tecnica→defense.
-- [ ] Centralizzare la conversione dei dati legacy (oggi `legacyToRpg` in `lib/game/stats.ts`).
-- [ ] Allineare statistiche carta, nemico, equipaggiamento e combattimento in task separati.
+- [x] Definire nomi interni ASCII (`attack`, `health`, `defense`, `speed`) con la mappatura verificata: forza→attack, mentalità→health, tecnica→defense.
+- [x] Centralizzare la conversione dei dati legacy (`fromLegacy`, `fromRpg`, `parseStats` in `lib/game/stats.ts`).
+- [ ] Allineare statistiche carta, nemico, equipaggiamento e combattimento in task separati:
+  - [ ] 1.5a Carta (`Card.stats`, `makeEntry`, componenti che mostrano le statistiche; rimozione del fallback a 50 in `legacyToRpg`).
+  - [ ] 1.5b Nemico (`lib/data/enemies.ts`).
+  - [ ] 1.5c Equipaggiamento (`lib/data/equipment.ts`).
+  - [ ] 1.5d Combattimento (`lib/game/battle.ts`, `components/Battle.tsx`).
 - **Criterio di completamento:** nessun fallback silenzioso causato da chiavi discordanti nei percorsi verificati; test di conversione.
 
 ### 1.6 — Collegare le funzionalità al salvataggio canonico

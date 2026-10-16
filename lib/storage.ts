@@ -1,5 +1,6 @@
 /** Accesso a localStorage. Solo lato client: chiamare da effetti o handler, mai durante il render server. */
-import { parseSave, serializeSave, defaultSave, type GameSaveV1 } from './save';
+import { LEGACY_KEYS, migrateLegacy, type LegacyRaw, type MigrationReport } from './migrate';
+import { parseSave, serializeSave, defaultSave, newGameSave, type GameSaveV1 } from './save';
 
 export const KEYS = {
   save: 'cardGameSave',
@@ -128,4 +129,69 @@ export function loadGameSave(storage: KeyValueStore, clock: () => number = Date.
       console.error(`Salvataggio illeggibile (${result.reason}): copia conservata in ${SAVE_KEY}.backup.${now}`);
       return session('corrupt', result.save, [result.reason], true);
   }
+}
+
+// ---------------------------------------------------------------------------
+// Avvio con migrazione (task 1.4). Non ancora collegato a GameProvider (task 1.6).
+// ---------------------------------------------------------------------------
+
+export interface LoadedGame {
+  session: SaveSession;
+  /**
+   * existing = salvataggio canonico valido; reset = canonico illeggibile, ripartenza da predefiniti (copia conservata);
+   * read-only = non si deve scrivere; migrated = creato dalle chiavi legacy; new-game = nessun dato precedente.
+   */
+  origin: 'existing' | 'reset' | 'read-only' | 'migrated' | 'new-game';
+  report?: MigrationReport;
+  /** true solo se questa chiamata ha scritto il salvataggio canonico. Se false dopo una migrazione, al prossimo avvio si ripete senza duplicare nulla. */
+  written: boolean;
+}
+
+function readLegacy(storage: KeyValueStore): LegacyRaw | null {
+  try {
+    return Object.fromEntries(LEGACY_KEYS.map((k) => [k, storage.getItem(k)])) as unknown as LegacyRaw;
+  } catch (err) {
+    console.error('Lettura dei dati legacy fallita', err);
+    return null;
+  }
+}
+
+/**
+ * Punto d'ingresso unico all'avvio. Le chiavi legacy non vengono mai modificate né cancellate:
+ * restano come copia di sicurezza. La migrazione parte solo se `cardGame` non esiste,
+ * quindi ripeterla non può duplicare valuta, carte o bonus.
+ */
+export function loadOrMigrate(storage: KeyValueStore, clock: () => number = Date.now): LoadedGame {
+  const session = loadGameSave(storage, clock);
+  switch (session.status) {
+    case 'ok':
+      return { session, origin: 'existing', written: false };
+    case 'corrupt':
+      return { session, origin: session.writable ? 'reset' : 'read-only', written: false };
+    case 'unsupported':
+    case 'unavailable':
+      return { session, origin: 'read-only', written: false };
+    case 'missing':
+      break;
+  }
+
+  const legacy = readLegacy(storage);
+  if (!legacy) {
+    return { session: { ...session, writable: false, persist: () => false }, origin: 'read-only', written: false };
+  }
+
+  const now = clock();
+  const result = migrateLegacy(legacy, now);
+  if (result.kind === 'none') {
+    const save = newGameSave(now);
+    const written = session.persist(save);
+    return { session: { ...session, status: written ? 'ok' : 'missing', save }, origin: 'new-game', written };
+  }
+  const written = session.persist(result.save);
+  return {
+    session: { ...session, status: written ? 'ok' : 'missing', save: result.save },
+    origin: 'migrated',
+    report: result.report,
+    written,
+  };
 }

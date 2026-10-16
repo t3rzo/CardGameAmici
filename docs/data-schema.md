@@ -75,6 +75,16 @@ Nota: le entry scritte dal vecchio `search.php` non hanno `level`/`xp`/`stats_rp
 3. La migrazione gira solo quando `cardGame` manca, quindi è ripetibile senza duplicare valuta, carte o bonus.
 4. Le chiavi legacy restano intatte come backup finché non decidi di rimuoverle.
 5. `welcomeBonus` legacy presente significa bonus già dato: non se ne assegna un secondo.
+6. Il bonus di benvenuto va solo a chi non ha né un salvataggio canonico né dati legacy migrabili (`newGameSave`). Chi ha dati ma non il flag `welcomeBonus` li conserva, non riceve il bonus e ha `welcomeBonusGranted = false`. (Decisione presa nel task 1.4.)
+7. Se `cardGame` esiste ma è illeggibile, si riparte da predefiniti senza usare i dati legacy; il testo originale resta in `cardGame.backup.<ora>`. Il ripristino guidato è il task 1.7. (Decisione presa nel task 1.4.)
+8. `dailyTask` e `dailyTasks` legacy non contano come dati: non hanno mai contenuto nulla di migrabile.
+
+## Statistiche (task 1.5)
+
+Nomi canonici, solo ASCII: `attack`, `health`, `defense`, `speed` (`lib/game/stats.ts`, tipo `Stats`).
+Mappatura verificata sul codice: `forza` = `attacco` = `attack`; `mentalità` = `vita` = `health`; `tecnica` = `difesa` = `defense`; `velocità` = `speed`.
+I salvataggi non contengono statistiche (decisione C): vengono dalle definizioni. `parseStats` serve a leggere eventuali statistiche in dati vecchi: accetta le forme storica, RPG, canonica e senza accento, confronta le chiavi in Unicode NFC e restituisce `undefined` se ne manca una (nessun 50 inventato).
+Un controllo automatico (`tests/unicode.test.ts`) garantisce che i sorgenti non contengano lettere accentate in forma scomposta, che su macOS hanno lo stesso aspetto ma sono chiavi diverse.
 
 ## Decisioni (approvate)
 - **A.** Una sola chiave `cardGame` con `version`, al posto delle 6 attuali. Vantaggio: scrittura unica, migrazione chiara. Svantaggio: un dato corrotto colpisce tutto (mitigato dalla copia di sicurezza).

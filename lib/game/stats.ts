@@ -53,6 +53,55 @@ export function legacyToRpg(s: Partial<LegacyStats>): RpgStats {
   };
 }
 
+/**
+ * Statistiche canoniche: nomi ASCII, uniche usate dal codice nuovo.
+ * Mappatura verificata sul codice: forza=attacco=attack, mentalità=vita=health, tecnica=difesa=defense, velocità=speed.
+ */
+export interface Stats {
+  attack: number;
+  health: number;
+  defense: number;
+  speed: number;
+}
+
+export const STAT_KEYS = ['attack', 'health', 'defense', 'speed'] as const satisfies ReadonlyArray<keyof Stats>;
+
+export function fromLegacy(s: LegacyStats): Stats {
+  return { attack: s.forza, health: s.mentalità, defense: s.tecnica, speed: s.velocità };
+}
+
+export function fromRpg(s: RpgStats): Stats {
+  return { attack: s.attacco, health: s.vita, defense: s.difesa, speed: s.velocità };
+}
+
+/** Nomi con cui una statistica è comparsa nei dati salvati: forma storica, forma RPG, forma canonica e variante senza accento. */
+const STAT_ALIASES: Record<keyof Stats, readonly string[]> = {
+  attack: ['attack', 'attacco', 'forza'],
+  health: ['health', 'vita', 'mentalita', 'mentalità'],
+  defense: ['defense', 'difesa', 'tecnica'],
+  speed: ['speed', 'velocita', 'velocità'],
+};
+
+/**
+ * Legge statistiche da dati salvati in uno qualsiasi dei formati noti.
+ * Le chiavi sono confrontate dopo la normalizzazione Unicode NFC, così una "à" scritta in forma
+ * scomposta (frequente su macOS) non diventa una chiave diversa.
+ * Se una statistica manca o non è un numero finito restituisce undefined: nessun valore inventato.
+ */
+export function parseStats(input: unknown): Stats | undefined {
+  if (typeof input !== 'object' || input === null || Array.isArray(input)) return undefined;
+  const byKey = new Map<string, unknown>();
+  for (const [key, value] of Object.entries(input)) byKey.set(key.normalize('NFC'), value);
+
+  const out: Partial<Stats> = {};
+  for (const stat of STAT_KEYS) {
+    const found = STAT_ALIASES[stat].map((alias) => byKey.get(alias.normalize('NFC'))).find((v) => v !== undefined);
+    if (typeof found !== 'number' || !Number.isFinite(found)) return undefined;
+    out[stat] = found;
+  }
+  return out as Stats;
+}
+
 export function sumStats(s: Partial<LegacyStats> | RpgStats): number {
   return (Object.values(s) as Array<number | undefined>).reduce<number>((total, v) => total + (v ?? 0), 0);
 }

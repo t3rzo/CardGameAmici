@@ -1,17 +1,8 @@
 'use client';
 
 import { EQUIPMENT, SLOT_LABELS, type EquipmentItem, type EquipSlot } from '@/lib/data/equipment';
+import { formatBonus } from '@/lib/game/equipment';
 import { RARITY_COLORS } from '@/lib/rarity';
-
-function bonusText(item: EquipmentItem): string {
-  const parts: string[] = [];
-  if (item.attacco) parts.push(`ATK+${item.attacco}`);
-  if (item.vita) parts.push(`HP+${item.vita}`);
-  if (item.difesa) parts.push(`DEF+${item.difesa}`);
-  if (item.velocità) parts.push(`SPD${item.velocità > 0 ? '+' : ''}${item.velocità}`);
-  if (item.crit) parts.push(`CRIT+${Math.round(item.crit * 100)}%`);
-  return parts.join(' ');
-}
 
 interface Props {
   slot: EquipSlot;
@@ -45,7 +36,7 @@ export default function EquipModal({ slot, cardName, onPick, onClose }: Props) {
               <span className="equip-item-text">
                 <span className="equip-item-name" style={{ color: RARITY_COLORS[item.rarity] }}>{item.nome}</span>
                 <span className="equip-item-desc">{item.desc.substring(0, 70)}</span>
-                <span className="equip-item-bonus">{bonusText(item)}</span>
+                <span className="equip-item-bonus">{formatBonus(item)}</span>
               </span>
             </button>
           ))}

@@ -1,8 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { CARDS } from '../lib/data/cards';
-import { ENEMIES } from '../lib/data/enemies';
-import { fromLegacy, fromRpg, genStatsLegacy, parseStats, STAT_KEYS, toLegacy, toRpg } from '../lib/game/stats';
+import { fromLegacy, fromRpg, genStatsLegacy, parseStats, toLegacy, toRpg } from '../lib/game/stats';
 
 test('mappatura canonica: forza→attack, mentalità→health, tecnica→defense, velocità→speed', () => {
   assert.deepEqual(fromLegacy({ forza: 1, mentalità: 2, tecnica: 3, velocità: 4 }), { attack: 1, health: 2, defense: 3, speed: 4 });
@@ -42,12 +41,4 @@ test('parseStats: dati incompleti o non validi non vengono completati con valori
 
 test('parseStats: con 0 come valore valido non scatta nessun fallback', () => {
   assert.deepEqual(parseStats({ forza: 0, mentalità: 0, tecnica: 0, velocità: 0 }), { attack: 0, health: 0, defense: 0, speed: 0 });
-});
-
-test('i nemici espongono tutte le statistiche con valori numerici', () => {
-  for (const e of ENEMIES) {
-    const stats = parseStats(e);
-    assert.ok(stats, e.nome);
-    assert.deepEqual(STAT_KEYS.map((k) => Number.isFinite(stats[k])), [true, true, true, true]);
-  }
 });

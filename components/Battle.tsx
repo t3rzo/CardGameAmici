@@ -75,7 +75,7 @@ function Fight({ name, player, zone, enemy, onRetry }: FightProps) {
   const [skillKeys] = useState<readonly string[]>(() => CARD_SKILLS[name] ?? randomSkillKeys());
   const b = useRef({
     playerHp: player.vita,
-    enemyHp: enemy.vita,
+    enemyHp: enemy.stats.health,
     playerTurn: false,
     over: false,
     cooldown: 0,
@@ -131,7 +131,7 @@ function Fight({ name, player, zone, enemy, onRetry }: FightProps) {
 
   function enemyTurn() {
     if (b.current.over) return;
-    const { dmg } = calcDamage(enemy.attacco, player.difesa);
+    const { dmg } = calcDamage(enemy.stats.attack, player.difesa);
     b.current.playerHp -= dmg;
     playSfx('hit');
     hit('player');
@@ -155,7 +155,7 @@ function Fight({ name, player, zone, enemy, onRetry }: FightProps) {
 
   function attack() {
     if (!b.current.playerTurn || b.current.over) return;
-    const { dmg, isCrit } = calcDamage(player.attacco, enemy.difesa);
+    const { dmg, isCrit } = calcDamage(player.attacco, enemy.stats.defense);
     b.current.enemyHp -= dmg;
     playSfx('attack');
     hit('enemy');
@@ -169,7 +169,7 @@ function Fight({ name, player, zone, enemy, onRetry }: FightProps) {
     if (!b.current.playerTurn || b.current.over || b.current.cooldown > 0 || !skill) return;
     playSfx('attack');
     if (skill.multiplier) {
-      const total = Math.floor(calcDamage(player.attacco, enemy.difesa).dmg * skill.multiplier);
+      const total = Math.floor(calcDamage(player.attacco, enemy.stats.defense).dmg * skill.multiplier);
       b.current.enemyHp -= total;
       hit('enemy');
       popup('enemy', `-${total}!`, 'crit');
@@ -207,7 +207,7 @@ function Fight({ name, player, zone, enemy, onRetry }: FightProps) {
     setLog([]); // in dev React monta due volte: evita la riga d'apertura duplicata
     addLog(`⚔️ ${enemy.nome} (Lv.${enemy.lvl}) appare!`);
     later(() => {
-      if (player.velocità >= enemy.velocità) {
+      if (player.velocità >= enemy.stats.speed) {
         b.current.playerTurn = true;
         addLog('Tu attacchi per primo!');
         render();
@@ -222,7 +222,7 @@ function Fight({ name, player, zone, enemy, onRetry }: FightProps) {
 
   const { playerHp, enemyHp, playerTurn, over, cooldown } = b.current;
   const pp = Math.max(0, (playerHp / player.maxVita) * 100);
-  const ep = Math.max(0, (enemyHp / enemy.vita) * 100);
+  const ep = Math.max(0, (enemyHp / enemy.stats.health) * 100);
   const canAct = playerTurn && !over;
 
   return (
@@ -239,7 +239,7 @@ function Fight({ name, player, zone, enemy, onRetry }: FightProps) {
         <div className="entity-hp-bar">
           <div className="entity-hp-fill" style={{ width: `${ep}%`, background: ep < 30 ? '#c0392b' : '#e74c3c' }} />
         </div>
-        <div className="hp-text">{Math.max(0, enemyHp)}/{enemy.vita}</div>
+        <div className="hp-text">{Math.max(0, enemyHp)}/{enemy.stats.health}</div>
       </div>
 
       <div className="battle-arena">

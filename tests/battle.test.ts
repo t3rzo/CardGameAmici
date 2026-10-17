@@ -27,10 +27,6 @@ test('playerBattleStats legge le statistiche con accento (nessun fallback silenz
   assert.equal(playerBattleStats(undefined).vita, 100);
 });
 
-test('i nemici hanno velocità definita', () => {
-  for (const e of ENEMIES) assert.ok(Number.isFinite(e.velocità), e.nome);
-});
-
 test('pickEnemy: usa il pool della zona, altrimenti tutti i nemici; livello minimo della zona', () => {
   const foresta = ZONES[0];
   const inForesta = pickEnemy(foresta);

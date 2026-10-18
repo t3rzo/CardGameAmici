@@ -10,6 +10,7 @@ import type { Enemy } from '@/lib/data/enemies';
 import { CARD_SKILLS, SKILLS, type SkillDef } from '@/lib/data/skills';
 import { ZONES, type Zone } from '@/lib/data/zones';
 import { playSfx } from '@/lib/fx';
+import type { Stats } from '@/lib/game/stats';
 import {
   calcDamage,
   nextZone,
@@ -17,7 +18,6 @@ import {
   playerBattleStats,
   resolveDefeat,
   resolveVictory,
-  type BattleStats,
 } from '@/lib/game/battle';
 
 const DEFAULT_CARD = 'Michele Castaldo';
@@ -55,7 +55,7 @@ export default function Battle({ cardName, zoneId }: Props) {
 
 interface FightProps {
   name: string;
-  player: BattleStats;
+  player: Stats;
   zone: Zone;
   enemy: Enemy;
   onRetry: () => void;
@@ -74,7 +74,7 @@ function Fight({ name, player, zone, enemy, onRetry }: FightProps) {
   const router = useRouter();
   const [skillKeys] = useState<readonly string[]>(() => CARD_SKILLS[name] ?? randomSkillKeys());
   const b = useRef({
-    playerHp: player.vita,
+    playerHp: player.health,
     enemyHp: enemy.stats.health,
     playerTurn: false,
     over: false,
@@ -131,7 +131,7 @@ function Fight({ name, player, zone, enemy, onRetry }: FightProps) {
 
   function enemyTurn() {
     if (b.current.over) return;
-    const { dmg } = calcDamage(enemy.stats.attack, player.difesa);
+    const { dmg } = calcDamage(enemy.stats.attack, player.defense);
     b.current.playerHp -= dmg;
     playSfx('hit');
     hit('player');
@@ -155,7 +155,7 @@ function Fight({ name, player, zone, enemy, onRetry }: FightProps) {
 
   function attack() {
     if (!b.current.playerTurn || b.current.over) return;
-    const { dmg, isCrit } = calcDamage(player.attacco, enemy.stats.defense);
+    const { dmg, isCrit } = calcDamage(player.attack, enemy.stats.defense);
     b.current.enemyHp -= dmg;
     playSfx('attack');
     hit('enemy');
@@ -169,14 +169,14 @@ function Fight({ name, player, zone, enemy, onRetry }: FightProps) {
     if (!b.current.playerTurn || b.current.over || b.current.cooldown > 0 || !skill) return;
     playSfx('attack');
     if (skill.multiplier) {
-      const total = Math.floor(calcDamage(player.attacco, enemy.stats.defense).dmg * skill.multiplier);
+      const total = Math.floor(calcDamage(player.attack, enemy.stats.defense).dmg * skill.multiplier);
       b.current.enemyHp -= total;
       hit('enemy');
       popup('enemy', `-${total}!`, 'crit');
       addLog(`${skill.icon} ${skill.nome}: ${total} danni!`);
     } else if (skill.healPct) {
-      const heal = Math.floor(player.maxVita * skill.healPct);
-      b.current.playerHp = Math.min(player.maxVita, b.current.playerHp + heal);
+      const heal = Math.floor(player.health * skill.healPct);
+      b.current.playerHp = Math.min(player.health, b.current.playerHp + heal);
       popup('player', `+${heal}`, 'heal');
       addLog(`${skill.icon} ${skill.nome}: recuperi ${heal} HP!`);
     } else {
@@ -207,7 +207,7 @@ function Fight({ name, player, zone, enemy, onRetry }: FightProps) {
     setLog([]); // in dev React monta due volte: evita la riga d'apertura duplicata
     addLog(`⚔️ ${enemy.nome} (Lv.${enemy.lvl}) appare!`);
     later(() => {
-      if (player.velocità >= enemy.stats.speed) {
+      if (player.speed >= enemy.stats.speed) {
         b.current.playerTurn = true;
         addLog('Tu attacchi per primo!');
         render();
@@ -221,7 +221,7 @@ function Fight({ name, player, zone, enemy, onRetry }: FightProps) {
   }, []);
 
   const { playerHp, enemyHp, playerTurn, over, cooldown } = b.current;
-  const pp = Math.max(0, (playerHp / player.maxVita) * 100);
+  const pp = Math.max(0, (playerHp / player.health) * 100);
   const ep = Math.max(0, (enemyHp / enemy.stats.health) * 100);
   const canAct = playerTurn && !over;
 
@@ -268,9 +268,9 @@ function Fight({ name, player, zone, enemy, onRetry }: FightProps) {
           <div className="player-hp-bar">
             <div className="player-hp-fill" style={{ width: `${pp}%`, background: pp < 30 ? 'linear-gradient(90deg,#e74c3c,#c0392b)' : undefined }} />
           </div>
-          <span className="hp-label">{Math.max(0, playerHp)}/{player.maxVita}</span>
+          <span className="hp-label">{Math.max(0, playerHp)}/{player.health}</span>
         </div>
-        <div className="player-stats-line">⚔️ {player.attacco} | 🛡️ {player.difesa} | ⚡ {player.velocità}</div>
+        <div className="player-stats-line">⚔️ {player.attack} | 🛡️ {player.defense} | ⚡ {player.speed}</div>
       </div>
 
       <div className="battle-actions">

@@ -4,6 +4,7 @@ import { ZONES, type Zone } from '../data/zones';
 import type { Card } from '../data/cards';
 import type { SaveData } from '../types';
 import type { Rng } from './gacha';
+import type { Stats } from './stats';
 
 export const HP_MULTIPLIER = 5;
 const CRIT_CHANCE = 0.1;
@@ -11,20 +12,14 @@ const POTION_DROP_CHANCE = 0.3;
 const EQUIPMENT_DROP_CHANCE = 0.12;
 const DEFEAT_XP_LOSS = 0.1;
 
-export interface BattleStats {
-  attacco: number;
-  vita: number;
-  maxVita: number;
-  difesa: number;
-  velocità: number;
-}
-
-/** Carta sconosciuta o assente: combattente di riserva con statistiche fisse. */
-export function playerBattleStats(card?: Card): BattleStats {
-  if (!card) return { attacco: 20, vita: 100, maxVita: 100, difesa: 15, velocità: 15 };
+/**
+ * Statistiche di combattimento del giocatore. `health` è già moltiplicata per HP_MULTIPLIER ed è il massimo dei punti vita.
+ * Carta sconosciuta o assente: combattente di riserva con statistiche fisse.
+ */
+export function playerBattleStats(card?: Card): Stats {
+  if (!card) return { attack: 20, health: 100, defense: 15, speed: 15 };
   const s = card.stats;
-  const hp = s.health * HP_MULTIPLIER;
-  return { attacco: s.attack, vita: hp, maxVita: hp, difesa: s.defense, velocità: s.speed };
+  return { attack: s.attack, health: s.health * HP_MULTIPLIER, defense: s.defense, speed: s.speed };
 }
 
 export function calcDamage(attack: number, defense: number, rng: Rng = Math.random) {

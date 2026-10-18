@@ -20,11 +20,11 @@ test('calcDamage: minimo 3, critico x1.5', () => {
   assert.deepEqual(calcDamage(100, 0, () => 0.05), { dmg: 150, isCrit: true });
 });
 
-test('playerBattleStats legge le statistiche con accento (nessun fallback silenzioso)', () => {
+test('playerBattleStats: statistiche canoniche, vita moltiplicata, riserva se la carta manca', () => {
   const card = findCard('Michele Castaldo');
   assert.ok(card);
-  assert.deepEqual(playerBattleStats(card), { attacco: 19, vita: 100, maxVita: 100, difesa: 11, velocità: 24 });
-  assert.equal(playerBattleStats(undefined).vita, 100);
+  assert.deepEqual(playerBattleStats(card), { attack: 19, health: 100, defense: 11, speed: 24 });
+  assert.deepEqual(playerBattleStats(undefined), { attack: 20, health: 100, defense: 15, speed: 15 });
 });
 
 test('pickEnemy: usa il pool della zona, altrimenti tutti i nemici; livello minimo della zona', () => {

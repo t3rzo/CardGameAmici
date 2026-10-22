@@ -62,8 +62,8 @@ Ordine suggerito, un task per volta:
 ### 1.7 — Protezioni e strumenti di recupero
 - [x] Proteggere i progressi dalla sovrascrittura tra schede (2026-10-22: Web Lock esclusivo prima del caricamento, seconda scheda in attesa; confronto del testo prima di scrivere e blocco in caso di conflitto. 89 test mirati, typecheck, build e prova con due schede riusciti; dettagli in `PROGRESS.md`).
 - [x] Gestire esplicitamente il getter `localStorage` negato (2026-10-22: fallback temporaneo non scrivibile con avviso persistente, nessun bonus/migrazione, lock mantenuto; 95 test mirati, typecheck e build riusciti).
-- [ ] Backup/esportazione del salvataggio (prossimo task singolo, non distruttivo; prima di introdurre un reset).
-- [ ] Importazione validata con copia di recupero, in un task separato dall'esportazione.
+- [ ] Backup/esportazione del salvataggio (2026-10-22: implementata e verificata localmente, download e pubblicazione in produzione da confermare; copia non distruttiva del canonico persistito, senza valori temporanei).
+- [ ] Importazione validata con copia di recupero, prossimo task singolo dopo la pubblicazione dell'esportazione.
 - [ ] Reset esplicito e confermato, dopo gli strumenti di recupero.
 - [ ] Protezione da zone non sbloccate sia nell'interfaccia sia nella logica.
 - [ ] Test automatici per lo schema e i casi limite.

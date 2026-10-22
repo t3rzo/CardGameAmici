@@ -31,6 +31,7 @@ export default function Shell({ children }: { children: ReactNode }) {
   const [panel, setPanel] = useState<Panel>(null);
   const [theme, setTheme] = useState(0);
   const [dayTasks, setDayTasks] = useState<DayTasks>({});
+  const [backupMessage, setBackupMessage] = useState('');
 
   useEffect(() => {
     document.body.classList.remove('dark-mode', 'light-mode');
@@ -41,6 +42,35 @@ export default function Shell({ children }: { children: ReactNode }) {
     const all = readJSON<Record<string, DayTasks> | null>(KEYS.tasks, null) ?? {};
     setDayTasks(all[new Date().toDateString()] ?? {});
     setPanel('tasks');
+  }
+
+  function downloadBackup() {
+    const result = game.exportBackup();
+    if (!result.ok) {
+      setBackupMessage(result.reason === 'conflict'
+        ? 'La partita è cambiata in un’altra scheda. Ricarica la pagina prima di esportare.'
+        : 'Backup non disponibile: impossibile leggere un salvataggio valido. Ricarica la pagina per riprovare.');
+      return;
+    }
+    let url: string | undefined;
+    const link = document.createElement('a');
+    try {
+      url = URL.createObjectURL(new Blob([result.raw], { type: 'application/json' }));
+      link.href = url;
+      link.download = `cardgameamici-backup-${new Date().toISOString().replace(/:/g, '-')}.json`;
+      document.body.appendChild(link);
+      link.click();
+      setBackupMessage('Download avviato. Conserva il file per recuperare il tuo ultimo salvataggio.');
+    } catch {
+      setBackupMessage('Impossibile avviare il download del backup. Riprova da questo browser.');
+    } finally {
+      link.remove();
+      // Lascia al browser il tempo di acquisire il file prima di liberare la risorsa.
+      if (url) {
+        const downloadUrl = url;
+        window.setTimeout(() => URL.revokeObjectURL(downloadUrl), 1000);
+      }
+    }
   }
 
   const owned = ownedCards(game.collection);
@@ -79,6 +109,12 @@ export default function Shell({ children }: { children: ReactNode }) {
       </nav>
 
       <main className="mode-content">{children}</main>
+
+      <section className="save-backup" aria-label="Backup del salvataggio">
+        <button type="button" onClick={downloadBackup} aria-describedby="backup-description">💾 Scarica backup</button>
+        <p id="backup-description">Scarica una copia dell’ultimo salvataggio su questo dispositivo. I progressi non salvati sono esclusi. La partita non viene modificata.</p>
+        <p role="status">{backupMessage}</p>
+      </section>
 
       <aside className={`collection-panel${panel === 'collection' ? ' open' : ''}`}>
         <h2>⚔ LA TUA COLLEZIONE</h2>

@@ -20,6 +20,8 @@ Negli ambienti che vietano la pipe IPC di `tsx`, eseguire i test con `node --imp
 
 I progressi si trovano nel `localStorage` del singolo browser, chiave `cardGame`; nessuna sincronizzazione server. Le vecchie chiavi sono conservate dopo la migrazione. Serve Web Locks disponibile: una sola scheda alla volta apre la partita; le altre attendono. Se l'accesso allo storage è negato si usa una sessione temporanea, segnalata nell'interfaccia, che non scrive né assegna bonus. Dettagli in [docs/data-schema.md](docs/data-schema.md).
 
+Il pulsante **Scarica backup**, sotto il contenuto delle pagine, scarica un file JSON con l'ultimo salvataggio effettivamente scritto su questo dispositivo. Non include progressi rimasti solo in memoria, chiavi legacy o vecchie copie di recupero. Non modifica la partita e non invia dati a un server. Se i dati non sono accessibili o la scheda è in conflitto, il download è bloccato. L'importazione del backup sarà un task separato.
+
 ## Lavoro condiviso e pubblicazione
 
 - Istruzioni: [AGENTS.md](AGENTS.md). Task e memoria: [ROADMAP.md](ROADMAP.md) e [PROGRESS.md](PROGRESS.md), aggiornati nello stesso repository.

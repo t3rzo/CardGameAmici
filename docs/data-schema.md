@@ -101,6 +101,14 @@ Il gioco si apre con valori temporanei e un avviso persistente che spiega che i 
 
 La sessione non tenta di diventare scrivibile automaticamente se torna il permesso: occorre ricaricare o aprire una nuova sessione dopo il rilascio del lock. Il nuovo caricamento legge i progressi originali; lo stato temporaneo non viene importato né usato per sovrascriverli. Gli errori del lock restano distinti e impediscono l'avvio dello store come prima.
 
+## Esportazione del backup (task 1.7, 2026-10-22)
+
+`SaveSession.exportBackup()` rilegge `cardGame` e restituisce esattamente il testo già presente nello storage solo se la sessione è autorizzata alla lettura della partita e il contenuto è riconosciuto come schema v1 da `parseSave`. Non serializza lo stato in memoria, non ripara il file esportato e non modifica `updatedAt`: vengono preservati anche campi sconosciuti e formattazione. Il file è il salvataggio canonico JSON diretto, senza un nuovo contenitore o una migrazione di formato. Chiavi legacy e copie `cardGame.backup.*` restano intatte e non sono incluse.
+
+Il confronto con l'ultimo testo caricato/scritto rileva modifiche esterne, cancellazioni o sostituzioni anche a timestamp invariato. Il conflitto blocca il download e le successive mutazioni fino al ricaricamento; lo store aggiorna l'avviso in pagina. Storage negato o illeggibile, sessioni temporanee, dati assenti/corrotti e versioni non supportate non producono file dai valori predefiniti. Un errore di lettura successivo all'avvio consente un nuovo tentativo. Se una normale scrittura è fallita, il backup può ancora copiare l'ultimo dato valido su disco: i progressi soltanto in memoria sono esplicitamente esclusi nell'interfaccia.
+
+Il pulsante in `Shell` crea localmente un Blob `application/json`, avvia il download `cardgameamici-backup-<data UTC>.json` e libera l'URL temporaneo dopo l'avvio. Un messaggio segnala l'avvio o il fallimento; l'app non può verificare se l'utente conserva il file dopo il download. Nessuna richiesta di rete trasporta il backup. Importazione validata e reset restano task separati.
+
 ## Statistiche (task 1.5)
 
 Nomi canonici, solo ASCII: `attack`, `health`, `defense`, `speed` (`lib/game/stats.ts`, tipo `Stats`).

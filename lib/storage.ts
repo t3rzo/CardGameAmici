@@ -23,6 +23,10 @@ export const SAVE_KEY = 'cardGame';
 
 type KeyValueStore = Pick<Storage, 'getItem' | 'setItem'>;
 
+export type BackupResult =
+  | { ok: true; raw: string }
+  | { ok: false; reason: 'unavailable' | 'conflict' | 'invalid' };
+
 /** Anche il getter può lanciare SecurityError, prima di qualsiasi getItem. */
 export function getBrowserStorage(source: { readonly localStorage: KeyValueStore }): KeyValueStore | null {
   try {
@@ -42,6 +46,8 @@ export interface SaveSession {
   writable: boolean;
   /** Un'altra sessione ha cambiato il testo salvato: serve un nuovo caricamento. */
   hasConflict(): boolean;
+  /** Copia solo il testo già salvato; non serializza valori temporanei e non scrive. */
+  exportBackup(): BackupResult;
   /** Scrive lo stato; non fa nulla e restituisce false se la sessione non è scrivibile. */
   persist(next: GameSaveV1): boolean;
 }
@@ -64,6 +70,22 @@ export function loadGameSave(storage: KeyValueStore | null, clock: () => number 
     issues,
     writable,
     hasConflict: () => conflict,
+    exportBackup() {
+      if (conflict) return { ok: false, reason: 'conflict' };
+      if (!writable || storage === null) return { ok: false, reason: 'unavailable' };
+      try {
+        const raw = storage.getItem(SAVE_KEY);
+        if (raw !== expectedRaw) {
+          conflict = true;
+          return { ok: false, reason: 'conflict' };
+        }
+        if (raw === null || parseSave(raw, clock()).status !== 'ok') return { ok: false, reason: 'invalid' };
+        return { ok: true, raw };
+      } catch (err) {
+        console.error('Esportazione del salvataggio fallita', err);
+        return { ok: false, reason: 'unavailable' };
+      }
+    },
     persist(next) {
       if (!writable || conflict || storage === null) return false;
       try {

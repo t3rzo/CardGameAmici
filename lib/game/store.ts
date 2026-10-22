@@ -4,7 +4,7 @@
  */
 import type { Card } from '../data/cards';
 import { WELCOME_BONUS, type GameSaveV1 } from '../save';
-import { loadOrMigrate } from '../storage';
+import { loadOrMigrate, type BackupResult } from '../storage';
 import type { ItemsData, SaveData } from '../types';
 import type { CollectionData } from './collection';
 import { COST_SINGLE, COST_TEN, pullOne, pullTen, type Rng } from './gacha';
@@ -29,6 +29,7 @@ export type SummonResult =
 export interface GameStore {
   getState(): GameSnapshot;
   subscribe(listener: Listener): () => void;
+  exportBackup(): BackupResult;
   summon(count: 1 | 10, rng?: Rng): SummonResult;
   addCards(cards: readonly Card[]): number;
   toggleCard(card: Card): boolean;
@@ -111,6 +112,14 @@ export function createGameStore(storage: KeyValueStore | null, options: StoreOpt
     subscribe(listener) {
       listeners.add(listener);
       return () => void listeners.delete(listener);
+    },
+    exportBackup() {
+      const result = loaded.session.exportBackup();
+      if (!result.ok && result.reason === 'conflict') {
+        current = derive();
+        for (const listener of listeners) listener(current);
+      }
+      return result;
     },
     summon(count, rng) {
       if (count !== 1 && count !== 10) throw new RangeError('Numero di evocazioni non valido');

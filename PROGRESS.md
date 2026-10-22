@@ -3,38 +3,86 @@
 > Registro operativo tra sessioni. Aggiornarlo alla fine di ogni task, anche se non riuscito. Non registrare come fatto ciò che è soltanto pianificato.
 
 ## Stato attuale
-- **Codice attivo:** PHP. Il porting Next.js viene rifatto in `cardgameamici-nextjs/` (branch `nextjs-migration`); per ora contiene solo lo scheletro.
-- **Fase attiva:** Fase 0 — Migrazione a Next.js/Vercel.
-- **Task attivo:** 0.1 — Porting, rifatto a passi (0.1a–0.1h in `ROADMAP.md`). 0.1a completato; prossimo: 0.1b.
-- **Ultimo aggiornamento:** 2026-10-14.
-- **Ultimo commit verificato:** `2c1e8a8` su `main` ("versione nextJS").
-- **Test eseguiti:** su 0.1a: `npm install`, `typecheck`, `build`, avvio con `npm run dev` e navigazione delle 4 pagine nel browser (2026-10-14). Nessun test automatico ancora: arrivano con 0.1b.
+- **Fase attiva:** Fase 1, dati e salvataggi. Prova locale mirata del gacha eseguita; il percorso completo della Fase 0 resta aperto. L'utente dichiara il progetto già attivo su Vercel.
+- **Task attivo:** consolidamento del progetto su GitHub `main` e verifica del collegamento Vercel, richiesti dall'utente il 2026-10-22; in corso. Il prossimo task funzionale resta l'esportazione non distruttiva del salvataggio.
+- **Ultimo aggiornamento:** 2026-10-22.
+- **Aperti dalla Fase 0:** percorso completo nel browser e prova in produzione; `npm audit` non eseguito in questa sessione.
+- **Ultimi commit verificati:** correzioni pubblicate su `origin/nextjs-migration` in `326f3e4`. Ramo locale `codex/consolidate-main`: merge `bdeb03d` conserva `main` e le PR #4/#5; merge `540c4dd` conserva anche le due revisioni PHP rimaste fuori da main. In preparazione la PR di consolidamento; nessun force push o cancellazione di branch.
+- **Verifiche attuali:** intera suite, 125/125 con `node --import tsx --test tests/*.test.ts`, più `npm run typecheck`, `npm run build` e controllo del diff riusciti dopo l'integrazione. App, componenti, librerie, asset, test e configurazioni runtime identici al commit verificato `326f3e4`; uniti storia e documentazione. Per le prove browser dei salvataggi vedere i task precedenti. Il comando alternativo Node evita l'errore IPC di `npm test` già registrato nella review.
+- **Pubblicazione Vercel:** `.vercel/project.json` indica `gachamico`; i controlli GitHub di main citano anche `card-game-amici` e `card-game-amici-cardgameamici-nextjs`, entrambi con esiti falliti precedenti al consolidamento. La CLI segnala token non valido e il browser richiede login: accesso da ripristinare prima di verificare/configurare il progetto e pubblicare. Non cambiare dominio né credenziali per tentativi.
+- **Verifiche nel mio ambiente per l'ultima consegna (1.4, non ancora sul repo dell'utente):** 55 test con tsx, `tsc` strict su `lib/` e `tests/`.
+
+## Collaborazione e stato di git (verificato dall'output dell'utente, 2026-10-15)
+> Sezione storica: il consolidamento del 2026-10-22 è stato richiesto esplicitamente dall'utente. Stato aggiornato nel registro sotto; le vecchie indicazioni di attendere una decisione prima del merge sono superate da questa autorizzazione.
+- **Regola:** Silvestro Marfella (`silvestromarfella78-dot`) collabora al progetto su un'altra parte. Il suo lavoro non va mai cancellato né sovrascritto, e le sue PR vanno mantenute.
+- `nextjs-migration` è a `e1adb7c` ("Task 1.3"), allineato al remoto, albero pulito. Il tag `php-finale` è stato spostato su `5190036` (ultimo commit solo PHP) dall'utente.
+- `origin/main` è ad `a6c5917` e contiene le PR #4 e #5 di Silvestro: uno scheletro Next.js separato in `cardgameamici-nextjs/` (con asset duplicati, circa 65 MB) e versioni diverse di `PROGRESS.md`, `ROADMAP.md`, `MIGRAZIONE.md` ("passo 0.1a").
+- Esistono due branch `claude/quizzical-boyd-77957d` e `claude/sad-tereshkova-cffd98` con correzioni al codice PHP; non letti.
+- **Da decidere con l'utente e con Silvestro, prima di unire `nextjs-migration` in `main`:** come conciliare i due progetti Next.js e le due versioni dei documenti. Nessuna unione né cancellazione finché non è deciso.
 
 ## Decisioni confermate
 - Procedere per piccoli task isolati. Priorità: dati e salvataggi, poi gacha, combattimento, progressione, restyling.
-- Non iniziare restyling o bilanciamento prima di avere una base dati affidabile.
-- Il gioco è un RPG gacha a carte 2D: niente personaggi o combattimenti 3D. I minigiochi in `ROADMAP.md` sono solo proposte.
-- Direzione tecnica: Next.js 16 (App Router) + TypeScript strict, deploy su Vercel con Root Directory `cardgameamici-nextjs`. Il PHP resta intatto e di riferimento finché il porting non è verificato (0.3); la sua rimozione è il task 0.5.
-- Porting come copia fedele del PHP, bug compresi (decisione dell'utente del 2026-10-14): si corregge solo ciò che impedisce di compilare, e ogni deviazione va annotata. I bug restano nei task della roadmap. Le "Differenze rispetto al PHP" di `MIGRAZIONE.md` riguardano il porting perso e non si applicano.
-- Nel porting nessun backend: stato solo in `localStorage`, chiavi e formato invariati rispetto al PHP.
-- Dal 2026-10-14 l'agente lavora su un clone locale con git, rete, Node v24 e PHP 8.5 (installato con Homebrew solo per i test di parità): le modifiche vanno committate nel repository, non consegnate come zip. L'account GitHub dell'utente non ha permessi di scrittura su `t3rzo/CardGameAmici`: si pubblica sul fork `silvestromarfella78-dot/CardGameAmici` e si apre una PR.
+- Il progetto gira su Next.js 15 (App Router) + TypeScript, con deploy su Vercel. Il codice PHP è la versione precedente, sostituita dal porting.
+- Nessun backend per i salvataggi nei percorsi verificati: `GameProvider` usa `createGameStore` → `loadOrMigrate` e la chiave canonica `cardGame`; le chiavi legacy restano conservate. Vercel ospita l'app, senza sincronizzazione server dei progressi implementata in questi moduli.
+- Dal 2026-10-22 l'agente accede direttamente al repository locale e a Git. Le note precedenti su consegne zip e assenza di accesso descrivono il vecchio ambiente.
 - Evitare modifiche distruttive; mantenere le chiavi legacy finché la migrazione dati non è verificata.
-- Statistiche canoniche proposte: `attack`, `health`, `defense`, `speed`. Mappatura usata da `game/battle_view.php`: forza→attacco, mentalità→vita (×5), tecnica→difesa, velocità→velocità.
+- **Nuova autorizzazione 2026-10-22:** l'utente richiede commit e push dopo ogni modifica verificata, consolidamento su `main` e verifica/aggiornamento Vercel. Questa istruzione sostituisce i precedenti divieti di commit/push automatici; regola registrata anche in `AGENTS.md`.
 
 ## Registro degli interventi
 
-Formato da replicare a ogni task:
+#### 2026-10-22 — Consolidamento GitHub e pubblicazione (in corso)
+- **Richiesta:** usare e pubblicare i Markdown del repository, eseguire commit/push dopo i task verificati e unificare il lavoro in `main`; controllare anche Vercel. Autorizzazione permanente aggiunta ad `AGENTS.md`.
+- **Stato iniziale riverificato:** `main` remoto `a6c5917` contiene PHP e scheletro in sottocartella; `nextjs-migration` contiene il gioco completo nella radice. Nessuna PR aperta. `claude/quizzical-boyd-77957d` è già antenato di main; `claude/sad-tereshkova-cffd98` ha due commit PHP non ancora inclusi (`628d24b`, `1875303`).
+- **Correzioni già pubblicate:** `326f3e4` su `nextjs-migration`, con gacha atomico, lock fra schede, getter negato, test e memoria delle sessioni precedenti. Push confermato dalla CLI Git.
+- **Integrazione preparata:** merge reale di `main` nel ramo `codex/consolidate-main`, preservando gli autori e le PR #4/#5. Risolti 60 conflitti: 49 file (47 asset e 2 CSS) identici byte per byte, 11 file testuali risolti mantenendo il runtime completo e unendo le note. Le pagine segnaposto e la vecchia configurazione del progetto in sottocartella restano recuperabili nella storia. Direzione grafica 2D e proposte future del collaboratore conservate nella roadmap senza implementarle.
+- **Rami PHP:** merge reale del branch con le due revisioni residue; mantenuta la rimozione di `config/enemies.php`, `game/battle_view.php` e del relativo `.bak`, perché il runtime è Next.js. Contenuto e commit restano nella storia Git; l'eventuale progressione zone del PHP è annotata nel task dedicato, senza introdurre nuove regole in questo consolidamento. Tutti i rami remoti esistenti risultano antenati del ramo integrato.
+- **Documentazione:** aggiunto `README.md` con unica app nella radice e main canonico; aggiornati `MIGRAZIONE.md`, `AGENTS.md`, `ROADMAP.md`, `PROGRESS.md`. Nessuna cancellazione di PR, branch o commit; nessuna modifica alle regole del gioco durante l'integrazione.
+- **Controlli:** 125/125 test, typecheck e build riusciti sul ramo integrato. Confronto diretto conferma runtime identico a `326f3e4`. Resta l'avviso locale di Next sul lockfile esterno, già noto.
+- **Vercel:** la CLI locale non è autenticata validamente; dashboard browser alla pagina di login. Richiesto all'utente di eseguire `vercel login`, senza condividere credenziali. Completare merge e poi verificare l'esito del deploy e il progetto di produzione corretto.
 
-#### [Data] — [ID e titolo task]
-- **Esito:** completato / parziale / bloccato.
-- **Analisi effettuata:** ...
-- **File modificati:** ...
-- **Modifiche effettuate:** ...
-- **Verifiche eseguite:** ...
-- **Risultati dei test:** ...
-- **Rischi o problemi residui:** ...
-- **Commit/PR:** ...
-- **Prossimo task singolo:** ...
+#### 2026-10-22 — 1.7 Accesso negato al getter localStorage
+- **Esito:** completato il task singolo richiesto dall'utente; nessuna modifica distruttiva e tutte le modifiche precedenti conservate.
+- **Criteri verificati:** il getter che lancia `SecurityError` non impedisce l'avvio dello store temporaneo; avviso persistente, nessuna scrittura/cancellazione/migrazione/bonus, gacha x1/x10 rifiutato, lock mantenuto; il ritorno del permesso non sovrascrive la partita con lo stato temporaneo e un nuovo avvio recupera i dati originali.
+- **File modificati in questo task:** `lib/storage.ts`, `lib/game/store.ts`, `components/GameProvider.tsx`, `tests/save.test.ts`, `tests/store.test.ts`, `tests/tab-lock.test.ts`, `docs/data-schema.md`, `PROGRESS.md`, `ROADMAP.md`. Nessuna dipendenza aggiunta, nessuna modifica a schema, chiavi legacy, economia o combattimento.
+- **Implementazione:** `getBrowserStorage` legge il getter dentro un try/catch e restituisce `null` su errore. Caricamento e store accettano lo storage non disponibile come sessione `unavailable`/`read-only`, senza scambiarlo per una nuova partita. Il provider usa l'helper dentro il callback del lock già acquisito; il getter negato non viene più confuso con un errore del lock.
+- **Comportamento:** avvio temporaneo con valori predefiniti, senza bonus; operazioni ordinarie solo in memoria. Avviso persistente che chiarisce che i progressi precedenti non sono caricati e quelli attuali non saranno salvati; ricaricamento necessario per riprovare. Lo stesso avviso copre `getItem` illeggibile. X1/x10 non estraggono carte e non addebitano valuta in questa modalità. Lo stato temporaneo non viene promosso automaticamente a salvataggio se l'accesso torna disponibile.
+- **Test eseguiti:** 95/95 con `node --import tsx --test tests/save.test.ts tests/migrate.test.ts tests/store.test.ts tests/state.test.ts tests/gacha.test.ts tests/tab-lock.test.ts` (6 nuovi casi). Coperti getter accessibile, `SecurityError`, errore generico, distinzione fra storage negato e chiave assente, preservazione byte per byte di dati canonici e legacy durante operazioni in memoria, nessun tentativo implicito di recupero, ripristino solo al nuovo avvio e lock reale mantenuto durante il fallback. La seconda sessione attende e carica il saldo originale dopo il rilascio.
+- **Altri controlli:** `npm run typecheck`, `npm run build` e `git diff --check` riusciti; diff rivisto per mantenere separato questo intervento dalle modifiche precedenti. Resta l'avviso preesistente Next.js sul lockfile esterno alla root.
+- **Browser reale:** avviata la build su `http://127.0.0.1:3018/collection` con storage accessibile: recuperate Stepan e Cesarini e Stepan Maksyimiv e il saldo 0 della prova precedente; nessun errore/avviso nella console. Scheda e server temporanei chiusi al termine. Il diniego è simulato nei test tramite getter che lancia una vera `DOMException` di nome `SecurityError`; nessun permesso del browser o dato di produzione modificato.
+- **Limiti:** nessuna prova manuale nel browser con accesso negato, nessuna verifica sulla produzione Vercel, nessun commit/push/deploy. Web Locks resta necessario; se il lock manca o è negato il gioco continua a fermarsi con l'avviso dedicato invece di permettere scritture concorrenti.
+- **Ordine successivo:** prima un'esportazione non distruttiva del backup, poi importazione validata e infine reset confermato, in task separati. Ordine aggiornato nella roadmap per predisporre il recupero prima di introdurre cancellazioni.
+
+#### 2026-10-22 — 1.7 Protezione del salvataggio fra schede
+- **Esito:** completato localmente su richiesta dell'utente; nessun altro task implementato. Preservate tutte le modifiche non committate delle attività precedenti.
+- **Criteri verificati:** una sessione obsoleta non cancella carte né ripristina un saldo precedente; due avvii non inizializzano/scrivono contemporaneamente; la scheda in attesa carica i progressi aggiornati al rilascio; gacha e migrazioni continuano a funzionare senza cambiare schema o gameplay.
+- **File modificati in questo task:** nuovi `lib/tab-lock.ts` e `tests/tab-lock.test.ts`; modificati `lib/storage.ts`, `lib/game/store.ts`, `components/GameProvider.tsx`, `components/Shell.tsx`, `tests/save.test.ts`, `tests/store.test.ts`, `docs/data-schema.md`, `PROGRESS.md`, `ROADMAP.md`. Il diff include anche il gacha già realizzato nel task precedente, non riscritto qui.
+- **Implementazione:** Web Lock esclusivo `cardGame.writer` tenuto dal provider per tutta la sessione, prima del caricamento e della migrazione; le altre schede mostrano attesa e si avviano automaticamente al rilascio. Cleanup con annullamento della richiesta in coda, rilascio del lock e rimozione della sottoscrizione. API assente/rifiutata: avviso, nessuno store né scritture concorrenti.
+- **Difesa aggiuntiva:** ogni `persist` confronta il testo del salvataggio con l'ultima lettura/scrittura riuscita. Se è cambiato non scrive, segnala conflitto e blocca gli aggiornamenti dello store fino al ricaricamento; avviso persistente nell'interfaccia. Le operazioni gacha obsolete falliscono senza addebito o assegnazione. Il controllo non dipende dal timestamp e conserva eventuali sostituzioni esterne, anche corrotte o di versione diversa.
+- **Test eseguiti:** 89/89 con `node --import tsx --test tests/save.test.ts tests/migrate.test.ts tests/store.test.ts tests/state.test.ts tests/gacha.test.ts tests/tab-lock.test.ts` (14 nuovi casi). Verificati conflitto con timestamp uguale, due sessioni su chiave assente, cancellazione/sostituzione esterna, errore di lettura ritentabile, blocco delle mutazioni successive e degli updater, gacha x1/x10 obsoleto senza scritture, lock reale di Node 24.21.0 con due avvii, annullamento dell'attesa, rilascio/ricaricamento e setup/cleanup/setup StrictMode. API assente/rifiutata: nessun caricamento.
+- **Altri controlli:** `npm run typecheck` e `npm run build` riusciti; diff esaminato e `git diff --check` riuscito. Resta l'avviso preesistente di Next.js sulla root inferita da un lockfile esterno, non modificato. Nessuna dipendenza aggiunta.
+- **Browser reale:** build locale su `http://127.0.0.1:3018`, origine di prova separata dai salvataggi precedenti e dalla produzione. Prima scheda con 100 Fragment; seconda in attesa senza interfaccia di gioco. Prima x1: carta Stepan e Cesarini e saldo 50. Chiusa la prima scheda, la seconda si avvia automaticamente con gli stessi progressi. Seconda x1: Stepan Maksyimiv, saldo 0. Dopo navigazione alla collezione e refresh restano entrambe le carte. Log della seconda scheda senza errori/avvisi. Screenshot temporanei: `/tmp/cardgame-seconda-scheda-attesa.png`, `/tmp/cardgame-progresso-tra-schede.png`.
+- **Limiti:** richiede Web Locks disponibile; il confronto del testo da solo non è atomico, la serializzazione è fornita dal lock. Le versioni precedenti dell'app non adottano il lock: non garantita l'esclusione contro schede rimaste su vecchio codice. Nessuna prova in produzione, nessun commit/push/deploy. Il getter `localStorage` negato ora viene intercettato indirettamente dal callback del lock e mostra l'avviso generico: la gestione esplicita con eventuale fallback resta il prossimo task separato.
+
+#### 2026-10-22 — 1.6 Persistenza immediata delle evocazioni gacha
+- **Esito:** task circoscritto completato e verificato localmente, ripreso dopo interruzione su richiesta dell'utente. Nessun altro task implementato.
+- **Criteri di accettazione:** x1 e x10 salvano costo e carte in una sola scrittura prima dell'animazione; saldo insufficiente o salvataggio fallito non addebitano valuta; refresh/navigazione non perdono le carte; probabilità, garanzia x10 e regole dei duplicati restano invariate.
+- **File modificati:** `lib/game/store.ts`, `components/GameProvider.tsx`, `components/Gacha.tsx`, `tests/store.test.ts`, `PROGRESS.md`, `ROADMAP.md`.
+- **Implementazione:** `GameStore.summon(1 | 10, rng?)` verifica scrivibilità e saldo, usa le estrazioni già esistenti, prepara saldo e collezione e li salva insieme. Il percorso richiede persistenza riuscita prima di pubblicare lo stato; se la scrittura fallisce mantiene saldo e collezione precedenti e consente di riprovare. Le altre operazioni conservano il comportamento in memoria già previsto.
+- **Interfaccia:** il provider espone `summon`; il gacha avvia l'animazione solo dopo il successo e mostra le carte come già aggiunte. Rimossa la conferma manuale “Aggiungi”. I duplicati non aumentano le copie e non azzerano livello, XP o data di raccolta. Nessuna modifica a schema, chiavi legacy, costi, probabilità o combattimento; nessuna dipendenza aggiunta.
+- **Test automatici:** 41/41 con `node --import tsx --test tests/store.test.ts tests/state.test.ts tests/gacha.test.ts`, inclusi 9 nuovi casi. Coperti x1/x10 con saldo esatto, una sola scrittura/notifica con lo stato completo, riapertura immediata, saldo insufficiente, errore di scrittura e successivo tentativo, duplicati, conservazione delle chiavi legacy, sola lettura ed errore nell'estrazione. `npm run typecheck` e `npm run build` riusciti prima dell'interruzione; ripresa senza ulteriori modifiche al codice. Diff esaminato e `git diff --check` riuscito.
+- **Browser reale, build locale:** avvio con `npm run start -- --hostname 127.0.0.1 --port 3017`. Prima x1: 100 → 50 Fragment, refresh durante “Sto tirando la carta…”, Bruno Silvati ancora in collezione. Dopo l'interruzione riaperta la stessa origine senza resettare i dati: saldo 50 e carta presenti. Seconda x1: 50 → 0, navigazione alla collezione durante l'animazione e refresh; presenti Bruno Silvati e Michele e Antonio. Tornando al gacha x1 e x10 disabilitate. Log della scheda senza errori/avvisi. Screenshot temporaneo: `/tmp/cardgame-gacha-verifica.png`.
+- **Limiti:** x10 e gli errori di scrittura provati nei test, non manualmente nel browser; nessuna prova sulla produzione Vercel, nessun commit/push/deploy. Resta l'avviso Next.js sulla root inferita da un lockfile esterno. Restano aperti la sovrascrittura tra schede e il getter `localStorage` non protetto, già descritti nella review.
+
+#### 2026-10-22 — Review mirata dati e salvataggi
+- **Richiesta:** prima code review, senza implementare nuove funzionalità. Criteri: verificare i punti reali di lettura/scrittura, riprodurre i difetti segnalati e registrare controlli e limiti.
+- **Stato reale:** il codice è più avanti della memoria precedente: `Card.stats` usa già `Stats`; `GameProvider` usa lo store canonico. Le vecchie caselle aperte della roadmap non provano che manchi l'implementazione: non chiuse automaticamente senza le rispettive verifiche.
+- **File esaminati:** `components/{GameProvider,Gacha,Shell}.tsx`, `app/layout.tsx`, `lib/{storage,save}.ts`, `lib/game/{store,state,gacha}.ts` e test pertinenti; consultate configurazioni e documentazione dati. Nessun audit completo del gameplay o della sicurezza.
+- **P1 — Ricompensa gacha non persistente:** `components/Gacha.tsx:93-125,130-170,173-184`. Il costo viene salvato subito; il risultato resta nello stato React fino ad “Aggiungi”. Refresh o navigazione prima della raccolta perdono la carta senza rimborso. Riprodotto eseguendo il vero handler `startSingle` con timer simulati e riaprendo lo store: 100 → 50 Fragment, collezione vuota.
+- **P1 — Sovrascrittura tra schede:** `lib/game/store.ts:79-87`. Ogni istanza conserva uno snapshot e riscrive tutto senza controllare modifiche esterne. Riprodotto con due store sullo stesso storage: A spende 50 e aggiunge una carta, B guadagna 10; al riavvio saldo 110 anziché 60 e carta cancellata. Serve una gestione esplicita dei conflitti o dell'accesso da più schede.
+- **P2 — Accesso allo storage fuori dalla protezione:** `components/GameProvider.tsx:50-54`. Il getter `window.localStorage` può lanciare `SecurityError` prima che lo storage arrivi alle funzioni protette. Riprodotto il corpo reale dell'effetto con getter che lancia: nessuno snapshot inizializzato, fallback dello store non raggiunto.
+- **Verifiche:** 66/66 test mirati, typecheck e build riusciti; tre riproduzioni isolate riuscite in `/tmp/cardgame-review.mts` (file temporaneo, non parte del progetto). Nessun dato reale del browser letto o modificato. Build con avviso sulla root inferita da un ulteriore lockfile nella directory dell'utente; configurazione non cambiata.
+- **Modifiche:** solo `PROGRESS.md` e annotazione del difetto gacha in `ROADMAP.md`. Nessun fix, commit, push o deploy. Il plugin Code Review disponibile espone controlli CI delle PR, non una review del working tree; revisione svolta direttamente sui file locali.
+- **Limiti:** le riproduzioni non sostituiscono una prova nel browser; produzione Vercel non ispezionata; non eseguita l'intera suite. Gli altri task della roadmap restano da verificare singolarmente.
 
 #### 2026-10-12 — 1.1 Ricognizione mirata (sul codice PHP)
 - **Esito:** completato con riserve. Nessun codice modificato.
@@ -43,50 +91,59 @@ Formato da replicare a ogni task:
 
 #### 2026-10-13 — 0.1 Porting PHP → Next.js
 - **Esito:** parziale. Codice scritto, non compilato né eseguito su un ambiente reale.
-- **File creati (nello zip):** `package.json`, `tsconfig.json`, `next.config.mjs`, `.gitignore`, `public/placeholder.svg`, `app/{layout,page}.tsx`, `app/{gacha,battle,collection}/page.tsx`, `app/styles/game.css`, `components/*.tsx` (10), `lib/{assets,fx,rarity,storage,types}.ts`, `lib/data/*.ts` (6), `lib/game/*.ts` (4), `tests/*.test.ts` (3), `MIGRAZIONE.md`.
+- **File creati:** `package.json`, `tsconfig.json`, `next.config.mjs`, `.gitignore`, `public/placeholder.svg`, `app/{layout,page}.tsx`, `app/{gacha,battle,collection}/page.tsx`, `app/styles/game.css`, `components/*.tsx` (10), `lib/{assets,fx,rarity,storage,types}.ts`, `lib/data/*.ts` (6), `lib/game/*.ts` (4), `tests/*.test.ts` (3), `MIGRAZIONE.md`.
 - **Da spostare senza modifiche:** `assets/css/main.css` e `gacha.css` in `app/styles/`; `images/`, `sounds/`, `gif/` in `public/`.
 - **Da eliminare:** `index.php`, `admin.php`, `search.php`, `config/`, `game/`, `css/`, `assets/data/`. Elenco completo e differenze di comportamento in `MIGRAZIONE.md`.
-- **Verifiche dichiarate:** `tsx --test` su 3 file di test, 21 test passati; `tsc` strict su `lib/` e `tests/`. Non più riproducibili: i test non sono nel repository.
+- **Verifiche eseguite:** `tsx --test` su 3 file di test, 21 test passati, ripetuti 5 volte dopo aver corretto un test instabile (nel test, non nel codice). Le statistiche delle carte coincidono con valori calcolati a parte con `zlib.crc32` applicando le formule di `cards.php`. `tsc` strict su `lib/` e `tests/` senza errori. I componenti sono stati controllati con `tsc` solo contro stub dei tipi di React e Next.
 - **Verifiche non eseguite:** `npm install`, `npm run typecheck`, `npm run build`, avvio nel browser, deploy su Vercel.
-- **Fuori ambito, toccato dal porting:** parte di 1.3, parte di 1.5 e la correzione del drop di equipaggiamento. Nessuno di questi task è considerato completato.
-- **Rischi residui:** componenti mai compilati con i tipi reali; hydration non provata; versioni di Next e React non installate.
+- **Fuori ambito del task, toccato dal porting:** parte di 1.3 (la lettura da `localStorage` ha un fallback su JSON malformato in `lib/storage.ts`, ma senza validazione dello schema), parte di 1.5 (il combattimento legge le statistiche con le chiavi giuste, nessuna normalizzazione dei nomi) e la correzione del drop di equipaggiamento. Nessuno di questi task è considerato completato.
+- **Rischi residui:** i componenti non sono mai stati compilati con i tipi reali; l'hydration (scelta del nemico, lettura di `localStorage`) è gestita via effetti ma non provata; Next 15 e React 19 sono versioni dedotte da `^`, non installate qui.
 - **Problemi noti non toccati:** elenco in `MIGRAZIONE.md`.
 
-#### 2026-10-14 — Verifica dello stato reale e allineamento dei documenti
-- **Esito:** completato (solo documenti). Nessun codice modificato.
-- **Analisi effettuata:**
-  - Il commit `2c1e8a8` aggiunge solo documenti e `cardgameamici-nextjs/{.gitignore,.DS_Store}`.
-  - Nessun file `.ts`/`.tsx`/`package.json` in nessun branch né nella storia.
-  - Nessuna copia del porting sul Mac dell'utente: `~/Downloads/CardGameAmici-main.zip` è solo l'archivio di `main`.
-  - Tutti i file PHP sono ancora presenti.
-  - Riverificati sul PHP: chiavi `localStorage`, `DAILY_KEY` in `index.php:43` e `:235`, `mentalita`/`velocita` senza accento in `battle_view.php` contro `mentalità`/`velocità` in `config/`.
-  - Confermato: l'equipaggiamento sta in tre posti (`save.equipped[carta][slot]` in `gallery_view.php`, `equipped: {}` nelle entry della collezione, chiave `equippedItems` usata da `battle_view.php`). Da chiarire in 1.2.
-  - Il branch `claude/sad-tereshkova-cffd98` ha 2 commit non uniti (fix combattimento e zone).
-- **File modificati:** `ROADMAP.md`, `PROGRESS.md`.
-- **Modifiche effettuate:**
-  - Risolti i conflitti Git committati (8 blocchi in `ROADMAP.md`, 1 in `PROGRESS.md`, riferiti al commit inesistente `ad70a31`).
-  - 0.1 riaperta; `search.php` di nuovo tra i problemi aperti.
-  - Aggiunti la direzione del restyling e i minigiochi come proposte future.
-- **Verifiche eseguite:** ricerca dei marker di conflitto su tutti i file tracciati; controllo del diff.
-- **Rischi o problemi residui:**
-  - `agents.md` cita ancora `AGENTS.md` e `storage.js`, e il suo "Ambito attuale" è superato: non modificato perché sono istruzioni permanenti dell'utente.
-  - `MIGRAZIONE.md` descrive file non presenti nel repository.
-- **Commit/PR:** branch `docs/stato-reale-migrazione` sul fork, PR #4 verso `t3rzo/CardGameAmici`.
-- **Prossimo task singolo:** vedi sotto.
-
-#### 2026-10-14 — 0.1a Scheletro Next.js
+#### 2026-10-14 — 0.2 Verifica sul repository reale
 - **Esito:** completato.
-- **Analisi effettuata:** lo zip del porting non è recuperabile (non è su questo Mac, né su GitHub: `t3rzo/ganhagame-nextjs`, creato il 2026-10-13, è vuoto). Con l'utente: porting rifatto a passi in `cardgameamici-nextjs/`, copia fedele, PHP intatto, PHP locale per i test di parità.
-- **File creati:** `cardgameamici-nextjs/{package.json,package-lock.json,tsconfig.json,next.config.mjs}`, `app/layout.tsx`, `app/page.tsx`, `app/{gacha,battle,collection}/page.tsx`, `app/styles/{main,gacha}.css` (copie), `public/{images,sounds,gif}/` (copie).
-- **Modifiche effettuate:** Next.js 16.4.0, React 19.3.0, TypeScript 5.9 (strict). Il layout riprende da `index.php` titolo, font Google e le 4 schede con le stesse classi; le pagine sono segnaposto. `gacha.css` è copiato ma non ancora importato (arriva con 0.1f). Nessun file fuori da `cardgameamici-nextjs/` toccato, a parte `ROADMAP.md`, `PROGRESS.md` e `MIGRAZIONE.md`.
-- **Verifiche eseguite:** `npm install` (0 vulnerabilità); `npm run typecheck` e `tsc --noEmit` (exit 0); `npm run build` (5 rotte statiche generate); `npm run dev`: `/`, `/gacha`, `/battle`, `/collection` → 200, pagina inesistente → 404; asset serviti (`/images/Pasta.png`, `/sounds/Ugo%20Verola.mp3`, `/gif/hakari.gif` → 200); navigazione tra le 4 schede nel browser integrato senza errori in console né nei log del server; `cmp`/`diff -rq`: CSS e 47 asset identici agli originali.
-- **Risultati dei test:** tutti positivi. Nessun test automatico ancora (nessuna logica da testare).
-- **Rischi o problemi residui:** le schede non hanno ancora lo stile del PHP (era nel CSS dentro `index.php`, arriva con 0.1h). Next ha impostato da sé `jsx: react-jsx` e aggiunto `.next/dev/types` a `tsconfig.json`. `admin.php` non viene portato (scrive file sul server, non possibile su Vercel): le carte custom andranno nel codice in 0.1b.
-- **Commit/PR:** branch `nextjs-migration` sul fork, PR verso `t3rzo/CardGameAmici`.
-- **Prossimo task singolo:** 0.1b Dati.
+- **Verifiche eseguite (dall'utente):** `npm install` (30 pacchetti), `npm run typecheck` senza errori con i tipi veri di React e Next, `npm test` 21 su 21, `npm run build` riuscito: `/` e `/battle` dinamiche (leggono `searchParams`), `/collection`, `/gacha` e `/_not-found` statiche.
+- **Rischi residui:** `npm install` segnala 2 vulnerabilità (1 moderata, 1 alta) non ancora esaminate; avviso sugli script di installazione di `esbuild` (dipendenza di `tsx`, usata solo per i test). Comportamento nel browser non verificato.
+
+#### 2026-10-14 — 1.2 Contratto dati canonico
+- **Esito:** completato. Schema approvato dall'utente (decisioni A, B, C, D) il 2026-10-14. Nessun codice modificato.
+- **File creati:** `docs/data-schema.md` (schema `cardGame` versione 1, valori predefiniti, regole di validazione, mappatura legacy → nuovo, priorità nei conflitti, 4 decisioni da approvare).
+- **Analisi effettuata:** rilettura di `lib/types.ts`, `GameProvider.tsx` e `lib/storage.ts` per i campi realmente usati; confronto con i formati scritti dal vecchio PHP e da `search.php`.
+- **Verifiche eseguite:** nessuna esecuzione (task solo documentale).
+- **Rischi residui:** la Fase 0 non è chiusa: se la prova nel browser (0.3) rivela problemi di dati, lo schema potrebbe richiedere ritocchi.
+
+#### 2026-10-14 — 1.3 Caricamento, validazione e salvataggio centralizzati
+- **Esito:** completato come modulo isolato. **Non è collegato al gioco**: `GameProvider` usa ancora le 6 chiavi legacy. Il collegamento viene dopo la migrazione (1.4) e nel task 1.6, per non far perdere di vista le partite esistenti.
+- **File creati/modificati:** `lib/save.ts` (nuovo: tipi `GameSaveV1`, `defaultSave`, `newGameSave`, `parseSave`, `serializeSave`, riparazione campo per campo); `lib/storage.ts` (aggiunti `SAVE_KEY = 'cardGame'` e `loadGameSave`, con `persist` che rifiuta di scrivere se la sessione non è scrivibile; le funzioni preesistenti sono invariate); `tests/save.test.ts` (nuovo, 18 test); `docs/data-schema.md` (marcato approvato).
+- **Comportamento:** assente → predefiniti, nessuna scrittura; JSON illeggibile o non oggetto → copia del testo originale in `cardGame.backup.<ora>` prima di consentire la scrittura, e se la copia fallisce la sessione resta in sola lettura; versione assente o diversa da 1 → sola lettura, dati intatti; storage illeggibile → sola lettura; campo non valido → predefinito solo per quel campo, con segnalazione in `issues`; carte sconosciute e campi di primo livello sconosciuti conservati; chiave `__proto__` nei dati non altera i prototipi.
+- **Verifiche eseguite (nel mio ambiente):** 39 test su 39, ripetuti 3 volte; `tsc` strict su `lib/` e `tests/` senza errori; due mutazioni deliberate del codice (controllo del minimo sui numeri tolto; copia di sicurezza tolta) fanno fallire i test, poi codice ripristinato e 39 su 39 di nuovo.
+- **Verifiche sul repo dell'utente (2026-10-14, output incollato):** `npm test` 39 su 39, `npm run typecheck` pulito, `npm run build` riuscito. Il push è dichiarato dall'utente e non verificabile da me (il repository risponde 404 dall'esterno).
+- **Verifiche non eseguite:** nessuna prova con un `localStorage` reale.
+- **Decisioni prese nel codice (da confermare se non vanno bene):** una voce di collezione non valida viene riparata e non scartata; uno slot di equipaggiamento con valore non valido viene svuotato; gli slot diversi da `weapon`, `armor`, `accessory` non vengono conservati; il bonus di benvenuto non è assegnato da `parseSave` ma da `newGameSave`, da usare solo dopo la migrazione; un salvataggio corrotto riparte da predefiniti senza bonus (i dati vecchi restano nel backup, il ripristino guidato è nel task 1.7).
+- **Rischi residui:** il formato è definito ma nessuna schermata lo usa ancora; la migrazione dei vecchi dati (1.4) non esiste, quindi chi ha già una partita deve continuare con le chiavi legacy finché non è fatta.
+
+#### 2026-10-14 — 1.4 Migrazione compatibile dei salvataggi legacy
+- **Esito:** completato nel mio ambiente. **Non è collegato al gioco** (task 1.6). Da riverificare sul repo con `npm test`.
+- **File creati/modificati:** `lib/migrate.ts` (nuovo: `migrateLegacy`, funzione pura da testo grezzo a `GameSaveV1`, con rapporto di cosa è migrato e cosa scartato); `lib/storage.ts` (aggiunto `loadOrMigrate`, punto d'ingresso unico all'avvio; il resto invariato); `tests/migrate.test.ts` (16 test); `tests/fakeStorage.ts` (helper condiviso, estratto da `save.test.ts`); `tests/save.test.ts` (usa l'helper, nessun test cambiato); `docs/data-schema.md` (regole 6, 7, 8).
+- **Comportamento:** mappatura come da `docs/data-schema.md`; la migrazione parte solo se `cardGame` non esiste; ogni chiave legacy è indipendente; le chiavi legacy non vengono mai scritte né cancellate; la scrittura canonica avviene alla fine in un solo `setItem`, se fallisce non resta nulla di parziale e il tentativo successivo dà lo stesso risultato; le voci senza `level`/`xp` (vecchio `search.php`) ricevono 1 e 0; gli oggetti completi diventano nomi; `gachaCurrency` accetta solo cifre decimali (niente "12abc", "0x10", negativi o decimali); nessuna carta viene scartata.
+- **Decisioni prese nel codice (da confermare):** il bonus va solo a chi non ha nessun dato; chi ha dati senza flag non lo riceve; un salvataggio canonico corrotto riparte da predefiniti senza leggere i legacy (ripristino nel task 1.7).
+- **Verifiche eseguite (nel mio ambiente):** 55 test su 55, ripetuti 3 volte; `tsc` strict su `lib/` e `tests/` senza errori; tre mutazioni deliberate (flag del bonus sempre attivo; salvataggio canonico senza priorità; migrazione che scrive su una chiave legacy) fanno fallire i test, poi codice ripristinato e 55 su 55.
+- **Verifiche non eseguite:** `npm test`, `typecheck` e `build` sul repo; nessuna prova con un `localStorage` reale di un browser con dati vecchi.
+- **Rischi residui:** il formato canonico e la migrazione non sono ancora usati da nessuna schermata, quindi nel browser non cambia nulla finché non si fa il task 1.6. Un browser con dati vecchi è l'unica prova realistica e andrà fatta in quel task.
+
+#### 2026-10-15 — 1.5 Normalizzare le statistiche (nomi e conversione)
+- **Esito:** completato nel mio ambiente per la parte di definizione e conversione. L'allineamento dei singoli percorsi è suddiviso nei sotto-task 1.5a, 1.5b, 1.5c, 1.5d (vedi `ROADMAP.md`). Nessun consumatore è stato modificato.
+- **File modificati/creati:** `lib/game/stats.ts` (aggiunti `Stats`, `STAT_KEYS`, `fromLegacy`, `fromRpg`, `parseStats`; il resto invariato); `tests/stat-names.test.ts` (7 test); `tests/unicode.test.ts` (1 test); `docs/data-schema.md` (sezione Statistiche).
+- **Analisi:** semantica verificata sul codice: forza=attacco=attack, mentalità=vita=health, tecnica=difesa=defense, velocità=speed. Discordanze di chiavi trovate nel PHP (`velocita` senza accento in `battle_view.php`, `enemies.php` con accento) già eliminate dal porting grazie ai tipi; restano 4 forme di statistiche nel codice (storica, RPG, nemico, equipaggiamento) e un fallback silenzioso a 50 in `legacyToRpg`, che è quello da togliere nei sotto-task.
+- **Verifiche eseguite (nel mio ambiente):** 63 test su 63; `tsc` strict su `lib/` e `tests/`; tre mutazioni deliberate (niente normalizzazione NFC, statistica mancante sostituita da 50, sorgente con lettera scomposta in `lib/`) fanno fallire i test, poi ripristino a 63 su 63.
+- **Verifiche non eseguite:** `npm test`, `typecheck` e `build` sul repo dell'utente.
+- **Rischi residui:** `legacyToRpg` conserva ancora il fallback a 50; `Card.stats`, `Enemy`, `EquipmentItem` e `BattleStats` usano ancora i nomi italiani con accento finché non si fanno i sotto-task.
 
 ## Prossima azione esatta
-Eseguire soltanto il passo 0.1b di `ROADMAP.md`: portare `config/*.php` in `cardgameamici-nextjs/lib/data/*.ts` (carte con `crc32` e `genStats`/`genStatsLegacy`, pesi rarità, carte custom, nemici, equipaggiamento, skill, task, zone) e aggiungere lo script `test` con test di parità contro l'output reale del PHP (`php` è installato). Nessuna interfaccia e nessuna correzione dei bug.
+1. Prossimo task singolo: 1.7 — esportare un backup del salvataggio, senza importare, resettare o modificare la partita. Verificare il download e il contenuto, inclusa la conservazione dei dati già supportati dallo schema.
+2. Non esportare i valori temporanei come se fossero la partita originale quando lo storage è negato o non caricato. Mantenere la protezione fra schede; importazione e reset rimangono task successivi separati.
+
+Le precedenti istruzioni di applicare zip sono superate dal codice già presente. Le verifiche manuali complete della Fase 0 rimangono aperte. Dal 2026-10-22 commit, push e consolidamento su main sono autorizzati dall'utente; verificare Vercel e preservare la storia dei collaboratori prima di ogni integrazione.
 
 ## Prompt breve da usare a ogni nuova sessione
 Leggi `AGENTS.md`, `ROADMAP.md` e `PROGRESS.md`. Verifica sul repository lo stato del task attivo. Lavora esclusivamente sul prossimo task singolo indicato in `PROGRESS.md`, seguendo i criteri di accettazione della roadmap. Riduci il contesto al minimo necessario: ispeziona solo i file pertinenti, non fare refactor fuori ambito e non implementare task futuri. Esegui verifiche mirate e aggiorna `PROGRESS.md` con risultati reali, file modificati, test effettivamente eseguiti, rischi residui e prossimo task. Se il task attivo è già completato, verifica le prove e passa al successivo solo se i criteri sono soddisfatti.

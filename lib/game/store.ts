@@ -1,0 +1,159 @@
+/**
+ * Negozio dello stato di gioco: carica (con migrazione), applica le modifiche e scrive solo tramite `persist`.
+ * Indipendente da React e dal browser: riceve lo storage, quindi è testabile con uno storage finto.
+ */
+import type { Card } from '../data/cards';
+import { WELCOME_BONUS, type GameSaveV1 } from '../save';
+import { loadOrMigrate } from '../storage';
+import type { ItemsData, SaveData } from '../types';
+import type { CollectionData } from './collection';
+import { COST_SINGLE, COST_TEN, pullOne, pullTen, type Rng } from './gacha';
+import * as state from './state';
+
+export interface GameSnapshot {
+  save: SaveData;
+  collection: CollectionData;
+  currency: number;
+  items: ItemsData;
+  /** false se in questo momento i progressi non vengono scritti su disco. */
+  saving: boolean;
+  saveWarning?: string;
+}
+
+export type Listener = (snapshot: GameSnapshot) => void;
+
+export type SummonResult =
+  | { ok: true; cards: Card[] }
+  | { ok: false; reason: 'insufficient-funds' | 'save-unavailable' };
+
+export interface GameStore {
+  getState(): GameSnapshot;
+  subscribe(listener: Listener): () => void;
+  summon(count: 1 | 10, rng?: Rng): SummonResult;
+  addCards(cards: readonly Card[]): number;
+  toggleCard(card: Card): boolean;
+  spend(amount: number): boolean;
+  earn(amount: number): void;
+  updateSave(fn: (s: SaveData) => SaveData): void;
+  updateItems(fn: (i: ItemsData) => ItemsData): void;
+}
+
+export interface StoreOptions {
+  clock?: () => number;
+  /** Messaggi per il giocatore (benvenuto, import, problemi di salvataggio). */
+  notify?: (message: string) => void;
+}
+
+type KeyValueStore = Pick<Storage, 'getItem' | 'setItem'>;
+
+export function createGameStore(storage: KeyValueStore | null, options: StoreOptions = {}): GameStore {
+  const clock = options.clock ?? Date.now;
+  const notify = options.notify ?? (() => undefined);
+  const loaded = loadOrMigrate(storage, clock);
+  const writable = loaded.session.writable;
+
+  let save: GameSaveV1 = loaded.session.save;
+  let persistFailed = writable && (loaded.origin === 'new-game' || loaded.origin === 'migrated') && !loaded.written;
+  const listeners = new Set<Listener>();
+
+  const derive = (): GameSnapshot => ({
+    save: state.saveView(save),
+    collection: save.collection,
+    currency: save.currency.fragments,
+    items: state.itemsView(save),
+    saving: writable && !persistFailed && !loaded.session.hasConflict(),
+    ...(loaded.session.hasConflict()
+      ? { saveWarning: 'La partita è cambiata in un’altra scheda. Ricarica la pagina prima di continuare.' }
+      : loaded.session.status === 'unavailable'
+        ? { saveWarning: 'Salvataggio locale non accessibile. Sessione temporanea: i progressi precedenti non sono caricati e quelli attuali non verranno salvati. Ricarica la pagina per riprovare.' }
+        : {}),
+  });
+  let current = derive();
+
+  switch (loaded.origin) {
+    case 'new-game':
+      if (loaded.written) notify(`🎁 Benvenuto! Hai ricevuto ${WELCOME_BONUS} Fragment per iniziare!`);
+      break;
+    case 'migrated':
+      if (loaded.written) notify('✓ Dati della versione precedente importati.');
+      break;
+    case 'reset':
+      notify('⚠️ Il salvataggio era illeggibile: ne è stata conservata una copia e si riparte da zero.');
+      break;
+    case 'read-only':
+      notify('⚠️ Salvataggio non scrivibile: i progressi di questa sessione non verranno salvati.');
+      break;
+    case 'existing':
+      break;
+  }
+  if (persistFailed) notify('⚠️ Impossibile salvare i progressi.');
+
+  function commit(next: GameSaveV1, requirePersistence = false): boolean {
+    if (loaded.session.hasConflict()) return false;
+    let persisted = false;
+    if (writable) {
+      const ok = loaded.session.persist(next);
+      if (!ok && !persistFailed) notify(loaded.session.hasConflict()
+        ? '⚠️ Partita modificata in un’altra scheda: ricarica la pagina.'
+        : '⚠️ Impossibile salvare i progressi.');
+      persistFailed = !ok;
+      persisted = ok;
+    }
+    // Le evocazioni diventano visibili solo dopo aver salvato costo e ricompensa insieme.
+    if (!loaded.session.hasConflict() && (!requirePersistence || persisted)) save = next;
+    current = derive();
+    for (const listener of listeners) listener(current);
+    return persisted;
+  }
+
+  return {
+    getState: () => current,
+    subscribe(listener) {
+      listeners.add(listener);
+      return () => void listeners.delete(listener);
+    },
+    summon(count, rng) {
+      if (count !== 1 && count !== 10) throw new RangeError('Numero di evocazioni non valido');
+      if (!writable || loaded.session.hasConflict()) return { ok: false, reason: 'save-unavailable' };
+      const paid = state.spend(save, count === 1 ? COST_SINGLE : COST_TEN);
+      if (!paid) return { ok: false, reason: 'insufficient-funds' };
+      const cards = count === 1 ? [pullOne(rng)] : pullTen(rng);
+      const next = state.addCards(paid, cards, clock()).save;
+      if (!commit(next, true)) return { ok: false, reason: 'save-unavailable' };
+      return { ok: true, cards };
+    },
+    addCards(cards) {
+      if (loaded.session.hasConflict()) return 0;
+      const result = state.addCards(save, cards, clock());
+      if (result.added > 0) commit(result.save);
+      return loaded.session.hasConflict() ? 0 : result.added;
+    },
+    toggleCard(card) {
+      const owned = Object.hasOwn(save.collection, card.name);
+      if (loaded.session.hasConflict()) return owned;
+      const result = state.toggleCard(save, card, clock());
+      commit(result.save);
+      return loaded.session.hasConflict() ? owned : result.owned;
+    },
+    spend(amount) {
+      if (loaded.session.hasConflict()) return false;
+      const next = state.spend(save, amount);
+      if (!next) return false;
+      commit(next);
+      return !loaded.session.hasConflict();
+    },
+    earn(amount) {
+      if (loaded.session.hasConflict()) return;
+      commit(state.earn(save, amount));
+    },
+    updateSave(fn) {
+      if (loaded.session.hasConflict()) return;
+      const before = state.saveView(save);
+      commit(state.applySaveView(save, before, fn(before)));
+    },
+    updateItems(fn) {
+      if (loaded.session.hasConflict()) return;
+      commit(state.applyItemsView(save, fn(state.itemsView(save))));
+    },
+  };
+}

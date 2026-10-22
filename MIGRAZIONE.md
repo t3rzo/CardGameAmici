@@ -1,8 +1,10 @@
 # Migrazione da PHP a Next.js (Vercel)
 
-> **Aggiornamento 2026-10-14.** Lo zip descritto qui non è mai arrivato nel repository e il porting viene rifatto. Rispetto a questo documento cambiano tre cose: il progetto sta in `cardgameamici-nextjs/` e non nella radice; il PHP resta intatto fino alla verifica (la rimozione è il task 0.5); il porting è una copia fedele del PHP, quindi le "Differenze rispetto al PHP" qui sotto non si applicano. Piano a passi e stato in `ROADMAP.md` (0.1a–0.1h) e `PROGRESS.md`.
+> **Aggiornamento 2026-10-22 — consolidamento autorizzato dall'utente.** Il gioco attivo è l'app Next.js nella radice, proveniente da `nextjs-migration`. `main` diventa il riferimento condiviso. Lo scheletro in `cardgameamici-nextjs/` delle PR #4 e #5 resta recuperabile dalla storia Git, mantenuta mediante merge: le pagine segnaposto non sostituiscono il gioco completo. I 47 asset e i 2 CSS dello scheletro coincidono con quelli nella radice. La vecchia indicazione di rifare il porting nella sottocartella è superata. Per avvio e pubblicazione usare `README.md`; per lo stato dei task usare `PROGRESS.md` e `ROADMAP.md`.
 
-Porting del gioco esistente in Next.js 15 (App Router) + TypeScript. Stessi dati, stesse chiavi `localStorage`, stesse schermate. Nessun backend: il gioco è singleplayer e locale, quindi Vercel serve solo i file.
+Porting del gioco esistente in Next.js 15 (App Router) + TypeScript. Nessun backend: il gioco è singleplayer e i salvataggi sono locali al browser. Ora è usata la chiave canonica `cardGame`, con migrazione non distruttiva delle chiavi legacy: dettagli aggiornati in `docs/data-schema.md`.
+
+Le sezioni seguenti descrivono la migrazione storica: non ripetere rimozioni, creazione di branch o applicazione di zip già superati dal codice presente.
 
 ## Dove va ogni cosa
 

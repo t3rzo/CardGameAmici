@@ -5,9 +5,9 @@ Ogni task va verificato sul codice corrente prima di implementarlo: le note potr
 ## Fase 0 — Migrazione a Next.js/Vercel
 - [x] 0.1 Porting del codice PHP in Next.js + TypeScript (scritto, vedi `MIGRAZIONE.md`).
 - [x] 0.2 Verifica sul repository reale: `npm install`, `typecheck`, `test`, `build` riusciti (2026-10-14).
-- [ ] 0.3 Verifica manuale di galleria, gacha, combattimento, collezione e task nel browser.
-- [ ] 0.4 Deploy su Vercel e prova dello stesso percorso in produzione.
-- [x] 0.5 Consolidamento autorizzato del progetto completo in `main`, preservando la storia dei collaboratori (2026-10-22: PR #6 unita, merge `a236ced`; 125 test, typecheck e build riusciti; tutti i rami precedenti inclusi nella storia). La pubblicazione Vercel resta nel task 0.4: deploy bloccato e accesso da ripristinare, dettagli in `PROGRESS.md`.
+- [x] 0.3 Verifica manuale di galleria, gacha, combattimento, collezione e apertura pannello task nel browser (2026-10-22; eventi e ricompense dei task restano nel lavoro funzionale dedicato).
+- [x] 0.4 Deploy su Vercel e prova dello stesso percorso in produzione (2026-10-22: `gachamico`, main `bb58906`, Production Ready su `gachamico.vercel.app`; refresh della pescata x1, vittoria e subentro fra schede verificati, console senza errori nei percorsi provati).
+- [x] 0.5 Consolidamento autorizzato del progetto completo in `main`, preservando la storia dei collaboratori (2026-10-22: PR #6 unita, merge `a236ced`; 125 test, typecheck e build riusciti; tutti i rami precedenti inclusi nella storia). Pubblicazione Vercel completata nel task 0.4, dettagli in `PROGRESS.md`.
 - **Criterio di completamento:** build pulita, schermate raggiungibili, nessun errore in console, deploy online.
 
 ## Fase 1 — Stabilizzazione dati e salvataggi (priorità massima, dopo la Fase 0)
@@ -51,7 +51,7 @@ Ogni task va verificato sul codice corrente prima di implementarlo: le note potr
 Ordine suggerito, un task per volta:
 - [ ] Collezione e creazione delle carte.
 - [x] Valuta e pescate gacha (inclusa la perdita della carta se non si clicca "Aggiungi").
-  - 2026-10-22: `summon` salva costo e carte insieme prima dell'animazione; errore di scrittura senza addebito. 41 test mirati, typecheck e build riusciti; refresh e navigazione durante x1 verificati nel browser locale. X10 verificata automaticamente; produzione non verificata. Probabilità e duplicati invariati.
+  - 2026-10-22: `summon` salva costo e carte insieme prima dell'animazione; errore di scrittura senza addebito. 41 test mirati, typecheck e build riusciti; refresh e navigazione durante x1 verificati nel browser locale e poi in produzione. X10 verificata automaticamente. Probabilità e duplicati invariati.
 - [ ] Inventario ed equipaggiamento.
 - [ ] Combattimento e risultati.
 - [ ] Progressione delle zone.

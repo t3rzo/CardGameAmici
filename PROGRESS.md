@@ -4,12 +4,12 @@
 
 ## Stato attuale
 - **Fase attiva:** Fase 1, dati e salvataggi. Prova locale mirata del gacha eseguita; il percorso completo della Fase 0 resta aperto. L'utente dichiara il progetto già attivo su Vercel.
-- **Task attivo:** consolidamento GitHub completato tramite PR #6; repository locale e remoto su `main`. Pubblicazione Vercel bloccata per accesso/autenticazione, in attesa del login richiesto all'utente. Il prossimo task funzionale resta l'esportazione non distruttiva del salvataggio.
+- **Task attivo:** pubblicazione Vercel in corso. Login Safari verificato e progetto `gachamico` collegato a GitHub con autorizzazione esplicita dell'utente; root e branch di produzione `main` verificati. Il push della documentazione avvia il deploy da controllare. Il prossimo task funzionale resta l'esportazione non distruttiva del salvataggio.
 - **Ultimo aggiornamento:** 2026-10-22.
 - **Aperti dalla Fase 0:** percorso completo nel browser e prova in produzione; `npm audit` non eseguito in questa sessione.
 - **Ultimo merge verificato:** `a236ced` su `main`, PR [#6](https://github.com/t3rzo/CardGameAmici/pull/6) unita. Include correzioni `326f3e4`, storia di main/PR #4/#5 e revisioni PHP residue tramite merge `bdeb03d` e `540c4dd`. `git branch -r --no-merged main` vuoto; nessun branch o PR cancellato, nessun force push. La cartella di lavoro è su `main`; la nota conclusiva viene pubblicata con un ulteriore commit documentale.
 - **Verifiche attuali:** intera suite, 125/125 con `node --import tsx --test tests/*.test.ts`, più `npm run typecheck`, `npm run build` e controllo del diff riusciti dopo l'integrazione. App, componenti, librerie, asset, test e configurazioni runtime identici al commit verificato `326f3e4`; uniti storia e documentazione. Per le prove browser dei salvataggi vedere i task precedenti. Il comando alternativo Node evita l'errore IPC di `npm test` già registrato nella review.
-- **Pubblicazione Vercel:** `.vercel/project.json` indica `gachamico`; i controlli GitHub citano anche `card-game-amici` e `card-game-amici-cardgameamici-nextjs`. CLI: token non valido; browser: pagina di login. PR #6: "Git author t3rzo must have access to the project on Vercel to create deployments." Merge `a236ced`: "Deployment was blocked" ([dettaglio](https://vercel.com/gacha-card-game-friends/card-game-amici-cardgameamici-nextjs/8SVxg5Ha4bGAXuQgnB1Gm4tK5tgW)). Ripristinare l'accesso e verificare progetto/dominio, radice e branch prima del deploy; sito online non dichiarato aggiornato. Non cambiare dominio o credenziali per tentativi.
+- **Pubblicazione Vercel:** progetto corretto `gachamico`, team `GachaCardGameFriends`, dominio esistente `gachamico.vercel.app`; prima del collegamento il deploy Ready era `FxwLNaSV1LoZpPGSPrta3NY1iC7j` dal vecchio `nextjs-migration`. La CLI resta con token non valido; login in Safari funzionante. Repository `t3rzo/CardGameAmici` collegato dalla dashboard, framework Next.js, root vuota (radice), Node 24.x e Branch Tracking di Production `main`, auto-assegnazione dominio attiva. Deploy del nuovo main da verificare; nessun dominio o dato cambiato.
 - **Verifiche nel mio ambiente per l'ultima consegna (1.4, non ancora sul repo dell'utente):** 55 test con tsx, `tsc` strict su `lib/` e `tests/`.
 
 ## Collaborazione e stato di git (verificato dall'output dell'utente, 2026-10-15)
@@ -29,6 +29,13 @@
 - **Nuova autorizzazione 2026-10-22:** l'utente richiede commit e push dopo ogni modifica verificata, consolidamento su `main` e verifica/aggiornamento Vercel. Questa istruzione sostituisce i precedenti divieti di commit/push automatici; regola registrata anche in `AGENTS.md`.
 
 ## Registro degli interventi
+
+#### 2026-10-22 — Collegamento Vercel al progetto esistente (deploy in corso)
+- **Richiesta e accesso:** l'utente conferma login; CLI ancora con token non valido, ma Safari autenticato come `t3rzo` nel team `GachaCardGameFriends`. Proseguito dalla dashboard, senza leggere o modificare credenziali.
+- **Progetto identificato:** `gachamico`, corrispondente a `.vercel/project.json` e al dominio in uso `gachamico.vercel.app`. Prima dell'intervento era privo di collegamento Git e aveva un vecchio deploy CLI Ready da `nextjs-migration` (Task 1.5c e 1.5d). Non confondere con l'altro progetto `card-game-amici-cardgameamici-nextjs`, citato nei controlli falliti precedenti.
+- **Autorizzazione:** il controllo automatico ha inizialmente bloccato Connect come concessione di accesso al repository privato. Dopo spiegazione, l'utente ha autorizzato esplicitamente il collegamento di `t3rzo/CardGameAmici` a `gachamico` e il deploy automatico di main sul dominio esistente. Conferma visibile in Git Settings: repository collegato. Nessuna autorizzazione a modificare altri progetti, domini o protezioni.
+- **Configurazione verificata:** framework Next.js, comandi automatici, Root Directory vuota (radice), Node 24.x; Production Branch Tracking `main` e dominio `gachamico.vercel.app` con assegnazione automatica. Queste impostazioni erano già corrette e non sono state alterate.
+- **Prossima verifica:** push di questa memoria per avviare il deploy Git di main, poi verificare build, commit distribuito e pagine pubbliche. Non dichiarare concluso il deploy prima di queste prove.
 
 #### 2026-10-22 — Consolidamento GitHub completato, Vercel bloccato
 - **Richiesta:** usare e pubblicare i Markdown del repository, eseguire commit/push dopo i task verificati e unificare il lavoro in `main`; controllare anche Vercel. Autorizzazione permanente aggiunta ad `AGENTS.md`.

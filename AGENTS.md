@@ -35,6 +35,7 @@ Migliorare il progetto in modo incrementale, sicuro e verificabile. Non tentare 
 - Dopo ogni task completato e verificato, creare il commit e pubblicare le modifiche su GitHub; l'utente ha autorizzato commit e push automatici.
 - `main` è il ramo canonico di integrazione. Consolidare il lavoro verificato tramite merge che preservino la storia dei collaboratori; non usare force push e non cancellare branch o PR per risolvere divergenze.
 - Verificare il deploy Vercel collegato dopo la pubblicazione e aggiornare la produzione quando necessario e accessibile. Non dichiarare online una modifica solo perché il push è riuscito.
+- Progetto Vercel di riferimento: `gachamico`, team `GachaCardGameFriends`, dominio `https://gachamico.vercel.app`, repository `t3rzo/CardGameAmici`, produzione da `main` nella radice. Il collegamento GitHub e il deploy automatico sono stati autorizzati esplicitamente dall'utente il 2026-10-22; non cambiare dominio, progetto o ambito di accesso senza nuova autorizzazione.
 - Se accessi, conflitti o controlli impediscono pubblicazione o deploy, conservare il lavoro e registrare esattamente ciò che è stato pubblicato e ciò che resta bloccato.
 
 ## Flusso obbligatorio per ogni task

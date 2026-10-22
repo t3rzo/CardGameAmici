@@ -25,6 +25,7 @@ I progressi si trovano nel `localStorage` del singolo browser, chiave `cardGame`
 - Istruzioni: [AGENTS.md](AGENTS.md). Task e memoria: [ROADMAP.md](ROADMAP.md) e [PROGRESS.md](PROGRESS.md), aggiornati nello stesso repository.
 - Dopo le verifiche, commit e push su GitHub; integrare in `main` preservando la storia dei collaboratori. Non usare force push.
 - Vercel deve pubblicare questa app dalla **radice**, framework Next.js e comando di build `npm run build`. Il branch di produzione di riferimento è `main`.
+- Progetto di produzione: `gachamico` nel team `GachaCardGameFriends`, collegato a questo repository; dominio esistente [gachamico.vercel.app](https://gachamico.vercel.app). I push a `main` avviano un deploy automatico.
 - Verificare separatamente il deploy: un push riuscito non conferma che il sito online sia aggiornato. Non cambiare dominio per risolvere un deploy, perché i salvataggi locali sono legati all'origine del sito.
 
 Le versioni precedenti e le decisioni del porting sono descritte in [MIGRAZIONE.md](MIGRAZIONE.md).

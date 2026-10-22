@@ -4,12 +4,12 @@
 
 ## Stato attuale
 - **Fase attiva:** Fase 1, dati e salvataggi. Prova locale mirata del gacha eseguita; il percorso completo della Fase 0 resta aperto. L'utente dichiara il progetto già attivo su Vercel.
-- **Task attivo:** consolidamento del progetto su GitHub `main` e verifica del collegamento Vercel, richiesti dall'utente il 2026-10-22; in corso. Il prossimo task funzionale resta l'esportazione non distruttiva del salvataggio.
+- **Task attivo:** consolidamento GitHub completato tramite PR #6; repository locale e remoto su `main`. Pubblicazione Vercel bloccata per accesso/autenticazione, in attesa del login richiesto all'utente. Il prossimo task funzionale resta l'esportazione non distruttiva del salvataggio.
 - **Ultimo aggiornamento:** 2026-10-22.
 - **Aperti dalla Fase 0:** percorso completo nel browser e prova in produzione; `npm audit` non eseguito in questa sessione.
-- **Ultimi commit verificati:** correzioni pubblicate su `origin/nextjs-migration` in `326f3e4`. Ramo locale `codex/consolidate-main`: merge `bdeb03d` conserva `main` e le PR #4/#5; merge `540c4dd` conserva anche le due revisioni PHP rimaste fuori da main. In preparazione la PR di consolidamento; nessun force push o cancellazione di branch.
+- **Ultimo merge verificato:** `a236ced` su `main`, PR [#6](https://github.com/t3rzo/CardGameAmici/pull/6) unita. Include correzioni `326f3e4`, storia di main/PR #4/#5 e revisioni PHP residue tramite merge `bdeb03d` e `540c4dd`. `git branch -r --no-merged main` vuoto; nessun branch o PR cancellato, nessun force push. La cartella di lavoro è su `main`; la nota conclusiva viene pubblicata con un ulteriore commit documentale.
 - **Verifiche attuali:** intera suite, 125/125 con `node --import tsx --test tests/*.test.ts`, più `npm run typecheck`, `npm run build` e controllo del diff riusciti dopo l'integrazione. App, componenti, librerie, asset, test e configurazioni runtime identici al commit verificato `326f3e4`; uniti storia e documentazione. Per le prove browser dei salvataggi vedere i task precedenti. Il comando alternativo Node evita l'errore IPC di `npm test` già registrato nella review.
-- **Pubblicazione Vercel:** `.vercel/project.json` indica `gachamico`; i controlli GitHub di main citano anche `card-game-amici` e `card-game-amici-cardgameamici-nextjs`, entrambi con esiti falliti precedenti al consolidamento. La CLI segnala token non valido e il browser richiede login: accesso da ripristinare prima di verificare/configurare il progetto e pubblicare. Non cambiare dominio né credenziali per tentativi.
+- **Pubblicazione Vercel:** `.vercel/project.json` indica `gachamico`; i controlli GitHub citano anche `card-game-amici` e `card-game-amici-cardgameamici-nextjs`. CLI: token non valido; browser: pagina di login. PR #6: "Git author t3rzo must have access to the project on Vercel to create deployments." Merge `a236ced`: "Deployment was blocked" ([dettaglio](https://vercel.com/gacha-card-game-friends/card-game-amici-cardgameamici-nextjs/8SVxg5Ha4bGAXuQgnB1Gm4tK5tgW)). Ripristinare l'accesso e verificare progetto/dominio, radice e branch prima del deploy; sito online non dichiarato aggiornato. Non cambiare dominio o credenziali per tentativi.
 - **Verifiche nel mio ambiente per l'ultima consegna (1.4, non ancora sul repo dell'utente):** 55 test con tsx, `tsc` strict su `lib/` e `tests/`.
 
 ## Collaborazione e stato di git (verificato dall'output dell'utente, 2026-10-15)
@@ -30,15 +30,16 @@
 
 ## Registro degli interventi
 
-#### 2026-10-22 — Consolidamento GitHub e pubblicazione (in corso)
+#### 2026-10-22 — Consolidamento GitHub completato, Vercel bloccato
 - **Richiesta:** usare e pubblicare i Markdown del repository, eseguire commit/push dopo i task verificati e unificare il lavoro in `main`; controllare anche Vercel. Autorizzazione permanente aggiunta ad `AGENTS.md`.
 - **Stato iniziale riverificato:** `main` remoto `a6c5917` contiene PHP e scheletro in sottocartella; `nextjs-migration` contiene il gioco completo nella radice. Nessuna PR aperta. `claude/quizzical-boyd-77957d` è già antenato di main; `claude/sad-tereshkova-cffd98` ha due commit PHP non ancora inclusi (`628d24b`, `1875303`).
 - **Correzioni già pubblicate:** `326f3e4` su `nextjs-migration`, con gacha atomico, lock fra schede, getter negato, test e memoria delle sessioni precedenti. Push confermato dalla CLI Git.
-- **Integrazione preparata:** merge reale di `main` nel ramo `codex/consolidate-main`, preservando gli autori e le PR #4/#5. Risolti 60 conflitti: 49 file (47 asset e 2 CSS) identici byte per byte, 11 file testuali risolti mantenendo il runtime completo e unendo le note. Le pagine segnaposto e la vecchia configurazione del progetto in sottocartella restano recuperabili nella storia. Direzione grafica 2D e proposte future del collaboratore conservate nella roadmap senza implementarle.
+- **Integrazione completata:** merge reale di `main` nel ramo `codex/consolidate-main`, preservando gli autori e le PR #4/#5. Risolti 60 conflitti: 49 file (47 asset e 2 CSS) identici byte per byte, 11 file testuali risolti mantenendo il runtime completo e unendo le note. Le pagine segnaposto e la vecchia configurazione del progetto in sottocartella restano recuperabili nella storia. Direzione grafica 2D e proposte future del collaboratore conservate nella roadmap senza implementarle.
 - **Rami PHP:** merge reale del branch con le due revisioni residue; mantenuta la rimozione di `config/enemies.php`, `game/battle_view.php` e del relativo `.bak`, perché il runtime è Next.js. Contenuto e commit restano nella storia Git; l'eventuale progressione zone del PHP è annotata nel task dedicato, senza introdurre nuove regole in questo consolidamento. Tutti i rami remoti esistenti risultano antenati del ramo integrato.
 - **Documentazione:** aggiunto `README.md` con unica app nella radice e main canonico; aggiornati `MIGRAZIONE.md`, `AGENTS.md`, `ROADMAP.md`, `PROGRESS.md`. Nessuna cancellazione di PR, branch o commit; nessuna modifica alle regole del gioco durante l'integrazione.
 - **Controlli:** 125/125 test, typecheck e build riusciti sul ramo integrato. Confronto diretto conferma runtime identico a `326f3e4`. Resta l'avviso locale di Next sul lockfile esterno, già noto.
-- **Vercel:** la CLI locale non è autenticata validamente; dashboard browser alla pagina di login. Richiesto all'utente di eseguire `vercel login`, senza condividere credenziali. Completare merge e poi verificare l'esito del deploy e il progetto di produzione corretto.
+- **Pubblicazione GitHub confermata:** ramo `codex/consolidate-main` pubblicato, PR [#6](https://github.com/t3rzo/CardGameAmici/pull/6) creata tramite plugin GitHub e unita con merge commit `a236cedcb91685e577775b222a6bb908a66101bf`. `main` locale aggiornato in fast-forward; nessun ramo remoto con commit fuori da main. Runtime confrontato ancora dopo il merge, senza differenze rispetto alla versione testata.
+- **Vercel:** CLI con token non valido e dashboard non autenticata; richiesto all'utente `vercel login` senza condividere credenziali. Il controllo della PR dice che l'autore Git `t3rzo` deve avere accesso al progetto Vercel del team `GachaCardGameFriends`. Il controllo del merge riporta "Deployment was blocked". Non aggirati controlli né modificati credenziali, membri del team, domini o protezioni. Progetto corretto e causa dettagliata del blocco del deploy da verificare quando l'accesso sarà disponibile.
 
 #### 2026-10-22 — 1.7 Accesso negato al getter localStorage
 - **Esito:** completato il task singolo richiesto dall'utente; nessuna modifica distruttiva e tutte le modifiche precedenti conservate.
@@ -140,8 +141,8 @@
 - **Rischi residui:** `legacyToRpg` conserva ancora il fallback a 50; `Card.stats`, `Enemy`, `EquipmentItem` e `BattleStats` usano ancora i nomi italiani con accento finché non si fanno i sotto-task.
 
 ## Prossima azione esatta
-1. Prossimo task singolo: 1.7 — esportare un backup del salvataggio, senza importare, resettare o modificare la partita. Verificare il download e il contenuto, inclusa la conservazione dei dati già supportati dallo schema.
-2. Non esportare i valori temporanei come se fossero la partita originale quando lo storage è negato o non caricato. Mantenere la protezione fra schede; importazione e reset rimangono task successivi separati.
+1. Prima completare la pubblicazione Vercel: l'utente ripristina il login; verificare accesso di `t3rzo` al progetto del team, identificare quale progetto/dominio è quello in uso e controllare branch di produzione `main` e root nella radice. Riprovare il deploy e verificarne esito e pagine senza cambiare dominio o dati di salvataggio.
+2. Prossimo task funzionale dopo la pubblicazione: 1.7 — esportare un backup del salvataggio, senza importare, resettare o modificare la partita; verificare download e contenuto. Non esportare valori temporanei come partita originale se lo storage non è caricato. Importazione e reset restano task separati.
 
 Le precedenti istruzioni di applicare zip sono superate dal codice già presente. Le verifiche manuali complete della Fase 0 rimangono aperte. Dal 2026-10-22 commit, push e consolidamento su main sono autorizzati dall'utente; verificare Vercel e preservare la storia dei collaboratori prima di ogni integrazione.
 

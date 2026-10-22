@@ -7,7 +7,7 @@ Ogni task va verificato sul codice corrente prima di implementarlo: le note potr
 - [x] 0.2 Verifica sul repository reale: `npm install`, `typecheck`, `test`, `build` riusciti (2026-10-14).
 - [ ] 0.3 Verifica manuale di galleria, gacha, combattimento, collezione e task nel browser.
 - [ ] 0.4 Deploy su Vercel e prova dello stesso percorso in produzione.
-- [ ] 0.5 Consolidamento autorizzato del progetto completo in `main`, preservando la storia dei collaboratori e verificando il collegamento Vercel (2026-10-22: integrazione preparata, test e build riusciti; pubblicazione in corso).
+- [x] 0.5 Consolidamento autorizzato del progetto completo in `main`, preservando la storia dei collaboratori (2026-10-22: PR #6 unita, merge `a236ced`; 125 test, typecheck e build riusciti; tutti i rami precedenti inclusi nella storia). La pubblicazione Vercel resta nel task 0.4: deploy bloccato e accesso da ripristinare, dettagli in `PROGRESS.md`.
 - **Criterio di completamento:** build pulita, schermate raggiungibili, nessun errore in console, deploy online.
 
 ## Fase 1 — Stabilizzazione dati e salvataggi (priorità massima, dopo la Fase 0)

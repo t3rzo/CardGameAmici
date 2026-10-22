@@ -92,18 +92,25 @@ Ordine suggerito, un task per volta:
 - [ ] Obiettivi giornalieri basati su eventi verificabili.
 
 ## Fase 5 — Restyling
-- [ ] Palette `#319ce1`.
+Il gioco resta un RPG gacha a carte 2D: niente personaggi o combattimenti 3D. Direzione conservata dalle note del collaboratore, senza implementarla in questo consolidamento.
+- [ ] UI dark fantasy premium con palette basata sul blu elettrico `#319ce1`.
 - [ ] Layout responsive e mobile.
-- [ ] Interfaccia gacha più chiara e carte leggibili.
+- [ ] Carte leggibili e animate, con effetti dedicati a ogni rarità.
+- [ ] Interfaccia di combattimento basata sulle carte.
+- [ ] Gacha cinematografico e più chiaro.
 - [ ] Animazioni leggere e impostazione per riduzione del movimento.
+
+## Espansioni future (proposte, non pianificate)
+Proposte conservate dalla documentazione già unita in `main`: Duello Lampo, Memory delle Carte, Torre delle Sfide, Sfida delle Rarità, Boss Rush, Puzzle Tattico, Sfida delle Coppie. Riutilizzano la collezione; non implementarle prima delle fasi precedenti e di una richiesta esplicita dell'utente.
 
 ## Problemi secondari da verificare in seguito
 - [x] Vecchia applicazione `search.php`: rimossa dal porting.
 - [ ] Descrizioni o campi mancanti nelle carte.
 - [ ] Pozioni droppate ma senza pulsante per usarle; pool nemici della Torre con nomi inesistenti.
-- [ ] Immagini, suoni e gif da spostare in `public/` e da verificare.
+- [ ] Verificare gli asset già presenti in `public/`, inclusi nomi con spazi e parentesi e fallback.
 - [ ] Gestione delle carte custom senza `admin.php` (oggi in `CUSTOM_CARDS`).
 - [ ] Eventuali penalità XP alla sconfitta.
+- [ ] Valutare la progressione zone delle revisioni PHP `628d24b` e `1875303` nel relativo task Next.js; non ripristinare il codice PHP nel runtime. I nomi delle statistiche sono già normalizzati in TypeScript.
 
 ## Regola di avanzamento
 Non iniziare una nuova fase finché i criteri di completamento della fase precedente non sono verificati. Non lavorare su più task della roadmap nella stessa richiesta, salvo autorizzazione esplicita.

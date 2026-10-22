@@ -20,7 +20,7 @@ test('backup: copia esatta del canonico, campi sconosciuti inclusi, senza scritt
   const store = createGameStore(storage, { clock });
   const before = contents(storage);
   const state = store.getState();
-  store.subscribe(() => assert.fail('Una copia non modifica la partita'));
+  store.subscribe(() => assert.fail('Una copia non modifica il salvataggio'));
   storage.failSet = () => { assert.fail('Non deve scrivere alcuna chiave'); };
 
   assert.deepEqual(store.exportBackup(), { ok: true, raw });
@@ -72,7 +72,7 @@ for (const legacy of [false, true]) {
   });
 }
 
-test('backup: getter negato e permesso ripristinato, nessuna esportazione della partita temporanea', () => {
+test('backup: getter negato e permesso ripristinato, nessuna esportazione del salvataggio temporaneo', () => {
   const storage = new FakeStorage();
   storage.setItem(SAVE_KEY, JSON.stringify(newGameSave(NOW)));
   let denied = true;

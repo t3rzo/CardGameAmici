@@ -57,7 +57,7 @@ export function defaultSave(now: number): GameSaveV1 {
   };
 }
 
-/** Nuova partita con bonus di benvenuto: valuta e flag nella stessa scrittura, quindi non duplicabile. */
+/** Nuovo salvataggio con bonus di benvenuto: valuta e flag nella stessa scrittura, quindi non duplicabile. */
 export function newGameSave(now: number): GameSaveV1 {
   const save = defaultSave(now);
   save.currency.fragments = WELCOME_BONUS;

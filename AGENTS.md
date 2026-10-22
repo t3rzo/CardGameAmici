@@ -15,6 +15,7 @@ Migliorare il progetto in modo incrementale, sicuro e verificabile. Non tentare 
 - Non ristampare file interi, non riassumere l'intero progetto e non analizzare file non pertinenti.
 - Prima di modificare, individua le funzioni e i punti d'ingresso coinvolti con ricerche mirate.
 - Preferisci modifiche minime e localizzate; evita refactor opportunistici e cambi estetici.
+- Terminologia richiesta dall'utente: usare “salvataggio”, non “partita”, nei messaggi dell'interfaccia e nelle nuove note.
 - Non implementare task successivi “già che ci sei”.
 - Se mancano informazioni essenziali, fai una sola domanda mirata; altrimenti procedi con l'ipotesi più conservativa e dichiarala.
 - Esegui test mirati, non una suite enorme non pertinente.

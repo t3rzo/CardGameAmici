@@ -18,9 +18,11 @@ Negli ambienti che vietano la pipe IPC di `tsx`, eseguire i test con `node --imp
 
 ## Salvataggi
 
-I progressi si trovano nel `localStorage` del singolo browser, chiave `cardGame`; nessuna sincronizzazione server. Le vecchie chiavi sono conservate dopo la migrazione. Serve Web Locks disponibile: una sola scheda alla volta apre la partita; le altre attendono. Se l'accesso allo storage è negato si usa una sessione temporanea, segnalata nell'interfaccia, che non scrive né assegna bonus. Dettagli in [docs/data-schema.md](docs/data-schema.md).
+I progressi si trovano nel `localStorage` del singolo browser, chiave `cardGame`; nessuna sincronizzazione server. Le vecchie chiavi sono conservate dopo la migrazione. Serve Web Locks disponibile: una sola scheda alla volta apre il salvataggio; le altre attendono. Se l'accesso allo storage è negato si usa una sessione temporanea, segnalata nell'interfaccia, che non scrive né assegna bonus. Dettagli in [docs/data-schema.md](docs/data-schema.md).
 
-Il pulsante **Scarica backup**, sotto il contenuto delle pagine, scarica un file JSON con l'ultimo salvataggio effettivamente scritto su questo dispositivo. Non include progressi rimasti solo in memoria, chiavi legacy o vecchie copie di recupero. Non modifica la partita e non invia dati a un server. Se i dati non sono accessibili o la scheda è in conflitto, il download è bloccato. L'importazione del backup sarà un task separato.
+Il pulsante **Scarica backup**, sotto il contenuto delle pagine, scarica un file JSON con l'ultimo salvataggio effettivamente scritto su questo dispositivo. Non include progressi rimasti solo in memoria, chiavi legacy o vecchie copie di recupero. Non modifica il salvataggio e non invia dati a un server. Se i dati non sono accessibili o la scheda è in conflitto, il download è bloccato.
+
+Per ripristinare un backup, selezionare **Importa un backup JSON** (massimo 1 MB), controllare il riepilogo e confermare **Importa e sostituisci il salvataggio**. File incompleti, non validi o di versioni non supportate vengono rifiutati senza correggerli automaticamente. Prima della sostituzione viene conservata e verificata una copia locale del salvataggio corrente; se la copia non riesce, l'importazione si ferma. Con **Scarica copia precedente** si può scaricare l'ultima copia anche dopo un refresh e reimportarla per ripristinarla. I progressi non salvati bloccano l'importazione. Conservare anche file sul dispositivo: la cancellazione dei dati del browser elimina le copie locali. Il reset resta un task separato.
 
 ## Lavoro condiviso e pubblicazione
 

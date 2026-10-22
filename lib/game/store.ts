@@ -4,7 +4,7 @@
  */
 import type { Card } from '../data/cards';
 import { WELCOME_BONUS, type GameSaveV1 } from '../save';
-import { loadOrMigrate, type BackupResult } from '../storage';
+import { loadOrMigrate, type BackupResult, type ImportResult } from '../storage';
 import type { ItemsData, SaveData } from '../types';
 import type { CollectionData } from './collection';
 import { COST_SINGLE, COST_TEN, pullOne, pullTen, type Rng } from './gacha';
@@ -30,6 +30,8 @@ export interface GameStore {
   getState(): GameSnapshot;
   subscribe(listener: Listener): () => void;
   exportBackup(): BackupResult;
+  exportRecovery(): BackupResult;
+  importBackup(raw: string): ImportResult;
   summon(count: 1 | 10, rng?: Rng): SummonResult;
   addCards(cards: readonly Card[]): number;
   toggleCard(card: Card): boolean;
@@ -64,7 +66,7 @@ export function createGameStore(storage: KeyValueStore | null, options: StoreOpt
     items: state.itemsView(save),
     saving: writable && !persistFailed && !loaded.session.hasConflict(),
     ...(loaded.session.hasConflict()
-      ? { saveWarning: 'La partita è cambiata in un’altra scheda. Ricarica la pagina prima di continuare.' }
+      ? { saveWarning: 'Il salvataggio è cambiato in un’altra scheda. Ricarica la pagina prima di continuare.' }
       : loaded.session.status === 'unavailable'
         ? { saveWarning: 'Salvataggio locale non accessibile. Sessione temporanea: i progressi precedenti non sono caricati e quelli attuali non verranno salvati. Ricarica la pagina per riprovare.' }
         : {}),
@@ -95,7 +97,7 @@ export function createGameStore(storage: KeyValueStore | null, options: StoreOpt
     if (writable) {
       const ok = loaded.session.persist(next);
       if (!ok && !persistFailed) notify(loaded.session.hasConflict()
-        ? '⚠️ Partita modificata in un’altra scheda: ricarica la pagina.'
+        ? '⚠️ Salvataggio modificato in un’altra scheda: ricarica la pagina.'
         : '⚠️ Impossibile salvare i progressi.');
       persistFailed = !ok;
       persisted = ok;
@@ -116,6 +118,18 @@ export function createGameStore(storage: KeyValueStore | null, options: StoreOpt
     exportBackup() {
       const result = loaded.session.exportBackup();
       if (!result.ok && result.reason === 'conflict') {
+        current = derive();
+        for (const listener of listeners) listener(current);
+      }
+      return result;
+    },
+    exportRecovery: () => loaded.session.exportRecovery(),
+    importBackup(raw) {
+      if (!writable) return { ok: false, reason: 'unavailable' };
+      if (persistFailed) return { ok: false, reason: 'unsaved-changes' };
+      const result = loaded.session.importBackup(raw);
+      if (result.ok) save = result.save;
+      if (result.ok || loaded.session.hasConflict()) {
         current = derive();
         for (const listener of listeners) listener(current);
       }

@@ -1,6 +1,7 @@
 /** Accesso a localStorage. Solo lato client: chiamare da effetti o handler, mai durante il render server. */
 import { LEGACY_KEYS, migrateLegacy, type LegacyRaw, type MigrationReport } from './migrate';
 import { parseSave, serializeSave, defaultSave, newGameSave, type GameSaveV1 } from './save';
+import { validateBackup, type BackupValidation } from './backup';
 
 /** Chiavi legacy ancora lette direttamente: solo i task giornalieri (il collegamento al salvataggio canonico è il task 1.6g). */
 export const KEYS = { tasks: 'dailyTasks' } as const;
@@ -27,6 +28,11 @@ export type BackupResult =
   | { ok: true; raw: string }
   | { ok: false; reason: 'unavailable' | 'conflict' | 'invalid' };
 
+export const IMPORT_RECOVERY_KEY = 'cardGame.importRecovery';
+export type ImportResult =
+  | { ok: true; save: GameSaveV1; recoveryKey: string }
+  | { ok: false; reason: Extract<BackupValidation, { ok: false }>['reason'] | 'unavailable' | 'conflict' | 'current-invalid' | 'recovery-failed' | 'write-failed' | 'unsaved-changes' };
+
 /** Anche il getter può lanciare SecurityError, prima di qualsiasi getItem. */
 export function getBrowserStorage(source: { readonly localStorage: KeyValueStore }): KeyValueStore | null {
   try {
@@ -48,6 +54,8 @@ export interface SaveSession {
   hasConflict(): boolean;
   /** Copia solo il testo già salvato; non serializza valori temporanei e non scrive. */
   exportBackup(): BackupResult;
+  exportRecovery(): BackupResult;
+  importBackup(raw: string): ImportResult;
   /** Scrive lo stato; non fa nulla e restituisce false se la sessione non è scrivibile. */
   persist(next: GameSaveV1): boolean;
 }
@@ -70,6 +78,64 @@ export function loadGameSave(storage: KeyValueStore | null, clock: () => number 
     issues,
     writable,
     hasConflict: () => conflict,
+    exportRecovery() {
+      if (storage === null) return { ok: false, reason: 'unavailable' };
+      try {
+        const key = storage.getItem(IMPORT_RECOVERY_KEY);
+        if (!key || !/^cardGame\.beforeImport\.\d+\.\d+$/.test(key)) return { ok: false, reason: 'invalid' };
+        const raw = storage.getItem(key);
+        return raw !== null && validateBackup(raw).ok
+          ? { ok: true, raw }
+          : { ok: false, reason: 'invalid' };
+      } catch {
+        return { ok: false, reason: 'unavailable' };
+      }
+    },
+    importBackup(raw) {
+      const validated = validateBackup(raw);
+      if (!validated.ok) return validated;
+      if (conflict) return { ok: false, reason: 'conflict' };
+      if (!writable || storage === null) return { ok: false, reason: 'unavailable' };
+      let previous: string | null;
+      try {
+        previous = storage.getItem(SAVE_KEY);
+        if (previous !== expectedRaw) {
+          conflict = true;
+          return { ok: false, reason: 'conflict' };
+        }
+        if (previous === null) return { ok: false, reason: 'unavailable' };
+        if (!validateBackup(previous).ok) return { ok: false, reason: 'current-invalid' };
+      } catch {
+        return { ok: false, reason: 'unavailable' };
+      }
+      let recoveryKey: string;
+      try {
+        const prefix = `${SAVE_KEY}.beforeImport.${clock()}.`;
+        let suffix = 0;
+        while (storage.getItem(prefix + suffix) !== null) {
+          if (++suffix >= 1000) return { ok: false, reason: 'recovery-failed' };
+        }
+        recoveryKey = prefix + suffix;
+        storage.setItem(recoveryKey, previous);
+        if (storage.getItem(recoveryKey) !== previous) return { ok: false, reason: 'recovery-failed' };
+        storage.setItem(IMPORT_RECOVERY_KEY, recoveryKey);
+        if (storage.getItem(IMPORT_RECOVERY_KEY) !== recoveryKey) return { ok: false, reason: 'recovery-failed' };
+      } catch {
+        return { ok: false, reason: 'recovery-failed' };
+      }
+      try {
+        // Ricontrolla dopo la copia: anche client precedenti potrebbero non rispettare il lock.
+        if (storage.getItem(SAVE_KEY) !== previous) {
+          conflict = true;
+          return { ok: false, reason: 'conflict' };
+        }
+        storage.setItem(SAVE_KEY, raw);
+        expectedRaw = raw;
+        return { ok: true, save: validated.save, recoveryKey };
+      } catch {
+        return { ok: false, reason: 'write-failed' };
+      }
+    },
     exportBackup() {
       if (conflict) return { ok: false, reason: 'conflict' };
       if (!writable || storage === null) return { ok: false, reason: 'unavailable' };

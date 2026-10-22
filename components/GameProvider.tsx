@@ -1,6 +1,6 @@
 'use client';
 
-import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { Fragment, createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import type { Card } from '@/lib/data/cards';
 import { createGameStore, type GameSnapshot, type GameStore } from '@/lib/game/store';
 import { DEFAULT_SAVE, type ItemsData, type SaveData } from '@/lib/types';
@@ -14,6 +14,8 @@ interface GameApi {
   snapshot(): GameSnapshot;
   summon: GameStore['summon'];
   exportBackup: GameStore['exportBackup'];
+  exportRecovery: GameStore['exportRecovery'];
+  importBackup: GameStore['importBackup'];
   addCards(cards: readonly Card[]): number;
   toggleCard(card: Card): boolean;
   spend(amount: number): boolean;
@@ -44,6 +46,7 @@ export default function GameProvider({ children }: { children: ReactNode }) {
   const [snapshot, setSnapshot] = useState<GameSnapshot>(EMPTY);
   const [toast, setToast] = useState<string | null>(null);
   const [accessUnavailable, setAccessUnavailable] = useState(false);
+  const [saveGeneration, setSaveGeneration] = useState(0);
 
   // Il timer dipende dallo stato, così sopravvive al doppio montaggio di React in sviluppo.
   useEffect(() => {
@@ -66,6 +69,16 @@ export default function GameProvider({ children }: { children: ReactNode }) {
       snapshot: () => store?.getState() ?? EMPTY,
       summon: (count, rng) => store?.summon(count, rng) ?? { ok: false, reason: 'save-unavailable' },
       exportBackup: () => store?.exportBackup() ?? { ok: false, reason: 'unavailable' },
+      exportRecovery: () => store?.exportRecovery() ?? { ok: false, reason: 'unavailable' },
+      importBackup: (raw) => {
+        const result = store?.importBackup(raw) ?? { ok: false as const, reason: 'unavailable' as const };
+        if (result.ok) {
+          // Annulla gli stati e i timer delle schermate legati al salvataggio sostituito.
+          setSaveGeneration((value) => value + 1);
+          setToast('Salvataggio importato. La copia precedente è disponibile in “Scarica copia precedente”.');
+        }
+        return result;
+      },
       addCards: (cards) => store?.addCards(cards) ?? 0,
       toggleCard: (card) => store?.toggleCard(card) ?? false,
       spend: (amount) => store?.spend(amount) ?? false,
@@ -81,11 +94,11 @@ export default function GameProvider({ children }: { children: ReactNode }) {
 
   return (
     <GameContext.Provider value={value}>
-      {store ? children : (
+      {store ? <Fragment key={saveGeneration}>{children}</Fragment> : (
         <div className="save-warning" role={accessUnavailable ? 'alert' : 'status'}>
           {accessUnavailable
             ? 'Impossibile aprire il salvataggio in sicurezza. Riprova ricaricando la pagina con un browser aggiornato.'
-            : 'Accesso alla partita in attesa. Se il gioco è aperto in un’altra scheda, chiudila per continuare qui.'}
+            : 'Accesso al salvataggio in attesa. Se il gioco è aperto in un’altra scheda, chiudila per continuare qui.'}
         </div>
       )}
       {toast && <div className="hint-toast" role="status">{toast}</div>}

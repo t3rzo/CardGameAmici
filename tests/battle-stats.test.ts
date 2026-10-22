@@ -16,7 +16,7 @@ test('le statistiche di combattimento di ogni carta coincidono con quelle di pri
   }
 });
 
-test('la vita di combattimento è sempre positiva e il moltiplicatore è 5', () => {
+test('il moltiplicatore della vita è 5 e vale per ogni carta', () => {
   assert.equal(HP_MULTIPLIER, 5);
-  for (const card of CARDS) assert.ok(playerBattleStats(card).health >= card.stats.health * 5, card.name);
+  for (const card of CARDS) assert.equal(playerBattleStats(card).health, card.stats.health * 5, card.name);
 });

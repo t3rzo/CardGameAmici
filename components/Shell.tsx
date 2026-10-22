@@ -6,7 +6,8 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { useGame } from './GameProvider';
 import SafeImg from './SafeImg';
 import { TASKS } from '@/lib/data/tasks';
-import { cardPoints } from '@/lib/game/collection';
+import { collectionPoints, ownedCards } from '@/lib/game/collection';
+import { sumStats } from '@/lib/game/stats';
 import { imageUrl } from '@/lib/assets';
 import { RARITY_COLORS } from '@/lib/rarity';
 import { KEYS, readJSON } from '@/lib/storage';
@@ -42,8 +43,8 @@ export default function Shell({ children }: { children: ReactNode }) {
     setPanel('tasks');
   }
 
-  const names = Object.keys(game.collection);
-  const totalPoints = names.reduce((sum, n) => sum + cardPoints(n), 0);
+  const owned = ownedCards(game.collection);
+  const totalPoints = collectionPoints(game.collection);
 
   return (
     <>
@@ -67,6 +68,10 @@ export default function Shell({ children }: { children: ReactNode }) {
         </div>
       </div>
 
+      {game.ready && !game.saving && (
+        <div className="save-warning" role="alert">⚠️ I progressi non vengono salvati</div>
+      )}
+
       <nav className="tab-nav">
         {TABS.map((t) => (
           <Link key={t.href} href={t.href} className={`tab${pathname === t.href ? ' active' : ''}`}>{t.label}</Link>
@@ -78,12 +83,12 @@ export default function Shell({ children }: { children: ReactNode }) {
       <aside className={`collection-panel${panel === 'collection' ? ' open' : ''}`}>
         <h2>⚔ LA TUA COLLEZIONE</h2>
         <div>
-          {names.length === 0 ? (
+          {owned.length === 0 ? (
             <div className="panel-empty">Nessuna carta nella collezione.<br />Tira dal gacha per raccoglierle!</div>
           ) : (
-            names.map((name) => {
-              const c = game.collection[name];
-              const color = RARITY_COLORS[c.rarity] ?? '#fff';
+            owned.map(({ card, entry }) => {
+              const name = card.name;
+              const color = RARITY_COLORS[card.rarity];
               return (
                 <div
                   key={name}
@@ -95,9 +100,9 @@ export default function Shell({ children }: { children: ReactNode }) {
                 >
                   <SafeImg src={imageUrl(name)} />
                   <div>
-                    <div className="cc-name">{name} <span style={{ color }}>[{c.level ?? 1}]</span></div>
-                    <div className="cc-rarity" style={{ color }}>{c.rarity}</div>
-                    <div className="collection-stats">⚔{cardPoints(name)}pts</div>
+                    <div className="cc-name">{name} <span style={{ color }}>[{entry.level}]</span></div>
+                    <div className="cc-rarity" style={{ color }}>{card.rarity}</div>
+                    <div className="collection-stats">⚔{sumStats(card.stats)}pts</div>
                   </div>
                 </div>
               );
@@ -106,7 +111,7 @@ export default function Shell({ children }: { children: ReactNode }) {
         </div>
         <div className="panel-stats">
           <div className="panel-stats-title">STATISTICHE</div>
-          <div>Carte: {names.length}<br />Punti totali: {totalPoints}</div>
+          <div>Carte: {owned.length}<br />Punti totali: {totalPoints}</div>
         </div>
       </aside>
 

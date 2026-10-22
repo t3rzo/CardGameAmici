@@ -5,7 +5,7 @@ export interface SkillDef {
   cd: number;
   multiplier?: number;
   healPct?: number;
-  buff?: { difesa: number; duration: number };
+  buff?: { defense: number; duration: number };
   doubleAttack?: boolean;
   guaranteedCrit?: boolean;
   reflect?: number;
@@ -14,7 +14,7 @@ export interface SkillDef {
 /** In combattimento sono implementati solo `multiplier` e `healPct`; gli altri effetti sono ancora solo dati. */
 export const SKILLS: Record<string, SkillDef> = {
   potere_furia: { nome: 'Furia', descrizione: 'Attacco potenziato del 50%. CD: 3 turni.', icon: '🔥', cd: 3, multiplier: 1.5 },
-  scudo_duramento: { nome: 'Scudo', descrizione: 'Difesa aumentata del 30% per 2 turni. CD: 4 turni.', icon: '🛡️', cd: 4, buff: { difesa: 0.3, duration: 2 } },
+  scudo_duramento: { nome: 'Scudo', descrizione: 'Difesa aumentata del 30% per 2 turni. CD: 4 turni.', icon: '🛡️', cd: 4, buff: { defense: 0.3, duration: 2 } },
   velocita_istantanea: { nome: 'Rapidità', descrizione: 'Agisci due volte nel prossimo turno. CD: 5 turni.', icon: '⚡', cd: 5, doubleAttack: true },
   colpo_critico: { nome: 'Colpo Critico', descrizione: 'Garantisce un critico nel prossimo attacco. CD: 4 turni.', icon: '🎯', cd: 4, guaranteedCrit: true },
   rigenerazione: { nome: 'Rigenerazione', descrizione: 'Recupera 20% HP massimi. CD: 5 turni.', icon: '💚', cd: 5, healPct: 0.2 },

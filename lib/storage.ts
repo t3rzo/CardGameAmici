@@ -2,14 +2,8 @@
 import { LEGACY_KEYS, migrateLegacy, type LegacyRaw, type MigrationReport } from './migrate';
 import { parseSave, serializeSave, defaultSave, newGameSave, type GameSaveV1 } from './save';
 
-export const KEYS = {
-  save: 'cardGameSave',
-  collection: 'cardGameCollection',
-  currency: 'gachaCurrency',
-  items: 'equippedItems',
-  tasks: 'dailyTasks',
-  welcome: 'welcomeBonus',
-} as const;
+/** Chiavi legacy ancora lette direttamente: solo i task giornalieri (il collegamento al salvataggio canonico è il task 1.6g). */
+export const KEYS = { tasks: 'dailyTasks' } as const;
 
 export function readJSON<T>(key: string, fallback: T): T {
   try {
@@ -21,42 +15,8 @@ export function readJSON<T>(key: string, fallback: T): T {
   }
 }
 
-export function writeJSON(key: string, value: unknown): boolean {
-  try {
-    window.localStorage.setItem(key, JSON.stringify(value));
-    return true;
-  } catch (err) {
-    console.error(`Scrittura di "${key}" fallita`, err);
-    return false;
-  }
-}
-
-export function readInt(key: string, fallback = 0): number {
-  const n = parseInt(window.localStorage.getItem(key) ?? '', 10);
-  return Number.isFinite(n) ? n : fallback;
-}
-
-export function writeInt(key: string, value: number): boolean {
-  return writeJSON(key, value);
-}
-
-export function readFlag(key: string): boolean {
-  return window.localStorage.getItem(key) !== null;
-}
-
-export function writeFlag(key: string): boolean {
-  try {
-    window.localStorage.setItem(key, 'true');
-    return true;
-  } catch (err) {
-    console.error(`Scrittura di "${key}" fallita`, err);
-    return false;
-  }
-}
-
 // ---------------------------------------------------------------------------
-// Salvataggio canonico (schema v1). Non ancora collegato a GameProvider:
-// il collegamento arriva dopo la migrazione dei salvataggi legacy (task 1.4/1.6).
+// Salvataggio canonico (schema v1), usato da `lib/game/store.ts`.
 // ---------------------------------------------------------------------------
 
 export const SAVE_KEY = 'cardGame';
@@ -132,7 +92,7 @@ export function loadGameSave(storage: KeyValueStore, clock: () => number = Date.
 }
 
 // ---------------------------------------------------------------------------
-// Avvio con migrazione (task 1.4). Non ancora collegato a GameProvider (task 1.6).
+// Avvio con migrazione (task 1.4).
 // ---------------------------------------------------------------------------
 
 export interface LoadedGame {

@@ -1,22 +1,28 @@
-import { findCard, type Card } from '../data/cards';
-import type { CollectionEntry } from '../types';
-import { sumStats, toLegacy, toRpg } from './stats';
+import { cardByName, type Card } from '../data/cards';
+import type { CollectionEntryV1 } from '../save';
+import { sumStats } from './stats';
 
-/** Voce di collezione nel formato storico (chiavi legacy) finché lo schema v1 non è collegato (task 1.6). */
-export function makeEntry(card: Card, now: number = Date.now()): CollectionEntry {
-  return {
-    rarity: card.rarity,
-    collectedAt: now,
-    stats: toLegacy(card.stats),
-    stats_rpg: toRpg(card.stats),
-    level: 1,
-    xp: 0,
-    equipped: {},
-  };
+export type CollectionData = Readonly<Record<string, CollectionEntryV1>>;
+
+export interface OwnedCard {
+  card: Card;
+  entry: CollectionEntryV1;
 }
 
-/** Punti di una carta dalle sue definizioni, non da copie salvate (decisione C). 0 se la carta non esiste più. */
-export function cardPoints(name: string): number {
-  const card = findCard(name);
-  return card ? sumStats(card.stats) : 0;
+/** Possesso per chiave propria: nomi come "constructor" non risultano mai posseduti. */
+export function isOwned(collection: CollectionData, name: string): boolean {
+  return Object.hasOwn(collection, name);
+}
+
+/** Carte possedute che esistono ancora nel catalogo (nome esatto), nell'ordine del salvataggio. Le altre restano nel salvataggio ma non si mostrano. */
+export function ownedCards(collection: CollectionData): OwnedCard[] {
+  return Object.entries(collection).flatMap(([name, entry]) => {
+    const card = cardByName(name);
+    return card ? [{ card, entry }] : [];
+  });
+}
+
+/** Punti totali delle carte possedute, dalle definizioni del catalogo. */
+export function collectionPoints(collection: CollectionData): number {
+  return ownedCards(collection).reduce((sum, { card }) => sum + sumStats(card.stats), 0);
 }

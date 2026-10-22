@@ -6,6 +6,7 @@ import SafeImg from './SafeImg';
 import { imageUrl } from '@/lib/assets';
 import type { Card } from '@/lib/data/cards';
 import { flash as pageFlash, playCardSound, prefersReducedMotion, spawnGachaParticles } from '@/lib/fx';
+import { isOwned } from '@/lib/game/collection';
 import { COST_SINGLE, COST_TEN, pullOne, pullTen } from '@/lib/game/gacha';
 import { RARITIES, RARITY_COLORS, RARITY_WEIGHTS, rarityRank, type Rarity } from '@/lib/rarity';
 
@@ -97,7 +98,7 @@ export default function Gacha() {
     setBusy(true);
 
     const card = pullOne();
-    const wasNew = !game.snapshot().collection[card.name];
+    const wasNew = !isOwned(game.snapshot().collection, card.name);
     const reduced = prefersReducedMotion();
     const wait = reduced ? 200 : WAIT_MS[card.rarity];
 

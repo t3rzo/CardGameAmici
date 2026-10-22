@@ -1,12 +1,13 @@
 'use client';
 
 import { useGame } from './GameProvider';
+import { ownedCards } from '@/lib/game/collection';
 import { RARITIES, RARITY_COLORS } from '@/lib/rarity';
 
 export default function RarityCounter() {
   const { collection } = useGame();
   const counts: Partial<Record<string, number>> = {};
-  for (const entry of Object.values(collection)) counts[entry.rarity] = (counts[entry.rarity] ?? 0) + 1;
+  for (const { card } of ownedCards(collection)) counts[card.rarity] = (counts[card.rarity] ?? 0) + 1;
   return (
     <div className="rarities-counter">
       {RARITIES.map((r) => (

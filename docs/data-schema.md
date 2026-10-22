@@ -79,13 +79,17 @@ Nota: le entry scritte dal vecchio `search.php` non hanno `level`/`xp`/`stats_rp
 7. Se `cardGame` esiste ma è illeggibile, si riparte da predefiniti senza usare i dati legacy; il testo originale resta in `cardGame.backup.<ora>`. Il ripristino guidato è il task 1.7. (Decisione presa nel task 1.4.)
 8. `dailyTask` e `dailyTasks` legacy non contano come dati: non hanno mai contenuto nulla di migrabile.
 
+## Stato dell'implementazione (task 1.6a)
+Dal task 1.6a il gioco legge e scrive solo `cardGame`. `lib/game/store.ts` carica con `loadOrMigrate`, applica le modifiche con le funzioni pure di `lib/game/state.ts` e scrive solo tramite `persist`. Le chiavi legacy non vengono più scritte né cancellate. Prova nel browser: `docs/prova-browser-1.6a.md`.
+Dal task 1.6b la collezione arriva ai componenti nel formato canonico (nome → `collectedAt`, `level`, `xp`): rarità, statistiche e punti si ricavano sempre dal catalogo con `ownedCards` e `collectionPoints` (`lib/game/collection.ts`), la ricerca è per nome esatto (`cardByName`) e il possesso si verifica con la chiave propria (`isOwned`). Le carte non più in catalogo restano nel salvataggio ma non si mostrano. Equipaggiamento e inventario passano ancora da piccole "viste" di compatibilità (`saveView`, `itemsView`), da togliere nei task 1.6d ed 1.6e.
+
 ## Statistiche (task 1.5)
 
 Nomi canonici, solo ASCII: `attack`, `health`, `defense`, `speed` (`lib/game/stats.ts`, tipo `Stats`).
 Mappatura verificata sul codice: `forza` = `attacco` = `attack`; `mentalità` = `vita` = `health`; `tecnica` = `difesa` = `defense`; `velocità` = `speed`.
-I salvataggi non contengono statistiche (decisione C): vengono dalle definizioni. `parseStats` serve a leggere eventuali statistiche in dati vecchi: accetta le forme storica, RPG, canonica e senza accento, confronta le chiavi in Unicode NFC e restituisce `undefined` se ne manca una (nessun 50 inventato).
-Dal task 1.5a `Card.stats` usa i nomi canonici e i componenti leggono le statistiche (e i punti) dalle definizioni delle carte, non dalle copie salvate. `makeEntry` scrive ancora il formato storico (`stats`, `stats_rpg`) finché lo schema v1 non è collegato (task 1.6); un test blocca quel formato.
-Dal task 1.5d anche il combattimento usa solo `Stats` (`playerBattleStats` restituisce `Stats`, `BattleStats` è stato rimosso) e `tests/legacy-names-guard.test.ts` impedisce che i nomi storici tornino nel codice di gioco (componenti, `lib/data`, `battle.ts`, `gacha.ts`, `equipment.ts`); restano solo dove servono, cioè nella lettura/scrittura dei salvataggi (`stats.ts`, `collection.ts`, `types.ts`, `migrate.ts`).
+I salvataggi non contengono statistiche (decisione C): vengono dalle definizioni. La conversione dal generatore storico sta in `lib/game/stats.ts` (`genStats`, `fromLegacy`) e non inventa mai valori mancanti. Nessun codice legge statistiche dai salvataggi, quindi non esiste un lettore di dati vecchi: la funzione `parseStats` scritta nel task 1.5 è stata rimossa nella revisione del 1.5d perché nessuno la usava.
+Dal task 1.5a `Card.stats` usa i nomi canonici e i componenti leggono le statistiche (e i punti) dalle definizioni delle carte, non da copie salvate. Dal task 1.6b non esiste più nessun codice che scriva il formato storico delle voci di collezione (`stats`, `stats_rpg`, `rarity`): `makeEntry`, `toLegacy`, `toRpg` e `RpgStats` sono stati rimossi.
+Dal task 1.5d anche il combattimento usa solo `Stats` (`playerBattleStats` restituisce `Stats`, `BattleStats` è stato rimosso) e `tests/legacy-names-guard.test.ts` impedisce che i nomi storici tornino nel codice di gioco (accesso con il punto, chiavi di oggetto e tipi) in componenti, `lib/data`, `battle.ts`, `gacha.ts`, `equipment.ts`; restano solo dove servono, cioè nella lettura/scrittura dei salvataggi (`stats.ts`, `collection.ts`, `types.ts`, `migrate.ts`).
 Un controllo automatico (`tests/unicode.test.ts`) garantisce che i sorgenti non contengano lettere accentate in forma scomposta, che su macOS hanno lo stesso aspetto ma sono chiavi diverse.
 
 ## Decisioni (approvate)

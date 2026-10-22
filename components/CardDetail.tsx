@@ -9,6 +9,7 @@ import SafeImg from './SafeImg';
 import { imageUrl, soundUrl } from '@/lib/assets';
 import type { Card } from '@/lib/data/cards';
 import { SLOT_LABELS, type EquipmentItem, type EquipSlot } from '@/lib/data/equipment';
+import { isOwned } from '@/lib/game/collection';
 import { flash, pastaRain, playGlitchSound, spawnParticles } from '@/lib/fx';
 import { RARITY_COLORS } from '@/lib/rarity';
 import { sumStats } from '@/lib/game/stats';
@@ -37,7 +38,7 @@ export default function CardDetail({ card, onCyber }: { card: Card; onCyber: () 
   onCyberRef.current = onCyber;
 
   const isCyberCard = card.name === CYBER_CARD;
-  const owned = Boolean(game.collection[card.name]);
+  const owned = isOwned(game.collection, card.name);
   const equipped = owned ? game.save.equipped[card.name] ?? {} : {};
 
   useEffect(() => {

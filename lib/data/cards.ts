@@ -94,3 +94,8 @@ export function findCard(name: string): Card | undefined {
   const q = name.trim().toLowerCase();
   return CARDS.find((c) => c.name.toLowerCase() === q);
 }
+
+/** Ricerca per nome esatto (per i dati salvati). `findCard` ignora maiuscole e spazi e serve alla ricerca dell'utente. */
+export function cardByName(name: string): Card | undefined {
+  return byName.get(name);
+}

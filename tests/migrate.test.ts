@@ -4,31 +4,10 @@ import { LEGACY_KEYS, migrateLegacy, type LegacyRaw } from '../lib/migrate';
 import { WELCOME_BONUS, newGameSave, parseSave, serializeSave } from '../lib/save';
 import { SAVE_KEY, loadOrMigrate } from '../lib/storage';
 import { FakeStorage } from './fakeStorage';
+import { MAGLIA, PUGNALE, seedLegacy, snapshot } from './fixtures';
 
 const NOW = 1_800_000_000_000;
 const clock = () => NOW;
-
-const PUGNALE = { nome: 'Pugnale da Cucina', slot: 'weapon', rarity: 'comune', desc: 'x', icon: '🔪', attacco: 5, velocità: 2 };
-const MAGLIA = { nome: 'Maglia di Lana', slot: 'armor', rarity: 'comune', desc: 'x', icon: '🧥', vita: 10, difesa: 3 };
-
-/** Dati legacy così come li scrivono GameProvider e le vecchie pagine PHP. */
-function seedLegacy(store: FakeStorage) {
-  store.setItem('gachaCurrency', '320');
-  store.setItem('welcomeBonus', 'true');
-  store.setItem('cardGameSave', JSON.stringify({ level: 4, xp: 250, equipped: { 'Michele Castaldo': { weapon: PUGNALE, armor: MAGLIA } } }));
-  store.setItem(
-    'cardGameCollection',
-    JSON.stringify({
-      'Michele Castaldo': { rarity: 'comune', collectedAt: 1000, stats: {}, stats_rpg: {}, level: 3, xp: 40, equipped: {} },
-      // voce scritta dal vecchio search.php: niente level/xp/stats_rpg
-      'Marco Manna': { rarity: 'raro', collectedAt: 2000, stats: { forza: 50 } },
-    }),
-  );
-  store.setItem('equippedItems', JSON.stringify({ potions: 2, inventory: [PUGNALE, PUGNALE, 'Anello del Ritardo'] }));
-}
-
-const snapshot = (store: FakeStorage, exclude = SAVE_KEY) =>
-  JSON.stringify([...store.data.entries()].filter(([k]) => k !== exclude).sort());
 
 test('nessun dato precedente: nuova partita con bonus, scritta subito', () => {
   const store = new FakeStorage();

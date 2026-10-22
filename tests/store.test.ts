@@ -3,7 +3,9 @@ import { test } from 'node:test';
 import { findCard } from '../lib/data/cards';
 import { EQUIPMENT } from '../lib/data/equipment';
 import { createGameStore } from '../lib/game/store';
-import { SAVE_KEY } from '../lib/storage';
+import { COST_SINGLE, COST_TEN, pullOne, pullTen } from '../lib/game/gacha';
+import { newGameSave } from '../lib/save';
+import { SAVE_KEY, getBrowserStorage } from '../lib/storage';
 import { FakeStorage } from './fakeStorage';
 import { seedLegacy, snapshot } from './fixtures';
 
@@ -165,10 +167,70 @@ test('storage illeggibile: sola lettura e avviso', () => {
   storage.failGet = true;
   const { store, notices } = open(storage);
   assert.equal(store.getState().saving, false);
+  assert.match(store.getState().saveWarning ?? '', /Sessione temporanea/);
   assert.equal(notices.length, 1);
   store.earn(1);
   assert.equal(storage.data.size, 0);
 });
+
+for (const format of ['canonical', 'legacy'] as const) {
+  test(`getter negato con dati ${format}: memoria temporanea, disco intatto e recupero solo al nuovo avvio`, () => {
+    const storage = new FakeStorage();
+    seedLegacy(storage);
+    if (format === 'canonical') {
+      const saved = newGameSave(NOW);
+      saved.currency.fragments = 777;
+      saved.collection['Ugo Verola'] = { collectedAt: 123, level: 5, xp: 42 };
+      storage.setItem(SAVE_KEY, JSON.stringify(saved));
+    }
+    const rawBefore = snapshot(storage, '');
+    const legacyBefore = snapshot(storage);
+    let denied = true;
+    let accesses = 0;
+    const source = {
+      get localStorage() {
+        accesses++;
+        if (denied) throw new DOMException('Accesso negato', 'SecurityError');
+        return storage;
+      },
+    };
+    const notices: string[] = [];
+    const store = createGameStore(getBrowserStorage(source), { clock, notify: (m) => notices.push(m) });
+    assert.equal(store.getState().saving, false);
+    assert.equal(store.getState().currency, 0);
+    assert.deepEqual(store.getState().collection, {});
+    assert.match(store.getState().saveWarning ?? '', /precedenti non sono caricati/);
+    assert.equal(notices.length, 1);
+    assert.match(notices[0], /non scrivibile/);
+
+    denied = false;
+    store.earn(1000);
+    store.addCards([card('Marco Manna')]);
+    store.updateSave((s) => ({ ...s, level: 3, xp: 12 }));
+    store.updateItems((i) => ({ ...i, potions: 2 }));
+    assert.equal(store.getState().currency, 1000, 'le normali operazioni restano solo in memoria');
+    assert.equal(store.getState().save.level, 3);
+    assert.equal(store.getState().items.potions, 2);
+    for (const count of [1, 10] as const) {
+      assert.deepEqual(store.summon(count, () => { throw new Error('Non deve estrarre'); }),
+        { ok: false, reason: 'save-unavailable' });
+    }
+    assert.equal(store.getState().currency, 1000);
+    assert.equal(store.getState().saving, false);
+    assert.match(store.getState().saveWarning ?? '', /Sessione temporanea/);
+    assert.equal(accesses, 1, 'il ritorno del permesso non promuove lo stato temporaneo a salvataggio');
+    assert.equal(snapshot(storage, ''), rawBefore, 'nessuna scrittura, cancellazione o copia di sicurezza');
+
+    const refreshed = createGameStore(getBrowserStorage(source), { clock }).getState();
+    assert.equal(accesses, 2);
+    assert.equal(refreshed.saving, true);
+    assert.equal(refreshed.saveWarning, undefined);
+    assert.equal(refreshed.currency, format === 'canonical' ? 777 : 320);
+    assert.ok(Object.hasOwn(refreshed.collection, format === 'canonical' ? 'Ugo Verola' : 'Michele Castaldo'));
+    assert.notEqual(refreshed.save.level, 3, 'le modifiche temporanee non vengono importate');
+    assert.equal(snapshot(storage), legacyBefore);
+  });
+}
 
 test('errore di scrittura: un solo avviso, poi si riprende quando torna possibile', () => {
   const storage = new FakeStorage();
@@ -199,3 +261,189 @@ test('primo salvataggio che fallisce: gioco in memoria, avviso, e al riavvio si 
   assert.equal(second.store.getState().currency, 100);
   assert.equal(open(storage).store.getState().currency, 100);
 });
+
+class CountingStorage extends FakeStorage {
+  writes: string[] = [];
+  override setItem(key: string, value: string): void {
+    this.writes.push(key);
+    super.setItem(key, value);
+  }
+}
+
+for (const count of [1, 10] as const) {
+  const cost = count === 1 ? COST_SINGLE : COST_TEN;
+
+  test(`evocazione x${count}: saldo esatto, una scrittura con tutte le carte prima del risultato`, () => {
+    const storage = new CountingStorage();
+    const { store } = open(storage);
+    if (cost > 100) store.earn(cost - 100);
+    else store.spend(100 - cost);
+    storage.writes = [];
+    const seen: Array<{ currency: number; names: string[] }> = [];
+    store.subscribe((s) => seen.push({ currency: s.currency, names: Object.keys(s.collection).sort() }));
+
+    const result = store.summon(count, () => 0);
+    assert.ok(result.ok);
+    const expected = count === 1 ? [pullOne(() => 0)] : pullTen(() => 0);
+    assert.deepEqual(result.cards, expected, 'algoritmo e garanzia preesistenti invariati');
+    const names = [...new Set(expected.map((c) => c.name))].sort();
+    assert.deepEqual(storage.writes, [SAVE_KEY]);
+    assert.deepEqual(seen, [{ currency: 0, names }], 'nessuno stato intermedio con solo addebito');
+
+    // Riaprire subito equivale a interrompere la schermata prima di qualsiasi animazione/conferma.
+    const refreshed = open(storage).store.getState();
+    assert.equal(refreshed.currency, 0);
+    assert.deepEqual(Object.keys(refreshed.collection).sort(), names);
+    for (const entry of Object.values(refreshed.collection)) {
+      assert.deepEqual(entry, { collectedAt: NOW, level: 1, xp: 0 });
+    }
+    assert.deepEqual(store.summon(count, () => { throw new Error('Non deve estrarre senza saldo'); }),
+      { ok: false, reason: 'insufficient-funds' });
+    assert.deepEqual(storage.writes, [SAVE_KEY], 'nessun secondo addebito dopo esaurimento del saldo');
+  });
+
+  test(`evocazione x${count}: saldo insufficiente, nessuna estrazione o scrittura`, () => {
+    const storage = new CountingStorage();
+    const { store } = open(storage);
+    if (cost > 100) store.earn(cost - 101);
+    else store.spend(101 - cost);
+    const before = store.getState();
+    const raw = storage.getItem(SAVE_KEY);
+    storage.writes = [];
+    let notifications = 0;
+    store.subscribe(() => notifications++);
+    assert.deepEqual(store.summon(count, () => { throw new Error('Non deve estrarre'); }),
+      { ok: false, reason: 'insufficient-funds' });
+    assert.deepEqual(store.getState(), before);
+    assert.equal(storage.getItem(SAVE_KEY), raw);
+    assert.deepEqual(storage.writes, []);
+    assert.equal(notifications, 0);
+  });
+
+  test(`evocazione x${count}: errore di scrittura annulla costo e carte, poi si può riprovare`, () => {
+    const storage = new CountingStorage();
+    const { store } = open(storage);
+    if (cost > 100) store.earn(cost - 100);
+    const before = store.getState();
+    const raw = storage.getItem(SAVE_KEY);
+    storage.failSet = (key) => key === SAVE_KEY;
+    storage.writes = [];
+
+    assert.deepEqual(store.summon(count, () => 0), { ok: false, reason: 'save-unavailable' });
+    assert.deepEqual(store.getState(), { ...before, saving: false });
+    assert.equal(storage.getItem(SAVE_KEY), raw);
+    assert.deepEqual(storage.writes, [SAVE_KEY]);
+    assert.deepEqual(open(storage).store.getState(), before, 'al riavvio nessun addebito o carta parziale');
+
+    storage.failSet = () => false;
+    assert.equal(store.summon(count, () => 0).ok, true);
+    assert.equal(store.getState().saving, true);
+    assert.equal(store.getState().currency, before.currency - cost);
+    assert.ok(Object.keys(store.getState().collection).length > 0);
+    assert.deepEqual(storage.writes, [SAVE_KEY, SAVE_KEY]);
+    assert.deepEqual(open(storage).store.getState(), store.getState());
+  });
+}
+
+test('evocazione duplicata: mantiene livello, XP e data della carta già posseduta', () => {
+  const storage = new CountingStorage();
+  const save = newGameSave(NOW);
+  const selected = pullOne(() => 0);
+  const entry = { collectedAt: 1234, level: 7, xp: 42 };
+  save.collection[selected.name] = entry;
+  storage.setItem(SAVE_KEY, JSON.stringify(save));
+  seedLegacy(storage);
+  const legacy = snapshot(storage);
+  const { store } = open(storage);
+  storage.writes = [];
+  const result = store.summon(1, () => 0);
+  assert.ok(result.ok);
+  assert.equal(result.cards[0].name, selected.name);
+  assert.equal(store.getState().currency, 50);
+  assert.deepEqual(Object.keys(store.getState().collection), [selected.name]);
+  assert.deepEqual(open(storage).store.getState().collection[selected.name], entry);
+  assert.deepEqual(storage.writes, [SAVE_KEY]);
+  assert.equal(snapshot(storage), legacy, 'le chiavi legacy rimangono intatte');
+});
+
+test('evocazione in sola lettura: rifiutata anche con valuta in memoria', () => {
+  const storage = new CountingStorage();
+  storage.setItem(SAVE_KEY, JSON.stringify({ version: 2 }));
+  const { store } = open(storage);
+  store.earn(1000);
+  const before = store.getState();
+  const raw = storage.getItem(SAVE_KEY);
+  storage.writes = [];
+  assert.deepEqual(store.summon(10, () => { throw new Error('Non deve estrarre'); }),
+    { ok: false, reason: 'save-unavailable' });
+  assert.deepEqual(store.getState(), before);
+  assert.equal(storage.getItem(SAVE_KEY), raw);
+  assert.deepEqual(storage.writes, []);
+});
+
+test('errore durante l’estrazione: nessun addebito e nessuna scrittura', () => {
+  const storage = new CountingStorage();
+  const { store } = open(storage);
+  const before = store.getState();
+  const raw = storage.getItem(SAVE_KEY);
+  storage.writes = [];
+  assert.throws(() => store.summon(1, () => { throw new Error('Estrazione interrotta'); }), /Estrazione interrotta/);
+  assert.deepEqual(store.getState(), before);
+  assert.equal(storage.getItem(SAVE_KEY), raw);
+  assert.deepEqual(storage.writes, []);
+});
+
+test('due store: il guadagno dalla scheda obsoleta non cancella la carta né annulla la spesa', () => {
+  const storage = new CountingStorage();
+  const first = open(storage).store;
+  const stale = open(storage).store;
+  first.spend(50);
+  first.addCards([card('Ugo Verola')]);
+  const raw = storage.getItem(SAVE_KEY);
+  const before = stale.getState();
+  storage.writes = [];
+  stale.earn(10);
+  assert.equal(storage.getItem(SAVE_KEY), raw);
+  assert.deepEqual(storage.writes, []);
+  assert.equal(stale.getState().currency, before.currency);
+  assert.deepEqual(stale.getState().collection, before.collection);
+  assert.equal(stale.getState().saving, false);
+  assert.match(stale.getState().saveWarning ?? '', /Ricarica/);
+
+  assert.equal(stale.addCards([card('Marco Manna')]), 0);
+  assert.equal(stale.toggleCard(card('Marco Manna')), false);
+  assert.equal(stale.spend(1), false);
+  assert.deepEqual(stale.summon(1, () => { throw new Error('Non deve estrarre'); }),
+    { ok: false, reason: 'save-unavailable' });
+  stale.updateSave(() => { throw new Error('Non deve aggiornare'); });
+  stale.updateItems(() => { throw new Error('Non deve aggiornare'); });
+  stale.earn(1);
+  assert.deepEqual(storage.writes, []);
+
+  const refreshed = open(storage).store;
+  assert.equal(refreshed.getState().currency, 50);
+  assert.ok(Object.hasOwn(refreshed.getState().collection, 'Ugo Verola'));
+  assert.equal(refreshed.getState().saving, true);
+  assert.equal(refreshed.summon(1, () => 0).ok, true);
+  assert.equal(refreshed.getState().currency, 0);
+  assert.ok(Object.hasOwn(refreshed.getState().collection, 'Ugo Verola'));
+});
+
+for (const count of [1, 10] as const) {
+  test(`gacha x${count} obsoleto: niente addebito, ricompense o scritture`, () => {
+    const storage = new CountingStorage();
+    const first = open(storage).store;
+    first.earn(500);
+    const stale = open(storage).store;
+    const before = stale.getState();
+    first.addCards([card('Ugo Verola')]);
+    const raw = storage.getItem(SAVE_KEY);
+    storage.writes = [];
+    assert.deepEqual(stale.summon(count, () => 0), { ok: false, reason: 'save-unavailable' });
+    assert.equal(storage.getItem(SAVE_KEY), raw);
+    assert.deepEqual(storage.writes, []);
+    assert.equal(stale.getState().currency, before.currency);
+    assert.deepEqual(stale.getState().collection, before.collection);
+    assert.equal(stale.getState().saving, false);
+  });
+}

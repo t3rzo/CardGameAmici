@@ -4,12 +4,15 @@ import { createContext, useContext, useEffect, useMemo, useState, type ReactNode
 import type { Card } from '@/lib/data/cards';
 import { createGameStore, type GameSnapshot, type GameStore } from '@/lib/game/store';
 import { DEFAULT_SAVE, type ItemsData, type SaveData } from '@/lib/types';
+import { holdGameTabLock } from '@/lib/tab-lock';
+import { getBrowserStorage } from '@/lib/storage';
 
 export type GameState = GameSnapshot & { ready: boolean };
 
 interface GameApi {
   /** Stato più recente, anche dentro timer e callback asincroni. */
   snapshot(): GameSnapshot;
+  summon: GameStore['summon'];
   addCards(cards: readonly Card[]): number;
   toggleCard(card: Card): boolean;
   spend(amount: number): boolean;
@@ -39,6 +42,7 @@ export default function GameProvider({ children }: { children: ReactNode }) {
   const [store, setStore] = useState<GameStore | null>(null);
   const [snapshot, setSnapshot] = useState<GameSnapshot>(EMPTY);
   const [toast, setToast] = useState<string | null>(null);
+  const [accessUnavailable, setAccessUnavailable] = useState(false);
 
   // Il timer dipende dallo stato, così sopravvive al doppio montaggio di React in sviluppo.
   useEffect(() => {
@@ -48,15 +52,18 @@ export default function GameProvider({ children }: { children: ReactNode }) {
   }, [toast]);
 
   useEffect(() => {
-    const created = createGameStore(window.localStorage, { notify: setToast });
-    setStore(created);
-    setSnapshot(created.getState());
-    return created.subscribe(setSnapshot);
+    return holdGameTabLock(navigator.locks, () => {
+      const created = createGameStore(getBrowserStorage(window), { notify: setToast });
+      setStore(created);
+      setSnapshot(created.getState());
+      return created.subscribe(setSnapshot);
+    }, () => setAccessUnavailable(true));
   }, []);
 
   const api = useMemo<GameApi>(
     () => ({
       snapshot: () => store?.getState() ?? EMPTY,
+      summon: (count, rng) => store?.summon(count, rng) ?? { ok: false, reason: 'save-unavailable' },
       addCards: (cards) => store?.addCards(cards) ?? 0,
       toggleCard: (card) => store?.toggleCard(card) ?? false,
       spend: (amount) => store?.spend(amount) ?? false,
@@ -72,7 +79,13 @@ export default function GameProvider({ children }: { children: ReactNode }) {
 
   return (
     <GameContext.Provider value={value}>
-      {children}
+      {store ? children : (
+        <div className="save-warning" role={accessUnavailable ? 'alert' : 'status'}>
+          {accessUnavailable
+            ? 'Impossibile aprire il salvataggio in sicurezza. Riprova ricaricando la pagina con un browser aggiornato.'
+            : 'Accesso alla partita in attesa. Se il gioco è aperto in un’altra scheda, chiudila per continuare qui.'}
+        </div>
+      )}
       {toast && <div className="hint-toast" role="status">{toast}</div>}
     </GameContext.Provider>
   );

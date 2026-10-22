@@ -49,7 +49,8 @@ Ogni task va verificato sul codice corrente prima di implementarlo: le note potr
 ### 1.6 — Collegare le funzionalità al salvataggio canonico
 Ordine suggerito, un task per volta:
 - [ ] Collezione e creazione delle carte.
-- [ ] Valuta e pescate gacha (inclusa la perdita della carta se non si clicca "Aggiungi").
+- [x] Valuta e pescate gacha (inclusa la perdita della carta se non si clicca "Aggiungi").
+  - 2026-10-22: `summon` salva costo e carte insieme prima dell'animazione; errore di scrittura senza addebito. 41 test mirati, typecheck e build riusciti; refresh e navigazione durante x1 verificati nel browser locale. X10 verificata automaticamente; produzione non verificata. Probabilità e duplicati invariati.
 - [ ] Inventario ed equipaggiamento.
 - [ ] Combattimento e risultati.
 - [ ] Progressione delle zone.
@@ -58,8 +59,11 @@ Ordine suggerito, un task per volta:
 - **Criterio di completamento:** ogni area legge e aggiorna la fonte canonica; refresh e navigazione non perdono i dati.
 
 ### 1.7 — Protezioni e strumenti di recupero
-- [ ] Reset esplicito e confermato.
-- [ ] Backup/esportazione e importazione validata.
+- [x] Proteggere i progressi dalla sovrascrittura tra schede (2026-10-22: Web Lock esclusivo prima del caricamento, seconda scheda in attesa; confronto del testo prima di scrivere e blocco in caso di conflitto. 89 test mirati, typecheck, build e prova con due schede riusciti; dettagli in `PROGRESS.md`).
+- [x] Gestire esplicitamente il getter `localStorage` negato (2026-10-22: fallback temporaneo non scrivibile con avviso persistente, nessun bonus/migrazione, lock mantenuto; 95 test mirati, typecheck e build riusciti).
+- [ ] Backup/esportazione del salvataggio (prossimo task singolo, non distruttivo; prima di introdurre un reset).
+- [ ] Importazione validata con copia di recupero, in un task separato dall'esportazione.
+- [ ] Reset esplicito e confermato, dopo gli strumenti di recupero.
 - [ ] Protezione da zone non sbloccate sia nell'interfaccia sia nella logica.
 - [ ] Test automatici per lo schema e i casi limite.
 - **Criterio di completamento:** procedure di recupero testate e nessuna cancellazione accidentale.

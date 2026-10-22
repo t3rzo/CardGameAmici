@@ -83,6 +83,24 @@ Nota: le entry scritte dal vecchio `search.php` non hanno `level`/`xp`/`stats_rp
 Dal task 1.6a il gioco legge e scrive solo `cardGame`. `lib/game/store.ts` carica con `loadOrMigrate`, applica le modifiche con le funzioni pure di `lib/game/state.ts` e scrive solo tramite `persist`. Le chiavi legacy non vengono più scritte né cancellate. Prova nel browser: `docs/prova-browser-1.6a.md`.
 Dal task 1.6b la collezione arriva ai componenti nel formato canonico (nome → `collectedAt`, `level`, `xp`): rarità, statistiche e punti si ricavano sempre dal catalogo con `ownedCards` e `collectionPoints` (`lib/game/collection.ts`), la ricerca è per nome esatto (`cardByName`) e il possesso si verifica con la chiave propria (`isOwned`). Le carte non più in catalogo restano nel salvataggio ma non si mostrano. Equipaggiamento e inventario passano ancora da piccole "viste" di compatibilità (`saveView`, `itemsView`), da togliere nei task 1.6d ed 1.6e.
 
+## Accesso da più schede (task 1.7, 2026-10-22)
+
+`GameProvider` acquisisce il Web Lock esclusivo `cardGame.writer` tramite `lib/tab-lock.ts` prima di creare lo store: il lock copre anche lettura iniziale, migrazione e backup. Una seconda scheda non carica lo stato né permette di giocare finché la prima rimane aperta; mostra un messaggio di attesa. Quando il lock viene rilasciato, la scheda in attesa carica automaticamente il salvataggio aggiornato. Smontare il provider annulla le richieste in attesa e rilascia il lock già acquisito.
+
+Serve un browser con Web Locks disponibile sull'origine del gioco. Se l'API manca o rifiuta l'accesso, il gioco mostra un avviso e non inizializza lo store. Non viene usato un ripiego che consenta scritture concorrenti.
+
+Inoltre `SaveSession.persist` confronta il testo corrente di `cardGame` con l'ultimo testo letto o scritto dalla stessa sessione. Se differisce, non scrive e `hasConflict()` resta vero fino a un nuovo caricamento; lo store blocca ulteriori modifiche e mostra un avviso persistente che chiede di ricaricare. Il confronto copre anche modifiche con lo stesso timestamp, cancellazioni o sostituzioni con dati non validi; un errore di lettura/scrittura resta invece ritentabile. Il confronto da solo non è un'operazione atomica: l'esclusione fra avvii simultanei è garantita dal Web Lock. Tutte le schede devono eseguire questa versione per rispettarlo; schede con versioni precedenti non adottano il lock.
+
+Schema e chiavi legacy restano invariati. I test `save.test.ts`, `store.test.ts` e `tab-lock.test.ts` coprono conflitti, gacha obsoleto, coda del lock, rilascio, annullamento e ciclo di effetti StrictMode. I test del lock reale richiedono un runtime Node che esponga `navigator.locks` (verificati con Node 24.21.0).
+
+## Accesso negato allo storage (task 1.7, 2026-10-22)
+
+Dopo aver acquisito il lock, il provider ottiene lo storage tramite `getBrowserStorage(window)`. L'helper protegge il getter `window.localStorage`, che può lanciare `SecurityError` prima di `getItem`: in caso di errore restituisce `null` e registra la diagnosi. `null` indica storage non disponibile, non un salvataggio assente: il caricamento restituisce `status: 'unavailable'`, origine `read-only`, nessun bonus, migrazione, backup o scrittura.
+
+Il gioco si apre con valori temporanei e un avviso persistente che spiega che i dati precedenti non sono stati caricati e i progressi attuali non verranno salvati. Le normali operazioni restano in memoria; x1 e x10 sono rifiutate. Lo stesso avviso vale se il getter riesce ma `getItem` fallisce. Il lock resta acquisito anche nella sessione temporanea: le altre schede continuano ad attendere.
+
+La sessione non tenta di diventare scrivibile automaticamente se torna il permesso: occorre ricaricare o aprire una nuova sessione dopo il rilascio del lock. Il nuovo caricamento legge i progressi originali; lo stato temporaneo non viene importato né usato per sovrascriverli. Gli errori del lock restano distinti e impediscono l'avvio dello store come prima.
+
 ## Statistiche (task 1.5)
 
 Nomi canonici, solo ASCII: `attack`, `health`, `defense`, `speed` (`lib/game/stats.ts`, tipo `Stats`).

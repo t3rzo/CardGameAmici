@@ -8,7 +8,7 @@ import {
   serializeSave,
   type GameSaveV1,
 } from '../lib/save';
-import { SAVE_KEY, loadGameSave } from '../lib/storage';
+import { SAVE_KEY, getBrowserStorage, loadGameSave, loadOrMigrate } from '../lib/storage';
 import { FakeStorage } from './fakeStorage';
 
 const NOW = 1_800_000_000_000;
@@ -152,6 +152,46 @@ test('versione assente o diversa da 1: non supportata, mai riparata a caso', () 
 
 // --- strato di lettura/scrittura -------------------------------------------------
 
+test('getter accessibile: restituisce lo storage senza leggere o scrivere chiavi', () => {
+  const storage = new FakeStorage();
+  storage.failGet = true;
+  storage.failSet = () => { assert.fail('Non deve scrivere'); };
+  assert.equal(getBrowserStorage({ localStorage: storage }), storage);
+  assert.equal(storage.data.size, 0);
+});
+
+test('getter localStorage con SecurityError: accesso negato distinto da partita mancante', () => {
+  let accesses = 0;
+  const source = {
+    get localStorage(): Storage {
+      accesses++;
+      throw new DOMException('Accesso negato', 'SecurityError');
+    },
+  };
+  const storage = getBrowserStorage(source);
+  assert.equal(storage, null);
+  assert.equal(accesses, 1);
+  const loaded = loadOrMigrate(storage, () => NOW);
+  assert.equal(loaded.origin, 'read-only');
+  assert.equal(loaded.session.status, 'unavailable');
+  assert.equal(loaded.session.writable, false);
+  assert.equal(loaded.written, false);
+  assert.equal(loaded.report, undefined, 'nessuna migrazione');
+  assert.equal(loaded.session.save.currency.fragments, 0);
+  assert.equal(loaded.session.save.flags.welcomeBonusGranted, false);
+  assert.equal(loaded.session.persist(newGameSave(NOW)), false);
+  assert.equal(accesses, 1, 'nessun nuovo tentativo implicito di accesso');
+});
+
+test('getter con errore diverso da SecurityError: fallback sicuro senza eccezioni non gestite', () => {
+  const source = { get localStorage(): Storage { throw new Error('Storage indisponibile'); } };
+  const session = loadGameSave(getBrowserStorage(source), () => NOW);
+  assert.equal(session.status, 'unavailable');
+  assert.equal(session.writable, false);
+  assert.equal(session.persist(defaultSave(NOW)), false);
+  assert.equal(session.hasConflict(), false);
+});
+
 test('loadGameSave: assente, poi persist scrive e rilegge lo stesso stato', () => {
   const store = new FakeStorage();
   const s1 = loadGameSave(store, () => NOW);
@@ -215,6 +255,57 @@ test('persist: errore di scrittura (quota) restituisce false senza lanciare', ()
   const s = loadGameSave(store, () => NOW);
   store.failSet = () => true;
   assert.equal(s.persist(newGameSave(NOW)), false);
+});
+
+test('persist: una sessione obsoleta non sovrascrive, anche con lo stesso timestamp', () => {
+  const storage = new FakeStorage();
+  storage.setItem(SAVE_KEY, serializeSave(newGameSave(NOW), NOW));
+  const first = loadGameSave(storage, () => NOW);
+  const stale = loadGameSave(storage, () => NOW);
+  const next = { ...first.save, currency: { fragments: 50 } };
+  assert.equal(first.persist(next), true);
+  const raw = storage.getItem(SAVE_KEY);
+  assert.equal(stale.persist(newGameSave(NOW)), false);
+  assert.equal(stale.hasConflict(), true);
+  assert.equal(storage.getItem(SAVE_KEY), raw);
+  assert.equal(stale.persist(next), false, 'nessun tentativo successivo può sbloccare la sessione');
+  assert.equal(first.persist({ ...next, currency: { fragments: 40 } }), true, 'il proprietario segue le sue scritture');
+  assert.equal(first.hasConflict(), false);
+});
+
+test('persist: due avvii senza salvataggio non si sovrascrivono', () => {
+  const storage = new FakeStorage();
+  const first = loadGameSave(storage, () => NOW);
+  const second = loadGameSave(storage, () => NOW);
+  assert.equal(first.persist(newGameSave(NOW)), true);
+  const raw = storage.getItem(SAVE_KEY);
+  assert.equal(second.persist(defaultSave(NOW)), false);
+  assert.equal(second.hasConflict(), true);
+  assert.equal(storage.getItem(SAVE_KEY), raw);
+});
+
+for (const external of [null, '{rotto', '{"version":2}']) {
+  test(`persist: modifica esterna ${external} conservata senza sovrascrittura`, () => {
+    const storage = new FakeStorage();
+    storage.setItem(SAVE_KEY, serializeSave(newGameSave(NOW), NOW));
+    const session = loadGameSave(storage, () => NOW);
+    if (external === null) storage.data.delete(SAVE_KEY);
+    else storage.setItem(SAVE_KEY, external);
+    assert.equal(session.persist(session.save), false);
+    assert.equal(session.hasConflict(), true);
+    assert.equal(storage.getItem(SAVE_KEY), external);
+  });
+}
+
+test('persist: errore di lettura prima della scrittura non altera i dati ed è ritentabile', () => {
+  const storage = new FakeStorage();
+  const session = loadGameSave(storage, () => NOW);
+  storage.failGet = true;
+  assert.equal(session.persist(newGameSave(NOW)), false);
+  assert.equal(session.hasConflict(), false);
+  assert.equal(storage.data.size, 0);
+  storage.failGet = false;
+  assert.equal(session.persist(newGameSave(NOW)), true);
 });
 
 test('loadGameSave: un salvataggio parzialmente rotto conserva i dati validi e li riporta nelle issues', () => {

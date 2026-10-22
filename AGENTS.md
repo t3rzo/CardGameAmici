@@ -30,6 +30,13 @@ Migliorare il progetto in modo incrementale, sicuro e verificabile. Non tentare 
 - Se un task richiede modifiche distruttive, migrazioni irreversibili o decisioni di design non documentate, fermati e chiedi conferma.
 - Non dichiarare un test superato se non è stato realmente eseguito.
 
+## Git e pubblicazione — istruzione dell'utente del 2026-10-22
+- Usare questi file Markdown nel repository come memoria condivisa: `AGENTS.md`, `ROADMAP.md`, `PROGRESS.md`.
+- Dopo ogni task completato e verificato, creare il commit e pubblicare le modifiche su GitHub; l'utente ha autorizzato commit e push automatici.
+- `main` è il ramo canonico di integrazione. Consolidare il lavoro verificato tramite merge che preservino la storia dei collaboratori; non usare force push e non cancellare branch o PR per risolvere divergenze.
+- Verificare il deploy Vercel collegato dopo la pubblicazione e aggiornare la produzione quando necessario e accessibile. Non dichiarare online una modifica solo perché il push è riuscito.
+- Se accessi, conflitti o controlli impediscono pubblicazione o deploy, conservare il lavoro e registrare esattamente ciò che è stato pubblicato e ciò che resta bloccato.
+
 ## Flusso obbligatorio per ogni task
 1. Leggi la memoria e verifica lo stato del codice interessato.
 2. Definisci in una frase il risultato atteso e i criteri di accettazione.

@@ -23,6 +23,16 @@ export const SAVE_KEY = 'cardGame';
 
 type KeyValueStore = Pick<Storage, 'getItem' | 'setItem'>;
 
+/** Anche il getter può lanciare SecurityError, prima di qualsiasi getItem. */
+export function getBrowserStorage(source: { readonly localStorage: KeyValueStore }): KeyValueStore | null {
+  try {
+    return source.localStorage;
+  } catch (err) {
+    console.error('Accesso al salvataggio locale negato: uso una sessione temporanea', err);
+    return null;
+  }
+}
+
 export interface SaveSession {
   status: 'missing' | 'ok' | 'corrupt' | 'unsupported' | 'unavailable';
   save: GameSaveV1;
@@ -30,6 +40,8 @@ export interface SaveSession {
   issues: string[];
   /** false = il salvataggio su disco non va toccato (versione non supportata, storage illeggibile, backup fallito). */
   writable: boolean;
+  /** Un'altra sessione ha cambiato il testo salvato: serve un nuovo caricamento. */
+  hasConflict(): boolean;
   /** Scrive lo stato; non fa nulla e restituisce false se la sessione non è scrivibile. */
   persist(next: GameSaveV1): boolean;
 }
@@ -38,7 +50,9 @@ export interface SaveSession {
  * Legge il salvataggio. Un contenuto illeggibile viene copiato in `cardGame.backup.<ora>`
  * prima di poter essere sovrascritto; se la copia fallisce, la sessione resta non scrivibile.
  */
-export function loadGameSave(storage: KeyValueStore, clock: () => number = Date.now): SaveSession {
+export function loadGameSave(storage: KeyValueStore | null, clock: () => number = Date.now): SaveSession {
+  let expectedRaw: string | null = null;
+  let conflict = false;
   const session = (
     status: SaveSession['status'],
     save: GameSaveV1,
@@ -49,10 +63,17 @@ export function loadGameSave(storage: KeyValueStore, clock: () => number = Date.
     save,
     issues,
     writable,
+    hasConflict: () => conflict,
     persist(next) {
-      if (!writable) return false;
+      if (!writable || conflict || storage === null) return false;
       try {
-        storage.setItem(SAVE_KEY, serializeSave(next, clock()));
+        if (storage.getItem(SAVE_KEY) !== expectedRaw) {
+          conflict = true;
+          return false;
+        }
+        const raw = serializeSave(next, clock());
+        storage.setItem(SAVE_KEY, raw);
+        expectedRaw = raw;
         return true;
       } catch (err) {
         console.error('Scrittura del salvataggio fallita', err);
@@ -62,9 +83,11 @@ export function loadGameSave(storage: KeyValueStore, clock: () => number = Date.
   });
 
   const now = clock();
+  if (storage === null) return session('unavailable', defaultSave(now), [], false);
   let raw: string | null;
   try {
     raw = storage.getItem(SAVE_KEY);
+    expectedRaw = raw;
   } catch (err) {
     console.error('Lettura del salvataggio fallita', err);
     return session('unavailable', defaultSave(now), [], false);
@@ -107,7 +130,8 @@ export interface LoadedGame {
   written: boolean;
 }
 
-function readLegacy(storage: KeyValueStore): LegacyRaw | null {
+function readLegacy(storage: KeyValueStore | null): LegacyRaw | null {
+  if (storage === null) return null;
   try {
     return Object.fromEntries(LEGACY_KEYS.map((k) => [k, storage.getItem(k)])) as unknown as LegacyRaw;
   } catch (err) {
@@ -121,7 +145,7 @@ function readLegacy(storage: KeyValueStore): LegacyRaw | null {
  * restano come copia di sicurezza. La migrazione parte solo se `cardGame` non esiste,
  * quindi ripeterla non può duplicare valuta, carte o bonus.
  */
-export function loadOrMigrate(storage: KeyValueStore, clock: () => number = Date.now): LoadedGame {
+export function loadOrMigrate(storage: KeyValueStore | null, clock: () => number = Date.now): LoadedGame {
   const session = loadGameSave(storage, clock);
   switch (session.status) {
     case 'ok':

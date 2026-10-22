@@ -7,7 +7,7 @@ import { imageUrl } from '@/lib/assets';
 import type { Card } from '@/lib/data/cards';
 import { flash as pageFlash, playCardSound, prefersReducedMotion, spawnGachaParticles } from '@/lib/fx';
 import { isOwned } from '@/lib/game/collection';
-import { COST_SINGLE, COST_TEN, pullOne, pullTen } from '@/lib/game/gacha';
+import { COST_SINGLE, COST_TEN } from '@/lib/game/gacha';
 import { RARITIES, RARITY_COLORS, RARITY_WEIGHTS, rarityRank, type Rarity } from '@/lib/rarity';
 
 const WAIT_MS: Record<Rarity, number> = {
@@ -20,8 +20,8 @@ const PARTICLES: Record<Rarity, number> = {
 };
 
 type Screen = 'intro' | 'pull' | 'result' | 'multi';
-interface SingleResult { card: Card; wasNew: boolean; collected: boolean }
-interface MultiResult { cards: Array<{ card: Card; isNew: boolean }>; collected: boolean }
+interface SingleResult { card: Card; wasNew: boolean }
+interface MultiResult { cards: Array<{ card: Card; isNew: boolean }> }
 
 const isEpicOrBetter = (r: Rarity) => rarityRank(r) >= rarityRank('epico');
 
@@ -90,15 +90,19 @@ export default function Gacha() {
 
   function startSingle() {
     if (busyRef.current) return;
-    if (!game.spend(COST_SINGLE)) {
-      showHint('Non hai abbastanza Fragment. Completa avventure per guadagnarli.');
+    const collection = game.snapshot().collection;
+    const result = game.summon(1);
+    if (!result.ok) {
+      showHint(result.reason === 'insufficient-funds'
+        ? 'Non hai abbastanza Fragment. Completa avventure per guadagnarli.'
+        : 'Evocazione annullata: impossibile salvare i progressi. Nessun Fragment consumato.');
       return;
     }
     busyRef.current = true;
     setBusy(true);
 
-    const card = pullOne();
-    const wasNew = !isOwned(game.snapshot().collection, card.name);
+    const card = result.cards[0];
+    const wasNew = !isOwned(collection, card.name);
     const reduced = prefersReducedMotion();
     const wait = reduced ? 200 : WAIT_MS[card.rarity];
 
@@ -119,7 +123,7 @@ export default function Gacha() {
       if (isEpicOrBetter(card.rarity)) shake();
     }, 700 + wait);
     later(() => {
-      setSingle({ card, wasNew, collected: false });
+      setSingle({ card, wasNew });
       setScreen('result');
       particles(card.rarity);
     }, 700 + wait + 420);
@@ -127,15 +131,18 @@ export default function Gacha() {
 
   function startTen() {
     if (busyRef.current) return;
-    if (!game.spend(COST_TEN)) {
-      showHint("Non hai abbastanza Fragment per un'evocazione x10.");
+    const owned = new Set(Object.keys(game.snapshot().collection));
+    const result = game.summon(10);
+    if (!result.ok) {
+      showHint(result.reason === 'insufficient-funds'
+        ? "Non hai abbastanza Fragment per un'evocazione x10."
+        : 'Evocazione annullata: impossibile salvare i progressi. Nessun Fragment consumato.');
       return;
     }
     busyRef.current = true;
     setBusy(true);
 
-    const owned = new Set(Object.keys(game.snapshot().collection));
-    const cards = pullTen().map((card) => {
+    const cards = result.cards.map((card) => {
       const isNew = !owned.has(card.name);
       owned.add(card.name);
       return { card, isNew };
@@ -156,7 +163,7 @@ export default function Gacha() {
     }, reduced ? 300 : 1100);
 
     later(() => {
-      setMulti({ cards, collected: false });
+      setMulti({ cards });
       setShown(0);
       setScreen('multi');
       cards.forEach((c, i) => {
@@ -168,20 +175,6 @@ export default function Gacha() {
         }, (reduced ? 40 : 90) * i);
       });
     }, reduced ? 450 : 1600);
-  }
-
-  function collectSingle() {
-    if (!single || single.collected) return;
-    const added = game.addCards([single.card]);
-    setSingle({ ...single, collected: true });
-    showHint(added ? 'Carta aggiunta alla collezione.' : 'Duplicato: la carta era già tua.');
-  }
-
-  function collectMulti() {
-    if (!multi || multi.collected) return;
-    const added = game.addCards(multi.cards.filter((c) => c.isNew).map((c) => c.card));
-    setMulti({ ...multi, collected: true });
-    showHint(added ? 'Nuove carte aggiunte alla collezione.' : 'Nessuna carta nuova da aggiungere.');
   }
 
   const can1 = game.currency >= COST_SINGLE;
@@ -286,8 +279,8 @@ export default function Gacha() {
                   <span>Velocità {single.card.stats.speed}</span>
                 </div>
                 <div className="result-actions">
-                  <button type="button" className="result-collect-btn" disabled={!single.wasNew || single.collected} onClick={collectSingle}>
-                    {!single.wasNew ? 'Già in collezione' : single.collected ? 'Aggiunta alla collezione' : 'Aggiungi alla Collezione'}
+                  <button type="button" className="result-collect-btn" disabled>
+                    {single.wasNew ? 'Aggiunta automaticamente alla collezione' : 'Già in collezione'}
                   </button>
                   <button type="button" className="gacha-secondary-btn" onClick={resetHome}>Evoca di nuovo</button>
                 </div>
@@ -316,19 +309,17 @@ export default function Gacha() {
                   <div className="prc-name">{card.name}</div>
                   <div className={`prc-rarity bg-${card.rarity}`}>{card.rarity}</div>
                   <span className={`prc-flag ${isNew ? 'is-new' : 'is-dupe'}`}>
-                    {isNew ? (multi.collected ? 'in collezione' : 'nuova') : 'duplicato'}
+                    {isNew ? 'nuova · in collezione' : 'duplicato'}
                   </span>
                 </div>
               );
             })}
           </div>
           <div className="result-actions multi-actions">
-            <button type="button" className="result-collect-btn" disabled={newCount === 0 || multi.collected} onClick={collectMulti}>
+            <button type="button" className="result-collect-btn" disabled>
               {newCount === 0
                 ? 'Nessuna carta nuova'
-                : multi.collected
-                  ? `Aggiunte ${newCount} carte`
-                  : `Aggiungi ${newCount} ${newCount === 1 ? 'nuova carta' : 'nuove carte'}`}
+                : `Aggiunte automaticamente ${newCount} ${newCount === 1 ? 'nuova carta' : 'nuove carte'}`}
             </button>
             <button type="button" className="gacha-secondary-btn" onClick={resetHome}>Torna al Gacha</button>
           </div>

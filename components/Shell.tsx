@@ -69,7 +69,7 @@ export default function Shell({ children }: { children: ReactNode }) {
       </div>
 
       {game.ready && !game.saving && (
-        <div className="save-warning" role="alert">⚠️ I progressi non vengono salvati</div>
+        <div className="save-warning" role="alert">⚠️ {game.saveWarning ?? 'I progressi non vengono salvati'}</div>
       )}
 
       <nav className="tab-nav">

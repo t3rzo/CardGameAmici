@@ -63,8 +63,8 @@ Ordine suggerito, un task per volta:
 - [x] Proteggere i progressi dalla sovrascrittura tra schede (2026-10-22: Web Lock esclusivo prima del caricamento, seconda scheda in attesa; confronto del testo prima di scrivere e blocco in caso di conflitto. 89 test mirati, typecheck, build e prova con due schede riusciti; dettagli in `PROGRESS.md`).
 - [x] Gestire esplicitamente il getter `localStorage` negato (2026-10-22: fallback temporaneo non scrivibile con avviso persistente, nessun bonus/migrazione, lock mantenuto; 95 test mirati, typecheck e build riusciti).
 - [x] Backup/esportazione del salvataggio (2026-10-22: copia non distruttiva del canonico persistito, blocco su dati temporanei/inaccessibili o conflitti; 89 test mirati, typecheck, build e download reali locale/produzione riusciti. `main` `56f3d34`, deploy Vercel riuscito; due file online identici prima/dopo refresh).
-- [ ] Importazione validata con copia di recupero (2026-10-22: implementata e verificata localmente con 115 test mirati, typecheck, build e percorso completo importazione/recupero dopo refresh/ripristino; pubblicazione e prova online da confermare). Salvataggio precedente conservato e verificato prima della sostituzione; reset escluso.
-- [ ] Reset esplicito e confermato, prossimo task singolo dopo la pubblicazione dell'importazione; conservare chiavi legacy e copie di recupero.
+- [x] Importazione validata con copia di recupero (2026-10-22: 115 test mirati, typecheck, build e percorso importazione/recupero dopo refresh/ripristino riusciti in locale e produzione; `main` `bb08f30`, deploy Vercel riuscito). Copia precedente e salvataggio ripristinato identici byte per byte all'originale; salvataggio precedente conservato e verificato prima della sostituzione. Reset escluso.
+- [ ] Reset esplicito e confermato, prossimo task singolo; conservare chiavi legacy e copie di recupero.
 - [ ] Protezione da zone non sbloccate sia nell'interfaccia sia nella logica.
 - [ ] Test automatici per lo schema e i casi limite.
 - **Criterio di completamento:** procedure di recupero testate e nessuna cancellazione accidentale.

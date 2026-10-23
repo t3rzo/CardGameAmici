@@ -8,7 +8,7 @@ import CardDetail from './CardDetail';
 import SafeImg from './SafeImg';
 import { useGame } from './GameProvider';
 import CatalogFrame from './redesign/CatalogFrame';
-import { Glyph } from './redesign/Risonanza';
+import { Glyph } from './redesign/RisonanzaUI';
 import { CARDS, findCard } from '@/lib/data/cards';
 import { imageUrl } from '@/lib/assets';
 import { isOwned } from '@/lib/game/collection';

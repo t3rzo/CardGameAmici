@@ -3,7 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { getImageProps } from 'next/image';
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
-import { Glyph } from './redesign/Risonanza';
+import { Glyph } from './redesign/RisonanzaUI';
 import EquipModal from './EquipModal';
 import { useGame } from './GameProvider';
 import RarityCounter from './RarityCounter';

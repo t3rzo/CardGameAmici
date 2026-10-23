@@ -3,7 +3,8 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { useGame } from '../GameProvider';
-import { Glyph, RollingNumber } from './Risonanza';
+import { Glyph, RollingNumber } from './RisonanzaUI';
+import './risonanza.css';
 import './catalog.css';
 
 const destinations = [

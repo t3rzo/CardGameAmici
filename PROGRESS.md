@@ -33,9 +33,9 @@
 
 #### 2026-10-24 — Risonanza: galleria e dettaglio, integrazione locale
 - Catalogo fotografico con ricerca/rarità e stati reali; dettaglio a due colonne, GIF espandibile, statistiche e azioni conservate. Stili isolati e contenitore dedicato, dialogo equipaggiamento nativo.
-- File UI: Gallery, CardDetail, EquipModal, CatalogFrame/catalog.css, PresentationGate e due export riutilizzati in Risonanza. Nessuna modifica a provider o `lib/`.
+- File UI: Gallery, CardDetail, EquipModal, CatalogFrame/catalog.css, PresentationGate e primitive condivise RisonanzaUI. Nessuna modifica a provider o `lib/`.
 - Verifiche: typecheck e diff riusciti; test asset 1/1 passato; checklist browser desktop e iframe 390/320 px, confronto del blocco logico originale riuscito. Esiti e limiti in `docs/RISONANZA-GALLERIA.md`.
-- Non eseguiti: build/suite completa prima del merge, dispositivi fisici, preferenza riduzione movimento e azioni di modifica dei dati. Warning iniziali LCP affrontati con priorità immagini; nessuna misura prestazionale dichiarata.
+- Non eseguiti: build/suite completa prima del merge, dispositivi fisici, preferenza riduzione movimento e azioni di modifica dei dati. Warning LCP affrontati con priorità immagini. Vecchia scheda: errore Glyph risolto con reload, poi primitive isolate in RisonanzaUI; navigazione hub→galleria→dettaglio→galleria riprovata con esito positivo e saldo conservato.
 - Commit locale con memoria; niente push/merge/deploy. Revisione utente prima della pubblicazione; prossimo lotto proposto collezione/backup, senza avvio automatico.
 
 #### 2026-10-23 — Risonanza integrata localmente, revisione prima della pubblicazione

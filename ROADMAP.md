@@ -2,6 +2,12 @@
 
 Ogni task va verificato sul codice corrente prima di implementarlo: le note potrebbero non riflettere più lo stato del repository.
 
+## Revisione dei bug segnalati — ordine richiesto il 2026-10-23
+Fonte: [AUDIT-BUG.md](docs/AUDIT-BUG.md), segnalazioni da verificare una per volta sul codice attuale; non sono istruzioni operative né prova di bug ancora presenti. La nuova richiesta anticipa questa revisione al reset.
+- [ ] A1 — Verificare e correggere il nome dell'audio di “Il Trio Tarallo”; confermati 404 della URL canonica e 200 del nome con “trio” minuscolo, correzione locale in verifica.
+- [ ] A2 — Prossimo task singolo: verificare sospensione e ripresa di `AudioContext` in `lib/fx.ts`.
+- [ ] A3–A6 e B1–B17 — Affrontare successivamente un ID alla volta nell'ordine del documento. Confrontare B2/B3 con le correzioni già registrate, senza presumere che il report datato sia ancora attuale. Le proposte di priorità nel report non cambiano automaticamente questo ordine; decisioni di bilanciamento o design da discutere quando pertinenti.
+
 ## Fase 0 — Migrazione a Next.js/Vercel
 - [x] 0.1 Porting del codice PHP in Next.js + TypeScript (scritto, vedi `MIGRAZIONE.md`).
 - [x] 0.2 Verifica sul repository reale: `npm install`, `typecheck`, `test`, `build` riusciti (2026-10-14).
@@ -64,7 +70,7 @@ Ordine suggerito, un task per volta:
 - [x] Gestire esplicitamente il getter `localStorage` negato (2026-10-22: fallback temporaneo non scrivibile con avviso persistente, nessun bonus/migrazione, lock mantenuto; 95 test mirati, typecheck e build riusciti).
 - [x] Backup/esportazione del salvataggio (2026-10-22: copia non distruttiva del canonico persistito, blocco su dati temporanei/inaccessibili o conflitti; 89 test mirati, typecheck, build e download reali locale/produzione riusciti. `main` `56f3d34`, deploy Vercel riuscito; due file online identici prima/dopo refresh).
 - [x] Importazione validata con copia di recupero (2026-10-22: 115 test mirati, typecheck, build e percorso importazione/recupero dopo refresh/ripristino riusciti in locale e produzione; `main` `bb08f30`, deploy Vercel riuscito). Copia precedente e salvataggio ripristinato identici byte per byte all'originale; salvataggio precedente conservato e verificato prima della sostituzione. Reset escluso.
-- [ ] Reset esplicito e confermato, prossimo task singolo; conservare chiavi legacy e copie di recupero.
+- [ ] Reset esplicito e confermato, in attesa durante la revisione bug richiesta il 2026-10-23; conservare chiavi legacy e copie di recupero.
 - [ ] Protezione da zone non sbloccate sia nell'interfaccia sia nella logica.
 - [ ] Test automatici per lo schema e i casi limite.
 - **Criterio di completamento:** procedure di recupero testate e nessuna cancellazione accidentale.

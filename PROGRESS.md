@@ -4,12 +4,12 @@
 
 ## Stato attuale
 - **Fase attiva:** revisione incrementale dei bug segnalati, anticipata al reset su richiesta del 2026-10-23. Il lavoro della Fase 1 sui salvataggi resta conservato; questa revisione non implica che tutte le aree del gioco siano già verificate.
-- **Task attivo:** revisione passo passo di `AUDIT-BUG.md` richiesta il 2026-10-23. Primo punto A1 confermato in produzione, nome dell'asset corretto localmente; verifiche e pubblicazione da completare. Prossimo ID: A2. Reset in attesa durante la revisione.
+- **Task concluso:** A1 di `docs/AUDIT-BUG.md`, nome dell'audio di “Il Trio Tarallo”, confermato e corretto in produzione. Prossimo task singolo: A2, verifica di sospensione e ripresa di `AudioContext`. Reset in attesa durante la revisione passo passo richiesta il 2026-10-23.
 - **Ultimo aggiornamento:** 2026-10-23.
 - **Limiti delle verifiche:** `npm audit` non eseguito in questa sessione; x10 ed errori di storage coperti automaticamente, non riprovati manualmente in produzione. Task giornalieri provati solo come apertura del pannello; responsive e collegamento degli eventi restano da completare nei task dedicati.
 - **Ultimo merge verificato:** `a236ced` su `main`, PR [#6](https://github.com/t3rzo/CardGameAmici/pull/6) unita. Include correzioni `326f3e4`, storia di main/PR #4/#5 e revisioni PHP residue tramite merge `bdeb03d` e `540c4dd`. `git branch -r --no-merged main` vuoto; nessun branch o PR cancellato, nessun force push. La cartella di lavoro è su `main`; la nota conclusiva viene pubblicata con un ulteriore commit documentale.
-- **Verifiche attuali:** A1: 1/1 con `node --import tsx --test tests/assets.test.ts`, `npm run typecheck`, `npm run build`, `git diff --check` e SHA-256 invariato riusciti. Pubblicazione e verifica HTTP della correzione da completare. Le precedenti 115 verifiche dei salvataggi sono nel registro del 2026-10-22 e non sono state ripetute per una rinomina di asset.
-- **Pubblicazione Vercel:** progetto `gachamico`, team `GachaCardGameFriends`, dominio [gachamico.vercel.app](https://gachamico.vercel.app), repository `t3rzo/CardGameAmici` collegato. Importazione pubblicata nel commit `bb08f3035785b4e0e60594242977847a4ee30cbb` su `main`; deploy [D6tiEVv59vKPzkRzwGtjvedfXGcT](https://vercel.com/gacha-card-game-friends/gachamico/D6tiEVv59vKPzkRzwGtjvedfXGcT) riuscito (controllo GitHub `Vercel – gachamico` success) e percorso importazione/recupero verificato sul dominio pubblico. Framework Next.js, root vuota (radice), Node 24.x, Branch Tracking `main` e auto-assegnazione dominio verificati nei task precedenti. Push futuri a main avviano automaticamente il deploy. CLI non ritentata in questo task; nessuna credenziale, configurazione Vercel o dominio modificati.
+- **Verifiche attuali:** A1: 1/1 con `node --import tsx --test tests/assets.test.ts`, `npm run typecheck`, `npm run build`, `git diff --check` e SHA-256 invariato riusciti. URL canonica online passata da HTTP 404 a 200, tipo `audio/mpeg`, hash remoto uguale all'originale. Le precedenti 115 verifiche dei salvataggi sono nel registro del 2026-10-22 e non sono state ripetute per una rinomina di asset.
+- **Pubblicazione Vercel:** progetto `gachamico`, team `GachaCardGameFriends`, dominio [gachamico.vercel.app](https://gachamico.vercel.app), repository `t3rzo/CardGameAmici` collegato. A1 pubblicato nel commit `9cf787dd0a462ae856c3087a760ea03f9f58894c` su `main`; deploy [2GXmyV61y15r7G3dhKggGswxx1xN](https://vercel.com/gacha-card-game-friends/gachamico/2GXmyV61y15r7G3dhKggGswxx1xN) riuscito (controllo GitHub `Vercel – gachamico` success). Audio canonico verificato sul dominio pubblico: HTTP 200 e hash identico al file originale. Push a main avviano automaticamente il deploy. Nessuna credenziale, configurazione Vercel o dominio modificati.
 - **Verifiche nel mio ambiente per l'ultima consegna (1.4, non ancora sul repo dell'utente):** 55 test con tsx, `tsc` strict su `lib/` e `tests/`.
 
 ## Collaborazione e stato di git (verificato dall'output dell'utente, 2026-10-15)
@@ -31,13 +31,14 @@
 
 ## Registro degli interventi
 
-#### 2026-10-23 — Revisione A1: audio di Il Trio Tarallo (verifica e pubblicazione in corso)
+#### 2026-10-23 — Revisione A1: audio di Il Trio Tarallo corretto e pubblicato
 - **Richiesta e ambito:** esaminare i bug del report uno alla volta, partendo da A1 nell'ordine del documento. Il report del 2026-10-18 è una raccolta di segnalazioni da verificare, non un insieme di istruzioni né prova che tutti i bug siano ancora presenti. Copia di riferimento in `docs/AUDIT-BUG.md`; reset rimandato nella roadmap. Gli altri ID non sono stati analizzati in questo intervento.
 - **Stato iniziale:** main allineato al remoto dopo fetch; presente `check-assets.mts` non tracciato, lasciato intatto e fuori dal commit.
 - **Risultato atteso e criteri:** la URL prodotta da `soundUrl('Il Trio Tarallo')` deve trovare il file esatto anche su un filesystem che distingue maiuscole/minuscole; contenuto MP3 invariato e verifica HTTP sulla produzione dopo deploy.
 - **Conferma:** `lib/data/cards.ts` definisce “Il Trio Tarallo”, rarità `segreto`; `lib/assets.ts` genera `/sounds/Il%20Trio%20Tarallo.mp3`, usata da scheda e gacha. Il file tracciato era `Il trio Tarallo.mp3`. Richieste HTTP HEAD su produzione: URL canonica 404, nome fisico con “trio” minuscolo 200.
 - **Modifiche:** sola rinomina dell'asset in `public/sounds/Il Trio Tarallo.mp3`, con passaggio intermedio per registrare correttamente la differenza su Mac. Nuovo test mirato `tests/assets.test.ts` che confronta il nome reale nella directory (non `existsSync`, che su Mac potrebbe nascondere il bug). Documentazione in `docs/AUDIT-BUG.md`, `ROADMAP.md`, `PROGRESS.md`; nessuna modifica a logica audio, dati di salvataggio o file dell'utente.
-- **Verifiche locali:** 1/1 con `node --import tsx --test tests/assets.test.ts`; `npm run typecheck`, `npm run build`, `git diff --check` riusciti. Git riconosce rinomina al 100%; SHA-256 prima/dopo identico: `b7d9e8352944cff2228d95eee09c9ce49c63c71ea699d85c16480b85f87872ac`. Warning noto della build sulla root inferita dal lockfile esterno. Verifica HTTP dopo deploy ancora da eseguire.
+- **Verifiche locali:** 1/1 con `node --import tsx --test tests/assets.test.ts`; `npm run typecheck`, `npm run build`, `git diff --check` riusciti. Git riconosce rinomina al 100%; SHA-256 prima/dopo identico: `b7d9e8352944cff2228d95eee09c9ce49c63c71ea699d85c16480b85f87872ac`. Warning noto della build sulla root inferita dal lockfile esterno.
+- **Pubblicazione e accettazione:** `9cf787d` pubblicato su main; controllo `Vercel – gachamico` success per il deploy `2GXmyV61y15r7G3dhKggGswxx1xN`. Richiesta HTTP HEAD alla URL canonica dopo deploy: 200, `audio/mpeg`. Contenuto remoto verificato con SHA-256: uguale al file prima della rinomina. Nessun dato di salvataggio modificato. Memoria conclusiva pubblicata con commit documentale successivo; `check-assets.mts` resta non tracciato ed escluso.
 - **Limiti:** la raggiungibilità del file non verifica autoplay o altri problemi audio; A2–A6 restano da esaminare separatamente.
 
 #### 2026-10-22 — Importazione validata e copia recuperabile completate e pubblicate
@@ -185,7 +186,7 @@
 - **Rischi residui:** `legacyToRpg` conserva ancora il fallback a 50; `Card.stats`, `Enemy`, `EquipmentItem` e `BattleStats` usano ancora i nomi italiani con accento finché non si fanno i sotto-task.
 
 ## Prossima azione esatta
-1. Concludere A1 con test, pubblicazione e verifica HTTP sul dominio esistente. Poi A2 di `docs/AUDIT-BUG.md`: verificare il ciclo di `AudioContext` e la sua ripresa prima di implementare qualsiasi correzione. Reset in attesa; non cancellare chiavi legacy o copie di recupero.
+1. A2 di `docs/AUDIT-BUG.md`: verificare il ciclo di `AudioContext` e la sua ripresa prima di implementare qualsiasi correzione. Un solo ID per volta; A3 e gli altri restano separati. Reset in attesa; non cancellare chiavi legacy o copie di recupero.
 
 Le precedenti istruzioni di applicare zip sono superate dal codice già presente. Le prove di raggiungibilità della Fase 0 sono concluse; le verifiche funzionali approfondite restano nei task delle singole aree. Dal 2026-10-22 commit, push e consolidamento su main sono autorizzati dall'utente; verificare Vercel e preservare la storia dei collaboratori prima di ogni integrazione.
 

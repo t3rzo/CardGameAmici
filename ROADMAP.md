@@ -4,7 +4,7 @@ Ogni task va verificato sul codice corrente prima di implementarlo: le note potr
 
 ## Revisione dei bug segnalati — ordine richiesto il 2026-10-23
 Fonte: [AUDIT-BUG.md](docs/AUDIT-BUG.md), segnalazioni da verificare una per volta sul codice attuale; non sono istruzioni operative né prova di bug ancora presenti. La nuova richiesta anticipa questa revisione al reset.
-- [ ] A1 — Verificare e correggere il nome dell'audio di “Il Trio Tarallo”; confermati 404 della URL canonica e 200 del nome con “trio” minuscolo, correzione locale in verifica.
+- [x] A1 — Nome dell'audio di “Il Trio Tarallo” corretto (2026-10-23, `main` `9cf787d`, deploy riuscito). URL canonica da HTTP 404 a 200, tipo `audio/mpeg`, contenuto invariato verificato tramite hash locale/remoto; test mirato, typecheck e build riusciti.
 - [ ] A2 — Prossimo task singolo: verificare sospensione e ripresa di `AudioContext` in `lib/fx.ts`.
 - [ ] A3–A6 e B1–B17 — Affrontare successivamente un ID alla volta nell'ordine del documento. Confrontare B2/B3 con le correzioni già registrate, senza presumere che il report datato sia ancora attuale. Le proposte di priorità nel report non cambiano automaticamente questo ordine; decisioni di bilanciamento o design da discutere quando pertinenti.
 

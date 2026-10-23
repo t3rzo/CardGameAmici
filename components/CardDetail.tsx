@@ -1,7 +1,9 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useEffect, useRef, useState } from 'react';
+import { getImageProps } from 'next/image';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { Glyph } from './redesign/Risonanza';
 import EquipModal from './EquipModal';
 import { useGame } from './GameProvider';
 import RarityCounter from './RarityCounter';
@@ -34,6 +36,7 @@ export default function CardDetail({ card, onCyber }: { card: Card; onCyber: () 
   const [phase, setPhase] = useState<Phase>('normal');
   const [slot, setSlot] = useState<EquipSlot | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const equipmentDialog = useRef<HTMLDialogElement>(null);
   const onCyberRef = useRef(onCyber);
   onCyberRef.current = onCyber;
 
@@ -97,95 +100,62 @@ export default function CardDetail({ card, onCyber }: { card: Card; onCyber: () 
     setSlot(null);
   }
 
+  useEffect(() => {
+    const dialog = equipmentDialog.current;
+    if (slot && dialog && !dialog.open) dialog.showModal();
+    return () => { if (dialog?.open) dialog.close(); };
+  }, [slot]);
+
   const cyber = phase === 'cyber';
-  const cardClass = cyber
-    ? 'card rarity-cyberpunk'
-    : `card ${isCyberCard ? 'rarity-comune' : `rarity-${card.rarity}`}${phase === 'glitch' ? ' glitch-active' : ''}`;
-  const badgeClass = cyber ? 'rarity-badge' : `rarity-badge ${isCyberCard ? 'bg-comune' : `bg-${card.rarity}`}`;
   const badgeText = cyber ? 'NETRUNNER' : isCyberCard ? 'comune' : card.rarity;
+  const { props: portrait } = getImageProps({ src: imageUrl(card.name), alt: card.name, width: 900, height: 1125, priority: true, sizes: '(max-width: 800px) 90vw, 40vw' });
 
   return (
-    <div className={cardClass}>
-      <div className="score-badge">
-        <span className="score-label">PTS</span>
-        <span className="score-val">{sumStats(card.stats)}</span>
+    <article className="rs-detail" data-phase={phase} style={{ '--card-rarity': RARITY_COLORS[card.rarity], '--portrait-position': card.name === 'Umberto Cesarini' ? '15% 50%' : undefined } as CSSProperties} aria-labelledby="rs-detail-name">
+      <div className="rs-detail-visual">
+        <div className="rs-detail-photo"><SafeImg {...portrait} fetchPriority="high" /><div className="rs-detail-photo-shade" /></div>
+        <span className="rs-detail-rarity"><Glyph name="star" size={17} />{badgeText}</span>
+        <div className="rs-detail-photo-caption"><span>Una carta. Una storia.</span><strong>{owned ? `Nella collezione · livello ${game.collection[card.name].level}` : 'Ancora da incontrare'}</strong></div>
+        {isCyberCard && <span className="rs-detail-signal" role="status">{cyber ? 'Connessione stabilita' : 'Connessione in corso…'}</span>}
       </div>
 
-      {isCyberCard && (
-        <>
-          <div className="cyber-deco cd-corner-tl" />
-          <div className="cyber-deco cd-corner-br" />
-          <div className="cyber-deco cd-status">SYS.OP.ACTIVE // 99%</div>
-          <div className="cyber-deco cd-lines" />
-          <div className="cyber-deco cd-warning">CAUTION: VOLATILE</div>
-        </>
-      )}
+      <div className="rs-detail-info">
+        <div className="rs-detail-heading"><h1 id="rs-detail-name">{card.name}</h1><div className="rs-detail-score"><strong>{sumStats(card.stats)}</strong><span>punti statistiche</span></div></div>
+        <p className="rs-detail-story">{isCyberCard && !cyber ? 'Analisi dati in corso…' : card.desc}</p>
 
-      {card.extraGif && <SafeImg src={card.extraGif} className="card-bg-gif" />}
+        <section className="rs-detail-stats" aria-label="Statistiche della carta">
+          <h2>Il suo carattere</h2>
+          {STAT_ROWS.map((row) => <div key={row.key} className={`rs-detail-stat ${row.cls}`}>
+            <span>{row.label}</span><strong>{card.stats[row.key]}</strong>
+            <div className="rs-detail-stat-track" aria-hidden="true"><span style={{ width: `${barsOn ? card.stats[row.key] : 0}%` }} /></div>
+          </div>)}
+        </section>
 
-      <div className="card-content">
-        <div className="media-box">
-          <SafeImg src={imageUrl(card.name)} alt={card.name} />
-        </div>
-        <div className={badgeClass}>{badgeText}</div>
-        <h1>{card.name}</h1>
-        <div className="desc-box">
-          {cyber ? (
-            <>
-              {card.desc} <br />
-              <span style={{ fontSize: 10, opacity: 0.7 }}>ID: 0x9F2A // SECTOR 7</span>
-            </>
-          ) : isCyberCard ? (
-            'ANALISI DATI IN CORSO...'
-          ) : (
-            card.desc
-          )}
+        {vizOn && <div className="rs-detail-audio" role="status"><div className="audio-viz" aria-hidden="true">{Array.from({ length: 7 }, (_, i) => <div key={i} className="bar" />)}</div><span>Audio in riproduzione</span></div>}
+
+        <div className="rs-detail-actions">
+          <button type="button" className="rs-action" onClick={fight}><span><Glyph name="sword" size={19} />Combatti con {card.name}</span></button>
+          <button type="button" className="rs-detail-collect" onClick={() => game.toggleCard(card)}>{owned ? '✓ Nella Collezione' : '+ Aggiungi alla Collezione'}</button>
         </div>
 
-        <div className="stats-grid">
-          {STAT_ROWS.map((row) => (
-            <div key={row.key} className={`stat-row ${row.cls}`}>
-              <span className="stat-label">{row.label}</span>
-              <div className="stat-bar-bg">
-                <div className="stat-bar-fill" style={{ width: `${barsOn ? card.stats[row.key] : 0}%` }} />
-              </div>
-              <span className="stat-value">{card.stats[row.key]}</span>
-            </div>
-          ))}
-        </div>
-
-        {vizOn && (
-          <div className="audio-viz">
-            {Array.from({ length: 7 }, (_, i) => <div key={i} className="bar" />)}
-          </div>
-        )}
-
-        <div className="card-actions">
-          <button type="button" className={`collect-btn${owned ? ' collected' : ''}`} onClick={() => game.toggleCard(card)}>
-            {owned ? '✓ Nella Collezione' : '+ Aggiungi alla Collezione'}
-          </button>
-          <button type="button" className="collect-btn fight-btn" onClick={fight}>⚔️ Combatti!</button>
-        </div>
-
-        <div className="equip-slots">
-          {SLOTS.map((s) => {
+        <section className="rs-detail-equipment" aria-label="Equipaggiamento">
+          <h2>Al suo fianco</h2>
+          <div className="rs-detail-slots">{SLOTS.map((s) => {
             const item = equipped[s];
-            return (
-              <button type="button" key={s} className="equip-slot" onClick={() => setSlot(s)}>
-                <div className="equip-slot-icon">{SLOT_LABELS[s].icon}</div>
-                {SLOT_LABELS[s].singular}
-                <div className="equip-slot-name" style={{ color: item ? RARITY_COLORS[item.rarity] : undefined }}>
-                  {item ? item.nome : 'VUOTO'}
-                </div>
-              </button>
-            );
-          })}
-        </div>
-
-        <RarityCounter />
+            return <button type="button" key={s} className="rs-detail-slot" onClick={() => setSlot(s)}>
+              <span aria-hidden="true">{SLOT_LABELS[s].icon}</span><span>{SLOT_LABELS[s].singular}<strong style={{ color: item ? RARITY_COLORS[item.rarity] : undefined }}>{item ? item.nome : 'Nessun oggetto'}</strong></span>
+            </button>;
+          })}</div>
+        </section>
+        {card.extraGif && <details className="rs-detail-scene"><summary>Il suo mondo</summary><SafeImg src={card.extraGif} loading="lazy" alt={`Scena di ${card.name}`} /><p className="rs-detail-motion-note">La scena animata è nascosta perché hai attivato la riduzione del movimento.</p></details>}
       </div>
 
-      {slot && <EquipModal slot={slot} cardName={card.name} onPick={equip} onClose={() => setSlot(null)} />}
-    </div>
+      <section className="rs-detail-company" aria-label="La tua collezione per rarità"><h2>La tua compagnia, per rarità</h2><RarityCounter /></section>
+      <dialog className="rs-equipment-dialog" ref={equipmentDialog} aria-label={`Equipaggia ${card.name}`}
+        onCancel={(event) => { event.preventDefault(); setSlot(null); }}
+        onClick={(event) => { if (event.target === event.currentTarget) setSlot(null); }}>
+        {slot && <EquipModal embedded slot={slot} cardName={card.name} onPick={equip} onClose={() => setSlot(null)} />}
+      </dialog>
+    </article>
   );
 }

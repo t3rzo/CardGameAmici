@@ -3,14 +3,14 @@
 > Registro operativo tra sessioni. Aggiornarlo alla fine di ogni task, anche se non riuscito. Non registrare come fatto ciò che è soltanto pianificato.
 
 ## Stato attuale
-- **Fase attiva:** Risonanza per hub ed evocazioni, anticipata su richiesta dell'utente il 2026-10-23; A3 audio resta separato.
-- **Stato del lotto:** integrazione locale su `work/risonanza-hub-summon`, in attesa di revisione visiva prima di merge e deploy. Main locale/origin di partenza: `72301a9`.
-- **Ambito:** `/hub`, `/summon`, redirect `/gacha`, navigazione e contenitore visivo; provider e `lib/` invariati. Galleria `/` e strumenti di backup esistenti conservati.
-- **Verifiche:** typecheck passato; 81/81 test mirati gacha/store/tab-lock/backup/import. Checklist browser e limiti in [RISONANZA.md](docs/RISONANZA.md).
-- **Pubblicazione:** nessun merge, push o deploy per questo lotto. `work/*` non escluso dai deploy: serve autorizzazione esplicita alla configurazione prima di un push senza preview. Produzione resta alla versione A2 già pubblicata.
-- **Metodo vigente:** [METODO-DI-LAVORO.md](docs/METODO-DI-LAVORO.md), adottato dall'utente; `AGENTS.md` aggiornato. Vecchie note operative sotto questa sezione sono storico, non istruzioni correnti.
-- **Limiti:** build completa rinviata al passaggio prima del merge; x10 verificato automaticamente, non nel browser integrato; nessuna prova su dispositivi fisici. `check-assets.mts` dell'utente lasciato intatto e fuori dal commit.
-- **Ultimo aggiornamento:** 2026-10-23.
+- **Fase attiva:** estensione Risonanza alle vecchie viste, autorizzata il 2026-10-24 seguendo il prompt frontend-design. A3 audio resta separato.
+- **Lotto corrente:** galleria e dettaglio carte integrati localmente su `work/risonanza-gallery-detail`, basato su `b7f1649` (hub/evocazioni). Main resta `72301a9`; nessun merge eseguito.
+- **Ambito:** catalogo fotografico `/`, ricerca/rarità, dettaglio `/?author=…`, contenitore e stili dedicati, dialogo equipaggiamento. Provider, moduli dati/gioco e dipendenze invariati.
+- **Verifiche:** typecheck, diff e test asset 1/1 passati; browser desktop e iframe 390/320 px. Blocco originale di effetti/audio, stato derivato, fight/equip confrontato con HEAD e invariato. Dettagli in [RISONANZA-GALLERIA.md](docs/RISONANZA-GALLERIA.md).
+- **Pubblicazione:** hub/evocazioni approvati visivamente; il nuovo lotto richiede revisione. Nessun push/deploy: `work/*` non escluso dai deploy, non modificare la configurazione senza autorizzazione esplicita.
+- **Metodo vigente:** [METODO-DI-LAVORO.md](docs/METODO-DI-LAVORO.md). Le voci precedenti sono storico, non istruzioni correnti. `check-assets.mts` dell'utente intatto e fuori dal commit.
+- **Limiti:** build/suite completa prima del merge; dispositivi fisici e preferenza di sistema per movimento ridotto non provati. Operazioni che modificano collezione/equipaggiamento non usate nel browser; regole e bug di dominio preesistenti non modificati.
+- **Ultimo aggiornamento:** 2026-10-24.
 
 ## Collaborazione e stato di git (verificato dall'output dell'utente, 2026-10-15)
 > Sezione storica: il consolidamento del 2026-10-22 è stato richiesto esplicitamente dall'utente. Stato aggiornato nel registro sotto; le vecchie indicazioni di attendere una decisione prima del merge sono superate da questa autorizzazione.
@@ -30,6 +30,13 @@
 - **Nuova autorizzazione 2026-10-22:** l'utente richiede commit e push dopo ogni modifica verificata, consolidamento su `main` e verifica/aggiornamento Vercel. Questa istruzione sostituisce i precedenti divieti di commit/push automatici; regola registrata anche in `AGENTS.md`.
 
 ## Registro degli interventi
+
+#### 2026-10-24 — Risonanza: galleria e dettaglio, integrazione locale
+- Catalogo fotografico con ricerca/rarità e stati reali; dettaglio a due colonne, GIF espandibile, statistiche e azioni conservate. Stili isolati e contenitore dedicato, dialogo equipaggiamento nativo.
+- File UI: Gallery, CardDetail, EquipModal, CatalogFrame/catalog.css, PresentationGate e due export riutilizzati in Risonanza. Nessuna modifica a provider o `lib/`.
+- Verifiche: typecheck e diff riusciti; test asset 1/1 passato; checklist browser desktop e iframe 390/320 px, confronto del blocco logico originale riuscito. Esiti e limiti in `docs/RISONANZA-GALLERIA.md`.
+- Non eseguiti: build/suite completa prima del merge, dispositivi fisici, preferenza riduzione movimento e azioni di modifica dei dati. Warning iniziali LCP affrontati con priorità immagini; nessuna misura prestazionale dichiarata.
+- Commit locale con memoria; niente push/merge/deploy. Revisione utente prima della pubblicazione; prossimo lotto proposto collezione/backup, senza avvio automatico.
 
 #### 2026-10-23 — Risonanza integrata localmente, revisione prima della pubblicazione
 - Presentazione React/CSS in `components/redesign/`, adattatore al provider esistente e pagine `/hub` e `/summon`; redirect dal vecchio gacha e accesso dalle altre viste.
@@ -203,8 +210,8 @@
 - **Rischi residui:** `legacyToRpg` conserva ancora il fallback a 50; `Card.stats`, `Enemy`, `EquipmentItem` e `BattleStats` usano ancora i nomi italiani con accento finché non si fanno i sotto-task.
 
 ## Prossima azione esatta
-1. Far rivedere all'utente Risonanza in locale (`http://127.0.0.1:3103/hub` e `/summon`) e raccogliere il via libera prima di merge e deploy. Eseguire test/typecheck/build una volta prima del merge; nessun push di branch finché può avviare una preview non richiesta.
-2. Dopo la chiusura di questo lotto, riprendere A3 audio separatamente, salvo diversa richiesta. Reset ancora in attesa; non cancellare chiavi legacy o copie di recupero.
+1. Revisione utente della galleria locale (`http://127.0.0.1:3103/`) e del dettaglio con `?author=Umberto%20Cesarini`. Prima di merge/deploy serve via libera; eseguire una volta la verifica completa del lotto. Nessun push che avvii preview remote non richieste.
+2. Dopo la revisione, proporre il lotto collezione e strumenti di salvataggio; non implementarlo automaticamente. Combattimento e A3 audio restano separati. Non cancellare chiavi legacy o copie di recupero.
 
 ## Prompt breve da usare a ogni nuova sessione
 Leggi `AGENTS.md`, solo Stato attuale e Prossima azione di `PROGRESS.md`, e le righe pertinenti di `ROADMAP.md`. Segui il metodo vigente in `docs/METODO-DI-LAVORO.md`: prossimo lotto autorizzato, branch `work/*`, verifiche proporzionate, memoria insieme al codice. Risonanza richiede prima la revisione visiva dell'utente; nessun merge o deploy anticipato.

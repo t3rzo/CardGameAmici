@@ -25,7 +25,7 @@ export interface RisonanzaProps {
   demo?: boolean;
 }
 
-function Glyph({ name, size = 22 }: { name: string; size?: number }) {
+export function Glyph({ name, size = 22 }: { name: string; size?: number }) {
   const shapes: Record<string, ReactNode> = {
     star: <><path d="m12 2 2.8 7.2L22 12l-7.2 2.8L12 22l-2.8-7.2L2 12l7.2-2.8Z" /><path d="M12 6v12M6 12h12" /></>,
     gem: <><path d="m6 4-4 6 10 11 10-11-4-6ZM2 10h20M6 4l6 17 6-17M6 4h12" /></>,
@@ -39,7 +39,7 @@ function Glyph({ name, size = 22 }: { name: string; size?: number }) {
   return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{shapes[name] ?? shapes.star}</svg>;
 }
 
-function RollingNumber({ value }: { value: number }) {
+export function RollingNumber({ value }: { value: number }) {
   const text = new Intl.NumberFormat('it-IT').format(value);
   return <span className="rs-number" aria-label={text}>
     <span aria-hidden="true">{text.split('').map((digit, index) => /\d/.test(digit)

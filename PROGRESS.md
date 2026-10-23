@@ -3,14 +3,14 @@
 > Registro operativo tra sessioni. Aggiornarlo alla fine di ogni task, anche se non riuscito. Non registrare come fatto ciò che è soltanto pianificato.
 
 ## Stato attuale
-- **Fase attiva:** revisione incrementale dei bug segnalati, anticipata al reset su richiesta del 2026-10-23. Il lavoro della Fase 1 sui salvataggi resta conservato; questa revisione non implica che tutte le aree del gioco siano già verificate.
-- **Task concluso:** A2 di `docs/AUDIT-BUG.md`, sospensione e ripresa di `AudioContext`: corretto, verificato e pubblicato su GitHub main e Vercel. Prossimo task singolo: A3, autoplay degli MP3 nella scheda carta. Reset in attesa durante la revisione passo passo.
+- **Fase attiva:** Risonanza per hub ed evocazioni, anticipata su richiesta dell'utente il 2026-10-23; A3 audio resta separato.
+- **Stato del lotto:** integrazione locale su `work/risonanza-hub-summon`, in attesa di revisione visiva prima di merge e deploy. Main locale/origin di partenza: `72301a9`.
+- **Ambito:** `/hub`, `/summon`, redirect `/gacha`, navigazione e contenitore visivo; provider e `lib/` invariati. Galleria `/` e strumenti di backup esistenti conservati.
+- **Verifiche:** typecheck passato; 81/81 test mirati gacha/store/tab-lock/backup/import. Checklist browser e limiti in [RISONANZA.md](docs/RISONANZA.md).
+- **Pubblicazione:** nessun merge, push o deploy per questo lotto. `work/*` non escluso dai deploy: serve autorizzazione esplicita alla configurazione prima di un push senza preview. Produzione resta alla versione A2 già pubblicata.
+- **Metodo vigente:** [METODO-DI-LAVORO.md](docs/METODO-DI-LAVORO.md), adottato dall'utente; `AGENTS.md` aggiornato. Vecchie note operative sotto questa sezione sono storico, non istruzioni correnti.
+- **Limiti:** build completa rinviata al passaggio prima del merge; x10 verificato automaticamente, non nel browser integrato; nessuna prova su dispositivi fisici. `check-assets.mts` dell'utente lasciato intatto e fuori dal commit.
 - **Ultimo aggiornamento:** 2026-10-23.
-- **Limiti delle verifiche:** `npm audit` non eseguito in questa sessione; x10 ed errori di storage coperti automaticamente, non riprovati manualmente in produzione. Task giornalieri provati solo come apertura del pannello; responsive e collegamento degli eventi restano da completare nei task dedicati.
-- **Ultimo merge verificato:** `a236ced` su `main`, PR [#6](https://github.com/t3rzo/CardGameAmici/pull/6) unita. Include correzioni `326f3e4`, storia di main/PR #4/#5 e revisioni PHP residue tramite merge `bdeb03d` e `540c4dd`. `git branch -r --no-merged main` vuoto; nessun branch o PR cancellato, nessun force push. La cartella di lavoro è su `main`; la nota conclusiva viene pubblicata con un ulteriore commit documentale.
-- **Verifiche attuali:** A2: 11/11 con `node --import tsx --test tests/fx.test.ts`, `npm run typecheck`, `npm run build` e `git diff --check` riusciti. Riproduzione mirata contro il codice precedente fallita come atteso (1/1 fallisce); test sul codice corretto tutti riusciti. Browser integrato con AudioContext reale: timer iniziale suspended senza oscillatori, clic con resume e running, nuova sospensione recuperata e contesto chiuso ricreato. Nessun errore/warning nei log acquisiti della prova. Suite salvataggi non ripetuta: nessun modulo dati modificato.
-- **Pubblicazione Vercel:** progetto `gachamico`, team `GachaCardGameFriends`, dominio [gachamico.vercel.app](https://gachamico.vercel.app), repository `t3rzo/CardGameAmici` collegato. A2 pubblicato nel commit `bb8af5fa6baa3bb357e159d3454effa76d00abbc` su `main`; deploy [9YCSnqY3FwzSofjKdxXiYyXFUR87](https://vercel.com/gacha-card-game-friends/gachamico/9YCSnqY3FwzSofjKdxXiYyXFUR87) riuscito (controllo GitHub `Vercel – gachamico` success). Prova online carta con glitch → combattimento → attacco eseguita senza errori console acquisiti. La ripresa effettiva del contesto è stata misurata nella pagina locale con AudioContext reale. Push a main avviano automaticamente il deploy. Nessuna credenziale, configurazione Vercel o dominio modificati.
-- **Verifiche nel mio ambiente per l'ultima consegna (1.4, non ancora sul repo dell'utente):** 55 test con tsx, `tsc` strict su `lib/` e `tests/`.
 
 ## Collaborazione e stato di git (verificato dall'output dell'utente, 2026-10-15)
 > Sezione storica: il consolidamento del 2026-10-22 è stato richiesto esplicitamente dall'utente. Stato aggiornato nel registro sotto; le vecchie indicazioni di attendere una decisione prima del merge sono superate da questa autorizzazione.
@@ -30,6 +30,13 @@
 - **Nuova autorizzazione 2026-10-22:** l'utente richiede commit e push dopo ogni modifica verificata, consolidamento su `main` e verifica/aggiornamento Vercel. Questa istruzione sostituisce i precedenti divieti di commit/push automatici; regola registrata anche in `AGENTS.md`.
 
 ## Registro degli interventi
+
+#### 2026-10-23 — Risonanza integrata localmente, revisione prima della pubblicazione
+- Presentazione React/CSS in `components/redesign/`, adattatore al provider esistente e pagine `/hub` e `/summon`; redirect dal vecchio gacha e accesso dalle altre viste.
+- Una sola chiamata a `game.summon`; costi/probabilità reali, nessuna energia fittizia, avvisi di salvataggio conservati. Nessuna modifica a dati, regole, dipendenze o configurazione Vercel.
+- Verifiche: typecheck riuscito; 81 test mirati passati. Browser: x1 da tastiera, risultati, Escape/Continua, saldo dopo refresh, limite fondi e navigazione; dettagli responsive e limiti in `docs/RISONANZA.md`.
+- Non eseguiti: build completa prima del merge, x10 manuale integrato, compatibilità su dispositivi fisici; selettore file automatizzato in timeout senza importare il file QA.
+- Codice e memoria nello stesso commit locale su `work/risonanza-hub-summon`; nessun merge/push/deploy prima della revisione richiesta. Prossimo passo: revisione visiva, poi verifica completa e pubblicazione autorizzata.
 
 #### 2026-10-23 — A2: sospensione e ripresa AudioContext corretti e pubblicati
 - **Risultato atteso e criteri:** un primo effetto da timer che crea un contesto sospeso non deve rendere muti gli effetti successivi; un gesto dell'utente riprova resume e programma il suono solo con contesto running. Contesto chiuso ricreabile, errori audio senza blocco del gioco, nessun cambio a salvataggi/combattimento/MP3 delle carte.
@@ -196,9 +203,8 @@
 - **Rischi residui:** `legacyToRpg` conserva ancora il fallback a 50; `Card.stats`, `Enemy`, `EquipmentItem` e `BattleStats` usano ancora i nomi italiani con accento finché non si fanno i sotto-task.
 
 ## Prossima azione esatta
-1. A3 di `docs/AUDIT-BUG.md`: verificare avvio degli MP3 nella scheda carta e gestione del rifiuto di autoplay, senza cambiare impostazioni del browser. Un solo ID per volta; A4 e gli altri restano separati. Reset in attesa; non cancellare chiavi legacy o copie di recupero.
-
-Le precedenti istruzioni di applicare zip sono superate dal codice già presente. Le prove di raggiungibilità della Fase 0 sono concluse; le verifiche funzionali approfondite restano nei task delle singole aree. Dal 2026-10-22 commit, push e consolidamento su main sono autorizzati dall'utente; verificare Vercel e preservare la storia dei collaboratori prima di ogni integrazione.
+1. Far rivedere all'utente Risonanza in locale (`http://127.0.0.1:3103/hub` e `/summon`) e raccogliere il via libera prima di merge e deploy. Eseguire test/typecheck/build una volta prima del merge; nessun push di branch finché può avviare una preview non richiesta.
+2. Dopo la chiusura di questo lotto, riprendere A3 audio separatamente, salvo diversa richiesta. Reset ancora in attesa; non cancellare chiavi legacy o copie di recupero.
 
 ## Prompt breve da usare a ogni nuova sessione
-Leggi `AGENTS.md`, `ROADMAP.md` e `PROGRESS.md`. Verifica sul repository lo stato del task attivo. Lavora esclusivamente sul prossimo task singolo indicato in `PROGRESS.md`, seguendo i criteri di accettazione della roadmap. Riduci il contesto al minimo necessario: ispeziona solo i file pertinenti, non fare refactor fuori ambito e non implementare task futuri. Esegui verifiche mirate e aggiorna `PROGRESS.md` con risultati reali, file modificati, test effettivamente eseguiti, rischi residui e prossimo task. Se il task attivo è già completato, verifica le prove e passa al successivo solo se i criteri sono soddisfatti.
+Leggi `AGENTS.md`, solo Stato attuale e Prossima azione di `PROGRESS.md`, e le righe pertinenti di `ROADMAP.md`. Segui il metodo vigente in `docs/METODO-DI-LAVORO.md`: prossimo lotto autorizzato, branch `work/*`, verifiche proporzionate, memoria insieme al codice. Risonanza richiede prima la revisione visiva dell'utente; nessun merge o deploy anticipato.

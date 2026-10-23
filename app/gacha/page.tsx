@@ -1,5 +1,5 @@
-import Gacha from '@/components/Gacha';
+import { redirect } from 'next/navigation';
 
 export default function Page() {
-  return <Gacha />;
+  redirect('/summon');
 }

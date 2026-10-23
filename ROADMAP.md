@@ -101,6 +101,7 @@ Ordine suggerito, un task per volta:
 
 ## Fase 5 — Restyling
 Il gioco resta un RPG gacha a carte 2D: niente personaggi o combattimenti 3D. Direzione conservata dalle note del collaboratore, senza implementarla in questo consolidamento.
+- [ ] Risonanza — anticipato su richiesta del 2026-10-23: hub `/hub` ed evocazioni `/summon` integrati sul branch `work/risonanza-hub-summon`; revisione visiva prima di merge e deploy. Galleria e combattimento restano nelle viste esistenti; A3 riprende separatamente.
 - [ ] UI dark fantasy premium con palette basata sul blu elettrico `#319ce1`.
 - [ ] Layout responsive e mobile.
 - [ ] Carte leggibili e animate, con effetti dedicati a ogni rarità.

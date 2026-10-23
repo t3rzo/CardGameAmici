@@ -14,8 +14,9 @@ import { RARITY_COLORS } from '@/lib/rarity';
 import { KEYS, readJSON } from '@/lib/storage';
 
 const TABS = [
+  { href: '/hub', label: '✧ Hub' },
   { href: '/', label: '🏠 Galleria' },
-  { href: '/gacha', label: '🎰 Gacha' },
+  { href: '/summon', label: '🎰 Evocazioni' },
   { href: '/battle', label: '⚔️ Combatti' },
   { href: '/collection', label: '🎒 Collezione' },
 ] as const;

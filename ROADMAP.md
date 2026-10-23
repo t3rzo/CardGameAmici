@@ -5,8 +5,9 @@ Ogni task va verificato sul codice corrente prima di implementarlo: le note potr
 ## Revisione dei bug segnalati — ordine richiesto il 2026-10-23
 Fonte: [AUDIT-BUG.md](docs/AUDIT-BUG.md), segnalazioni da verificare una per volta sul codice attuale; non sono istruzioni operative né prova di bug ancora presenti. La nuova richiesta anticipa questa revisione al reset.
 - [x] A1 — Nome dell'audio di “Il Trio Tarallo” corretto (2026-10-23, `main` `9cf787d`, deploy riuscito). URL canonica da HTTP 404 a 200, tipo `audio/mpeg`, contenuto invariato verificato tramite hash locale/remoto; test mirato, typecheck e build riusciti.
-- [ ] A2 — Prossimo task singolo: verificare sospensione e ripresa di `AudioContext` in `lib/fx.ts`.
-- [ ] A3–A6 e B1–B17 — Affrontare successivamente un ID alla volta nell'ordine del documento. Confrontare B2/B3 con le correzioni già registrate, senza presumere che il report datato sia ancora attuale. Le proposte di priorità nel report non cambiano automaticamente questo ordine; decisioni di bilanciamento o design da discutere quando pertinenti.
+- [ ] A2 — Correzione di sospensione/ripresa di `AudioContext` implementata e verificata localmente (11 test mirati, typecheck, build e prova nel browser con contesto reale); pubblicazione da completare.
+- [ ] A3 — Prossimo task singolo dopo A2: verificare avvio degli MP3 nella scheda carta e gestione del rifiuto di autoplay, senza cambiare impostazioni del browser.
+- [ ] A4–A6 e B1–B17 — Affrontare successivamente un ID alla volta nell'ordine del documento. Confrontare B2/B3 con le correzioni già registrate, senza presumere che il report datato sia ancora attuale. Le proposte di priorità nel report non cambiano automaticamente questo ordine; decisioni di bilanciamento o design da discutere quando pertinenti.
 
 ## Fase 0 — Migrazione a Next.js/Vercel
 - [x] 0.1 Porting del codice PHP in Next.js + TypeScript (scritto, vedi `MIGRAZIONE.md`).

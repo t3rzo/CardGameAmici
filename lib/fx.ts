@@ -102,30 +102,48 @@ export function pastaRain(): () => void {
 }
 
 let audioCtx: AudioContext | null = null;
+let latestBeep = 0;
 
 function getAudioContext(): AudioContext | null {
-  if (audioCtx) return audioCtx;
+  if (audioCtx && audioCtx.state !== 'closed') return audioCtx;
   const Ctor = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
   audioCtx = Ctor ? new Ctor() : null;
   return audioCtx;
 }
 
 function beep(type: OscillatorType, freqs: readonly number[], duration: number, gainValue: number): void {
-  const ctx = getAudioContext();
-  if (!ctx) return;
-  const osc = ctx.createOscillator();
-  const gain = ctx.createGain();
-  osc.connect(gain);
-  gain.connect(ctx.destination);
-  osc.type = type;
-  gain.gain.value = gainValue;
-  let t = ctx.currentTime;
-  for (const f of freqs) {
-    osc.frequency.setValueAtTime(f, t);
-    t += duration / freqs.length;
+  const request = ++latestBeep;
+  try {
+    const ctx = getAudioContext();
+    if (!ctx) return;
+    const play = () => {
+      if (ctx !== audioCtx || ctx.state !== 'running') return;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.type = type;
+      gain.gain.value = gainValue;
+      let t = ctx.currentTime;
+      for (const f of freqs) {
+        osc.frequency.setValueAtTime(f, t);
+        t += duration / freqs.length;
+      }
+      osc.start(ctx.currentTime);
+      osc.stop(ctx.currentTime + duration);
+    };
+    if (ctx.state === 'running') play();
+    else {
+      // Un timer senza attivazione non deve accodare suoni fino al prossimo clic.
+      if (window.navigator.userActivation?.isActive === false) return;
+      // Invoca resume nel gesto corrente; programma il suono solo dopo la ripresa.
+      void ctx.resume().then(() => {
+        if (request === latestBeep) play();
+      }).catch(() => undefined);
+    }
+  } catch {
+    // API assente, costruzione o riproduzione fallita: l'audio è opzionale.
   }
-  osc.start(ctx.currentTime);
-  osc.stop(ctx.currentTime + duration);
 }
 
 export function playGlitchSound(): void {

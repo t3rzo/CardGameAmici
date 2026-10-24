@@ -100,8 +100,13 @@ Ordine suggerito, un task per volta:
 - [ ] Obiettivi giornalieri basati su eventi verificabili.
 
 ## Fase 5 — Restyling
-Il gioco resta un RPG gacha a carte 2D: niente personaggi o combattimenti 3D. Direzione conservata dalle note del collaboratore, senza implementarla in questo consolidamento.
-- [ ] UI dark fantasy premium con palette basata sul blu elettrico `#319ce1`.
+Registro aggiornato dei problemi: [BUG-RILEVATI.md](docs/BUG-RILEVATI.md). Gli esiti del deploy richiedono controllo remoto dello SHA; le spunte sotto attestano integrazione e approvazione.
+Il gioco resta un RPG gacha a carte 2D. Direzione attuale approvata: Risonanza, fotografie degli Amici, palette abisso/indaco, avorio, argento, ametista e oro; Unbounded e Figtree.
+- [x] Risonanza — hub `/hub` ed evocazioni `/summon`, base `b7f1649`: approvati e integrati in main il 2026-10-24.
+- [x] Galleria `/` e dettaglio `/?author=…`, base `4f28788`: approvati e integrati in main il 2026-10-24; ricerca, rarità, fotografie e dialogo equipaggiamento.
+- [x] Collezione e backup, base `aa37832`: approvati e integrati in main il 2026-10-24; gestori originali preservati, prove browser di importazione/recupero e ripristino QA.
+- [x] Combattimento e pannelli `32fba22`, nuova arena `48c5980`: approvati e integrati in main il 2026-10-24. Arena di carte, feedback e stime tattiche; regole preservate. Verifica completa dei lotti: 180 test, typecheck e build superati. A3 e bug di dominio separati.
+- [ ] Uniformare le altre viste al linguaggio Risonanza, senza introdurre nuovi sistemi di gioco.
 - [ ] Layout responsive e mobile.
 - [ ] Carte leggibili e animate, con effetti dedicati a ogni rarità.
 - [ ] Interfaccia di combattimento basata sulle carte.

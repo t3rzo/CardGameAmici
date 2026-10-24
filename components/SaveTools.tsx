@@ -18,7 +18,7 @@ const IMPORT_ERRORS: Record<Extract<ImportResult, { ok: false }>['reason'], stri
   'unsaved-changes': 'Ci sono progressi non salvati. L’importazione è bloccata per evitare di perderli.',
 };
 
-export default function SaveTools() {
+export default function SaveTools({ appearance = 'legacy' }: { appearance?: 'legacy' | 'risonanza' }) {
   const game = useGame();
   const [message, setMessage] = useState('');
   const [pending, setPending] = useState<{ raw: string; name: string; save: GameSaveV1 } | null>(null);
@@ -85,24 +85,45 @@ export default function SaveTools() {
     if (!result.ok) setMessage(IMPORT_ERRORS[result.reason]);
   }
 
+  const premium = appearance === 'risonanza';
+  const sectionRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (premium && window.location.hash === '#save-tools') {
+      sectionRef.current?.scrollIntoView({ block: 'start', behavior: 'auto' });
+    }
+  }, [premium]);
   return (
-    <section className="save-backup" aria-label="Backup del salvataggio">
-      <button type="button" onClick={() => download()} aria-describedby="backup-description">💾 Scarica backup</button>
-      <p id="backup-description">Scarica una copia dell’ultimo salvataggio su questo dispositivo. I progressi non salvati sono esclusi. Il salvataggio non viene modificato.</p>
-      <label>Importa un backup JSON (massimo 1 MB)
-        <input type="file" accept=".json,application/json" onChange={selectFile} />
-      </label>
-      {reading && <p role="status">Lettura del backup…</p>}
-      {pending && <div className="panel-stats" role="region" aria-label="Conferma importazione">
-        <p>{pending.name}: livello {pending.save.player.level}, {pending.save.currency.fragments} Fragment, {Object.keys(pending.save.collection).length} carte.</p>
-        <p>Il salvataggio corrente sarà sostituito. Prima verrà conservata una copia locale recuperabile tramite “Scarica copia precedente”.</p>
-        <button type="button" onClick={confirmImport} disabled={!game.saving}>Importa e sostituisci il salvataggio</button>{' '}
-        <button type="button" onClick={() => { setPending(null); setMessage('Importazione annullata. Il salvataggio non è stato modificato.'); }}>Annulla importazione</button>
-        {!game.saving && <p>L’importazione è bloccata finché il salvataggio locale non è disponibile.</p>}
-      </div>}
-      <p>Dopo un’importazione puoi scaricare la copia precedente anche dopo aver ricaricato la pagina. Conserva anche un file sul tuo dispositivo: cancellare i dati del browser elimina le copie locali.</p>
-      <button type="button" onClick={() => download(true)}>Scarica copia precedente</button>
-      <p role="status">{message}</p>
+    <section ref={sectionRef} id="save-tools" className={premium ? 'rs-save-tools' : 'save-backup'} aria-label="Backup del salvataggio">
+      {premium && <header className="rs-save-heading"><h2>Backup del salvataggio</h2><p>Conserva i tuoi progressi anche in un file sul tuo dispositivo.</p></header>}
+      <div className={premium ? 'rs-save-layout' : undefined}>
+        <div className={premium ? 'rs-save-export' : undefined}>
+          {premium && <h3>Conserva una copia</h3>}
+          <p id="backup-description">Scarica una copia dell’ultimo salvataggio su questo dispositivo. I progressi non salvati sono esclusi. Il salvataggio non viene modificato.</p>
+          <button type="button" className={premium ? 'rs-action' : undefined} onClick={() => download()} aria-describedby="backup-description"><span>{premium ? 'Scarica backup' : '💾 Scarica backup'}</span></button>
+        </div>
+        <div className={premium ? 'rs-save-import' : undefined}>
+          {premium && <h3>Riprendi da un backup</h3>}
+          <label htmlFor="backup-file">Importa un backup JSON (massimo 1 MB)</label>
+          <input id="backup-file" type="file" accept=".json,application/json" onChange={selectFile} />
+          {reading && <p role="status">Lettura del backup…</p>}
+          {pending && <div className={premium ? 'rs-save-confirm' : 'panel-stats'} role="region" aria-label="Conferma importazione">
+            <p className={premium ? 'rs-save-filename' : undefined}>{pending.name}: livello {pending.save.player.level}, {pending.save.currency.fragments} Fragment, {Object.keys(pending.save.collection).length} carte.</p>
+            <p>Il salvataggio corrente sarà sostituito. Prima verrà conservata una copia locale recuperabile tramite “Scarica copia precedente”.</p>
+            <div className={premium ? 'rs-save-confirm-actions' : undefined}>
+              <button type="button" onClick={confirmImport} disabled={!game.saving}>Importa e sostituisci il salvataggio</button>{' '}
+              <button type="button" onClick={() => { setPending(null); setMessage('Importazione annullata. Il salvataggio non è stato modificato.'); }}>Annulla importazione</button>
+            </div>
+            {!game.saving && <p>L’importazione è bloccata finché il salvataggio locale non è disponibile.</p>}
+          </div>}
+        </div>
+        <div className={premium ? 'rs-save-recovery' : undefined}>
+          <div>{premium && <h3>Copia precedente</h3>}
+            <p>Dopo un’importazione puoi scaricare la copia precedente anche dopo aver ricaricato la pagina. Conserva anche un file sul tuo dispositivo: cancellare i dati del browser elimina le copie locali.</p>
+          </div>
+          <button type="button" onClick={() => download(true)}>Scarica copia precedente</button>
+        </div>
+      </div>
+      <p role="status" className={premium && message ? 'rs-save-message' : undefined}>{message}</p>
     </section>
   );
 }

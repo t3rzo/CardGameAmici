@@ -1,0 +1,39 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { damageRange, skillPreview, actionReady } from '../components/redesign/combat-presentation';
+import { calcDamage } from '../lib/game/battle';
+import { SKILLS } from '../lib/data/skills';
+
+const player = { attack: 19, defense: 11, speed: 24, health: 100 };
+const enemy = { attack: 15, defense: 5, speed: 10, health: 60 };
+
+test('stima: stessi arrotondamenti dell’attacco e dell’abilità reali, anche al danno minimo', () => {
+  for (const [attack, defense] of [[19, 5], [1, 100], [69, 8]]) {
+    for (const multiplier of [1, 1.5]) {
+      const range = damageRange(attack, defense, multiplier);
+      assert.equal(range.min, Math.floor(calcDamage(attack, defense, () => .99).dmg * multiplier));
+      assert.equal(range.max, Math.floor(calcDamage(attack, defense, () => .05).dmg * multiplier));
+    }
+  }
+});
+
+test('cura: mostra solo gli HP davvero recuperabili, anche a vita piena o quasi piena', () => {
+  assert.equal(skillPreview(SKILLS.rigenerazione, player, enemy, 100).value, '+0');
+  assert.equal(skillPreview(SKILLS.rigenerazione, player, enemy, 97).value, '+3');
+  assert.equal(skillPreview(SKILLS.rigenerazione, player, enemy, 40).value, '+20');
+});
+
+test('le abilità non implementate non promettono effetti tattici attivi', () => {
+  for (const key of ['scudo_duramento', 'velocita_istantanea', 'colpo_critico', 'trappola']) {
+    assert.equal(skillPreview(SKILLS[key], player, enemy, 100).kind, 'pending');
+  }
+  assert.equal(skillPreview(SKILLS.potere_furia, player, enemy, 100).kind, 'attack');
+  assert.equal(skillPreview(null, player, enemy, 100).kind, 'none');
+});
+
+test('le azioni non riaprono nella finestra tra HP a zero e comparsa dell’esito', () => {
+  assert.equal(actionReady(true, false, 100, 60), true);
+  for (const args of [[false,false,100,60], [true,true,100,60], [true,false,0,60], [true,false,100,0], [true,false,100,-10]] as const) {
+    assert.equal(actionReady(args[0], args[1], args[2], args[3]), false);
+  }
+});

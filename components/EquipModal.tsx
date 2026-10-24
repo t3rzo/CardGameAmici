@@ -9,17 +9,18 @@ interface Props {
   cardName: string;
   onPick: (item: EquipmentItem) => void;
   onClose: () => void;
+  embedded?: boolean;
 }
 
-export default function EquipModal({ slot, cardName, onPick, onClose }: Props) {
+export default function EquipModal({ slot, cardName, onPick, onClose, embedded = false }: Props) {
   const items = EQUIPMENT.filter((i) => i.slot === slot);
   const label = SLOT_LABELS[slot];
   return (
-    <div className="modal-backdrop" onClick={onClose}>
-      <div className="modal-box" role="dialog" aria-modal="true" aria-label={`Equipaggia ${cardName}`} onClick={(e) => e.stopPropagation()}>
+    <div className={embedded ? 'rs-equipment-surface' : 'modal-backdrop'} onClick={onClose}>
+      <div className="modal-box" role={embedded ? undefined : 'dialog'} aria-modal={embedded ? undefined : true} aria-label={embedded ? undefined : `Equipaggia ${cardName}`} onClick={(e) => e.stopPropagation()}>
         <div className="modal-head">
           <h3>Equipaggia {cardName}</h3>
-          <button type="button" className="panel-close" aria-label="Chiudi" onClick={onClose}>&times;</button>
+          <button type="button" className="panel-close" autoFocus={embedded} aria-label="Chiudi" onClick={onClose}>&times;</button>
         </div>
         <div className="modal-body">
           <h4 className="modal-slot-title">{label.icon} {label.plural}</h4>

@@ -1,81 +1,93 @@
 'use client';
 
 import Link from 'next/link';
+import { getImageProps } from 'next/image';
 import { useRouter } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type CSSProperties, type FormEvent } from 'react';
 import CardDetail from './CardDetail';
+import SafeImg from './SafeImg';
+import { useGame } from './GameProvider';
+import CatalogFrame from './redesign/CatalogFrame';
+import { Glyph } from './redesign/RisonanzaUI';
 import { CARDS, findCard } from '@/lib/data/cards';
+import { imageUrl } from '@/lib/assets';
+import { isOwned } from '@/lib/game/collection';
+import { RARITIES, RARITY_COLORS, type Rarity } from '@/lib/rarity';
 
 export default function Gallery({ author }: { author: string }) {
   const router = useRouter();
+  const game = useGame();
   const card = author ? findCard(author) : undefined;
   const [query, setQuery] = useState(author);
+  const [rarity, setRarity] = useState<Rarity | ''>('');
   const [open, setOpen] = useState(false);
   const [searchHidden, setSearchHidden] = useState(false);
 
   useEffect(() => {
     setQuery(author);
     setSearchHidden(false);
+    setOpen(false);
   }, [author]);
 
   const q = query.trim().toLowerCase();
-  const suggestions = q ? CARDS.filter((c) => c.name.toLowerCase().includes(q)).slice(0, 8) : [];
+  const matches = CARDS.filter((item) => item.name.toLowerCase().includes(q));
+  const visible = matches.filter((item) => !rarity || item.rarity === rarity);
 
-  function go(name: string) {
-    setOpen(false);
-    router.push(`/?author=${encodeURIComponent(name)}`);
+  function search(event: FormEvent) {
+    event.preventDefault();
+    const first = card ? matches[0] : visible[0];
+    if (first) { setOpen(false); router.push(`/?author=${encodeURIComponent(first.name)}`); }
+  }
+  function reset() {
+    setQuery(''); setRarity(''); setOpen(false);
+    if (author) router.push('/');
   }
 
   return (
-    <div className="gallery">
-      {!searchHidden && (
-        <div className="search-container">
-          <input
-            type="text"
-            id="authorInput"
-            placeholder="CERCA UN GUERRIERO..."
-            autoComplete="off"
-            aria-label="Cerca un guerriero"
-            value={query}
-            onChange={(e) => { setQuery(e.target.value); setOpen(true); }}
-            onBlur={() => setOpen(false)}
-            onKeyDown={(e) => { if (e.key === 'Enter' && suggestions[0]) go(suggestions[0].name); }}
-          />
-          {open && suggestions.length > 0 && (
-            <div id="suggestions" style={{ display: 'block' }}>
-              {suggestions.map((c) => (
-                <div key={c.name} className="sugg-item" onMouseDown={() => go(c.name)}>{c.name}</div>
-              ))}
-            </div>
-          )}
+    <CatalogFrame>
+      {card ? <div className="rs-detail-breadcrumb"><Link className="rs-back-link" href="/">Tutti gli Amici</Link></div> : <header className="rs-catalog-intro">
+        <div>
+          <h1>Ogni Amico ha una storia.</h1>
+          <p>Volti che conosci. Legami che diventano carte.</p>
         </div>
-      )}
+        <span className="rs-catalog-total">{CARDS.length} Amici <span aria-hidden="true">/</span> {RARITIES.length} rarità</span>
+      </header>}
 
-      <div className="result-area">
-        {card ? (
-          <CardDetail key={card.name} card={card} onCyber={() => setSearchHidden(true)} />
-        ) : (
-          <div className="welcome-banner">
-            <h2>✨ BENVENUTO NEL CARDS RPG ✨</h2>
-            <p>
-              Benvenuto nel gioco! Cerca un guerriero con la barra sopra,<br />
-              oppure inizia subito tirando dal <strong>Gacha</strong>!<br /><br />
-              Ogni carta ha statistiche uniche: <strong>Attacco</strong>, <strong>Vita</strong>, <strong>Difesa</strong>, <strong>Velocità</strong>.
-              Colleziona carte, migliora i livelli, equipaggia armi e combatti nemici!
-            </p>
-            <div className="welcome-actions">
-              <Link href="/gacha" className="gacha-btn single">🎰 Inizia dal Gacha</Link>
-              <Link href={`/?author=${encodeURIComponent('Michele Castaldo')}`} className="gacha-btn">📖 Guarda Prima Carta</Link>
-            </div>
-            <p className="welcome-count">🇮🇹 {CARDS.length} guerrieri disponibili | 8 rarità | Sistema level &amp; equipaggiamenti</p>
+      {!searchHidden && <div className="rs-catalog-tools">
+        <form role="search" onSubmit={search} className="rs-catalog-search"
+          onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setOpen(false); }}>
+          <label htmlFor="rs-author-input">Cerca un Amico</label>
+          <div className="rs-search-field">
+            <input id="rs-author-input" type="search" autoComplete="off" placeholder="Un nome, un duo, una storia…"
+              value={query} onFocus={() => setOpen(true)} onChange={(event) => { setQuery(event.target.value); setOpen(true); }}
+              aria-controls={card && open && q && matches.length ? 'rs-search-matches' : undefined} />
+            <button type="submit" aria-label="Apri il primo risultato" disabled={!(card ? matches.length : visible.length)}><Glyph name="arrow" size={20} /></button>
           </div>
-        )}
-      </div>
+          {card && open && q && matches.length > 0 && <ul id="rs-search-matches" className="rs-search-matches" aria-label="Amici trovati">
+            {matches.slice(0, 8).map((item) => <li key={item.name}><Link href={`/?author=${encodeURIComponent(item.name)}`} onClick={() => setOpen(false)}>{item.name}<span>{item.rarity.replace('-', ' ')}</span></Link></li>)}
+          </ul>}
+          {card && open && q && matches.length === 0 && <p className="rs-search-no-match" role="status">Nessun Amico con questo nome. Prova un’altra ricerca.</p>}
+        </form>
+        {!card && <div className="rs-rarity-filter"><label htmlFor="rs-rarity">Rarità</label><select id="rs-rarity" value={rarity} onChange={(event) => setRarity(event.target.value as Rarity | '')}>
+          <option value="">Tutte le rarità</option>{RARITIES.map((item) => <option key={item} value={item}>{item.replace('-', ' ')}</option>)}
+        </select></div>}
+      </div>}
 
-      <div className="gallery-footer">
-        CARD RPG v1.0 — {CARDS.length} GUERRIERI DISPONIBILI |{' '}
-        <Link href="/gacha">→ Vai al Gacha ←</Link>
-      </div>
-    </div>
+      {card ? <CardDetail key={card.name} card={card} onCyber={() => setSearchHidden(true)} /> : <>
+        {author && <p className="rs-catalog-notice" role="status">Nessun Amico corrisponde a “{author}”. Cerca un altro nome o <button type="button" onClick={reset}>torna al catalogo</button>.</p>}
+        <div className="rs-catalog-summary"><p role="status" aria-live="polite">{visible.length} {visible.length === 1 ? 'Amico da scoprire' : 'Amici da scoprire'}</p>{(q || rarity) && <button type="button" onClick={reset}>Cancella i filtri</button>}</div>
+        {visible.length ? <div className="rs-catalog-grid">
+          {visible.map((item, index) => {
+            const owned = isOwned(game.collection, item.name);
+            const { props: portrait } = getImageProps({ src: imageUrl(item.name), alt: '', width: 600, height: 750, priority: index < 4, sizes: '(max-width: 580px) 45vw, (max-width: 1000px) 40vw, 25vw' });
+            return <Link className="rs-catalog-card" key={item.name} href={`/?author=${encodeURIComponent(item.name)}`} style={{ '--card-rarity': RARITY_COLORS[item.rarity], '--portrait-position': item.name === 'Umberto Cesarini' ? '15% 50%' : undefined } as CSSProperties}>
+              <div className="rs-catalog-portrait"><SafeImg {...portrait} loading={index < 4 ? 'eager' : 'lazy'} fetchPriority={index === 0 ? 'high' : undefined} /><span className="rs-catalog-rarity">{item.rarity.replace('-', ' ')}</span></div>
+              <div className="rs-catalog-caption"><h2>{item.name}</h2><p>{owned ? 'Nella collezione' : 'Da incontrare'}</p><Glyph name="arrow" size={17} /></div>
+            </Link>;
+          })}
+        </div> : <section className="rs-catalog-empty"><Glyph name="cards" size={42} /><h2>Nessun incontro, per ora.</h2><p>Prova un altro nome o scegli una rarità diversa.</p><button className="rs-action rs-action-secondary" type="button" onClick={reset}><span>Mostra tutti gli Amici</span></button></section>}
+        <aside className="rs-catalog-invitation"><div><h2>Il prossimo incontro ti aspetta.</h2><p>Entra nelle evocazioni per ampliare la tua compagnia.</p></div><Link href="/summon" className="rs-action"><span>Vai alle evocazioni <Glyph name="star" size={18} /></span></Link></aside>
+      </>}
+    </CatalogFrame>
   );
 }

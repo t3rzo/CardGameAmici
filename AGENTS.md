@@ -2,16 +2,17 @@
 
 ## Obiettivo
 Migliorare il progetto in modo incrementale, sicuro e verificabile. Non tentare di riscrivere o sistemare tutto il gioco in una sola sessione.
+Metodo vigente adottato dall'utente: [METODO-DI-LAVORO.md](docs/METODO-DI-LAVORO.md). In caso di contrasto prevalgono quel metodo e le richieste successive dell'utente.
 
 ## Prima di iniziare ogni sessione
-1. Leggi `AGENTS.md`, `ROADMAP.md` e `PROGRESS.md`.
+1. Leggi `AGENTS.md`, solo “Stato attuale” e “Prossima azione” di `PROGRESS.md`, e le righe pertinenti di `ROADMAP.md`.
 2. Controlla lo stato attuale del repository e le modifiche già presenti. Non sovrascrivere modifiche dell'utente.
 3. Ispeziona solo i file necessari al task corrente. Non fare un audit completo del repository a ogni sessione.
 4. Confronta il codice reale con le note in `PROGRESS.md`: le note sono memoria di lavoro, non prova che il codice sia ancora nello stesso stato.
-5. Scegli esclusivamente il prossimo task aperto indicato in `PROGRESS.md` e `ROADMAP.md`.
+5. Scegli il prossimo lotto aperto in memoria, salvo diversa richiesta diretta dell'utente.
 
 ## Regole per consumare meno crediti
-- Lavora su **un solo task piccolo per volta**.
+- Lavora su **un lotto di 1–4 interventi correlati**, un commit per correzione e un solo ciclo di verifica proporzionato al rischio.
 - Non ristampare file interi, non riassumere l'intero progetto e non analizzare file non pertinenti.
 - Prima di modificare, individua le funzioni e i punti d'ingresso coinvolti con ricerche mirate.
 - Preferisci modifiche minime e localizzate; evita refactor opportunistici e cambi estetici.
@@ -33,9 +34,11 @@ Migliorare il progetto in modo incrementale, sicuro e verificabile. Non tentare 
 
 ## Git e pubblicazione — istruzione dell'utente del 2026-10-22
 - Usare questi file Markdown nel repository come memoria condivisa: `AGENTS.md`, `ROADMAP.md`, `PROGRESS.md`.
-- Dopo ogni task completato e verificato, creare il commit e pubblicare le modifiche su GitHub; l'utente ha autorizzato commit e push automatici.
+- Lavora su `work/<lotto>`; commit di codice e memoria insieme, push solo del branch. Prima del merge esegui una volta test, typecheck e build (gli script consigliati dal metodo vanno prima verificati nel repository).
+- I nuovi lotti Risonanza richiedono revisione visiva prima di merge e deploy. I lotti fino a `48c5980` sono stati approvati per integrazione e pubblicazione il 2026-10-24. Non avviare preview remote di nuovi lotti prima della revisione.
+- Se `work/*` non è escluso dai deploy, conserva il commit locale: il metodo richiede autorizzazione esplicita per cambiare la configurazione Vercel. Nessun secondo push di sole note dopo il deploy.
 - `main` è il ramo canonico di integrazione. Consolidare il lavoro verificato tramite merge che preservino la storia dei collaboratori; non usare force push e non cancellare branch o PR per risolvere divergenze.
-- Verificare il deploy Vercel collegato dopo la pubblicazione e aggiornare la produzione quando necessario e accessibile. Non dichiarare online una modifica solo perché il push è riuscito.
+- Dopo un merge autorizzato e il push a `main`, verifica una volta Vercel quando Ready e il sito online. Non dichiarare online una modifica solo perché il push è riuscito.
 - Progetto Vercel di riferimento: `gachamico`, team `GachaCardGameFriends`, dominio `https://gachamico.vercel.app`, repository `t3rzo/CardGameAmici`, produzione da `main` nella radice. Il collegamento GitHub e il deploy automatico sono stati autorizzati esplicitamente dall'utente il 2026-10-22; non cambiare dominio, progetto o ambito di accesso senza nuova autorizzazione.
 - Se accessi, conflitti o controlli impediscono pubblicazione o deploy, conservare il lavoro e registrare esattamente ciò che è stato pubblicato e ciò che resta bloccato.
 
@@ -50,7 +53,7 @@ Migliorare il progetto in modo incrementale, sicuro e verificabile. Non tentare 
 8. Non segnare un task completato senza criteri di accettazione verificati.
 
 ## Ambito attuale
-Il primo blocco di lavoro è rendere affidabile il sistema dati e salvataggi. Il primo task è **solo ricognizione mirata**: verificare come vengono letti e scritti oggi i dati e identificare i punti d'integrazione reali. Non creare subito un nuovo `storage.js` prima di aver controllato struttura, linguaggi, entry point e salvataggi esistenti.
+Lotti Risonanza approvati e integrati in `main`: hub/evocazioni, galleria/dettaglio, collezione/backup, combattimento/pannelli e nuova arena. Registro aggiornato: `docs/BUG-RILEVATI.md`. Prossimo task singolo invariato: A3 audio, avvio manuale e rifiuto autoplay. Non correggere automaticamente gli altri bug del registro né cambiare regole o salvataggi.
 
 ## Formato della risposta finale dell'agente
 - **Task:** ...

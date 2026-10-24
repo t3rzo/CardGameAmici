@@ -3,14 +3,15 @@
 > Registro operativo tra sessioni. Aggiornarlo alla fine di ogni task, anche se non riuscito. Non registrare come fatto ciò che è soltanto pianificato.
 
 ## Stato attuale
-- **Fase attiva:** revisione incrementale dei bug segnalati, anticipata al reset su richiesta del 2026-10-23. Il lavoro della Fase 1 sui salvataggi resta conservato; questa revisione non implica che tutte le aree del gioco siano già verificate.
-- **Task concluso:** A2 di `docs/AUDIT-BUG.md`, sospensione e ripresa di `AudioContext`: corretto, verificato e pubblicato su GitHub main e Vercel. Prossimo task singolo: A3, autoplay degli MP3 nella scheda carta. Reset in attesa durante la revisione passo passo.
-- **Ultimo aggiornamento:** 2026-10-23.
-- **Limiti delle verifiche:** `npm audit` non eseguito in questa sessione; x10 ed errori di storage coperti automaticamente, non riprovati manualmente in produzione. Task giornalieri provati solo come apertura del pannello; responsive e collegamento degli eventi restano da completare nei task dedicati.
-- **Ultimo merge verificato:** `a236ced` su `main`, PR [#6](https://github.com/t3rzo/CardGameAmici/pull/6) unita. Include correzioni `326f3e4`, storia di main/PR #4/#5 e revisioni PHP residue tramite merge `bdeb03d` e `540c4dd`. `git branch -r --no-merged main` vuoto; nessun branch o PR cancellato, nessun force push. La cartella di lavoro è su `main`; la nota conclusiva viene pubblicata con un ulteriore commit documentale.
-- **Verifiche attuali:** A2: 11/11 con `node --import tsx --test tests/fx.test.ts`, `npm run typecheck`, `npm run build` e `git diff --check` riusciti. Riproduzione mirata contro il codice precedente fallita come atteso (1/1 fallisce); test sul codice corretto tutti riusciti. Browser integrato con AudioContext reale: timer iniziale suspended senza oscillatori, clic con resume e running, nuova sospensione recuperata e contesto chiuso ricreato. Nessun errore/warning nei log acquisiti della prova. Suite salvataggi non ripetuta: nessun modulo dati modificato.
-- **Pubblicazione Vercel:** progetto `gachamico`, team `GachaCardGameFriends`, dominio [gachamico.vercel.app](https://gachamico.vercel.app), repository `t3rzo/CardGameAmici` collegato. A2 pubblicato nel commit `bb8af5fa6baa3bb357e159d3454effa76d00abbc` su `main`; deploy [9YCSnqY3FwzSofjKdxXiYyXFUR87](https://vercel.com/gacha-card-game-friends/gachamico/9YCSnqY3FwzSofjKdxXiYyXFUR87) riuscito (controllo GitHub `Vercel – gachamico` success). Prova online carta con glitch → combattimento → attacco eseguita senza errori console acquisiti. La ripresa effettiva del contesto è stata misurata nella pagina locale con AudioContext reale. Push a main avviano automaticamente il deploy. Nessuna credenziale, configurazione Vercel o dominio modificati.
-- **Verifiche nel mio ambiente per l'ultima consegna (1.4, non ancora sul repo dell'utente):** 55 test con tsx, `tsc` strict su `lib/` e `tests/`.
+- **Fase attiva:** Risonanza approvato dall’utente il 2026-10-24, inclusa la nuova arena. Autorizzati test completi, merge in `main` e pubblicazione GitHub; deploy automatico del progetto esistente già autorizzato.
+- **Integrazione:** tutti i sei commit da `b7f1649` a `48c5980` riuniti in `main` con merge non fast-forward, senza conflitti e preservando la storia. Nessuna modifica alle regole in questo passaggio.
+- **Verifiche:** `npm test` 180/180 superati, `npm run typecheck` e `npm run build` riusciti; diff senza errori. Primo avvio test impedito dalla pipe IPC nel sandbox, poi suite eseguita con permessi locali adeguati. Warning build già noto: lockfile esterno e root inferita.
+- **Registro bug:** [BUG-RILEVATI.md](docs/BUG-RILEVATI.md), richiesto dall’utente: conferme mirate su codice attuale, prove QA già svolte, rischi residui, segnalazioni storiche non ricontrollate e problemi già corretti. Non è un audit completo e non autorizza altri fix.
+- **Sicurezza:** provider, moduli `lib`, formato/chiavi dei salvataggi e dipendenze invariati nei lotti Risonanza. Backup QA ripristinati byte per byte nelle prove precedenti. Nessuna azione sui salvataggi per questa integrazione o per redigere il registro.
+- **Pubblicazione:** `main` è il ramo di rilascio, destinato a un unico push con codice e memoria insieme; Vercel `gachamico` è collegato a `main`. Lo stato remoto/deploy va verificato sullo SHA pubblicato: queste note non attestano da sole che il sito sia online. Esito post-push comunicato nella risposta, senza secondo push di sole note.
+- **Metodo:** [METODO-DI-LAVORO.md](docs/METODO-DI-LAVORO.md); note precedenti storiche. `.agents/`, `skills-lock.json` e `check-assets.mts` dell’utente non tracciati, intatti ed esclusi.
+- **Limiti:** abilità inattive e altri difetti documentati restano aperti; B1 mitigato nella UI, idempotenza del motore ancora da verificare. Mobile provato visivamente in iframe, senza dispositivi fisici o preferenza di sistema movimento ridotto. Nessuna nuova prova di ascolto fisico/Safari-iOS.
+- **Ultimo aggiornamento:** 2026-10-24.
 
 ## Collaborazione e stato di git (verificato dall'output dell'utente, 2026-10-15)
 > Sezione storica: il consolidamento del 2026-10-22 è stato richiesto esplicitamente dall'utente. Stato aggiornato nel registro sotto; le vecchie indicazioni di attendere una decisione prima del merge sono superate da questa autorizzazione.
@@ -30,6 +31,49 @@
 - **Nuova autorizzazione 2026-10-22:** l'utente richiede commit e push dopo ogni modifica verificata, consolidamento su `main` e verifica/aggiornamento Vercel. Questa istruzione sostituisce i precedenti divieti di commit/push automatici; regola registrata anche in `AGENTS.md`.
 
 ## Registro degli interventi
+
+#### 2026-10-24 — Integrazione Risonanza approvata e registro dei bug
+- Utente: approvata la nuova arena e autorizzati verifiche complete, merge in main, pubblicazione GitHub e file MD dei bug. Fetch remoto senza nuovi commit; sei commit Risonanza integrati con merge non fast-forward, senza conflitti, nessun branch cancellato.
+- `npm test`: 180/180; typecheck e build di produzione riusciti. Test inizialmente bloccati dall’IPC del sandbox, eseguiti con permessi adeguati; warning della root Next inferita da lockfile esterno già noto. Server dev fermato per non condividere .next durante la build e riavviato sulla stessa porta.
+- Aggiunto `docs/BUG-RILEVATI.md`: problemi attuali verificati, B1 residuo, segnalazioni non confermate e correzioni precedenti distinti. R1: il nuovo percorso evocazioni non richiama il suono del vecchio Gacha; nessun fix audio fuori ambito. A3 resta il prossimo task della roadmap.
+- Aggiornati AGENTS, ROADMAP, PROGRESS e documentazione Risonanza. Codice già verificato identico al branch approvato, nessuna modifica a regole, provider, salvataggi o dipendenze. File locali dell’utente esclusi.
+- Unico push di main con memoria e registro; controllare SHA GitHub, stato Vercel e pagina online dopo il push. Gli esiti post-push si comunicano nella risposta e si registrano nel prossimo lotto, senza secondo push documentale.
+
+#### 2026-10-24 — Risonanza: esperienza di combattimento perfezionata
+- Branch `work/risonanza-combat-experience`, base `32fba22`: richiesta di maggiore sofisticazione visiva e giocabilità. File Battle/combat.css, helper UI combat-presentation e test mirati; documentazione nello stesso commit.
+- Carte prospettiche, scenari delle zone, avanzamento/impatti/cura, HP con scia e console delle azioni; stime dal calcolo reale senza consumare casualità. Descrizioni estese nei dettagli, interfaccia compatta su telefoni.
+- Gestori, stato, timer e calcoli originali confrontati e identici. Nessuna modifica a lib/provider/backup. Solo gating UI delle azioni a HP zero, nessuna pretesa di risolvere tutti i bug di dominio.
+- 13/13 test mirati (4 nuovi), typecheck finale e diff riusciti. Prima passata TypeScript: errore di spread nel nuovo test, corretto. Browser QA: Furia 135 danni nella stima 135–202, vittoria +35 XP/+16 Fragment; attacco base 10 nella stima 10–15, ricarica, dettagli da tastiera, cambio zona.
+- Ripristino QA byte per byte dal backup iniziale; console QA senza errori/warning. Screenshot desktop e 320×844/390×844 fuori repo. Anteprima utente aggiornata con reload del vecchio modulo dev, carta Il Trio Tarallo, nessun attacco.
+- Limiti in docs/RISONANZA-COMBATTIMENTO.md. Abilità non implementate rese esplicite, senza alterarle. Nessun push/merge/deploy; prossimo passo revisione visiva della nuova arena.
+
+#### 2026-10-24 — Risonanza: combattimento e pannelli, integrazione locale verificata
+- Branch `work/risonanza-battle-panels`, base `aa37832`; collezione/backup approvati dall’utente. Arena, HP, azioni, cronaca, esiti e pannelli nel contenitore Risonanza; provider/backup/lib invariati.
+- Fight: confronto testuale positivo per stato, timer, gestori e calcoli. Pannelli: task legacy in sola lettura, carte e punti dai medesimi helper; nessun nuovo riscatto o tema persistente.
+- Eseguiti typecheck, diff e 13/13 test mirati. Browser QA: abilità/ricarica, attacco, HP, sconfitta/riprova, zona, fuga con redirect, vittoria con +20 XP/+10 Fragment; pannelli, Tab/Escape e focus restituito. Nessun errore/warning nei log QA acquisiti.
+- Salvataggio QA ripristinato byte per byte dal backup iniziale. Anteprima utente aperta su `/battle?card=Il%20Trio%20Tarallo`, nessun attacco; screenshot desktop e mobile 390/320 px fuori dal repository.
+- Limiti e decisioni in `docs/RISONANZA-COMBATTIMENTO.md`: interazioni mobile non verificate, dispositivi fisici/movimento ridotto non provati, build/suite completa prima del merge. Codice e memoria nello stesso commit locale, nessun push/merge/deploy.
+
+#### 2026-10-24 — Risonanza: collezione e backup, integrazione locale verificata
+- Album fotografico delle carte possedute, livelli/statistiche reali e stato vuoto; esportazione/importazione/recupero distinti e conferma esplicita di sostituzione.
+- File UI: CollectionView, SaveTools (gestori invariati), CatalogFrame, PresentationGate e collection.css. Posizionamento iniziale dell'ancora backup corretto; nessun modulo dati/gioco modificato.
+- Typecheck/diff riusciti; 43 test passati. Browser: rifiuto file invalido, annullamento, importazione valida, refresh e copia precedente; backup dopo annullamento e recupero identici all'originale.
+- Sessione QA distinta dall'anteprima utente; salvataggio iniziale QA ripristinato e verificato byte per byte. Screenshot con fixture QA, collezione 390 px/backup 320 px e stato vuoto. Nessun errore/warning acquisito nel flusso desktop.
+- Non eseguiti: build/suite completa prima del merge, dispositivi fisici, preferenza di sistema riduzione movimento. Memoria e codice nello stesso commit locale, niente push/merge/deploy. Prossimo passo revisione; poi lotto combattimento/pannelli.
+
+#### 2026-10-24 — Risonanza: galleria e dettaglio, integrazione locale
+- Catalogo fotografico con ricerca/rarità e stati reali; dettaglio a due colonne, GIF espandibile, statistiche e azioni conservate. Stili isolati e contenitore dedicato, dialogo equipaggiamento nativo.
+- File UI: Gallery, CardDetail, EquipModal, CatalogFrame/catalog.css, PresentationGate e primitive condivise RisonanzaUI. Nessuna modifica a provider o `lib/`.
+- Verifiche: typecheck e diff riusciti; test asset 1/1 passato; checklist browser desktop e iframe 390/320 px, confronto del blocco logico originale riuscito. Esiti e limiti in `docs/RISONANZA-GALLERIA.md`.
+- Non eseguiti: build/suite completa prima del merge, dispositivi fisici, preferenza riduzione movimento e azioni di modifica dei dati. Warning LCP affrontati con priorità immagini. Vecchia scheda: errore Glyph risolto con reload, poi primitive isolate in RisonanzaUI; navigazione hub→galleria→dettaglio→galleria riprovata con esito positivo e saldo conservato.
+- Commit locale con memoria; niente push/merge/deploy. Revisione utente prima della pubblicazione; prossimo lotto proposto collezione/backup, senza avvio automatico.
+
+#### 2026-10-23 — Risonanza integrata localmente, revisione prima della pubblicazione
+- Presentazione React/CSS in `components/redesign/`, adattatore al provider esistente e pagine `/hub` e `/summon`; redirect dal vecchio gacha e accesso dalle altre viste.
+- Una sola chiamata a `game.summon`; costi/probabilità reali, nessuna energia fittizia, avvisi di salvataggio conservati. Nessuna modifica a dati, regole, dipendenze o configurazione Vercel.
+- Verifiche: typecheck riuscito; 81 test mirati passati. Browser: x1 da tastiera, risultati, Escape/Continua, saldo dopo refresh, limite fondi e navigazione; dettagli responsive e limiti in `docs/RISONANZA.md`.
+- Non eseguiti: build completa prima del merge, x10 manuale integrato, compatibilità su dispositivi fisici; selettore file automatizzato in timeout senza importare il file QA.
+- Codice e memoria nello stesso commit locale su `work/risonanza-hub-summon`; nessun merge/push/deploy prima della revisione richiesta. Prossimo passo: revisione visiva, poi verifica completa e pubblicazione autorizzata.
 
 #### 2026-10-23 — A2: sospensione e ripresa AudioContext corretti e pubblicati
 - **Risultato atteso e criteri:** un primo effetto da timer che crea un contesto sospeso non deve rendere muti gli effetti successivi; un gesto dell'utente riprova resume e programma il suono solo con contesto running. Contesto chiuso ricreabile, errori audio senza blocco del gioco, nessun cambio a salvataggi/combattimento/MP3 delle carte.
@@ -196,9 +240,8 @@
 - **Rischi residui:** `legacyToRpg` conserva ancora il fallback a 50; `Card.stats`, `Enemy`, `EquipmentItem` e `BattleStats` usano ancora i nomi italiani con accento finché non si fanno i sotto-task.
 
 ## Prossima azione esatta
-1. A3 di `docs/AUDIT-BUG.md`: verificare avvio degli MP3 nella scheda carta e gestione del rifiuto di autoplay, senza cambiare impostazioni del browser. Un solo ID per volta; A4 e gli altri restano separati. Reset in attesa; non cancellare chiavi legacy o copie di recupero.
-
-Le precedenti istruzioni di applicare zip sono superate dal codice già presente. Le prove di raggiungibilità della Fase 0 sono concluse; le verifiche funzionali approfondite restano nei task delle singole aree. Dal 2026-10-22 commit, push e consolidamento su main sono autorizzati dall'utente; verificare Vercel e preservare la storia dei collaboratori prima di ogni integrazione.
+1. Prossimo task singolo: **A3**, verificare avvio MP3 nella scheda carta, recupero dal rifiuto di autoplay e comando manuale, senza cambiare impostazioni del browser. Leggere prima la riga pertinente e il registro `docs/BUG-RILEVATI.md`.
+2. Non iniziare automaticamente altre correzioni o nuove regole. B5 e idempotenza B1 meritano attenzione, ma il registro non cambia da solo l’ordine stabilito in ROADMAP. Esiti del controllo remoto dell’integrazione nella risposta di consegna; ricontrollare lo SHA se serve confermarli in una sessione successiva.
 
 ## Prompt breve da usare a ogni nuova sessione
-Leggi `AGENTS.md`, `ROADMAP.md` e `PROGRESS.md`. Verifica sul repository lo stato del task attivo. Lavora esclusivamente sul prossimo task singolo indicato in `PROGRESS.md`, seguendo i criteri di accettazione della roadmap. Riduci il contesto al minimo necessario: ispeziona solo i file pertinenti, non fare refactor fuori ambito e non implementare task futuri. Esegui verifiche mirate e aggiorna `PROGRESS.md` con risultati reali, file modificati, test effettivamente eseguiti, rischi residui e prossimo task. Se il task attivo è già completato, verifica le prove e passa al successivo solo se i criteri sono soddisfatti.
+Leggi `AGENTS.md`, solo Stato attuale e Prossima azione di `PROGRESS.md`, e le righe pertinenti di `ROADMAP.md`. Segui il metodo vigente in `docs/METODO-DI-LAVORO.md`: prossimo lotto autorizzato, branch `work/*`, verifiche proporzionate, memoria insieme al codice. Risonanza richiede prima la revisione visiva dell'utente; nessun merge o deploy anticipato.

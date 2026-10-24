@@ -1,4 +1,4 @@
-> Report ricevuto il 2026-10-23, riportato come riferimento. Le affermazioni datate e le priorità suggerite non sono istruzioni operative né esiti verificati sul codice attuale. Stato delle verifiche in `PROGRESS.md` e ordine di lavoro in `ROADMAP.md`.
+> Report ricevuto il 2026-10-23, riportato come riferimento. Le affermazioni datate e le priorità suggerite non sono istruzioni operative né esiti verificati sul codice attuale. Stato aggiornato in [BUG-RILEVATI.md](BUG-RILEVATI.md), verifiche in `PROGRESS.md` e ordine di lavoro in `ROADMAP.md`. La frase originale “Nessun bug di questa lista è stato ancora corretto” sotto è storica, non lo stato corrente.
 
 # Audit dei bug del gioco (2026-10-18)
 

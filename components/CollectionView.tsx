@@ -1,47 +1,53 @@
 'use client';
 
 import Link from 'next/link';
+import { getImageProps } from 'next/image';
+import type { CSSProperties } from 'react';
 import { useGame } from './GameProvider';
 import SafeImg from './SafeImg';
+import SaveTools from './SaveTools';
+import CatalogFrame from './redesign/CatalogFrame';
+import { Glyph } from './redesign/RisonanzaUI';
 import { imageUrl } from '@/lib/assets';
+import { CARDS } from '@/lib/data/cards';
 import { collectionPoints, ownedCards } from '@/lib/game/collection';
 import { RARITY_COLORS } from '@/lib/rarity';
+import './redesign/collection.css';
 
 export default function CollectionView() {
   const { collection, ready } = useGame();
   const owned = ownedCards(collection);
+  const progress = CARDS.length ? Math.min(100, owned.length / CARDS.length * 100) : 0;
 
   return (
-    <div className="gacha-container collection-page">
-      <h2 className="collection-title">⚔ LA TUA COLLEZIONE</h2>
-
-      {!ready && <div className="collection-empty">Caricamento collezione...</div>}
-      {ready && owned.length === 0 && (
-        <div className="collection-empty">Nessuna carta collezionata.<br />Usa il gacha per iniziare!</div>
-      )}
-
-      {owned.map(({ card, entry }) => {
-        const color = RARITY_COLORS[card.rarity];
-        const s = card.stats;
-        return (
-          <Link key={card.name} href={`/?author=${encodeURIComponent(card.name)}`} className="collection-row" style={{ borderColor: color }}>
-            <SafeImg src={imageUrl(card.name)} />
-            <div>
-              <div className="collection-row-name">{card.name} <span style={{ color }}>Lv.{entry.level}</span></div>
-              <div className="collection-row-rarity">{card.rarity}</div>
-              <div className="collection-row-stats">ATK:{s.attack} VITA:{s.health} DIF:{s.defense} SPD:{s.speed}</div>
-            </div>
-          </Link>
-        );
-      })}
-
-      {owned.length > 0 && (
-        <div className="collection-total">Totale carte: {owned.length} | Punti: {collectionPoints(collection)}</div>
-      )}
-
-      <div className="collection-back">
-        <Link href="/" className="gacha-btn">← Torna alla Galleria</Link>
+    <CatalogFrame activePath="/collection">
+      <header className="rs-company-heading">
+        <div><h1>La tua compagnia.</h1><p>Gli Amici che hai incontrato, una carta alla volta.</p></div>
+        <a href="#save-tools" className="rs-company-backup-link">Backup del salvataggio</a>
+      </header>
+      <div className="rs-company-summary">
+        <div><strong>{owned.length}<span>/{CARDS.length}</span></strong><span>Amici collezionati</span></div>
+        <div className="rs-company-progress" role="progressbar" aria-label="Completamento collezione" aria-valuenow={owned.length} aria-valuemin={0} aria-valuemax={CARDS.length}><span style={{ width: `${progress}%` }} /></div>
+        <p><strong>{collectionPoints(collection)}</strong> punti complessivi</p>
       </div>
-    </div>
+
+      {!ready && <p role="status" className="rs-company-loading">Caricamento della collezione…</p>}
+      {ready && owned.length === 0 && <section className="rs-company-empty">
+        <Glyph name="cards" size={44} /><h2>Il primo incontro ti aspetta.</h2><p>Le carte che raccogli appariranno qui, insieme ai loro livelli e alle statistiche.</p>
+        <Link href="/summon" className="rs-action"><span>Entra nelle evocazioni <Glyph name="star" size={18} /></span></Link>
+      </section>}
+
+      {owned.length > 0 && <div className="rs-company-grid">{owned.map(({ card, entry }, index) => {
+        const { props: portrait } = getImageProps({ src: imageUrl(card.name), alt: '', width: 360, height: 450, priority: index < 2, sizes: '(max-width: 580px) 90px, 122px' });
+        return <Link key={card.name} href={`/?author=${encodeURIComponent(card.name)}`} className="rs-company-card" style={{ '--card-rarity': RARITY_COLORS[card.rarity], '--portrait-position': card.name === 'Umberto Cesarini' ? '15% 50%' : undefined } as CSSProperties}>
+          <div className="rs-company-portrait"><SafeImg {...portrait} loading={index < 2 ? 'eager' : 'lazy'} /></div>
+          <div className="rs-company-card-heading"><span className="rs-company-rarity">{card.rarity.replace('-', ' ')}</span><h2>{card.name}</h2><span className="rs-company-level">Livello {entry.level}</span></div>
+          <dl className="rs-company-stats"><div><dt>Attacco</dt><dd>{card.stats.attack}</dd></div><div><dt>Vita</dt><dd>{card.stats.health}</dd></div><div><dt>Difesa</dt><dd>{card.stats.defense}</dd></div><div><dt>Velocità</dt><dd>{card.stats.speed}</dd></div></dl>
+          <span className="rs-company-card-link">Vedi carta <Glyph name="arrow" size={16} /></span>
+        </Link>;
+      })}</div>}
+      <div className="rs-company-gallery"><Link href="/">Esplora tutti gli Amici</Link><Glyph name="arrow" size={16} /></div>
+      <SaveTools appearance="risonanza" />
+    </CatalogFrame>
   );
 }

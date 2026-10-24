@@ -20,6 +20,10 @@ a.gacha-btn { text-decoration: none; }
 .tab-nav .tab:hover { background: rgba(255,255,255,0.2); color: #fff; }
 .tab-nav .tab.active:hover { background: var(--rpg-gold); color: #000; }
 .tab-nav .tab:focus-visible, .ctrl-btn:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+@media (max-width: 800px) {
+    .tab-nav { justify-content: flex-start; overflow-x: auto; padding-inline: 12px; }
+    .tab-nav .tab { flex-shrink: 0; padding-inline: 12px; font-size: 11px; white-space: nowrap; }
+}
 
 /* ===== HUD, pannelli, toast ===== */
 .save-warning {

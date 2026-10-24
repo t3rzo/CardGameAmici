@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import type { Portrait } from './Risonanza';
 import { CardAura } from './CardAura';
+import SummonCardAudio from './SummonCardAudio';
 import { Glyph } from './RisonanzaUI';
 import { rarityPresentation } from '@/lib/rarity-presentation';
 import './summon-reveal.css';
@@ -32,7 +33,7 @@ export default function SummonReveal({ cards, onClose, demo }: { cards: Portrait
         <CardAura card={card} /><div className="rs-reveal-card-shade" /><span className="rs-reveal-seal" aria-hidden="true"><Glyph name="star" size={26} /></span>
         <div className="rs-reveal-card-title"><span>{presentation.label}</span><strong>{card.name}</strong></div>
       </div></div>
-      <div className="rs-reveal-copy"><span className="rs-reveal-rarity"><Glyph name="star" size={19} />{presentation.label}</span><p className="rs-reveal-headline">{presentation.headline}</p><h3>{card.name}</h3><p className="rs-reveal-description">{card.description}</p><div className="rs-reveal-divider" aria-hidden="true"><span />✧<span /></div>{cards.length > 1 && <p className="rs-reveal-count">{index + 1}<span> / {cards.length}</span></p>}</div>
+      <div className="rs-reveal-copy"><span className="rs-reveal-rarity"><Glyph name="star" size={19} />{presentation.label}</span><p className="rs-reveal-headline">{presentation.headline}</p><h3>{card.name}</h3><p className="rs-reveal-description">{card.description}</p><SummonCardAudio name={card.name} /><div className="rs-reveal-divider" aria-hidden="true"><span />✧<span /></div>{cards.length > 1 && <p className="rs-reveal-count">{index + 1}<span> / {cards.length}</span></p>}</div>
     </section>}
     <footer className="rs-reveal-footer"><p role="status">{demo ? 'Anteprima: nessun salvataggio modificato.' : 'Carte già salvate nella tua collezione.'}</p><div className="rs-reveal-actions">
       {!overview && cards.length > 1 && <button type="button" className="rs-text-button" onClick={() => setOverview(true)}>Mostra tutte</button>}

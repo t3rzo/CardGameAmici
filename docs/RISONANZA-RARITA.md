@@ -1,6 +1,6 @@
 # Risonanza — rarità e rivelazione
 
-Lotto del 2026-10-24, branch `work/risonanza-rarity-reveal`, base main `cadc970`. Richiesta diretta dell’utente; revisione visiva prima della pubblicazione. Nessun merge, push o deploy di questo lotto.
+Lotto del 2026-10-24, branch `work/risonanza-rarity-reveal`, base main `cadc970`. Richiesta diretta dell’utente; revisione visiva completata e lotto approvato per merge/pubblicazione il 2026-10-24, con canzone alla scoperta. Verifiche complete e integrazione autorizzata documentate in [A4-EVOCAZIONI-AUDIO.md](A4-EVOCAZIONI-AUDIO.md).
 
 ## Problema e risultato atteso
 
@@ -27,8 +27,8 @@ Le viste Risonanza non applicavano le animazioni legacy delle rarità. Il risult
 
 Provider, store, schema/chiavi/backup, catalogo, probabilità, statistiche, ricompense e audio non modificati; nessuna dipendenza o configurazione di deploy aggiunta. Le carte continuano a essere persistite prima della presentazione: saltare o chiudere non assegna nuovamente le carte.
 
-Il laboratorio usa risultati deterministici solo per verificare tutte le identità, senza alterare RNG o provider dell’app. Nessuna pescata costosa o importazione nel salvataggio reale per forzare una mitica. Nessuna prova su telefoni fisici; la variante reduced-motion è una prova CSS isolata, non una matrice di sistemi operativi. Suite completa e build di produzione da eseguire una sola volta dopo approvazione, prima del merge. Audio evocazioni R1/A4 resta aperto.
+Il laboratorio usa risultati deterministici solo per verificare tutte le identità, senza alterare RNG o provider dell’app. Nessuna pescata costosa o importazione nel salvataggio reale per forzare una mitica. Nessuna prova su telefoni fisici; la variante reduced-motion è una prova CSS isolata, non una matrice di sistemi operativi. Dopo approvazione: suite completa 191/191, typecheck/build superati e audio R1/A4 ripristinato con lifecycle verificato. Il dettaglio conserva il proprio comportamento A3.
 
 ## Revisione
 
-Anteprima locale del progetto sulla porta 3103. Laboratorio interattivo con dati esplicitamente dimostrativi sulla porta 3102, percorso `/rarity-qa/index.html`; collezione `/rarity-qa/collection.html`. Screenshot e fixture sono esterni al repository. Il lavoro rimane locale fino alla revisione visiva richiesta per i lotti Risonanza.
+Anteprima locale del progetto sulla porta 3103. Laboratorio interattivo con dati esplicitamente dimostrativi sulla porta 3102, percorso `/rarity-qa/index.html`; collezione `/rarity-qa/collection.html`. Screenshot e fixture sono esterni al repository. Revisione visiva approvata dall’utente; autorizzato il rilascio in main, senza cambiare impostazioni di deploy. Il laboratorio visivo precedente documenta la fase precedente all’aggiunta dell’audio; nuovo laboratorio audio separato, sempre senza storage.

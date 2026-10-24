@@ -141,3 +141,24 @@ test('evento media error e AbortError hanno stati coerenti, senza false riproduz
   assert.equal(states.at(-1), 'error');
   controller.dispose();
 });
+
+for (const terminal of ['error', 'blocked', 'ended'] as const) {
+  test(`pause tardivo dopo ${terminal}: conserva lo stato e permette un nuovo tentativo`, async () => {
+    const { media, controller, states } = setup();
+    const success = media.next;
+    if (terminal === 'blocked') media.next = () => Promise.reject(new DOMException('autoplay', 'NotAllowedError'));
+    controller.play();
+    await flush();
+    if (terminal !== 'blocked') media.dispatchEvent(new Event(terminal));
+    assert.equal(states.at(-1), terminal);
+    media.pause();
+    assert.equal(states.at(-1), terminal, 'pause non deve cancellare il motivo del retry');
+    media.next = success;
+    controller.play();
+    await flush();
+    assert.equal(states.at(-1), 'playing');
+    assert.equal(media.plays, 2);
+    assert.equal(media.loads, terminal === 'error' ? 1 : 0);
+    controller.dispose();
+  });
+}

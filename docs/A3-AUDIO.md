@@ -25,3 +25,7 @@ File funzionali: `components/CardDetail.tsx`, `components/redesign/catalog.css`,
 Non verificata una matrice di dispositivi Safari/iOS fisici; non misurata l’uscita degli altoparlanti. La prova media verifica stato e tempo reali, non un ascolto umano. Fine/riascolto e molte condizioni di errore sono coperte automaticamente, senza attendere un brano intero nel browser.
 
 A3 chiuso nel registro; A6 pausa/silenziamento e R1 audio evocazioni restano aperti. Prossimo task singolo A4: ricontrollare il ciclo di vita delle evocazioni attuali considerando R1, senza supporre che il vecchio helper sia ancora il percorso attivo. Un solo push di main con codice e memoria; risultato remoto verificato dopo il push e comunicato nella risposta, senza secondo push documentale.
+
+## Aggiornamento durante R1/A4
+
+Il controller condiviso conserva ora error/blocked/ended se il media emette pause in ritardo; tre regressioni aggiunte, 191 test complessivi superati. Questo evita che un MP3 assente perda il proprio messaggio di errore. Non aggiunge pausa/mute al dettaglio (A6 aperto). Prove in [A4-EVOCAZIONI-AUDIO.md](A4-EVOCAZIONI-AUDIO.md).

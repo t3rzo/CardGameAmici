@@ -35,7 +35,7 @@ Metodo vigente adottato dall'utente: [METODO-DI-LAVORO.md](docs/METODO-DI-LAVORO
 ## Git e pubblicazione — istruzione dell'utente del 2026-10-22
 - Usare questi file Markdown nel repository come memoria condivisa: `AGENTS.md`, `ROADMAP.md`, `PROGRESS.md`.
 - Lavora su `work/<lotto>`; commit di codice e memoria insieme, push solo del branch. Prima del merge esegui una volta test, typecheck e build (gli script consigliati dal metodo vanno prima verificati nel repository).
-- I nuovi lotti Risonanza richiedono revisione visiva prima di merge e deploy. I lotti fino a `48c5980` sono stati approvati per integrazione e pubblicazione il 2026-10-24. Non avviare preview remote di nuovi lotti prima della revisione.
+- I nuovi lotti Risonanza richiedono revisione visiva prima di merge e deploy. I lotti fino a `48c5980` e il successivo lotto rarità/rivelazione `6ba3ee3`, incluso l’audio alla scoperta richiesto dall’utente, sono stati approvati per integrazione e pubblicazione il 2026-10-24. Non avviare preview remote di nuovi lotti prima della revisione.
 - Se `work/*` non è escluso dai deploy, conserva il commit locale: il metodo richiede autorizzazione esplicita per cambiare la configurazione Vercel. Nessun secondo push di sole note dopo il deploy.
 - `main` è il ramo canonico di integrazione. Consolidare il lavoro verificato tramite merge che preservino la storia dei collaboratori; non usare force push e non cancellare branch o PR per risolvere divergenze.
 - Dopo un merge autorizzato e il push a `main`, verifica una volta Vercel quando Ready e il sito online. Non dichiarare online una modifica solo perché il push è riuscito.
@@ -53,7 +53,7 @@ Metodo vigente adottato dall'utente: [METODO-DI-LAVORO.md](docs/METODO-DI-LAVORO
 8. Non segnare un task completato senza criteri di accettazione verificati.
 
 ## Ambito attuale
-Revisione progressiva di `docs/BUG-RILEVATI.md`, autorizzata dall’utente il 2026-10-24: un bug alla volta, verifica del codice reale, test e memoria insieme. A3 corretto: avvio audio manuale dopo rifiuto autoplay. Prossimo task singolo A4: ciclo di vita delle evocazioni nel flusso attuale, considerando R1. Non cambiare automaticamente regole, salvataggi o altri bug nello stesso intervento.
+Lotto rarità/rivelazione approvato; audio evocazioni R1/A4 verificato con 191 test, typecheck/build e browser. L’utente autorizza merge main e pubblicazione GitHub/Vercel con memoria nello stesso push. Dopo verifica del rilascio, prossimo task singolo A5: misurazione mirata delle prestazioni del dettaglio attuale. Non accorpare altri bug, cambi di regole o salvataggi.
 
 ## Formato della risposta finale dell'agente
 - **Task:** ...

@@ -6,6 +6,8 @@ import { useGame } from './GameProvider';
 import SafeImg from './SafeImg';
 import CatalogFrame from './redesign/CatalogFrame';
 import { Glyph } from './redesign/RisonanzaUI';
+import { CardAura } from './redesign/CardAura';
+import { rarityPresentation } from '@/lib/rarity-presentation';
 import './redesign/combat.css';
 import { actionReady, damageRange, skillPreview } from './redesign/combat-presentation';
 import { imageUrl } from '@/lib/assets';
@@ -228,6 +230,7 @@ function Fight({ name, player, zone, enemy, onRetry }: FightProps) {
   const pp = Math.max(0, (playerHp / player.health) * 100);
   const ep = Math.max(0, (enemyHp / enemy.stats.health) * 100);
   const canAct = playerTurn && !over;
+  const allyCard = findCard(name);
 
   const ready = actionReady(playerTurn, over, playerHp, enemyHp);
   const estimate = damageRange(player.attack, enemy.stats.defense);
@@ -252,7 +255,8 @@ function Fight({ name, player, zone, enemy, onRetry }: FightProps) {
           <article className={`rs-fighter rs-fighter-player${shaking === 'player' ? ' is-hit' : ''}${shaking === 'enemy' ? ' is-attacking' : ''}`} data-healing={popups.some(p => p.side === 'player' && p.tone === 'heal')}>
             <div className="rs-fighter-card">
               <div className="rs-fighter-portrait"><SafeImg src={imageUrl(name)} alt={name} fetchPriority="high" /></div>
-              <div className="rs-fighter-edition"><Glyph name="star" size={14} /><span>Il tuo alleato</span></div>
+              {allyCard && <CardAura card={allyCard} />}
+              <div className="rs-fighter-edition"><Glyph name="star" size={14} /><span>{allyCard ? rarityPresentation(allyCard).label : 'Il tuo alleato'}</span></div>
               <div className="rs-fighter-copy"><h2>{name}</h2><HealthBar name={name} current={playerHp} max={player.health} percent={pp} /></div>
               <span className="rs-hit-spark" aria-hidden="true" />
             </div>

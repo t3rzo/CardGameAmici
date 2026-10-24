@@ -39,7 +39,10 @@ export function createCardAudio(
   };
   const listeners: Array<[string, EventListener]> = [
     ['playing', () => { pending = false; update('playing'); }],
-    ['pause', () => settle('idle')],
+    ['pause', () => {
+      // Media failures/end can emit a later pause: preserve the reason for retry.
+      if (state !== 'error' && state !== 'blocked' && state !== 'ended') settle('idle');
+    }],
     ['ended', () => settle('ended')],
     ['error', () => settle('error')],
   ];

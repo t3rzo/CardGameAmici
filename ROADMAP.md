@@ -7,8 +7,9 @@ Fonte: [AUDIT-BUG.md](docs/AUDIT-BUG.md), segnalazioni da verificare una per vol
 - [x] A1 — Nome dell'audio di “Il Trio Tarallo” corretto (2026-10-23, `main` `9cf787d`, deploy riuscito). URL canonica da HTTP 404 a 200, tipo `audio/mpeg`, contenuto invariato verificato tramite hash locale/remoto; test mirato, typecheck e build riusciti.
 - [x] A2 — Sospensione/ripresa di `AudioContext` corretta (2026-10-23, main `bb8af5f`, deploy Vercel riuscito). 11 test mirati, typecheck, build e prova browser con contesto reale: timer sospeso, ripresa al clic, nuova sospensione e contesto chiuso. Percorso glitch→attacco provato online senza blocchi/errori console; limiti Safari/iOS in `PROGRESS.md`.
 - [x] A3 — Recupero manuale degli MP3 dopo rifiuto autoplay (2026-10-24): messaggi distinti, riprova sincrona al clic, gestione errori e rilascio. 8 test mirati, 188 complessivi, typecheck/build e browser reale. Dettagli in docs/A3-AUDIO.md.
-- [ ] A4 — Prossimo task singolo: verificare ciclo di vita dell’audio delle evocazioni nel flusso attuale, considerando R1 in docs/BUG-RILEVATI.md. Il vecchio helper non è chiamato da Risonanza: prima ricontrollare i punti d’integrazione reali.
-- [ ] A5–A6 e B1–B17 — Un ID per volta; confrontare B2/B3 e le altre segnalazioni con le correzioni registrate. Il registro BUG-RILEVATI.md è il riferimento aggiornato. Decisioni di bilanciamento o design da discutere quando pertinenti.
+- [x] A4/R1 — Audio nel risultato attivo delle evocazioni (2026-10-24): una traccia, volume 0,7, fallback manuale, pausa/ripresa e rilascio al cambio/riepilogo/chiusura. 191 test, typecheck/build e browser; dettagli in docs/A4-EVOCAZIONI-AUDIO.md. Helper legacy inattivo non ripristinato.
+- [ ] A5 — Prossimo task singolo: misurare immagini/GIF/particelle nel dettaglio attuale; nessuna ottimizzazione prima di verificare il costo reale.
+- [ ] A6 e B1–B17 — Un ID per volta; confrontare B2/B3 e le altre segnalazioni con le correzioni registrate. Il registro BUG-RILEVATI.md è il riferimento aggiornato. Decisioni di bilanciamento o design da discutere quando pertinenti.
 
 ## Fase 0 — Migrazione a Next.js/Vercel
 - [x] 0.1 Porting del codice PHP in Next.js + TypeScript (scritto, vedi `MIGRAZIONE.md`).
@@ -107,6 +108,7 @@ Il gioco resta un RPG gacha a carte 2D. Direzione attuale approvata: Risonanza, 
 - [x] Galleria `/` e dettaglio `/?author=…`, base `4f28788`: approvati e integrati in main il 2026-10-24; ricerca, rarità, fotografie e dialogo equipaggiamento.
 - [x] Collezione e backup, base `aa37832`: approvati e integrati in main il 2026-10-24; gestori originali preservati, prove browser di importazione/recupero e ripristino QA.
 - [x] Combattimento e pannelli `32fba22`, nuova arena `48c5980`: approvati e integrati in main il 2026-10-24. Arena di carte, feedback e stime tattiche; regole preservate. Verifica completa dei lotti: 180 test, typecheck e build superati. A3 e bug di dominio separati.
+- [x] Rarità e rivelazione — lotto `6ba3ee3` approvato il 2026-10-24, inclusa canzone alla scoperta: arcobaleno mitico, segreto/Netrunner, cornici condivise, verticale 3:4 e x10. 191 test, typecheck/build e browser; rilascio main autorizzato. Prove in docs/RISONANZA-RARITA.md e docs/A4-EVOCAZIONI-AUDIO.md; regole/salvataggi invariati.
 - [ ] Uniformare le altre viste al linguaggio Risonanza, senza introdurre nuovi sistemi di gioco.
 - [ ] Layout responsive e mobile.
 - [ ] Carte leggibili e animate, con effetti dedicati a ogni rarità.

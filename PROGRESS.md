@@ -3,14 +3,15 @@
 > Registro operativo tra sessioni. Aggiornarlo alla fine di ogni task, anche se non riuscito. Non registrare come fatto ciò che è soltanto pianificato.
 
 ## Stato attuale
-- **Fase attiva:** correzione progressiva del registro BUG-RILEVATI.md, autorizzata dall’utente il 2026-10-24. Un bug per volta. Primo intervento A3: recupero dell’autoplay degli MP3 nella scheda carta.
-- **Base pubblicata:** Risonanza `cf2bffb` su GitHub/main, deploy Vercel gachamico `2ME13wyNr9ypfHGrEFq16oTcWcaH` riuscito. Nel controllo precedente HTTP 200, navigazione completa e redirect /gacha→/summon; saldo di prova 61 e carta conservati, console senza errori. Anche il progetto legacy collegato ha eseguito un deploy, configurazione invariata.
-- **Lotto A3:** branch `work/audit-a3-card-audio`, base cf2bffb. Controller per singola carta, messaggio del blocco autoplay, pulsante manuale sincrono, stato di errore file/riascolto e rilascio; nessun aggiornamento tardivo dopo uscita o tentativo più recente. File e prove in [A3-AUDIO.md](docs/A3-AUDIO.md).
-- **Verifiche:** 8 test mirati e 188/188 complessivi; typecheck, build e diff riusciti. Browser reale: autoplay rifiutato su Il Trio Tarallo, ripresa al clic; errore asset assente su Michele Castaldo; ripresa dopo trasformazione di Michele e Cesarini. QA con controller reale: brano avanzato da 0,17 a 5,42 s, poi paused=true e src rimosso al rilascio.
-- **Registro aggiornato:** A3 chiuso; A6 pausa/mute resta aperto, B14 verificato solo per l’asset assente di Michele Castaldo. Nessuna correzione audio evocazioni R1/A4 o altre regole inclusa. I controlli di avvio non sono controlli di pausa.
-- **Sicurezza:** nessuna modifica a provider, store, chiavi/formato del salvataggio, combattimento, gacha o dipendenze. Nessuna azione di raccolta/spesa/importazione nei browser di prova; impostazioni del browser invariate. File QA fuori dal repository.
-- **Rilascio:** main è il ramo canonico; codice e memoria nello stesso push. Esito GitHub/Vercel della correzione da verificare sullo SHA pubblicato e comunicare nella risposta, senza secondo push di sole note.
-- **Limiti:** nessuna matrice di dispositivi fisici Safari/iOS o prova dell’uscita degli altoparlanti. Browser osserva eventi/tempo del media reale. Il file assente resta assente: A3 mostra l’errore, non lo inventa. Warning locale Next sul lockfile esterno già noto. `.agents/`, skills-lock.json e check-assets.mts dell’utente intatti/esclusi.
+- **Lotto approvato:** l’utente approva rarità/rivelazione e richiede canzone alla scoperta, test completi, merge main e pubblicazione GitHub/Vercel. Base main `cadc970`, design `6ba3ee3`, branch `work/risonanza-rarity-reveal`.
+- **Risonanza:** cornici condivise delle rarità in tutte le viste attive, arcobaleno mitico, aura segreta e Netrunner; rivelazione verticale 3:4, x10 in sequenza/riepilogo/riesame e focus accessibile. Prove visive precedenti desktop/320/390 in docs/RISONANZA-RARITA.md, approvate dall’utente.
+- **Audio R1/A4:** SummonCardAudio usa il controller A3, una canzone per carta mostrata, volume 0,7, autoplay con fallback manuale e pausa/ripresa. Cambio carta, riepilogo, chiusura e unmount rilasciano src e riproduzione; nessuna traccia per le miniature. Corretto anche pause tardivo che cancellava error/blocked/ended; tre nuove regressioni.
+- **Verifiche complete:** `npm test` 191/191; `npm run typecheck`, `npm run build` e diff riusciti. Le tre nuove regressioni falliscono sul controller precedente copiato fuori repo. Warning Next sulla root/lockfile esterno preesistente; nessuna configurazione cambiata.
+- **Browser audio:** avvio reale dopo evocazione, tempo 0,02→23,11 s, volume 0,7; pausa/ripresa e cambio a Netrunner, massimo una riproduzione. Riepilogo/Escape: media assenti, vecchi elementi paused=true/src=null/active=0. Autoplay realmente bloccato nella visita senza gesto e ripresa al clic; MP3 Michele Castaldo assente: errore stabile anche dopo pause.
+- **Integrità:** nessuna modifica a provider/store, catalogo, probabilità, valuta, chiavi/formato del salvataggio o combattimento. Prove deterministiche in laboratorio senza storage; nessuna importazione o spesa su salvataggi esistenti. File locali dell’utente `.agents/`, skills-lock.json e check-assets.mts intatti/esclusi.
+- **Rilascio:** merge con storia preservata e unico push main autorizzati; verificare SHA remoto e deploy gachamico prima di dichiarare online. Esiti post-push nella risposta e nel prossimo lotto, senza secondo push di sole note. Progetto legacy collegato non riconfigurato.
+- **Limiti:** file audio mancanti non ricreati (B14); autoplay subordinato al browser, comando manuale disponibile. A6 del dettaglio resta aperto; pausa delle evocazioni non lo chiude. Nessuna prova su telefoni fisici o ascolto altoparlanti. Font/config/deps invariati, server dev ripristinato su 3103 dopo la build.
+- **Prossimo task singolo:** A5, misurare in modo mirato il costo di immagini/GIF/particelle nel dettaglio attuale prima di ipotizzare ottimizzazioni.
 - **Ultimo aggiornamento:** 2026-10-24.
 
 ## Collaborazione e stato di git (verificato dall'output dell'utente, 2026-10-15)
@@ -31,6 +32,23 @@
 - **Nuova autorizzazione 2026-10-22:** l'utente richiede commit e push dopo ogni modifica verificata, consolidamento su `main` e verifica/aggiornamento Vercel. Questa istruzione sostituisce i precedenti divieti di commit/push automatici; regola registrata anche in `AGENTS.md`.
 
 ## Registro degli interventi
+
+#### 2026-10-24 — Rilascio rarità approvate e audio evocazioni R1/A4
+- Utente approva 6ba3ee3 e autorizza audio alla scoperta, test/typecheck/build, merge main e pubblicazione GitHub/Vercel. Fetch: nessuna divergenza da cadc970; file locali dell’utente esclusi.
+- SummonCardAudio nel solo risultato in primo piano: autoplay, volume 0,7, fallback manuale, pausa/ripresa e cleanup al cambio/riepilogo/Escape/unmount. Corretto pause tardivo nel controller condiviso, senza cambiare logica o salvataggi.
+- 191/191 test completi, typecheck/build/diff superati; tre regressioni nuove falliscono sul controller precedente in copia temporanea. Wrapper shell dei test terminato con errore sul nome variabile riservato dopo l’esecuzione: log conferma tutti i 191 test superati, nessuna suite ripetuta.
+- Browser con canzoni reali: avvio e avanzamento 23,11 s, pausa/ripresa, transizione Netrunner senza sovrapposizione, riepilogo/Escape rilasciano src; autoplay bloccato recuperato e file mancante con errore stabile. Fixture senza storage, nessun salvataggio esistente modificato.
+- Documenti AGENTS/ROADMAP/BUG-RILEVATI/AUDIT-BUG e note tecniche aggiornati con il codice. Build con solo warning root Next noto; dev fermato durante build e ripristinato.
+- Unico push main dopo merge non fast-forward; controllare SHA GitHub, stato Vercel e sito online dopo pubblicazione. Non inventare esiti remoti nel commit preparato prima del push; nessun secondo push documentale.
+- Prossimo A5: misurazione mirata delle prestazioni del dettaglio, senza correggere altri bug o cambiare il design approvato.
+
+#### 2026-10-24 — Risonanza: rarità e rivelazione delle carte
+- Regressione segnalata dall’utente: le nuove viste ignoravano gli effetti legacy; il risultato singolo riempiva la griglia con una foto alta 160 px. Lotto visivo prioritario rispetto ad A4/R1.
+- CardAura/CSS e helper di presentazione condivisi nelle viste attive; SummonReveal/CSS sostituisce la vecchia griglia. Arcobaleno mitico, aura segreta, scansione Netrunner e colori delle altre rarità; proporzioni 3:4 e sequenza x10 accessibile.
+- 36/36 test gacha/store, typecheck e diff riusciti; browser reale galleria/dettaglio, laboratorio x1/x10 completo, riepilogo, riesame, Escape e focus restituito. Screenshot desktop/390/320 fuori repo; reduced-motion verificato con stylesheet QA forzato.
+- Importazione nel QA preesistente respinta dal controllo automatico e non eseguita; alternativa con dati solo in memoria. Backup iniziale/finale del QA identici byte per byte, nessun salvataggio utente modificato.
+- Catalogo, provider, storage, gacha, timer/calcoli di combattimento e audio A3 invariati; nessuna dipendenza. Fixture e asset di prova esclusi dal commit.
+- Documenti AGENTS/ROADMAP/BUG-RILEVATI aggiornati con il codice. Solo commit locale: revisione visiva prima di push/merge/deploy, poi unica verifica completa. Nessuna build o suite completa anticipata.
 
 #### 2026-10-24 — A3: recupero manuale dell’audio della carta
 - Utente autorizza la revisione progressiva del registro, un bug alla volta; A3 confermato sul codice. Branch work/audit-a3-card-audio, base cf2bffb; nessuna modifica a salvataggi/regole.
@@ -248,8 +266,8 @@
 - **Rischi residui:** `legacyToRpg` conserva ancora il fallback a 50; `Card.stats`, `Enemy`, `EquipmentItem` e `BattleStats` usano ancora i nomi italiani con accento finché non si fanno i sotto-task.
 
 ## Prossima azione esatta
-1. Prossimo task singolo **A4**: verificare ciclo di vita del suono delle evocazioni nel percorso attuale, considerando R1. Leggere le righe pertinenti di BUG-RILEVATI.md/AUDIT-BUG.md e cercare le chiamate reali: Risonanza non richiama il vecchio playCardSound.
-2. Non includere automaticamente A5/A6, abilità, regole o salvataggi. Le priorità di B5/B1 restano annotate; applicare un bug alla volta e discutere le nuove regole quando necessarie.
+1. Completare il rilascio autorizzato di rarità/rivelazione + R1/A4: merge main preservando la storia, unico push, verifica SHA GitHub, stato Ready gachamico e sito. Nessun cambiamento alle configurazioni Vercel o dominio; esiti post-push comunicati nella risposta.
+2. A rilascio verificato, prossimo task singolo A5: misurare immagini/GIF/particelle nel dettaglio attuale; leggere solo la riga pertinente e i punti d’ingresso reali. A6 del dettaglio e altri bug separati.
 
 ## Prompt breve da usare a ogni nuova sessione
 Leggi `AGENTS.md`, solo Stato attuale e Prossima azione di `PROGRESS.md`, e le righe pertinenti di `ROADMAP.md`. Segui il metodo vigente in `docs/METODO-DI-LAVORO.md`: prossimo lotto autorizzato, branch `work/*`, verifiche proporzionate, memoria insieme al codice. Risonanza richiede prima la revisione visiva dell'utente; nessun merge o deploy anticipato.

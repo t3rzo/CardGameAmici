@@ -1,0 +1,41 @@
+/* Shared across every Risonanza portrait. All effects live above the photo. */
+.rs-card-aura { position:absolute; inset:0; z-index:2; display:block; border-radius:inherit; pointer-events:none; overflow:hidden; --aura-spectrum:var(--aura-color); }
+.rs-card-aura>span { position:absolute; display:block; pointer-events:none; }
+.rs-aura-edge { inset:0; border-radius:inherit; padding:2px; background:var(--aura-spectrum); -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0); -webkit-mask-composite:xor; mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0); mask-composite:exclude; }
+.rs-aura-surface { inset:0; border-radius:inherit; box-shadow:inset 0 0 22px -8px var(--aura-color); }
+.rs-aura-inscription { inset:8px; border:1px solid transparent; border-radius:inherit; }
+.rs-card-aura[data-effect=leggendario] { --aura-spectrum:linear-gradient(140deg,#fff2b7,#a3691c 28%,#ffe8a4 50%,#a3691c 72%,#fff2b7); }
+.rs-card-aura[data-effect=esotico] { --aura-spectrum:linear-gradient(135deg,#ffdb91,#ff512f 30%,#ff8bdb 65%,#ffdb91); }
+.rs-card-aura[data-effect=mitico] { --aura-spectrum:linear-gradient(115deg,#ff7eac,#ffc878,#dbff9c,#79ffe4,#89b5ff,#d798ff,#ff7eac); }
+.rs-card-aura[data-effect=mitico] .rs-aura-edge { padding:3px; background-size:300% 300%; animation:rs-prismatic-edge 7s ease-in-out infinite; }
+.rs-card-aura[data-effect=mitico] .rs-aura-surface { background:linear-gradient(115deg,transparent 20%,#ff8bcb16 32%,#ffe89b22 38%,#93fff326 44%,#a899ff18 50%,transparent 64%); background-size:280% 100%; animation:rs-foil-light 9s ease-in-out infinite; box-shadow:inset 0 0 35px #cba8ff35; }
+.rs-card-aura[data-effect=mitico] .rs-aura-inscription { border-color:#fff5; border-style:double; border-width:3px; }
+.rs-card-aura[data-effect=segreto] { --aura-spectrum:linear-gradient(135deg,#f3ffff,#00f2ff 25%,#6374ff 54%,#fff 75%,#00f2ff); }
+.rs-card-aura[data-effect=segreto] .rs-aura-edge { padding:3px; }
+.rs-card-aura[data-effect=segreto] .rs-aura-surface { box-shadow:inset 0 0 50px #00f2ff55,inset 0 0 4px #fff; background:radial-gradient(ellipse at 0 0,#00f2ff38,transparent 40%),radial-gradient(ellipse at 100% 100%,#6e52ff44,transparent 40%); animation:rs-astral-breath 5s ease-in-out infinite alternate; }
+.rs-card-aura[data-effect=segreto] .rs-aura-inscription { border-color:#b7ffff80; border-radius:50%; inset:16% -30%; transform:rotate(-35deg); box-shadow:0 0 12px #00f2ff33; }
+.rs-card-aura[data-effect=segreto] .rs-aura-inscription::after { content:'✧'; position:absolute; color:#efffff; font-size:23px; top:12%; left:15%; text-shadow:0 0 12px #00f2ff; }
+.rs-card-aura[data-effect=netrunner] { --aura-spectrum:linear-gradient(125deg,#00f2ff 0 44%,#f6ec65 44% 48%,#ff40ac 48% 65%,#00f2ff 65%); }
+.rs-card-aura[data-effect=netrunner] .rs-aura-edge { padding:3px; border-radius:2px; }
+.rs-card-aura[data-effect=netrunner] .rs-aura-surface { background:repeating-linear-gradient(0deg,transparent 0 5px,#00f2ff0b 5px 6px); box-shadow:inset 0 0 34px #00f2ff33,inset -8px 0 14px #ff40ac22; }
+.rs-card-aura[data-effect=netrunner] .rs-aura-surface::after { content:''; position:absolute; inset:-30% 0 0; height:30%; background:linear-gradient(transparent,#00f2ff20,transparent); animation:rs-network-scan 5s linear infinite; }
+.rs-card-aura[data-effect=netrunner] .rs-aura-inscription { inset:10px; border:1px solid #00f2ff75; border-left:4px solid #f6ec65; border-right:4px solid #ff40ac; border-radius:0; clip-path:polygon(0 0,30% 0,30% 2%,2% 2%,2% 30%,0 30%,0 100%,70% 100%,70% 98%,98% 98%,98% 70%,100% 70%,100% 0); }
+.rs-card-aura[data-quiet=true] .rs-aura-surface { background:none; box-shadow:inset 0 0 12px -4px var(--aura-color); animation:none; }
+.rs-card-aura[data-quiet=true] .rs-aura-inscription { display:none; }
+.rs-card-aura[data-quiet=true] .rs-aura-edge { padding:2px; animation:none; }
+.rs-card-aura[data-quiet=true] .rs-aura-surface::after { display:none; }
+.rs-company-portrait,.rs-panel-portrait,.rs-mini-portrait { position:relative; }
+.rs .rs-panel-portrait { display:block; flex:0 0 58px; height:76px; border-radius:5px 5px 16px 5px; overflow:hidden; }
+.rs .rs-mini-portrait { display:block; width:32px; height:32px; border-radius:50%; margin-left:-8px; }
+.rs .rs-mini-portrait img { margin:0; }
+.rs-featured button { position:relative; }
+.rs-featured .rs-card-aura { inset:2px; border-radius:5px; }
+.rs-catalog-rarity,.rs-detail-rarity,.rs-detail-photo-caption,.rs-detail-signal,.rs-fighter-copy,.rs-fighter-edition { z-index:3; }
+.rs-stage>.rs-card-aura { z-index:1; }
+.rs-stage>.rs-card-aura .rs-aura-surface { background:none; box-shadow:inset 0 0 70px -35px var(--aura-color); animation:none; }
+.rs-stage>.rs-card-aura .rs-aura-inscription { display:none; }
+@keyframes rs-prismatic-edge { 0%,100% { background-position:0% 50%; } 50% { background-position:100% 50%; } }
+@keyframes rs-foil-light { 0%,15% { background-position:100% 0; } 75%,100% { background-position:0% 0; } }
+@keyframes rs-astral-breath { from { opacity:.65; } to { opacity:1; } }
+@keyframes rs-network-scan { to { transform:translateY(450%); } }
+@media(prefers-reduced-motion:reduce) { .rs-card-aura,.rs-card-aura *,.rs-card-aura *::after { animation:none!important; } }

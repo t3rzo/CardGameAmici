@@ -53,7 +53,7 @@ Metodo vigente adottato dall'utente: [METODO-DI-LAVORO.md](docs/METODO-DI-LAVORO
 8. Non segnare un task completato senza criteri di accettazione verificati.
 
 ## Ambito attuale
-Risonanza: hub/evocazioni e galleria/dettaglio approvati visivamente. Lotto attuale autorizzato il 2026-10-24: collezione e strumenti di backup. Conservare provider, salvataggi e regole; combattimento/pannelli e A3 audio restano separati. Revisione prima di merge e deploy.
+Risonanza: hub/evocazioni, galleria/dettaglio e collezione/backup approvati visivamente. Lotto attuale autorizzato il 2026-10-24: combattimento e pannelli. Conservare provider, salvataggi, task giornalieri e regole; A3 audio resta separato. Revisione di questo lotto prima di merge e deploy.
 
 ## Formato della risposta finale dell'agente
 - **Task:** ...

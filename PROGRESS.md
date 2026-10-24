@@ -3,14 +3,14 @@
 > Registro operativo tra sessioni. Aggiornarlo alla fine di ogni task, anche se non riuscito. Non registrare come fatto ciò che è soltanto pianificato.
 
 ## Stato attuale
-- **Fase attiva:** estensione Risonanza. Hub/evocazioni e galleria/dettaglio approvati visivamente; collezione e backup autorizzati il 2026-10-24. A3 audio separato.
-- **Lotto corrente:** collezione e backup integrati localmente su `work/risonanza-collection-backup`, base `4f28788`. Nessun merge, push o deploy eseguito.
-- **Ambito:** album delle carte possedute, statistiche/valori originali, contenitore condiviso e backup Risonanza. Stato e gestori di SaveTools confrontati con HEAD e identici; effetto UI per l'ancora `#save-tools`.
-- **Verifiche:** typecheck/diff riusciti, 43/43 test collezione/backup/import. Browser: file non valido, conferma e annullamento, importazione QA, persistenza dopo refresh, copia precedente e ripristino esatto. Esiti in [RISONANZA-COLLEZIONE.md](docs/RISONANZA-COLLEZIONE.md).
-- **Sicurezza:** backup dopo annullamento, copia recuperabile e salvataggio QA ripristinato identici byte per byte all'originale. Prove su sessione QA separata, dati dell'anteprima utente e produzione non modificati. Provider, moduli dati/gioco e dipendenze invariati.
+- **Fase attiva:** estensione Risonanza. Hub/evocazioni, galleria/dettaglio e collezione/backup approvati visivamente; combattimento e pannelli autorizzati il 2026-10-24. A3 audio separato.
+- **Lotto corrente:** combattimento e pannelli integrati localmente su `work/risonanza-battle-panels`, base `aa37832`. Nessun merge, push o deploy eseguito.
+- **Ambito:** arena con ritratti e HP reali, azioni/ricarica, registro, esiti e pannelli task/collezione nel contenitore condiviso. Stato, gestori, timer e calcoli di Fight confrontati con HEAD e identici. Lettura dei task legacy preservata.
+- **Verifiche:** typecheck/diff riusciti, 13/13 test combattimento/statistiche/collezione. Browser: abilità, ricarica, blocco comandi tra turni, danni/HP, sconfitta, riprova, zona, fuga, vittoria; pannelli e focus. Dettagli in [RISONANZA-COMBATTIMENTO.md](docs/RISONANZA-COMBATTIMENTO.md).
+- **Sicurezza:** scontri solo nella sessione QA `localhost`; salvataggio ripristinato dal backup iniziale e verificato identico byte per byte. Anteprima utente `127.0.0.1` aperta con la carta già selezionata, senza azioni di combattimento. Provider, moduli dati/gioco, backup e dipendenze invariati.
 - **Pubblicazione:** attesa revisione di questo lotto; `work/*` non escluso dai deploy, non cambiare la configurazione senza autorizzazione esplicita. Nessuna pubblicazione anticipata.
 - **Metodo vigente:** [METODO-DI-LAVORO.md](docs/METODO-DI-LAVORO.md). Note precedenti storiche. `check-assets.mts` intatto, fuori dal commit.
-- **Limiti:** build/suite completa prima del merge; mobile provato visivamente in iframe 390/320 px, non su dispositivi fisici. Movimento ridotto non provato con preferenza di sistema; errori storage/conflitti coperti dai test.
+- **Limiti:** build/suite completa prima del merge; mobile verificato visivamente in iframe 390/320 px, interazioni dei pannelli provate su desktop. Nessuna prova su dispositivi fisici o con preferenza di sistema movimento ridotto; livello successivo/level-up coperti dai test di dominio, non esercitati nel browser.
 - **Ultimo aggiornamento:** 2026-10-24.
 
 ## Collaborazione e stato di git (verificato dall'output dell'utente, 2026-10-15)
@@ -31,6 +31,13 @@
 - **Nuova autorizzazione 2026-10-22:** l'utente richiede commit e push dopo ogni modifica verificata, consolidamento su `main` e verifica/aggiornamento Vercel. Questa istruzione sostituisce i precedenti divieti di commit/push automatici; regola registrata anche in `AGENTS.md`.
 
 ## Registro degli interventi
+
+#### 2026-10-24 — Risonanza: combattimento e pannelli, integrazione locale verificata
+- Branch `work/risonanza-battle-panels`, base `aa37832`; collezione/backup approvati dall’utente. Arena, HP, azioni, cronaca, esiti e pannelli nel contenitore Risonanza; provider/backup/lib invariati.
+- Fight: confronto testuale positivo per stato, timer, gestori e calcoli. Pannelli: task legacy in sola lettura, carte e punti dai medesimi helper; nessun nuovo riscatto o tema persistente.
+- Eseguiti typecheck, diff e 13/13 test mirati. Browser QA: abilità/ricarica, attacco, HP, sconfitta/riprova, zona, fuga con redirect, vittoria con +20 XP/+10 Fragment; pannelli, Tab/Escape e focus restituito. Nessun errore/warning nei log QA acquisiti.
+- Salvataggio QA ripristinato byte per byte dal backup iniziale. Anteprima utente aperta su `/battle?card=Il%20Trio%20Tarallo`, nessun attacco; screenshot desktop e mobile 390/320 px fuori dal repository.
+- Limiti e decisioni in `docs/RISONANZA-COMBATTIMENTO.md`: interazioni mobile non verificate, dispositivi fisici/movimento ridotto non provati, build/suite completa prima del merge. Codice e memoria nello stesso commit locale, nessun push/merge/deploy.
 
 #### 2026-10-24 — Risonanza: collezione e backup, integrazione locale verificata
 - Album fotografico delle carte possedute, livelli/statistiche reali e stato vuoto; esportazione/importazione/recupero distinti e conferma esplicita di sostituzione.
@@ -218,8 +225,8 @@
 - **Rischi residui:** `legacyToRpg` conserva ancora il fallback a 50; `Card.stats`, `Enemy`, `EquipmentItem` e `BattleStats` usano ancora i nomi italiani con accento finché non si fanno i sotto-task.
 
 ## Prossima azione esatta
-1. Revisione utente di collezione e backup locali (`/collection` e `/collection#save-tools`). Prima di merge/deploy serve via libera; eseguire una volta la verifica completa del lotto. Nessun push che avvii preview remote non richieste.
-2. Dopo la revisione, proporre il lotto combattimento e pannelli rimasti, senza implementarlo automaticamente né cambiarne le regole. A3 audio separato. Non cancellare chiavi legacy o copie di recupero.
+1. Revisione utente del combattimento locale (`/battle`) e dei pannelli task/collezione nell’intestazione. Prima di merge/deploy serve via libera; eseguire una volta test completi, typecheck e build al passaggio di integrazione. Nessun push che avvii preview remote non richieste.
+2. Dopo l’approvazione, consolidare i lotti Risonanza verificati preservando la storia, solo nell’ambito autorizzato. A3 audio e bug di dominio restano separati; non introdurre nuove regole nel restyling. Non cancellare chiavi legacy o copie di recupero.
 
 ## Prompt breve da usare a ogni nuova sessione
 Leggi `AGENTS.md`, solo Stato attuale e Prossima azione di `PROGRESS.md`, e le righe pertinenti di `ROADMAP.md`. Segui il metodo vigente in `docs/METODO-DI-LAVORO.md`: prossimo lotto autorizzato, branch `work/*`, verifiche proporzionate, memoria insieme al codice. Risonanza richiede prima la revisione visiva dell'utente; nessun merge o deploy anticipato.

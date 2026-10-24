@@ -17,3 +17,5 @@ Verifiche: typecheck passato; 81/81 test su gacha, store, lock fra schede, backu
 Limiti: x10 coperto dai test automatici, non eseguito nel browser integrato; il selettore file automatizzato è andato in timeout, senza importazione. Build completa rinviata al passaggio prima del merge. Prove su origini locali isolate dalla produzione; nessuna prova di compatibilità su dispositivi fisici.
 
 Consegna: commit locale sul branch di lavoro, revisione visiva richiesta dall'utente prima di merge e deploy. Nessun push: `work/*` non è escluso dai deploy e il metodo richiede autorizzazione esplicita per cambiare quella configurazione. Documentazione inclusa nel commit del codice.
+
+Combattimento e pannelli: integrazione locale e verifiche in [RISONANZA-COMBATTIMENTO.md](RISONANZA-COMBATTIMENTO.md), in attesa di revisione prima di merge e deploy.

@@ -4,6 +4,7 @@ import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { useGame } from '../GameProvider';
 import { Glyph, RollingNumber } from './RisonanzaUI';
+import RisonanzaPanels from './RisonanzaPanels';
 import './risonanza.css';
 import './catalog.css';
 
@@ -15,10 +16,10 @@ const destinations = [
   { href: '/collection', name: 'Collezione', icon: 'cards' },
 ] as const;
 
-export default function CatalogFrame({ children, activePath = '/' }: { children: ReactNode; activePath?: '/' | '/collection' }) {
+export default function CatalogFrame({ children, activePath = '/' }: { children: ReactNode; activePath?: '/' | '/collection' | '/battle' }) {
   const game = useGame();
   return (
-    <div className={`rs rs-catalog${activePath === '/collection' ? ' rs-collection' : ''}`}>
+    <div className={`rs rs-catalog${activePath === '/collection' ? ' rs-collection' : ''}${activePath === '/battle' ? ' rs-combat' : ''}`}>
       <div id="flash-overlay" aria-hidden="true" />
       <header className="rs-header">
         <Link className="rs-brand" href="/hub" aria-label="CardGameAmici, apri l’hub">
@@ -29,6 +30,7 @@ export default function CatalogFrame({ children, activePath = '/' }: { children:
         </nav>
         <div className="rs-wallet">
           <div className="rs-currency" aria-label={`Saldo ${game.currency} Fragment`}><Glyph name="gem" size={19} /><RollingNumber value={game.currency} /><span className="rs-currency-label">Fragment</span></div>
+          <RisonanzaPanels />
           <span className="rs-avatar" aria-label={`Livello ${game.save.level}`}>{game.save.level}</span>
         </div>
       </header>

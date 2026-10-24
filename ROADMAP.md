@@ -103,8 +103,8 @@ Ordine suggerito, un task per volta:
 Il gioco resta un RPG gacha a carte 2D. Direzione attuale approvata: Risonanza, fotografie degli Amici, palette abisso/indaco, avorio, argento, ametista e oro; Unbounded e Figtree.
 - [ ] Risonanza — hub `/hub` ed evocazioni `/summon` integrati localmente e approvati visivamente; nessuna pubblicazione ancora eseguita. Base `b7f1649`.
 - [ ] Galleria `/` e dettaglio `/?author=…` — integrati localmente e approvati visivamente, base `4f28788`. Ricerca, rarità, fotografie e dialogo equipaggiamento; nessuna pubblicazione ancora eseguita.
-- [ ] Collezione e backup — lotto autorizzato il 2026-10-24, integrato su `work/risonanza-collection-backup`, da rivedere prima di merge e deploy. Gestori originali preservati; 43 test mirati e prove browser con importazione, copia recuperabile e ripristino QA.
-- [ ] Prossimo lotto di restyling dopo revisione: combattimento e pannelli rimasti. A3 audio resta separato; nessuna modifica alle regole dentro il restyling.
+- [ ] Collezione e backup — integrati localmente e approvati visivamente, base `aa37832`. Gestori originali preservati; 43 test mirati e prove browser con importazione, copia recuperabile e ripristino QA. Nessuna pubblicazione ancora eseguita.
+- [ ] Combattimento e pannelli — integrati su `work/risonanza-battle-panels`, da rivedere prima di merge e deploy. Regole originali preservate; 13 test mirati, prove browser degli esiti e ripristino QA. A3 audio e bug di dominio restano separati.
 - [ ] Uniformare le altre viste al linguaggio Risonanza, senza introdurre nuovi sistemi di gioco.
 - [ ] Layout responsive e mobile.
 - [ ] Carte leggibili e animate, con effetti dedicati a ogni rarità.

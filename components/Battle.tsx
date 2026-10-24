@@ -4,6 +4,9 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useReducer, useRef, useState } from 'react';
 import { useGame } from './GameProvider';
 import SafeImg from './SafeImg';
+import CatalogFrame from './redesign/CatalogFrame';
+import { Glyph } from './redesign/RisonanzaUI';
+import './redesign/combat.css';
 import { imageUrl } from '@/lib/assets';
 import { findCard } from '@/lib/data/cards';
 import type { Enemy } from '@/lib/data/enemies';
@@ -40,16 +43,16 @@ export default function Battle({ cardName, zoneId }: Props) {
     setPicked({ key, enemy: pickEnemy(zone) });
   }, [key, zone]);
 
-  if (!picked || picked.key !== key) return <div className="battle-container">Caricamento...</div>;
+  if (!picked || picked.key !== key) return <CatalogFrame activePath="/battle"><p role="status">Preparazione del combattimento…</p></CatalogFrame>;
   return (
-    <Fight
+    <CatalogFrame activePath="/battle"><Fight
       key={key}
       name={name}
       player={playerBattleStats(card)}
       zone={zone}
       enemy={picked.enemy}
       onRetry={() => { setPicked(null); setRound((r) => r + 1); }}
-    />
+    /></CatalogFrame>
   );
 }
 
@@ -226,91 +229,69 @@ function Fight({ name, player, zone, enemy, onRetry }: FightProps) {
   const canAct = playerTurn && !over;
 
   return (
-    <div className="battle-container">
-      <div className="zone-selector">
-        <label htmlFor="zoneSelect" className="zone-label">📍 ZONA:</label>
-        <select id="zoneSelect" value={zone.id} onChange={(e) => router.push(`/battle?card=${encodeURIComponent(name)}&zone=${encodeURIComponent(e.target.value)}`)}>
+    <section className="rs-combat-scene" aria-labelledby="rs-combat-title">
+      <header className="rs-combat-intro">
+        <div><h1 id="rs-combat-title">Entra in battaglia.</h1><p>{zone.descrizione}</p></div>
+        <div className="rs-zone-control"><label htmlFor="rs-zone-select">Zona di combattimento</label><select id="rs-zone-select" value={zone.id} onChange={(e) => router.push(`/battle?card=${encodeURIComponent(name)}&zone=${encodeURIComponent(e.target.value)}`)}>
           {ZONES.map((z) => <option key={z.id} value={z.id}>{z.nome} (Lv≥{z.livelloMin})</option>)}
-        </select>
-      </div>
-
-      <div className="battle-enemy-info">
-        <div className="entity-name">{enemy.nome} [Lv.{enemy.lvl}]</div>
-        <div className="entity-hp-bar">
-          <div className="entity-hp-fill" style={{ width: `${ep}%`, background: ep < 30 ? '#c0392b' : '#e74c3c' }} />
-        </div>
-        <div className="hp-text">{Math.max(0, enemyHp)}/{enemy.stats.health}</div>
-      </div>
-
-      <div className="battle-arena">
-        <div className="entity enemy">
-          <div className={`entity-sprite${shaking === 'enemy' ? ' is-shaking' : ''}`}>
-            {enemyImgFailed ? '👾' : (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={`/images/${encodeURIComponent(enemy.img)}`} alt={enemy.nome} onError={() => setEnemyImgFailed(true)} />
-            )}
+        </select></div>
+      </header>
+      <div className="rs-combat-layout">
+        <div className="rs-combat-stage">
+          <div className="rs-turn-status" role="status"><span className={canAct ? 'is-ready' : ''} />{over ? 'Combattimento concluso' : canAct ? 'È il tuo turno' : 'Attendi il tuo turno'}</div>
+          <div className="rs-duel">
+            <article className="rs-fighter rs-fighter-player">
+              <div className={`rs-fighter-portrait${shaking === 'player' ? ' is-shaking' : ''}`}><SafeImg src={imageUrl(name)} alt={name} fetchPriority="high" /></div>
+              <div className="rs-fighter-copy"><p>Il tuo alleato</p><h2>{name}</h2><HealthBar name={name} current={playerHp} max={player.health} percent={pp} /></div>
+              {popups.filter((p) => p.side === 'player').map((p) => <div key={p.id} className={`rs-damage tone-${p.tone}`} aria-hidden="true">{p.text}</div>)}
+            </article>
+            <div className="rs-duel-mark" aria-hidden="true"><Glyph name="sword" size={28} /></div>
+            <article className="rs-fighter rs-fighter-enemy">
+              <div className={`rs-fighter-portrait${shaking === 'enemy' ? ' is-shaking' : ''}`}>
+                {enemyImgFailed ? <span className="rs-enemy-fallback" aria-label={enemy.nome}><Glyph name="sword" size={72} /></span> : (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={`/images/${encodeURIComponent(enemy.img)}`} alt={enemy.nome} onError={() => setEnemyImgFailed(true)} />
+                )}
+              </div>
+              <div className="rs-fighter-copy"><p>Avversario · Livello {enemy.lvl}</p><h2>{enemy.nome}</h2><HealthBar name={enemy.nome} current={enemyHp} max={enemy.stats.health} percent={ep} /></div>
+              {popups.filter((p) => p.side === 'enemy').map((p) => <div key={p.id} className={`rs-damage tone-${p.tone}`} aria-hidden="true">{p.text}</div>)}
+            </article>
           </div>
-          <div className="entity-name">{enemy.nome}</div>
-          {popups.filter((p) => p.side === 'enemy').map((p) => <div key={p.id} className={`dmg-popup tone-${p.tone}`}>{p.text}</div>)}
-        </div>
-        <div className="entity player">
-          <div className={`entity-sprite${shaking === 'player' ? ' is-shaking' : ''}`}>
-            <SafeImg src={imageUrl(name)} alt={name} />
-          </div>
-          <div className="entity-name player-name">{name}</div>
-          {popups.filter((p) => p.side === 'player').map((p) => <div key={p.id} className={`dmg-popup tone-${p.tone}`}>{p.text}</div>)}
-        </div>
-      </div>
-
-      <div className="battle-player-hud">
-        <div className="player-hp-row">
-          <span className="hp-label">HP</span>
-          <div className="player-hp-bar">
-            <div className="player-hp-fill" style={{ width: `${pp}%`, background: pp < 30 ? 'linear-gradient(90deg,#e74c3c,#c0392b)' : undefined }} />
-          </div>
-          <span className="hp-label">{Math.max(0, playerHp)}/{player.health}</span>
-        </div>
-        <div className="player-stats-line">⚔️ {player.attack} | 🛡️ {player.defense} | ⚡ {player.speed}</div>
-      </div>
-
-      <div className="battle-actions">
-        <button type="button" className="action-btn attack" disabled={!canAct} onClick={attack}>⚔️ Attacca</button>
-        <button type="button" className="action-btn skill" disabled={!canAct || cooldown > 0 || !skill} onClick={useSkill}>
-          {skill ? `${skill.icon} ${skill.nome}${cooldown > 0 ? ` (${cooldown})` : ''}` : '⚡ Nessuna'}
-        </button>
-        <button type="button" className="action-btn flee" disabled={!canAct} onClick={flee}>🏃 Scappa</button>
-      </div>
-
-      <div className="battle-log" aria-live="polite">
-        {log.map((l) => <div key={l.id} className="log-entry">{l.text}</div>)}
-      </div>
-
-      {outcome && (
-        <div className="battle-result-overlay">
-          <div className="battle-result-box" role="dialog" aria-modal="true">
-            <h2 style={{ color: outcome.victory ? '#2ecc71' : '#e74c3c' }}>{outcome.victory ? '🏆 VITTORIA!' : '💀 SCONFITTO!'}</h2>
-            <p>
-              {outcome.victory ? (
-                <>
-                  +{outcome.xpGain} XP | +{outcome.ffGain} Fragment
-                  {outcome.levelUp && <><br /><strong className="levelup-text">★ LEVEL UP! ★</strong></>}
-                </>
-              ) : (
-                <>Il nemico è stato più forte...<br />Riprova o cambia strategia!</>
-              )}
-            </p>
-            <div className="result-btns">
-              {outcome.next && (
-                <button type="button" className="result-btn btn-next" onClick={() => router.push(`/battle?card=${encodeURIComponent(name)}&zone=${encodeURIComponent(outcome.next!.id)}`)}>
-                  🗺️ Vai a: {outcome.next.nome}
-                </button>
-              )}
-              <button type="button" className="result-btn btn-retry" onClick={onRetry}>🔄 Riprova</button>
-              <button type="button" className="result-btn btn-home" onClick={() => router.push('/gacha')}>🏠 Gacha</button>
-            </div>
+          <dl className="rs-combat-stats"><div><dt>Attacco</dt><dd>{player.attack}</dd></div><div><dt>Difesa</dt><dd>{player.defense}</dd></div><div><dt>Velocità</dt><dd>{player.speed}</dd></div></dl>
+          <div className="rs-combat-actions" aria-label="Azioni di combattimento">
+            <button type="button" className="rs-action" disabled={!canAct} onClick={attack}><span><Glyph name="sword" />Attacca</span><small>Attacco base</small></button>
+            <button type="button" className="rs-action rs-action-secondary rs-skill-action" disabled={!canAct || cooldown > 0 || !skill} onClick={useSkill}>
+              <span><Glyph name="bolt" />{skill ? skill.nome : 'Nessuna abilità'}</span><small>{cooldown > 0 ? `Ricarica: ${cooldown} turni` : skill ? 'Abilità pronta' : 'Non disponibile'}</small>
+            </button>
+            <button type="button" className="rs-flee-action" disabled={!canAct} onClick={flee}>Scappa<small>Tenta la fuga</small></button>
           </div>
         </div>
-      )}
-    </div>
+        <aside className="rs-combat-journal" aria-labelledby="rs-journal-title"><header><Glyph name="sword" size={18} /><h2 id="rs-journal-title">Cronaca dello scontro</h2></header><ol aria-live="polite" aria-relevant="additions">{log.map((l) => <li key={l.id}>{l.text}</li>)}</ol></aside>
+      </div>
+      {outcome && <BattleResult outcome={outcome} name={name} onRetry={onRetry} onNavigate={(href) => router.push(href)} />}
+    </section>
   );
+}
+
+function HealthBar({ name, current, max, percent }: { name: string; current: number; max: number; percent: number }) {
+  return <div className={`rs-combat-health${percent < 30 ? ' is-low' : ''}`}><div><span>HP</span><span>{Math.max(0, current)} / {max}</span></div><div className="rs-combat-health-track" role="progressbar" aria-label={`HP di ${name}`} aria-valuemin={0} aria-valuemax={max} aria-valuenow={Math.max(0, current)}><span style={{ width: `${percent}%` }} /></div></div>;
+}
+
+function BattleResult({ outcome, name, onRetry, onNavigate }: { outcome: Outcome; name: string; onRetry: () => void; onNavigate: (href: string) => void }) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const el = dialog.current;
+    if (el && !el.open) el.showModal();
+    return () => { if (el?.open) el.close(); };
+  }, []);
+  return <dialog ref={dialog} className="rs-battle-result" aria-labelledby="rs-result-title" onCancel={(e) => e.preventDefault()}>
+    <div className="rs-result-emblem" aria-hidden="true"><Glyph name={outcome.victory ? 'star' : 'sword'} size={48} /></div>
+    <p>Scontro concluso</p><h2 id="rs-result-title">{outcome.victory ? 'Vittoria!' : 'Sconfitto.'}</h2>
+    {outcome.victory ? <><div className="rs-battle-rewards"><span>+{outcome.xpGain}<small>Esperienza</small></span><span>+{outcome.ffGain}<small>Fragment</small></span></div>{outcome.levelUp && <p className="rs-battle-levelup">Hai raggiunto un nuovo livello!</p>}</> : <p className="rs-defeat-note">Il nemico è stato più forte.<br />Riprova o cambia strategia.</p>}
+    <div className="rs-result-actions">
+      {outcome.next && <button type="button" className="rs-action" onClick={() => onNavigate(`/battle?card=${encodeURIComponent(name)}&zone=${encodeURIComponent(outcome.next!.id)}`)}><span>Vai a: {outcome.next.nome}</span></button>}
+      <button type="button" className="rs-action" onClick={onRetry}><span>Riprova</span></button>
+      <button type="button" className="rs-result-home" onClick={() => onNavigate('/gacha')}>Torna alle evocazioni</button>
+    </div>
+  </dialog>;
 }

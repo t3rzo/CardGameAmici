@@ -2,6 +2,8 @@
 
 Aggiornamento 2026-10-24: la direzione di hub ed evocazioni è stata approvata visivamente dall'utente. Il lotto successivo è descritto in [RISONANZA-GALLERIA.md](RISONANZA-GALLERIA.md); le note sotto registrano la prima integrazione, ancora non pubblicata.
 
+Collezione e strumenti di backup: integrazione e prove del lotto seguente in [RISONANZA-COLLEZIONE.md](RISONANZA-COLLEZIONE.md). Anche galleria/dettaglio sono approvati visivamente; nessun merge o deploy eseguito.
+
 Hub: `/hub`. Evocazioni: `/summon`. Il vecchio `/gacha` reindirizza a `/summon`; `/` resta la galleria, anche con filtro autore.
 
 `components/redesign/Risonanza.tsx` contiene presentazione, animazioni e risultati. `NextAdapter.tsx` legge il provider esistente e chiama una sola volta `game.summon(count)`: nessuna scrittura diretta, nessun saldo fittizio. Costi, probabilità e garanzia x10 derivano dai moduli attuali. Le immagini usano il catalogo e l'ottimizzazione Next.js.

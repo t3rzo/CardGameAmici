@@ -102,8 +102,9 @@ Ordine suggerito, un task per volta:
 ## Fase 5 — Restyling
 Il gioco resta un RPG gacha a carte 2D. Direzione attuale approvata: Risonanza, fotografie degli Amici, palette abisso/indaco, avorio, argento, ametista e oro; Unbounded e Figtree.
 - [ ] Risonanza — hub `/hub` ed evocazioni `/summon` integrati localmente e approvati visivamente; nessuna pubblicazione ancora eseguita. Base `b7f1649`.
-- [ ] Galleria `/` e dettaglio `/?author=…` — lotto autorizzato il 2026-10-24, integrato su `work/risonanza-gallery-detail`, da rivedere prima di merge e deploy. Ricerca, rarità, fotografie e dialogo equipaggiamento; regole conservate.
-- [ ] Prossimo lotto di restyling dopo revisione: collezione e strumenti di salvataggio; poi combattimento e pannelli rimasti. A3 audio resta separato.
+- [ ] Galleria `/` e dettaglio `/?author=…` — integrati localmente e approvati visivamente, base `4f28788`. Ricerca, rarità, fotografie e dialogo equipaggiamento; nessuna pubblicazione ancora eseguita.
+- [ ] Collezione e backup — lotto autorizzato il 2026-10-24, integrato su `work/risonanza-collection-backup`, da rivedere prima di merge e deploy. Gestori originali preservati; 43 test mirati e prove browser con importazione, copia recuperabile e ripristino QA.
+- [ ] Prossimo lotto di restyling dopo revisione: combattimento e pannelli rimasti. A3 audio resta separato; nessuna modifica alle regole dentro il restyling.
 - [ ] Uniformare le altre viste al linguaggio Risonanza, senza introdurre nuovi sistemi di gioco.
 - [ ] Layout responsive e mobile.
 - [ ] Carte leggibili e animate, con effetti dedicati a ogni rarità.

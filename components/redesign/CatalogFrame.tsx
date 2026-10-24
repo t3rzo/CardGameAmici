@@ -15,17 +15,17 @@ const destinations = [
   { href: '/collection', name: 'Collezione', icon: 'cards' },
 ] as const;
 
-export default function CatalogFrame({ children }: { children: ReactNode }) {
+export default function CatalogFrame({ children, activePath = '/' }: { children: ReactNode; activePath?: '/' | '/collection' }) {
   const game = useGame();
   return (
-    <div className="rs rs-catalog">
+    <div className={`rs rs-catalog${activePath === '/collection' ? ' rs-collection' : ''}`}>
       <div id="flash-overlay" aria-hidden="true" />
       <header className="rs-header">
         <Link className="rs-brand" href="/hub" aria-label="CardGameAmici, apri l’hub">
           <Glyph name="star" size={30} /><span>amici<span className="rs-brand-dot">.</span><small>CardGameAmici</small></span>
         </Link>
         <nav className="rs-top-nav" aria-label="Schermate principali">
-          <Link href="/hub">Il tuo mondo</Link><Link href="/summon">Evocazioni</Link><Link href="/collection">Collezione</Link>
+          <Link href="/hub">Il tuo mondo</Link><Link href="/summon">Evocazioni</Link><Link href="/collection" aria-current={activePath === '/collection' ? 'page' : undefined}>Collezione</Link>
         </nav>
         <div className="rs-wallet">
           <div className="rs-currency" aria-label={`Saldo ${game.currency} Fragment`}><Glyph name="gem" size={19} /><RollingNumber value={game.currency} /><span className="rs-currency-label">Fragment</span></div>
@@ -34,13 +34,13 @@ export default function CatalogFrame({ children }: { children: ReactNode }) {
       </header>
       <div className="rs-layout">
         <nav className="rs-rail" aria-label="Navigazione rapida">
-          {destinations.map(({ href, name, icon }) => <Link key={href} href={href} aria-current={href === '/' ? 'page' : undefined}><Glyph name={icon} /><span>{name}</span></Link>)}
+          {destinations.map(({ href, name, icon }) => <Link key={href} href={href} aria-current={href === activePath ? 'page' : undefined}><Glyph name={icon} /><span>{name}</span></Link>)}
           <span className="rs-rail-bottom" aria-hidden="true">◇</span>
         </nav>
         <main className="rs-main">
           {game.ready && !game.saving && <p className="rs-save-warning" role="alert">{game.saveWarning ?? 'I progressi non vengono salvati.'}</p>}
           {children}
-          <footer className="rs-footer"><span>CardGameAmici</span><Link href="/collection">Gestisci il salvataggio</Link></footer>
+          <footer className="rs-footer"><span>CardGameAmici</span><Link href="/collection#save-tools">Gestisci il salvataggio</Link></footer>
         </main>
       </div>
     </div>

@@ -6,7 +6,7 @@ import Shell from '../Shell';
 
 export default function PresentationGate({children}:{children:ReactNode}) {
   const pathname=usePathname();
-  const premium=pathname==='/'||pathname==='/hub'||pathname==='/summon';
+  const premium=pathname==='/'||pathname==='/hub'||pathname==='/summon'||pathname==='/collection';
   useEffect(()=>{
     document.body.classList.toggle('rs-premium-body',premium);
     return ()=>document.body.classList.remove('rs-premium-body');

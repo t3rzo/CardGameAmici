@@ -53,7 +53,7 @@ Metodo vigente adottato dall'utente: [METODO-DI-LAVORO.md](docs/METODO-DI-LAVORO
 8. Non segnare un task completato senza criteri di accettazione verificati.
 
 ## Ambito attuale
-Lotto rarità/rivelazione approvato; audio evocazioni R1/A4 verificato con 191 test, typecheck/build e browser. L’utente autorizza merge main e pubblicazione GitHub/Vercel con memoria nello stesso push. Dopo verifica del rilascio, prossimo task singolo A5: misurazione mirata delle prestazioni del dettaglio attuale. Non accorpare altri bug, cambi di regole o salvataggi.
+Richiesta diretta: nomi/foto di Mario Postongino, Matteo Iazzetta e Cesarini Shadow assegnati dagli allegati dell’utente, senza cambiare valori di combattimento o salvataggi. Verificati con 191 test, typecheck/build e browser; pubblicazione secondo autorizzazione permanente con memoria nello stesso push. Dopo il rilascio, prossimo task singolo A5: misurazione mirata delle prestazioni del dettaglio. B7/Torre resta separato.
 
 ## Formato della risposta finale dell'agente
 - **Task:** ...

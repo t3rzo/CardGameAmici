@@ -3,15 +3,15 @@
 > Registro operativo tra sessioni. Aggiornarlo alla fine di ogni task, anche se non riuscito. Non registrare come fatto ciò che è soltanto pianificato.
 
 ## Stato attuale
-- **Lotto approvato:** l’utente approva rarità/rivelazione e richiede canzone alla scoperta, test completi, merge main e pubblicazione GitHub/Vercel. Base main `cadc970`, design `6ba3ee3`, branch `work/risonanza-rarity-reveal`.
-- **Risonanza:** cornici condivise delle rarità in tutte le viste attive, arcobaleno mitico, aura segreta e Netrunner; rivelazione verticale 3:4, x10 in sequenza/riepilogo/riesame e focus accessibile. Prove visive precedenti desktop/320/390 in docs/RISONANZA-RARITA.md, approvate dall’utente.
-- **Audio R1/A4:** SummonCardAudio usa il controller A3, una canzone per carta mostrata, volume 0,7, autoplay con fallback manuale e pausa/ripresa. Cambio carta, riepilogo, chiusura e unmount rilasciano src e riproduzione; nessuna traccia per le miniature. Corretto anche pause tardivo che cancellava error/blocked/ended; tre nuove regressioni.
-- **Verifiche complete:** `npm test` 191/191; `npm run typecheck`, `npm run build` e diff riusciti. Le tre nuove regressioni falliscono sul controller precedente copiato fuori repo. Warning Next sulla root/lockfile esterno preesistente; nessuna configurazione cambiata.
-- **Browser audio:** avvio reale dopo evocazione, tempo 0,02→23,11 s, volume 0,7; pausa/ripresa e cambio a Netrunner, massimo una riproduzione. Riepilogo/Escape: media assenti, vecchi elementi paused=true/src=null/active=0. Autoplay realmente bloccato nella visita senza gesto e ripresa al clic; MP3 Michele Castaldo assente: errore stabile anche dopo pause.
-- **Integrità:** nessuna modifica a provider/store, catalogo, probabilità, valuta, chiavi/formato del salvataggio o combattimento. Prove deterministiche in laboratorio senza storage; nessuna importazione o spesa su salvataggi esistenti. File locali dell’utente `.agents/`, skills-lock.json e check-assets.mts intatti/esclusi.
-- **Rilascio:** merge con storia preservata e unico push main autorizzati; verificare SHA remoto e deploy gachamico prima di dichiarare online. Esiti post-push nella risposta e nel prossimo lotto, senza secondo push di sole note. Progetto legacy collegato non riconfigurato.
-- **Limiti:** file audio mancanti non ricreati (B14); autoplay subordinato al browser, comando manuale disponibile. A6 del dettaglio resta aperto; pausa delle evocazioni non lo chiude. Nessuna prova su telefoni fisici o ascolto altoparlanti. Font/config/deps invariati, server dev ripristinato su 3103 dopo la build.
-- **Prossimo task singolo:** A5, misurare in modo mirato il costo di immagini/GIF/particelle nel dettaglio attuale prima di ipotizzare ottimizzazioni.
+- **Lotto corrente:** richiesta diretta di sostituire tre foto nemici e rinominare Francesco Orciuoli in Mario Postongino. Branch `work/enemy-portraits`, base main `faa7eb7`; A5 non incluso.
+- **Base pubblicata verificata nel lotto precedente:** rarità/evocazioni/audio R1/A4 integrati in main `faa7eb7`, GitHub allineato, Vercel gachamico Ready `5s5CfaK5HGn2dq7HUmC91A5SU5op`, produzione corrente e HTTP 200. Anche controllo Vercel legacy success, nessuna configurazione modificata. Galleria online 25 carte, saldo QA 61 preservato.
+- **Nemici:** Mario Postongino→Mario Postongino.png, Matteo Iazzetta→Matteo Iazzetta.jpg, Cesarini Shadow→Cesarini Shadow.png. Originali forniti dall’utente copiati byte per byte; normalizzate solo maiuscole dei nomi file. Aggiornati pool Foresta e riferimento narrativo di Antonio e Stepan; vecchie immagini conservate per le altre carte.
+- **Inquadratura:** solo la foto di Cesarini Shadow usa center top per mantenere occhi/volto visibili; nessun ritocco all’immagine o cambiamento al layout dell’arena.
+- **Verifiche:** 191/191 test completi, typecheck finale, build unica e diff superati; hash SHA-256 dei tre file identici agli allegati, firme PNG/JPEG e sei percorsi validi. Confronto completo dei valori nemici esclusi nome/img: statistiche, livelli e ricompense identici. Test Foresta deterministico verifica Mario e Matteo agli estremi del pool.
+- **Browser locale:** osservati tutti e tre i nemici con le foto corrette caricate; Cesarini con object-position 50% 0% e volto visibile. Nessun comando di attacco o modifica al salvataggio. Screenshot esterni al repo; server locale ripristinato su 3103 dopo build.
+- **Memoria:** elenco condiviso [NEMICI-COMBATTIMENTO.md](docs/NEMICI-COMBATTIMENTO.md), anche copia consegnabile aggiornata. AGENTS/ROADMAP e memoria nello stesso commit. File dell’utente `.agents/`, skills-lock.json e check-assets.mts esclusi.
+- **Rilascio:** commit del lotto e merge preservando la storia, unico push main secondo autorizzazione permanente. Prima di dichiarare online verificare SHA remoto, Ready gachamico e tre immagini pubbliche; esiti post-push nella risposta/lotto successivo, senza secondo push documentale.
+- **Limiti:** B7/Torre, regole, salvataggi, audio e altri bug invariati. Nessuna dipendenza o configurazione deploy cambiata; warning root Next preesistente. Prossimo task singolo A5, misurazione mirata del dettaglio attuale.
 - **Ultimo aggiornamento:** 2026-10-24.
 
 ## Collaborazione e stato di git (verificato dall'output dell'utente, 2026-10-15)
@@ -32,6 +32,14 @@
 - **Nuova autorizzazione 2026-10-22:** l'utente richiede commit e push dopo ogni modifica verificata, consolidamento su `main` e verifica/aggiornamento Vercel. Questa istruzione sostituisce i precedenti divieti di commit/push automatici; regola registrata anche in `AGENTS.md`.
 
 ## Registro degli interventi
+
+#### 2026-10-24 — Nomi e foto dei nemici forniti dall’utente
+- Tre allegati assegnati a Matteo Iazzetta, Cesarini Shadow e Mario Postongino (ex Francesco Orciuoli); nessuna nuova scelta di design o immagine generata. Branch work/enemy-portraits, base faa7eb7.
+- Aggiornati enemies/zones, riferimento narrativo in cards, inquadratura Shadow in Battle e test esistenti. Nuove foto originali in public/images, vecchie risorse conservate; tutti i valori di combattimento identici al precedente.
+- Hash dei tre file identici agli originali, firme dei formati e sei percorsi validi; 191 test, typecheck finale, build unica e diff superati. Test Foresta deterministico controlla entrambi i nemici, JPG ammesso dal controllo asset.
+- Browser senza comandi di attacco: tre abbinamenti osservati e immagini caricate; Shadow inquadrato dall’alto, occhi visibili. Screenshot fuori repo; dev fermato per build e ripristinato su 3103.
+- Elenco MD dei nemici aggiornato e condiviso nel repo; memoria AGENTS/PROGRESS/ROADMAP con codice nello stesso rilascio. Solo i file del lotto inclusi; nessun salvataggio o configurazione modificati, B7 e A5 separati.
+- Pubblicazione secondo autorizzazione permanente: merge main con storia preservata, unico push; verifica remota dopo push e comunicazione esiti nella risposta senza secondo push documentale. Prossimo A5.
 
 #### 2026-10-24 — Rilascio rarità approvate e audio evocazioni R1/A4
 - Utente approva 6ba3ee3 e autorizza audio alla scoperta, test/typecheck/build, merge main e pubblicazione GitHub/Vercel. Fetch: nessuna divergenza da cadc970; file locali dell’utente esclusi.
@@ -266,8 +274,8 @@
 - **Rischi residui:** `legacyToRpg` conserva ancora il fallback a 50; `Card.stats`, `Enemy`, `EquipmentItem` e `BattleStats` usano ancora i nomi italiani con accento finché non si fanno i sotto-task.
 
 ## Prossima azione esatta
-1. Completare il rilascio autorizzato di rarità/rivelazione + R1/A4: merge main preservando la storia, unico push, verifica SHA GitHub, stato Ready gachamico e sito. Nessun cambiamento alle configurazioni Vercel o dominio; esiti post-push comunicati nella risposta.
-2. A rilascio verificato, prossimo task singolo A5: misurare immagini/GIF/particelle nel dettaglio attuale; leggere solo la riga pertinente e i punti d’ingresso reali. A6 del dettaglio e altri bug separati.
+1. Completare il rilascio nomi/foto dei nemici: commit con memoria, merge main, unico push, verifica SHA GitHub e Ready gachamico, poi tre asset pubblici e combattimento in sola lettura. Nessuna modifica alle impostazioni di deploy.
+2. A rilascio verificato, prossimo task singolo A5: misurare immagini/GIF/particelle nel dettaglio attuale; leggere solo la riga pertinente e i punti d’ingresso reali. Torre/B7 e gli altri bug restano separati.
 
 ## Prompt breve da usare a ogni nuova sessione
 Leggi `AGENTS.md`, solo Stato attuale e Prossima azione di `PROGRESS.md`, e le righe pertinenti di `ROADMAP.md`. Segui il metodo vigente in `docs/METODO-DI-LAVORO.md`: prossimo lotto autorizzato, branch `work/*`, verifiche proporzionate, memoria insieme al codice. Risonanza richiede prima la revisione visiva dell'utente; nessun merge o deploy anticipato.

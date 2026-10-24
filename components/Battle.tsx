@@ -269,7 +269,7 @@ function Fight({ name, player, zone, enemy, onRetry }: FightProps) {
               <div className="rs-fighter-portrait">
                 {enemyImgFailed ? <span className="rs-enemy-fallback" aria-label={enemy.nome}><Glyph name="sword" size={72} /></span> : (
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img src={`/images/${encodeURIComponent(enemy.img)}`} alt={enemy.nome} onError={() => setEnemyImgFailed(true)} />
+                  <img src={`/images/${encodeURIComponent(enemy.img)}`} alt={enemy.nome} style={enemy.nome === 'Cesarini Shadow' ? { objectPosition: 'center top' } : undefined} onError={() => setEnemyImgFailed(true)} />
                 )}
               </div>
               <div className="rs-fighter-edition"><Glyph name="sword" size={14} /><span>Avversario · Lv. {enemy.lvl}</span></div>

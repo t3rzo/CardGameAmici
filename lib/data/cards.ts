@@ -18,7 +18,7 @@ const BASE_CARDS: CardSeed[] = [
   { name: 'Antonio e Bruno', desc: 'Un duo che emana una brezza incredibile!', rarity: 'raro' },
   {
     name: 'Antonio e Stepan',
-    desc: "Uniti da origini ucraine e rumene, Antonio e Stepan fondono forza e astuzia in un'alleanza indissolubile. Il loro legame è sigillato da una frase diventata leggenda — \"Ita fasc comporta bini\" — eco dell'amico Matteo Iazzetta. Insieme avanzano come un solo corpo per opporsi all'ascesa di Francesco Orciuoli, trasformando la diversità in potere assoluto.",
+    desc: "Uniti da origini ucraine e rumene, Antonio e Stepan fondono forza e astuzia in un'alleanza indissolubile. Il loro legame è sigillato da una frase diventata leggenda — \"Ita fasc comporta bini\" — eco dell'amico Matteo Iazzetta. Insieme avanzano come un solo corpo per opporsi all'ascesa di Mario Postongino, trasformando la diversità in potere assoluto.",
     extraGif: '/gif/matteo.gif',
     rarity: 'mitico',
   },

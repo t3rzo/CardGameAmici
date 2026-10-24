@@ -6,8 +6,9 @@ Ogni task va verificato sul codice corrente prima di implementarlo: le note potr
 Fonte: [AUDIT-BUG.md](docs/AUDIT-BUG.md), segnalazioni da verificare una per volta sul codice attuale; non sono istruzioni operative né prova di bug ancora presenti. La nuova richiesta anticipa questa revisione al reset.
 - [x] A1 — Nome dell'audio di “Il Trio Tarallo” corretto (2026-10-23, `main` `9cf787d`, deploy riuscito). URL canonica da HTTP 404 a 200, tipo `audio/mpeg`, contenuto invariato verificato tramite hash locale/remoto; test mirato, typecheck e build riusciti.
 - [x] A2 — Sospensione/ripresa di `AudioContext` corretta (2026-10-23, main `bb8af5f`, deploy Vercel riuscito). 11 test mirati, typecheck, build e prova browser con contesto reale: timer sospeso, ripresa al clic, nuova sospensione e contesto chiuso. Percorso glitch→attacco provato online senza blocchi/errori console; limiti Safari/iOS in `PROGRESS.md`.
-- [ ] A3 — Prossimo task singolo: verificare avvio degli MP3 nella scheda carta e gestione del rifiuto di autoplay, senza cambiare impostazioni del browser.
-- [ ] A4–A6 e B1–B17 — Affrontare successivamente un ID alla volta nell'ordine del documento. Confrontare B2/B3 con le correzioni già registrate, senza presumere che il report datato sia ancora attuale. Le proposte di priorità nel report non cambiano automaticamente questo ordine; decisioni di bilanciamento o design da discutere quando pertinenti.
+- [x] A3 — Recupero manuale degli MP3 dopo rifiuto autoplay (2026-10-24): messaggi distinti, riprova sincrona al clic, gestione errori e rilascio. 8 test mirati, 188 complessivi, typecheck/build e browser reale. Dettagli in docs/A3-AUDIO.md.
+- [ ] A4 — Prossimo task singolo: verificare ciclo di vita dell’audio delle evocazioni nel flusso attuale, considerando R1 in docs/BUG-RILEVATI.md. Il vecchio helper non è chiamato da Risonanza: prima ricontrollare i punti d’integrazione reali.
+- [ ] A5–A6 e B1–B17 — Un ID per volta; confrontare B2/B3 e le altre segnalazioni con le correzioni registrate. Il registro BUG-RILEVATI.md è il riferimento aggiornato. Decisioni di bilanciamento o design da discutere quando pertinenti.
 
 ## Fase 0 — Migrazione a Next.js/Vercel
 - [x] 0.1 Porting del codice PHP in Next.js + TypeScript (scritto, vedi `MIGRAZIONE.md`).

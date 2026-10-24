@@ -1,8 +1,8 @@
 # Bug rilevati e stato delle verifiche
 
-Aggiornato il **2026-10-24**, sul codice Risonanza approvato fino a `48c5980`, prima dell’integrazione in `main`. Questo registro raccoglie i problemi incontrati e ricontrollati durante il lavoro; non è un nuovo audit completo del sito. La pubblicazione del restyling non corregge automaticamente questi difetti.
+Aggiornato il **2026-10-24**, sulla base Risonanza pubblicata `cf2bffb`, con la successiva correzione A3 descritta in [A3-AUDIO.md](A3-AUDIO.md). Questo registro raccoglie i problemi incontrati e ricontrollati durante il lavoro; non è un nuovo audit completo del sito. La pubblicazione del restyling non corregge automaticamente questi difetti.
 
-Gli ID A/B rimandano al report storico [AUDIT-BUG.md](AUDIT-BUG.md). Le sue vecchie etichette non dimostrano lo stato attuale. Qui distinguo **confermato nel codice**, **osservato nel browser QA**, **rischio residuo**, **da verificare** e **già corretto/superato**. I 180 test della pubblicazione passano: questo verifica i casi coperti, non l’assenza di tutti i bug elencati.
+Gli ID A/B rimandano al report storico [AUDIT-BUG.md](AUDIT-BUG.md). Le sue vecchie etichette non dimostrano lo stato attuale. Qui distinguo **confermato nel codice**, **osservato nel browser QA**, **rischio residuo**, **da verificare** e **già corretto/superato**. L’ultima suite completa passa con 188 test: questo verifica i casi coperti, non l’assenza di tutti i bug elencati.
 
 ## 1. Problemi attuali confermati
 
@@ -57,11 +57,11 @@ Gli ID A/B rimandano al report storico [AUDIT-BUG.md](AUDIT-BUG.md). Le sue vecc
 - **Stato Risonanza:** è disponibile il pannello per scegliere una carta posseduta; la vecchia segnalazione “nessun selettore” è quindi superata.
 - **Intervento proposto:** risolvere esplicitamente la carta predefinita o chiedere di scegliere un combattente. **Priorità medio/bassa.**
 
-### A3 / A6 — Audio della carta senza recupero manuale se l’autoplay è rifiutato
+### A6 — Pausa e silenziamento della carta ancora da aggiungere
 
-- **Impatto:** la scheda può restare silenziosa senza spiegazione e senza un comando per avviare l’audio; mancano anche pausa e silenziamento dedicati.
-- **Verifica:** confermato nel codice: `CardDetail.startAudio` chiama `audio.play()` da un effetto e nel `catch` nasconde il visualizzatore. Non offre un comando di avvio manuale. Il rifiuto effettivo dipende da browser e impostazioni: **non riprodotto su una nuova matrice Safari/iOS in questa pubblicazione**.
-- **Intervento proposto:** gestire il rifiuto e offrire avvio/pausa espliciti senza cambiare le impostazioni del browser. **Priorità media; A3 resta il prossimo task della roadmap.**
+- **Stato A3:** corretto separatamente: rifiuto autoplay esplicito, comando manuale nello stesso clic, errore file distinto, riascolto e pulizia all’uscita. Prova reale nel browser e test in [A3-AUDIO.md](A3-AUDIO.md).
+- **Problema residuo A6:** mancano comandi dedicati per mettere in pausa o silenziare il brano durante la permanenza nella scheda. Il comando di avvio viene disabilitato durante la riproduzione per evitare doppioni; non è un comando di pausa.
+- **Intervento proposto:** aggiungere controlli coerenti dopo la verifica del ciclo di vita dell’audio delle evocazioni. **Priorità media; A6 resta aperto.**
 
 ### R1 — Il nuovo percorso di evocazione non richiama il suono della carta
 
@@ -83,14 +83,16 @@ Gli ID A/B rimandano al report storico [AUDIT-BUG.md](AUDIT-BUG.md). Le sue vecc
 | A4 | Il vecchio helper crea audio senza conservarne un riferimento. Il nuovo percorso Risonanza non lo chiama: non presentare la vecchia sovrapposizione del gacha come difetto attivo già riprodotto. Verificarla insieme a R1 quando si ripristina l’audio. |
 | A5 | Prestazioni di immagini/GIF, particelle e audio da misurare sulla versione attuale. I pesi e gli effetti descritti nel report storico non sono una misurazione aggiornata. |
 | B8 | Bilanciamento: le soglie attuali fino al livello 5 sommano 5400 XP. La stima storica di circa 197 vittorie presuppone 27,5 XP medi per vittoria e nessuna sconfitta. È una scelta di progressione da valutare, non un crash dimostrato. |
-| B14 / B15 | Catalogo/audio mancanti e comportamento degli indirizzi con nomi non validi: segnalazioni storiche non ricontrollate in questo lotto. Non considerate automaticamente confermate. |
+| B14 | **Verifica parziale durante A3:** `Michele Castaldo.mp3` non compare negli asset e la scheda mostra ora “Audio non disponibile”. Il conteggio complessivo degli audio mancanti e il caso Stepan e Ugo non sono stati ricontrollati; non estendere la conferma a tutta la segnalazione storica. |
+| B15 | Comportamento degli indirizzi con nomi non validi: segnalazione storica non ricontrollata in questo lotto. |
 
 ## 3. Segnalazioni già corrette o superate
 
 | ID | Stato |
 |---|---|
 | A1 | Nome dell’MP3 di Il Trio Tarallo corretto, commit `9cf787d`; test dell’asset incluso nella suite attuale. Prova online storica registrata in PROGRESS.md. |
-| A2 | Ripresa di AudioContext corretta, commit `bb8af5f`; test dedicati inclusi nella suite. Non comprende il recupero dell’autoplay degli MP3 di A3. |
+| A2 | Ripresa di AudioContext corretta, commit `bb8af5f`; test dedicati inclusi nella suite. |
+| A3 ✓ | Recupero manuale dal rifiuto autoplay implementato nella scheda carta. 8 test dedicati, 188 complessivi, typecheck/build e prova nel browser reale; errori file e tentativi tardivi gestiti. Limiti in A3-AUDIO.md. |
 | B2 | Sovrascritture tra schede protette con lock e controllo dei conflitti; test attuali su lock, conflitti e accesso negato. La segnalazione storica non descrive più il comportamento previsto. |
 | B3 | Evocazione e addebito persistiti insieme nel salvataggio; carta conservata anche senza confermare il risultato visivo. Coperto dai test e dalle verifiche locali Risonanza registrate. |
 | B12 | L’HUD fittizio 100/100 del vecchio Shell non è usato nelle viste Risonanza; l’arena mostra HP effettivi. |
@@ -98,6 +100,8 @@ Gli ID A/B rimandano al report storico [AUDIT-BUG.md](AUDIT-BUG.md). Le sue vecc
 
 ## 4. Ordine di lavoro e limiti
 
-Questo documento **non autorizza correzioni automatiche né cambia da solo l’ordine della roadmap**. Prossimo task singolo già previsto: **A3, avvio audio manuale e gestione del rifiuto di autoplay**. B5 merita priorità per i progressi; B1 richiede una verifica mirata di idempotenza prima di ampliare il motore. Carte gratuite, sblocchi, bonus e bilanciamento richiedono decisioni esplicite sulle regole.
+Il 2026-10-24 l’utente ha autorizzato la correzione progressiva dei bug del registro, **un bug per volta**, con verifiche e memoria aggiornata. A3 è il primo intervento concluso in questo percorso. Prossimo task singolo: **A4, verificare il ciclo di vita dell’audio delle evocazioni nel percorso attuale, considerando R1**. Non applicare alla cieca il vecchio report: il nuovo flusso non chiama l’helper precedente.
+
+B5 merita priorità per i progressi e B1 richiede verifica dell’idempotenza prima di ampliare il motore. Le scelte su carte gratuite, sblocchi, bonus e bilanciamento vanno concordate; la richiesta di risolvere i bug non definisce da sola nuove regole di gioco.
 
 Le riproduzioni che eliminano carte o assegnano premi vanno eseguite su una sessione QA con copia recuperabile. Nessun salvataggio dell’utente o della produzione è stato modificato per compilare questo registro. Il warning della build sul lockfile esterno è un limite dell’ambiente locale, non una prova di un bug del sito.

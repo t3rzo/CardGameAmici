@@ -29,8 +29,9 @@ test('playerBattleStats: statistiche canoniche, vita moltiplicata, riserva se la
 
 test('pickEnemy: usa il pool della zona, altrimenti tutti i nemici; livello minimo della zona', () => {
   const foresta = ZONES[0];
-  const inForesta = pickEnemy(foresta);
-  assert.ok(['Francesco Orciuoli', 'Matteo Iazzetta'].includes(inForesta.nome));
+  const inForesta = pickEnemy(foresta, () => 0);
+  assert.equal(inForesta.nome, 'Mario Postongino');
+  assert.equal(pickEnemy(foresta, () => .999).nome, 'Matteo Iazzetta');
   assert.ok(inForesta.lvl >= foresta.livelloMin);
   const torre = ZONES[2];
   // il pool della torre non corrisponde a nessun nemico: fallback su tutti

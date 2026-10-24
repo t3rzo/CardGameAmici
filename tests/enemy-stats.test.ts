@@ -5,7 +5,7 @@ import { STAT_KEYS } from '../lib/game/stats';
 
 // Valori del porting precedente (e del vecchio enemies.php): il passaggio ai nomi canonici non deve cambiarli.
 const EXPECTED: Record<string, [attack: number, health: number, defense: number, speed: number]> = {
-  'Francesco Orciuoli': [15, 60, 5, 10],
+  'Mario Postongino': [15, 60, 5, 10],
   'Matteo Iazzetta': [22, 90, 8, 14],
   'Cesarini Shadow': [30, 140, 12, 16],
   'Bruno il Pinguino': [35, 200, 18, 8],
@@ -32,6 +32,6 @@ test('nome, livello e ricompense restano al loro posto', () => {
   for (const e of ENEMIES) {
     assert.ok(e.lvl > 0 && e.xpDrop > 0, e.nome);
     assert.ok(e.ffMin > 0 && e.ffMax >= e.ffMin, e.nome);
-    assert.match(e.img, /\.png$/, e.nome);
+    assert.match(e.img, /\.(png|jpe?g)$/, e.nome);
   }
 });

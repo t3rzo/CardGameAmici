@@ -13,7 +13,7 @@ export const ZONES: readonly Zone[] = [
     nome: 'Foresta di Marzabot',
     livelloMin: 1,
     descrizione: 'Una foresta luminosa dove i semi parlano e le carte crescono.',
-    enemyPool: ['Francesco Orciuoli', 'Matteo Iazzetta'],
+    enemyPool: ['Mario Postongino', 'Matteo Iazzetta'],
     ffRewardMultiplier: 1.0,
   },
   {

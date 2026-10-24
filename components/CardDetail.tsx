@@ -15,6 +15,7 @@ import { isOwned } from '@/lib/game/collection';
 import { flash, pastaRain, playGlitchSound, spawnParticles } from '@/lib/fx';
 import { RARITY_COLORS } from '@/lib/rarity';
 import { sumStats } from '@/lib/game/stats';
+import { createCardAudio, type CardAudioController, type CardAudioState } from '@/lib/card-audio';
 
 const STAT_ROWS = [
   { key: 'attack', label: 'Attacco', cls: 'stat-forza' },
@@ -32,10 +33,10 @@ export default function CardDetail({ card, onCyber }: { card: Card; onCyber: () 
   const game = useGame();
   const router = useRouter();
   const [barsOn, setBarsOn] = useState(false);
-  const [vizOn, setVizOn] = useState(false);
+  const [audioState, setAudioState] = useState<CardAudioState | 'waiting'>('waiting');
   const [phase, setPhase] = useState<Phase>('normal');
   const [slot, setSlot] = useState<EquipSlot | null>(null);
-  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const audioRef = useRef<CardAudioController | null>(null);
   const equipmentDialog = useRef<HTMLDialogElement>(null);
   const onCyberRef = useRef(onCyber);
   onCyberRef.current = onCyber;
@@ -48,14 +49,13 @@ export default function CardDetail({ card, onCyber }: { card: Card; onCyber: () 
     const timers: number[] = [];
     const cleanups: Array<() => void> = [];
     const later = (fn: () => void, ms: number) => timers.push(window.setTimeout(fn, ms));
+    let activeAudio: CardAudioController | null = null;
+    setAudioState('waiting');
 
     const startAudio = () => {
-      const audio = new Audio(soundUrl(card.name));
-      audioRef.current = audio;
-      audio.addEventListener('playing', () => setVizOn(true));
-      audio.addEventListener('ended', () => setVizOn(false));
-      // Il file può non esistere (asset rimossi dal repo) o l'autoplay essere bloccato: nessun visualizzatore.
-      audio.play().catch(() => setVizOn(false));
+      activeAudio = createCardAudio(soundUrl(card.name), setAudioState);
+      audioRef.current = activeAudio;
+      activeAudio.play();
     };
 
     flash();
@@ -81,7 +81,8 @@ export default function CardDetail({ card, onCyber }: { card: Card; onCyber: () 
     return () => {
       timers.forEach(clearTimeout);
       cleanups.forEach((fn) => fn());
-      audioRef.current?.pause();
+      activeAudio?.dispose();
+      if (audioRef.current === activeAudio) audioRef.current = null;
       document.body.classList.remove('body-segreto');
     };
   }, [card.name, card.rarity, isCyberCard]);
@@ -131,7 +132,16 @@ export default function CardDetail({ card, onCyber }: { card: Card; onCyber: () 
           </div>)}
         </section>
 
-        {vizOn && <div className="rs-detail-audio" role="status"><div className="audio-viz" aria-hidden="true">{Array.from({ length: 7 }, (_, i) => <div key={i} className="bar" />)}</div><span>Audio in riproduzione</span></div>}
+        <section className="rs-card-audio" aria-label="Audio della carta">
+          <div className="rs-detail-audio">
+            <button type="button" className="rs-audio-start" aria-describedby="rs-card-audio-status" disabled={audioState === 'waiting' || audioState === 'loading' || audioState === 'playing'} onClick={() => audioRef.current?.play()}>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="m8 4 12 8-12 8Z" /></svg>
+              {audioState === 'waiting' ? 'Audio in preparazione' : audioState === 'loading' ? 'Avvio audio…' : audioState === 'playing' ? 'Audio in riproduzione' : audioState === 'ended' ? 'Riascolta audio' : audioState === 'error' ? 'Riprova audio' : 'Riproduci audio'}
+            </button>
+            {audioState === 'playing' && <div className="audio-viz" aria-hidden="true">{Array.from({ length: 7 }, (_, i) => <div key={i} className="bar" />)}</div>}
+          </div>
+          <p id="rs-card-audio-status" role="status">{audioState === 'blocked' ? 'Il browser non ha avviato l’audio. Premi Riproduci audio per ascoltarlo.' : audioState === 'error' ? 'Audio non disponibile per questa carta. Puoi riprovare.' : audioState === 'ended' ? 'Riproduzione terminata.' : audioState === 'idle' ? 'Premi Riproduci audio per ascoltare la carta.' : ''}</p>
+        </section>
 
         <div className="rs-detail-actions">
           <button type="button" className="rs-action" onClick={fight}><span><Glyph name="sword" size={19} />Combatti con {card.name}</span></button>

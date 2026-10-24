@@ -3,14 +3,14 @@
 > Registro operativo tra sessioni. Aggiornarlo alla fine di ogni task, anche se non riuscito. Non registrare come fatto ciò che è soltanto pianificato.
 
 ## Stato attuale
-- **Fase attiva:** Risonanza approvato dall’utente il 2026-10-24, inclusa la nuova arena. Autorizzati test completi, merge in `main` e pubblicazione GitHub; deploy automatico del progetto esistente già autorizzato.
-- **Integrazione:** tutti i sei commit da `b7f1649` a `48c5980` riuniti in `main` con merge non fast-forward, senza conflitti e preservando la storia. Nessuna modifica alle regole in questo passaggio.
-- **Verifiche:** `npm test` 180/180 superati, `npm run typecheck` e `npm run build` riusciti; diff senza errori. Primo avvio test impedito dalla pipe IPC nel sandbox, poi suite eseguita con permessi locali adeguati. Warning build già noto: lockfile esterno e root inferita.
-- **Registro bug:** [BUG-RILEVATI.md](docs/BUG-RILEVATI.md), richiesto dall’utente: conferme mirate su codice attuale, prove QA già svolte, rischi residui, segnalazioni storiche non ricontrollate e problemi già corretti. Non è un audit completo e non autorizza altri fix.
-- **Sicurezza:** provider, moduli `lib`, formato/chiavi dei salvataggi e dipendenze invariati nei lotti Risonanza. Backup QA ripristinati byte per byte nelle prove precedenti. Nessuna azione sui salvataggi per questa integrazione o per redigere il registro.
-- **Pubblicazione:** `main` è il ramo di rilascio, destinato a un unico push con codice e memoria insieme; Vercel `gachamico` è collegato a `main`. Lo stato remoto/deploy va verificato sullo SHA pubblicato: queste note non attestano da sole che il sito sia online. Esito post-push comunicato nella risposta, senza secondo push di sole note.
-- **Metodo:** [METODO-DI-LAVORO.md](docs/METODO-DI-LAVORO.md); note precedenti storiche. `.agents/`, `skills-lock.json` e `check-assets.mts` dell’utente non tracciati, intatti ed esclusi.
-- **Limiti:** abilità inattive e altri difetti documentati restano aperti; B1 mitigato nella UI, idempotenza del motore ancora da verificare. Mobile provato visivamente in iframe, senza dispositivi fisici o preferenza di sistema movimento ridotto. Nessuna nuova prova di ascolto fisico/Safari-iOS.
+- **Fase attiva:** correzione progressiva del registro BUG-RILEVATI.md, autorizzata dall’utente il 2026-10-24. Un bug per volta. Primo intervento A3: recupero dell’autoplay degli MP3 nella scheda carta.
+- **Base pubblicata:** Risonanza `cf2bffb` su GitHub/main, deploy Vercel gachamico `2ME13wyNr9ypfHGrEFq16oTcWcaH` riuscito. Nel controllo precedente HTTP 200, navigazione completa e redirect /gacha→/summon; saldo di prova 61 e carta conservati, console senza errori. Anche il progetto legacy collegato ha eseguito un deploy, configurazione invariata.
+- **Lotto A3:** branch `work/audit-a3-card-audio`, base cf2bffb. Controller per singola carta, messaggio del blocco autoplay, pulsante manuale sincrono, stato di errore file/riascolto e rilascio; nessun aggiornamento tardivo dopo uscita o tentativo più recente. File e prove in [A3-AUDIO.md](docs/A3-AUDIO.md).
+- **Verifiche:** 8 test mirati e 188/188 complessivi; typecheck, build e diff riusciti. Browser reale: autoplay rifiutato su Il Trio Tarallo, ripresa al clic; errore asset assente su Michele Castaldo; ripresa dopo trasformazione di Michele e Cesarini. QA con controller reale: brano avanzato da 0,17 a 5,42 s, poi paused=true e src rimosso al rilascio.
+- **Registro aggiornato:** A3 chiuso; A6 pausa/mute resta aperto, B14 verificato solo per l’asset assente di Michele Castaldo. Nessuna correzione audio evocazioni R1/A4 o altre regole inclusa. I controlli di avvio non sono controlli di pausa.
+- **Sicurezza:** nessuna modifica a provider, store, chiavi/formato del salvataggio, combattimento, gacha o dipendenze. Nessuna azione di raccolta/spesa/importazione nei browser di prova; impostazioni del browser invariate. File QA fuori dal repository.
+- **Rilascio:** main è il ramo canonico; codice e memoria nello stesso push. Esito GitHub/Vercel della correzione da verificare sullo SHA pubblicato e comunicare nella risposta, senza secondo push di sole note.
+- **Limiti:** nessuna matrice di dispositivi fisici Safari/iOS o prova dell’uscita degli altoparlanti. Browser osserva eventi/tempo del media reale. Il file assente resta assente: A3 mostra l’errore, non lo inventa. Warning locale Next sul lockfile esterno già noto. `.agents/`, skills-lock.json e check-assets.mts dell’utente intatti/esclusi.
 - **Ultimo aggiornamento:** 2026-10-24.
 
 ## Collaborazione e stato di git (verificato dall'output dell'utente, 2026-10-15)
@@ -31,6 +31,14 @@
 - **Nuova autorizzazione 2026-10-22:** l'utente richiede commit e push dopo ogni modifica verificata, consolidamento su `main` e verifica/aggiornamento Vercel. Questa istruzione sostituisce i precedenti divieti di commit/push automatici; regola registrata anche in `AGENTS.md`.
 
 ## Registro degli interventi
+
+#### 2026-10-24 — A3: recupero manuale dell’audio della carta
+- Utente autorizza la revisione progressiva del registro, un bug alla volta; A3 confermato sul codice. Branch work/audit-a3-card-audio, base cf2bffb; nessuna modifica a salvataggi/regole.
+- CardDetail + CSS mirato, lib/card-audio.ts e tests/card-audio.test.ts: rifiuto autoplay esplicito, play nello stesso clic, singolo elemento, errori distinti, riascolto e cleanup con risposte tardive ignorate. Pausa/mute A6 separato.
+- 8/8 test mirati, 188/188 complessivi, typecheck/build/diff riusciti; warning root Next già noto. Browser app: Trio Tarallo bloccato→clic→playing, cambio carta con MP3 assente→errore, Michele e Cesarini dopo trasformazione→ripresa, uscita alla galleria.
+- QA locale con modulo reale e primo rifiuto simulato: HTMLAudio in riproduzione, tempo 0,17→5,42 s; dispose ferma il brano e rimuove src. Nessuna impostazione browser modificata, nessun salvataggio usato nel laboratorio. Limiti dispositivi/ascolto in docs/A3-AUDIO.md.
+- AGENTS, ROADMAP, AUDIT-BUG e BUG-RILEVATI aggiornati nello stesso commit. A3 chiuso, A6 aperto e B14 confermato solo parzialmente. Prossimo task A4/R1: ricontrollare lifecycle evocazioni attuale, senza implementarlo ora.
+- Unico rilascio main con memoria; esiti remoti nella risposta, da registrare al prossimo lotto. Nessun push anticipato del branch work. File locali dell’utente esclusi.
 
 #### 2026-10-24 — Integrazione Risonanza approvata e registro dei bug
 - Utente: approvata la nuova arena e autorizzati verifiche complete, merge in main, pubblicazione GitHub e file MD dei bug. Fetch remoto senza nuovi commit; sei commit Risonanza integrati con merge non fast-forward, senza conflitti, nessun branch cancellato.
@@ -240,8 +248,8 @@
 - **Rischi residui:** `legacyToRpg` conserva ancora il fallback a 50; `Card.stats`, `Enemy`, `EquipmentItem` e `BattleStats` usano ancora i nomi italiani con accento finché non si fanno i sotto-task.
 
 ## Prossima azione esatta
-1. Prossimo task singolo: **A3**, verificare avvio MP3 nella scheda carta, recupero dal rifiuto di autoplay e comando manuale, senza cambiare impostazioni del browser. Leggere prima la riga pertinente e il registro `docs/BUG-RILEVATI.md`.
-2. Non iniziare automaticamente altre correzioni o nuove regole. B5 e idempotenza B1 meritano attenzione, ma il registro non cambia da solo l’ordine stabilito in ROADMAP. Esiti del controllo remoto dell’integrazione nella risposta di consegna; ricontrollare lo SHA se serve confermarli in una sessione successiva.
+1. Prossimo task singolo **A4**: verificare ciclo di vita del suono delle evocazioni nel percorso attuale, considerando R1. Leggere le righe pertinenti di BUG-RILEVATI.md/AUDIT-BUG.md e cercare le chiamate reali: Risonanza non richiama il vecchio playCardSound.
+2. Non includere automaticamente A5/A6, abilità, regole o salvataggi. Le priorità di B5/B1 restano annotate; applicare un bug alla volta e discutere le nuove regole quando necessarie.
 
 ## Prompt breve da usare a ogni nuova sessione
 Leggi `AGENTS.md`, solo Stato attuale e Prossima azione di `PROGRESS.md`, e le righe pertinenti di `ROADMAP.md`. Segui il metodo vigente in `docs/METODO-DI-LAVORO.md`: prossimo lotto autorizzato, branch `work/*`, verifiche proporzionate, memoria insieme al codice. Risonanza richiede prima la revisione visiva dell'utente; nessun merge o deploy anticipato.

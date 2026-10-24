@@ -53,7 +53,7 @@ Metodo vigente adottato dall'utente: [METODO-DI-LAVORO.md](docs/METODO-DI-LAVORO
 8. Non segnare un task completato senza criteri di accettazione verificati.
 
 ## Ambito attuale
-Lotti Risonanza approvati e integrati in `main`: hub/evocazioni, galleria/dettaglio, collezione/backup, combattimento/pannelli e nuova arena. Registro aggiornato: `docs/BUG-RILEVATI.md`. Prossimo task singolo invariato: A3 audio, avvio manuale e rifiuto autoplay. Non correggere automaticamente gli altri bug del registro né cambiare regole o salvataggi.
+Revisione progressiva di `docs/BUG-RILEVATI.md`, autorizzata dall’utente il 2026-10-24: un bug alla volta, verifica del codice reale, test e memoria insieme. A3 corretto: avvio audio manuale dopo rifiuto autoplay. Prossimo task singolo A4: ciclo di vita delle evocazioni nel flusso attuale, considerando R1. Non cambiare automaticamente regole, salvataggi o altri bug nello stesso intervento.
 
 ## Formato della risposta finale dell'agente
 - **Task:** ...

@@ -92,6 +92,7 @@ Gli ID A/B rimandano al report storico [AUDIT-BUG.md](AUDIT-BUG.md). Le sue vecc
 |---|---|
 | A1 | Nome dell’MP3 di Il Trio Tarallo corretto, commit `9cf787d`; test dell’asset incluso nella suite attuale. Prova online storica registrata in PROGRESS.md. |
 | A2 | Ripresa di AudioContext corretta, commit `bb8af5f`; test dedicati inclusi nella suite. |
+| R2 — locale | Effetti delle rarità persi nel restyling e risultato singolo schiacciato: confermati e corretti nel lotto visivo `work/risonanza-rarity-reveal`. Verifiche UI e 36 test gacha/store; in attesa di revisione e pubblicazione. [Prove e limiti](RISONANZA-RARITA.md). |
 | A3 ✓ | Recupero manuale dal rifiuto autoplay implementato nella scheda carta. 8 test dedicati, 188 complessivi, typecheck/build e prova nel browser reale; errori file e tentativi tardivi gestiti. Limiti in A3-AUDIO.md. |
 | B2 | Sovrascritture tra schede protette con lock e controllo dei conflitti; test attuali su lock, conflitti e accesso negato. La segnalazione storica non descrive più il comportamento previsto. |
 | B3 | Evocazione e addebito persistiti insieme nel salvataggio; carta conservata anche senza confermare il risultato visivo. Coperto dai test e dalle verifiche locali Risonanza registrate. |
@@ -100,7 +101,7 @@ Gli ID A/B rimandano al report storico [AUDIT-BUG.md](AUDIT-BUG.md). Le sue vecc
 
 ## 4. Ordine di lavoro e limiti
 
-Il 2026-10-24 l’utente ha autorizzato la correzione progressiva dei bug del registro, **un bug per volta**, con verifiche e memoria aggiornata. A3 è il primo intervento concluso in questo percorso. Prossimo task singolo: **A4, verificare il ciclo di vita dell’audio delle evocazioni nel percorso attuale, considerando R1**. Non applicare alla cieca il vecchio report: il nuovo flusso non chiama l’helper precedente.
+Il 2026-10-24 l’utente ha autorizzato la correzione progressiva dei bug del registro, **un bug per volta**, con verifiche e memoria aggiornata. A3 è il primo intervento concluso in questo percorso. La successiva richiesta diretta anticipa il lotto visivo R2 (rarità/rivelazione), ora in revisione locale. Il prossimo task funzionale resta **A4, verificare il ciclo di vita dell’audio delle evocazioni nel percorso attuale, considerando R1**. Non applicare alla cieca il vecchio report: il nuovo flusso non chiama l’helper precedente.
 
 B5 merita priorità per i progressi e B1 richiede verifica dell’idempotenza prima di ampliare il motore. Le scelte su carte gratuite, sblocchi, bonus e bilanciamento vanno concordate; la richiesta di risolvere i bug non definisce da sola nuove regole di gioco.
 

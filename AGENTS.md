@@ -53,7 +53,7 @@ Metodo vigente adottato dall'utente: [METODO-DI-LAVORO.md](docs/METODO-DI-LAVORO
 8. Non segnare un task completato senza criteri di accettazione verificati.
 
 ## Ambito attuale
-Revisione progressiva di `docs/BUG-RILEVATI.md`, autorizzata dall’utente il 2026-10-24: un bug alla volta, verifica del codice reale, test e memoria insieme. A3 corretto: avvio audio manuale dopo rifiuto autoplay. Prossimo task singolo A4: ciclo di vita delle evocazioni nel flusso attuale, considerando R1. Non cambiare automaticamente regole, salvataggi o altri bug nello stesso intervento.
+Richiesta diretta dell’utente: ripristinare effetti delle rarità e migliorare la rivelazione delle carte, preservando salvataggi e regole. Lotto `work/risonanza-rarity-reveal` verificato localmente, in revisione visiva prima di push/merge/deploy. A4/R1 resta il prossimo task funzionale, sospeso durante questo lotto; non accorpare altri bug.
 
 ## Formato della risposta finale dell'agente
 - **Task:** ...

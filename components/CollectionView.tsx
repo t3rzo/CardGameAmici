@@ -8,6 +8,8 @@ import SafeImg from './SafeImg';
 import SaveTools from './SaveTools';
 import CatalogFrame from './redesign/CatalogFrame';
 import { Glyph } from './redesign/RisonanzaUI';
+import { CardAura } from './redesign/CardAura';
+import { rarityPresentation } from '@/lib/rarity-presentation';
 import { imageUrl } from '@/lib/assets';
 import { CARDS } from '@/lib/data/cards';
 import { collectionPoints, ownedCards } from '@/lib/game/collection';
@@ -40,8 +42,8 @@ export default function CollectionView() {
       {owned.length > 0 && <div className="rs-company-grid">{owned.map(({ card, entry }, index) => {
         const { props: portrait } = getImageProps({ src: imageUrl(card.name), alt: '', width: 360, height: 450, priority: index < 2, sizes: '(max-width: 580px) 90px, 122px' });
         return <Link key={card.name} href={`/?author=${encodeURIComponent(card.name)}`} className="rs-company-card" style={{ '--card-rarity': RARITY_COLORS[card.rarity], '--portrait-position': card.name === 'Umberto Cesarini' ? '15% 50%' : undefined } as CSSProperties}>
-          <div className="rs-company-portrait"><SafeImg {...portrait} loading={index < 2 ? 'eager' : 'lazy'} /></div>
-          <div className="rs-company-card-heading"><span className="rs-company-rarity">{card.rarity.replace('-', ' ')}</span><h2>{card.name}</h2><span className="rs-company-level">Livello {entry.level}</span></div>
+          <div className="rs-company-portrait"><SafeImg {...portrait} loading={index < 2 ? 'eager' : 'lazy'} /><CardAura card={card} /></div>
+          <div className="rs-company-card-heading"><span className="rs-company-rarity">{rarityPresentation(card).label}</span><h2>{card.name}</h2><span className="rs-company-level">Livello {entry.level}</span></div>
           <dl className="rs-company-stats"><div><dt>Attacco</dt><dd>{card.stats.attack}</dd></div><div><dt>Vita</dt><dd>{card.stats.health}</dd></div><div><dt>Difesa</dt><dd>{card.stats.defense}</dd></div><div><dt>Velocità</dt><dd>{card.stats.speed}</dd></div></dl>
           <span className="rs-company-card-link">Vedi carta <Glyph name="arrow" size={16} /></span>
         </Link>;

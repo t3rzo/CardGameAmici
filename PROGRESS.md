@@ -3,14 +3,14 @@
 > Registro operativo tra sessioni. Aggiornarlo alla fine di ogni task, anche se non riuscito. Non registrare come fatto ciò che è soltanto pianificato.
 
 ## Stato attuale
-- **Fase attiva:** correzione progressiva del registro BUG-RILEVATI.md, autorizzata dall’utente il 2026-10-24. Un bug per volta. Primo intervento A3: recupero dell’autoplay degli MP3 nella scheda carta.
-- **Base pubblicata:** Risonanza `cf2bffb` su GitHub/main, deploy Vercel gachamico `2ME13wyNr9ypfHGrEFq16oTcWcaH` riuscito. Nel controllo precedente HTTP 200, navigazione completa e redirect /gacha→/summon; saldo di prova 61 e carta conservati, console senza errori. Anche il progetto legacy collegato ha eseguito un deploy, configurazione invariata.
-- **Lotto A3:** branch `work/audit-a3-card-audio`, base cf2bffb. Controller per singola carta, messaggio del blocco autoplay, pulsante manuale sincrono, stato di errore file/riascolto e rilascio; nessun aggiornamento tardivo dopo uscita o tentativo più recente. File e prove in [A3-AUDIO.md](docs/A3-AUDIO.md).
-- **Verifiche:** 8 test mirati e 188/188 complessivi; typecheck, build e diff riusciti. Browser reale: autoplay rifiutato su Il Trio Tarallo, ripresa al clic; errore asset assente su Michele Castaldo; ripresa dopo trasformazione di Michele e Cesarini. QA con controller reale: brano avanzato da 0,17 a 5,42 s, poi paused=true e src rimosso al rilascio.
-- **Registro aggiornato:** A3 chiuso; A6 pausa/mute resta aperto, B14 verificato solo per l’asset assente di Michele Castaldo. Nessuna correzione audio evocazioni R1/A4 o altre regole inclusa. I controlli di avvio non sono controlli di pausa.
-- **Sicurezza:** nessuna modifica a provider, store, chiavi/formato del salvataggio, combattimento, gacha o dipendenze. Nessuna azione di raccolta/spesa/importazione nei browser di prova; impostazioni del browser invariate. File QA fuori dal repository.
-- **Rilascio:** main è il ramo canonico; codice e memoria nello stesso push. Esito GitHub/Vercel della correzione da verificare sullo SHA pubblicato e comunicare nella risposta, senza secondo push di sole note.
-- **Limiti:** nessuna matrice di dispositivi fisici Safari/iOS o prova dell’uscita degli altoparlanti. Browser osserva eventi/tempo del media reale. Il file assente resta assente: A3 mostra l’errore, non lo inventa. Warning locale Next sul lockfile esterno già noto. `.agents/`, skills-lock.json e check-assets.mts dell’utente intatti/esclusi.
+- **Lotto attivo:** richiesta diretta dell’utente: ripristino degli effetti delle rarità e rivelazione delle evocazioni. Branch `work/risonanza-rarity-reveal`, base `cadc970`; A4/R1 sospesi, non corretti in questo lotto.
+- **Base pubblicata verificata nel lotto precedente:** A3 integrato in main `cadc970` e pubblicato su GitHub; Vercel gachamico Ready, deploy `ABfpz2jj78ZZEWngbrgjj3FBcRCm`. Audio manuale verificato online. I file audio mancanti e pausa/mute A6 restano separati.
+- **Interfaccia:** cornici condivise per tutte le rarità; arcobaleno/foil delle mitiche, aura astrale delle segrete, scansione ciano/magenta Netrunner. Galleria, collezione, dettaglio, hub, miniature, pannelli e alleato in arena. Netrunner resta Segreto; trasformazione del dettaglio preservata.
+- **Evocazioni:** rivelazione verticale 3:4, entrata prospettica e luce secondo l’identità; x10 carta per carta, salto al riepilogo e riesame. Una sola richiesta di estrazione; Escape, annunci e ritorno al pulsante. Salvataggio già persistito prima dell’animazione, come prima.
+- **Verifiche:** 36/36 test mirati gacha/store, typecheck e diff; browser app reale con 25 cornici e trasformazione Netrunner; laboratorio con componenti reali per x1/x10, 10 passi, riepilogo/riesame/Escape/focus e miniature. Desktop, 390 e 320 px; regole reduced-motion forzate nel solo laboratorio: animazioni none, contenuto visibile.
+- **Sicurezza QA:** nessuna estrazione/importazione nel salvataggio reale; esportazioni iniziale/finale identiche byte per byte. Il controllo automatico ha respinto l’importazione dimostrativa nel QA preesistente: sostituita con fixture esclusivamente in memoria, fuori repo. Collezione/pannelli verificati anche con tutte le carte senza storage.
+- **Integrità:** provider/store, catalogo, probabilità, formato/chiavi del salvataggio, calcoli/gestori di combattimento e lifecycle audio invariati. Nessuna dipendenza o configurazione di deploy modificata; `.agents/`, skills-lock.json e check-assets.mts dell’utente esclusi.
+- **Rilascio e limiti:** commit locale con codice e memoria; nessun push, merge o deploy prima della revisione visiva. Suite completa/build rinviate al merge secondo il metodo; nessuna prova su telefoni fisici o preferenza OS modificata. Prove e file in [RISONANZA-RARITA.md](docs/RISONANZA-RARITA.md).
 - **Ultimo aggiornamento:** 2026-10-24.
 
 ## Collaborazione e stato di git (verificato dall'output dell'utente, 2026-10-15)
@@ -31,6 +31,14 @@
 - **Nuova autorizzazione 2026-10-22:** l'utente richiede commit e push dopo ogni modifica verificata, consolidamento su `main` e verifica/aggiornamento Vercel. Questa istruzione sostituisce i precedenti divieti di commit/push automatici; regola registrata anche in `AGENTS.md`.
 
 ## Registro degli interventi
+
+#### 2026-10-24 — Risonanza: rarità e rivelazione delle carte
+- Regressione segnalata dall’utente: le nuove viste ignoravano gli effetti legacy; il risultato singolo riempiva la griglia con una foto alta 160 px. Lotto visivo prioritario rispetto ad A4/R1.
+- CardAura/CSS e helper di presentazione condivisi nelle viste attive; SummonReveal/CSS sostituisce la vecchia griglia. Arcobaleno mitico, aura segreta, scansione Netrunner e colori delle altre rarità; proporzioni 3:4 e sequenza x10 accessibile.
+- 36/36 test gacha/store, typecheck e diff riusciti; browser reale galleria/dettaglio, laboratorio x1/x10 completo, riepilogo, riesame, Escape e focus restituito. Screenshot desktop/390/320 fuori repo; reduced-motion verificato con stylesheet QA forzato.
+- Importazione nel QA preesistente respinta dal controllo automatico e non eseguita; alternativa con dati solo in memoria. Backup iniziale/finale del QA identici byte per byte, nessun salvataggio utente modificato.
+- Catalogo, provider, storage, gacha, timer/calcoli di combattimento e audio A3 invariati; nessuna dipendenza. Fixture e asset di prova esclusi dal commit.
+- Documenti AGENTS/ROADMAP/BUG-RILEVATI aggiornati con il codice. Solo commit locale: revisione visiva prima di push/merge/deploy, poi unica verifica completa. Nessuna build o suite completa anticipata.
 
 #### 2026-10-24 — A3: recupero manuale dell’audio della carta
 - Utente autorizza la revisione progressiva del registro, un bug alla volta; A3 confermato sul codice. Branch work/audit-a3-card-audio, base cf2bffb; nessuna modifica a salvataggi/regole.
@@ -248,8 +256,8 @@
 - **Rischi residui:** `legacyToRpg` conserva ancora il fallback a 50; `Card.stats`, `Enemy`, `EquipmentItem` e `BattleStats` usano ancora i nomi italiani con accento finché non si fanno i sotto-task.
 
 ## Prossima azione esatta
-1. Prossimo task singolo **A4**: verificare ciclo di vita del suono delle evocazioni nel percorso attuale, considerando R1. Leggere le righe pertinenti di BUG-RILEVATI.md/AUDIT-BUG.md e cercare le chiamate reali: Risonanza non richiama il vecchio playCardSound.
-2. Non includere automaticamente A5/A6, abilità, regole o salvataggi. Le priorità di B5/B1 restano annotate; applicare un bug alla volta e discutere le nuove regole quando necessarie.
+1. Revisione visiva dell’utente del lotto rarità/rivelazione, documentato in docs/RISONANZA-RARITA.md. Nessun push del branch: work/* non è escluso dai deploy. Dopo approvazione, unica suite completa + typecheck/build, merge che preserva la storia e pubblicazione/verifica Vercel.
+2. Successivo task funzionale singolo A4/R1: verificare ciclo di vita del suono delle evocazioni nel percorso attuale; non incluso in questo lotto. A5/A6, regole e salvataggi separati.
 
 ## Prompt breve da usare a ogni nuova sessione
 Leggi `AGENTS.md`, solo Stato attuale e Prossima azione di `PROGRESS.md`, e le righe pertinenti di `ROADMAP.md`. Segui il metodo vigente in `docs/METODO-DI-LAVORO.md`: prossimo lotto autorizzato, branch `work/*`, verifiche proporzionate, memoria insieme al codice. Risonanza richiede prima la revisione visiva dell'utente; nessun merge o deploy anticipato.

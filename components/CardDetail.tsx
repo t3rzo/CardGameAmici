@@ -4,6 +4,8 @@ import { useRouter } from 'next/navigation';
 import { getImageProps } from 'next/image';
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { Glyph } from './redesign/RisonanzaUI';
+import { CardAura } from './redesign/CardAura';
+import { rarityPresentation } from '@/lib/rarity-presentation';
 import EquipModal from './EquipModal';
 import { useGame } from './GameProvider';
 import RarityCounter from './RarityCounter';
@@ -108,13 +110,13 @@ export default function CardDetail({ card, onCyber }: { card: Card; onCyber: () 
   }, [slot]);
 
   const cyber = phase === 'cyber';
-  const badgeText = cyber ? 'NETRUNNER' : isCyberCard ? 'comune' : card.rarity;
+  const badgeText = cyber ? rarityPresentation(card).label : isCyberCard ? 'comune' : card.rarity;
   const { props: portrait } = getImageProps({ src: imageUrl(card.name), alt: card.name, width: 900, height: 1125, priority: true, sizes: '(max-width: 800px) 90vw, 40vw' });
 
   return (
     <article className="rs-detail" data-phase={phase} style={{ '--card-rarity': RARITY_COLORS[card.rarity], '--portrait-position': card.name === 'Umberto Cesarini' ? '15% 50%' : undefined } as CSSProperties} aria-labelledby="rs-detail-name">
       <div className="rs-detail-visual">
-        <div className="rs-detail-photo"><SafeImg {...portrait} fetchPriority="high" /><div className="rs-detail-photo-shade" /></div>
+        <div className="rs-detail-photo"><SafeImg {...portrait} fetchPriority="high" /><div className="rs-detail-photo-shade" /><CardAura card={isCyberCard && !cyber ? { name: card.name, rarity: 'comune' } : card} /></div>
         <span className="rs-detail-rarity"><Glyph name="star" size={17} />{badgeText}</span>
         <div className="rs-detail-photo-caption"><span>Una carta. Una storia.</span><strong>{owned ? `Nella collezione · livello ${game.collection[card.name].level}` : 'Ancora da incontrare'}</strong></div>
         {isCyberCard && <span className="rs-detail-signal" role="status">{cyber ? 'Connessione stabilita' : 'Connessione in corso…'}</span>}

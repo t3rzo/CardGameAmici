@@ -1,6 +1,7 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
+import Link from 'next/link';
 import { useEffect, useReducer, useRef, useState } from 'react';
 import { useGame } from './GameProvider';
 import SafeImg from './SafeImg';
@@ -25,6 +26,7 @@ import {
   nextZone,
   pickEnemy,
   playerBattleStats,
+  resolveBattleZone,
   resolveDefeat,
   resolveVictory,
 } from '@/lib/game/battle';
@@ -38,17 +40,30 @@ interface Props {
 
 /** Il nemico si sceglie a caso solo sul client, dopo il mount, per non rompere l'hydration. */
 export default function Battle({ cardName, zoneId }: Props) {
+  const game = useGame();
   const card = (cardName ? findCard(cardName) : undefined) ?? findCard(DEFAULT_CARD);
   const name = card?.name ?? DEFAULT_CARD;
-  const zone = ZONES.find((z) => z.id === zoneId) ?? ZONES[0];
+  const { zone, allowed } = resolveBattleZone(zoneId, game.save.level);
   const [round, setRound] = useState(0);
   const key = `${name}|${zone.id}|${round}`;
   const [picked, setPicked] = useState<{ key: string; enemy: Enemy } | null>(null);
 
   useEffect(() => {
+    if (!game.ready || !allowed) {
+      setPicked(null);
+      return;
+    }
     setPicked({ key, enemy: pickEnemy(zone) });
-  }, [key, zone]);
+  }, [key, zone, game.ready, allowed]);
 
+  if (!game.ready) return <CatalogFrame activePath="/battle"><p role="status">Preparazione del combattimento…</p></CatalogFrame>;
+  if (!allowed) return (
+    <CatalogFrame activePath="/battle">
+      <h1>Zona bloccata</h1>
+      <p>Questa zona richiede il livello {zone.livelloMin}. Il tuo livello è {game.save.level}.</p>
+      <Link href={`/battle?card=${encodeURIComponent(name)}&zone=foresta`}>Torna alla Foresta</Link>
+    </CatalogFrame>
+  );
   if (!picked || picked.key !== key) return <CatalogFrame activePath="/battle"><p role="status">Preparazione del combattimento…</p></CatalogFrame>;
   return (
     <CatalogFrame activePath="/battle"><Fight
@@ -311,7 +326,7 @@ function Fight({ name, player, zone, enemy, onRetry }: FightProps) {
       <header className="rs-combat-intro">
         <div><h1 id="rs-combat-title">{zone.nome}</h1><p>{zone.descrizione}</p></div>
         <div className="rs-zone-control"><label htmlFor="rs-zone-select">Cambia zona</label><select id="rs-zone-select" value={zone.id} onChange={(e) => router.push(`/battle?card=${encodeURIComponent(name)}&zone=${encodeURIComponent(e.target.value)}`)}>
-          {ZONES.map((z) => <option key={z.id} value={z.id}>{z.nome} (Lv≥{z.livelloMin})</option>)}
+          {ZONES.map((z) => <option key={z.id} value={z.id} disabled={!resolveBattleZone(z.id, game.save.level).allowed}>{z.nome} (Lv≥{z.livelloMin})</option>)}
         </select></div>
       </header>
       <div className="rs-combat-stage" data-impact={shaking ?? 'none'}>

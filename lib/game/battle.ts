@@ -45,6 +45,11 @@ export function availableZones(playerLevel: number): Zone[] {
   return ZONES.filter((z) => z.livelloMin <= playerLevel);
 }
 
+export function resolveBattleZone(zoneId: string | undefined, playerLevel: number): { zone: Zone; allowed: boolean } {
+  const zone = ZONES.find((z) => z.id === zoneId) ?? ZONES[0];
+  return { zone, allowed: availableZones(playerLevel).includes(zone) };
+}
+
 export function nextZone(playerLevel: number, currentId: string): Zone | null {
   const available = availableZones(playerLevel);
   const idx = available.findIndex((z) => z.id === currentId);

@@ -8,6 +8,7 @@ import {
   nextZone,
   pickEnemy,
   playerBattleStats,
+  resolveBattleZone,
   resolveDefeat,
   resolveVictory,
   xpToReach,
@@ -104,4 +105,35 @@ test('nextZone: sblocco per livello', () => {
   assert.equal(nextZone(5, 'foresta')?.id, 'città');
   assert.equal(nextZone(8, 'città')?.id, 'torre');
   assert.equal(nextZone(8, 'torre'), null);
+});
+
+test('B9: accesso alle zone ai livelli di confine', () => {
+  for (const [id, level, expected] of [
+    ['foresta', 1, true], ['città', 1, false],
+    ['città', 4, false], ['città', 5, true],
+    ['torre', 1, false], ['torre', 7, false], ['torre', 8, true],
+  ] as const) {
+    const access = resolveBattleZone(id, level);
+    assert.equal(access.zone.id, id);
+    assert.equal(access.zone, ZONES.find(zone => zone.id === id));
+    assert.equal(access.allowed, expected, `${id}, livello${level}`);
+  }
+  for (const zone of ZONES) assert.equal(resolveBattleZone(zone.id, 8).allowed, true);
+});
+
+test('B9: ID assente o ignoto mantiene la Foresta canonica', () => {
+  for (const id of [undefined, '', 'inesistente']) {
+    const access = resolveBattleZone(id, 1);
+    assert.equal(access.zone, ZONES[0]);
+    assert.equal(access.allowed, true);
+  }
+});
+
+test('B9: ID Città da URL e catalogo senza mutazioni', () => {
+  const before = JSON.stringify(ZONES);
+  const id = new URL('http://qa.invalid/battle?zone=citt%C3%A0').searchParams.get('zone') ?? undefined;
+  assert.equal(resolveBattleZone(id, 4).allowed, false);
+  assert.equal(resolveBattleZone(id, 5).zone.id, 'città');
+  assert.equal(resolveBattleZone(id, 5).allowed, true);
+  assert.equal(JSON.stringify(ZONES), before);
 });

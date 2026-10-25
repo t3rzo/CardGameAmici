@@ -3,14 +3,14 @@
 > Registro operativo tra sessioni. Aggiornarlo alla fine di ogni task, anche se non riuscito. Non registrare come fatto ciò che è soltanto pianificato.
 
 ## Stato attuale
-- **Lotto corrente:** A6, pausa/ripresa e silenziamento del brano nel dettaglio carta; branch `work/audit-a6-audio-controls`, base main `b6f1b0d`. Nessun altro bug implementato.
-- **Base pubblicata verificata nel lotto precedente:** A5 integrato in main `b6f1b0d`, GitHub allineato, Vercel gachamico success `8RuwqVhmA81MARu4TcoEcVibmMjy` e sito HTTP 200. Dettaglio online con cornice mitica e GIF chiusa/non caricata; legacy anch’esso success, nessuna configurazione cambiata.
-- **A6:** stesso media per play/pausa/ripresa e mute; avvio pendente annullabile, eventi tardivi non riattivano il brano. Toggle accessibile aria-pressed, mute locale azzerato al cambio carta e applicato prima dell’avvio ritardato Netrunner. Riprova autoplay/errori e cleanup precedenti conservati; evocazioni invariate.
-- **Verifiche:** 16/16 test controller, cinque nuovi falliscono sulla copia precedente; suite completa 199/199, typecheck/build/diff superati. Browser: tempo fermo a 0,290956 s e ripresa a 0,290960 s; mute da tastiera, Netrunner già muted=true al primo playing, avvio pendente simulato annullato e ripreso con media reale, errore MP3 assente preservato. Prove in docs/A6-CONTROLLI-AUDIO.md.
-- **Integrità:** nessuna modifica a provider/store, chiavi/formato del salvataggio, catalogo, regole, gacha, combattimento, dipendenze o deploy. Fixture con provider in memoria e media reali, nessuna operazione sui progressi o preferenza OS/browser. File dell’utente .agents/, skills-lock.json e check-assets.mts intatti/esclusi.
-- **Rilascio:** codice/test/memoria nello stesso commit; merge main preservando la storia e unico push secondo autorizzazione permanente. Verificare SHA remoto, Ready gachamico e controlli online; esiti post-push nella risposta e nel prossimo lotto, senza secondo push documentale. Dev ripristinato su 3103 dopo la build.
-- **Limiti:** mute per apertura carta e relativo MP3, non impostazione globale degli effetti sonori. File assenti non ricreati; autoplay subordinato al browser. Nessuna prova altoparlanti/telefoni fisici. Warning root Next preesistente. B5 e gli altri bug separati.
-- **Ultimo aggiornamento:** 2026-10-25. Prossimo task singolo B5: ricontrollare rimozione accidentale carte e recuperabilità senza cancellare progressi dell’utente.
+- **Lotto corrente B5:** branch `work/audit-b5-owned-status`, base main `2d786e8` (A6 già pubblicato/verificato nel lotto precedente). Stato posseduto non interattivo; aggiunta tramite `addCards` idempotente. Nessun altro bug implementato.
+- **Prove:** vecchio pulsante elimina in memoria una carta livello 7/123 XP; nuovo stato conserva il salvataggio byte per byte, zero scritture. Carta assente aggiunta una sola volta; nessuna modifica ai salvataggi reali.
+- **Controlli:** 38 test mirati, suite 200/200, typecheck, build locale e diff superati. Il nuovo test copre l’API già sicura; la regressione UI è verificata prima/dopo nel browser. Prove in `docs/B5-COLLEZIONE.md`.
+- **Integrità:** store/state/schema/regole invariati; API legacy `toggleCard` mantenuta, nessuna chiamata nei componenti UI attivi. Nessuna dipendenza nuova; file utente `.agents/`, `skills-lock.json`, `check-assets.mts` esclusi.
+- **Pubblicazione:** ultima correzione dell’utente: **solo GitHub, nessun Vercel**. Aggiunto `vercel.json` con `git.deploymentEnabled: false` per tutti i branch; metodo e AGENTS allineati. Nessuna impostazione del pannello modificata.
+- **Rilascio B5:** codice/test/memoria insieme, merge main e unico push dopo verifiche. Esiti SHA/stati GitHub da controllare post-push e riferire senza secondo commit documentale; nessuna prova sulla produzione e nessuna dichiarazione di sito aggiornato.
+- **Limiti:** non ricostruisce progressi già cancellati; aggiunte gratuite B4 invariate. Warning Next sul lockfile esterno preesistente. Dev ripristinato su 3103.
+- **Ultimo aggiornamento:** 2026-10-25. Prossimo task singolo B1: verificare idempotenza di `finish` e premi, senza ampliare il combattimento.
 
 ## Collaborazione e stato di git (verificato dall'output dell'utente, 2026-10-15)
 > Sezione storica: il consolidamento del 2026-10-22 è stato richiesto esplicitamente dall'utente. Stato aggiornato nel registro sotto; le vecchie indicazioni di attendere una decisione prima del merge sono superate da questa autorizzazione.
@@ -27,9 +27,16 @@
 - Dal 2026-10-22 l'agente accede direttamente al repository locale e a Git. Le note precedenti su consegne zip e assenza di accesso descrivono il vecchio ambiente.
 - Evitare modifiche distruttive; mantenere le chiavi legacy finché la migrazione dati non è verificata.
 - Terminologia richiesta dall'utente: “salvataggio” nei messaggi e nelle nuove note; registrata in `AGENTS.md` e applicata anche ai messaggi preesistenti di backup/conflitto/attesa.
-- **Nuova autorizzazione 2026-10-22:** l'utente richiede commit e push dopo ogni modifica verificata, consolidamento su `main` e verifica/aggiornamento Vercel. Questa istruzione sostituisce i precedenti divieti di commit/push automatici; regola registrata anche in `AGENTS.md`.
+- **Autorizzazione storica 2026-10-22 (Vercel revocato dalla correzione del 2026-10-25):** l'utente richiede commit e push dopo ogni modifica verificata, consolidamento su `main` e verifica/aggiornamento Vercel. Questa istruzione sostituisce i precedenti divieti di commit/push automatici; regola registrata anche in `AGENTS.md`.
 
 ## Registro degli interventi
+
+#### 2026-10-25 — B5: stato posseduto sicuro e pubblicazione solo GitHub
+- Riprodotto nel browser in memoria: vecchio pulsante cancella carta livello 7/123 XP. CardDetail ora usa uno stato non interattivo e `addCards` per l’aggiunta; CSS limitato al testo di stato.
+- Nuovo stato: zero chiamate/scritture e JSON identico; carta assente aggiunta una volta senza alterare valuta/altri progressi. Nessun salvataggio reale toccato; API legacy preservata senza chiamate UI attive.
+- Test store di aggiunta ripetuta: zero scritture/notifiche, progressi intatti anche riaprendo lo store. 38 mirati e 200 completi, typecheck/build/diff superati; prova red/green della UI nel browser, non nel test dell’API.
+- Utente corregge la pubblicazione: solo GitHub. Aggiunto blocco globale `git.deploymentEnabled: false`, allineati metodo/AGENTS/roadmap/registri; rapporto `docs/B5-COLLEZIONE.md`. Nessun deploy o preview richiesto.
+- Unico push main dopo merge con memoria; verificare SHA e stati GitHub post-push. Non ricostruiti progressi già cancellati; B4 invariato, prossimo B1. File utente esclusi, dev ripristinato su 3103.
 
 #### 2026-10-25 — A6: pausa/ripresa e mute nel dettaglio
 - Bug confermato: comando disabilitato durante play, mute assente. Controller + CardDetail/CSS e test; aggiunti pause/setMuted, stato paused, annullamento avvio pendente e toggle accessibile locale.
@@ -288,8 +295,8 @@
 - **Rischi residui:** `legacyToRpg` conserva ancora il fallback a 50; `Card.stats`, `Enemy`, `EquipmentItem` e `BattleStats` usano ancora i nomi italiani con accento finché non si fanno i sotto-task.
 
 ## Prossima azione esatta
-1. Completare rilascio A6 verificato: commit con memoria, merge main, unico push, verifica SHA GitHub/Ready gachamico e controlli audio online in sola lettura rispetto ai progressi. Nessun cambio configurazioni di deploy.
-2. A rilascio verificato, prossimo task singolo B5: verificare rimozione accidentale delle carte e recuperabilità; leggere solo righe/file pertinenti, non provocare cancellazioni sul salvataggio dell’utente e non accorpare altri bug.
+1. Se B5 è ancora locale, completare commit/merge e unico push GitHub con `git.deploymentEnabled: false`; verificare SHA/stati senza avviare Vercel. Non ripetere i controlli già riusciti se il codice non cambia.
+2. A pubblicazione verificata, prossimo task singolo B1: confrontare `finish` e timer del colpo mortale col rischio di premi duplicati; riprodurre solo in memoria prima di modificare il motore. B4 e nuove regole restano separati.
 
 ## Prompt breve da usare a ogni nuova sessione
-Leggi `AGENTS.md`, solo Stato attuale e Prossima azione di `PROGRESS.md`, e le righe pertinenti di `ROADMAP.md`. Segui il metodo vigente in `docs/METODO-DI-LAVORO.md`: prossimo lotto autorizzato, branch `work/*`, verifiche proporzionate, memoria insieme al codice. Risonanza richiede prima la revisione visiva dell'utente; nessun merge o deploy anticipato.
+Leggi `AGENTS.md`, solo Stato attuale e Prossima azione di `PROGRESS.md`, e le righe pertinenti di `ROADMAP.md`. Segui `docs/METODO-DI-LAVORO.md`: un bug per volta, branch `work/*`, verifiche proporzionate, memoria insieme al codice. Pubblica solo GitHub, blocco globale Vercel mantenuto. Nuovi lotti visivi Risonanza richiedono revisione prima del merge.

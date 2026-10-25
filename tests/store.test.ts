@@ -24,6 +24,32 @@ const card = (name: string) => {
 };
 const stored = (s: FakeStorage) => JSON.parse(s.data.get(SAVE_KEY) ?? 'null');
 
+test('B5: aggiungere ripetutamente una carta posseduta preserva progressi e storage senza scritture', () => {
+  const storage = new FakeStorage();
+  const save = newGameSave(NOW);
+  save.flags.welcomeBonusGranted = true;
+  save.player = { level: 4, xp: 250 };
+  save.currency.fragments = 320;
+  save.collection = {
+    'Marco Manna': { collectedAt: 1000, level: 7, xp: 123 },
+    'Carta Rimossa': { collectedAt: 2000, level: 9, xp: 75 },
+  };
+  save.equipment = { 'Marco Manna': { weapon: 'Pugnale da Cucina' } };
+  save.inventory = { potions: 3, items: ['Pugnale da Cucina', 'Oggetto Rimosso'] };
+  storage.data.set(SAVE_KEY, JSON.stringify(save));
+  const { store } = open(storage);
+  const before = storage.getItem(SAVE_KEY);
+  let writes = 0;
+  let notifications = 0;
+  storage.failSet = () => { writes++; return false; };
+  store.subscribe(() => notifications++);
+  for (let i = 0; i < 3; i++) assert.equal(store.addCards([card('Marco Manna')]), 0);
+  assert.equal(writes, 0);
+  assert.equal(notifications, 0);
+  assert.equal(storage.getItem(SAVE_KEY), before, 'conserva anche timestamp, equipaggiamento e campi sconosciuti');
+  assert.deepEqual(open(storage).store.getState().collection, save.collection);
+});
+
 test('prima apertura: 100 Fragment, salvataggio creato, avviso di benvenuto una sola volta', () => {
   const storage = new FakeStorage();
   const { store, notices } = open(storage);

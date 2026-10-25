@@ -2,13 +2,15 @@
 
 Obiettivo: stessa sicurezza sui dati, molto meno costo. Il costo di una sessione viene da quattro cose: **quanto si legge**, **quanti comandi si lanciano**, **quanti deploy partono**, **quanto si scrive nelle risposte**. Le regole qui sotto agiscono su queste quattro. Le protezioni sui dati (sezione 7) non si ottimizzano.
 
+> **Correzione vincolante dell’utente, 2026-10-25:** pubblicare solo su GitHub, senza deploy o preview Vercel. Le indicazioni precedenti sul deploy sono sostituite dalla sezione 4.
+
 ## 0. Avvio di sessione (incollabile)
 
-> Leggi `AGENTS.md` e solo le sezioni "Stato attuale" e "Prossima azione" di `PROGRESS.md`. Prendi il prossimo lotto (1-4 correzioni correlate). Per ogni ID leggi solo la sua riga in `docs/AUDIT-BUG.md` e verifica con una ricerca mirata che il difetto esista ancora. Lavora su un branch `work/<lotto>`, un commit per correzione, verifica proporzionata (sezione 3), push solo del branch. Unisci in `main` solo a lotto verificato e con il mio via libera se tocca dati, valuta o regole. Riepilogo finale in 8 righe.
+> Leggi `AGENTS.md` e solo le sezioni "Stato attuale" e "Prossima azione" di `PROGRESS.md`. Prendi il prossimo lotto (1-4 correzioni correlate). Per ogni ID leggi solo la sua riga in `docs/AUDIT-BUG.md` e verifica con una ricerca mirata che il difetto esista ancora. Lavora su un branch `work/<lotto>`, un commit per correzione, verifica proporzionata (sezione 3), pubblicazione solo GitHub secondo la sezione 4. Unisci in `main` solo a lotto verificato e con il mio via libera se tocca dati, valuta o regole. Riepilogo finale in 8 righe.
 
 ## 1. Lotti invece di un task alla volta
 
-- Un **lotto** è fatto di 1-4 correzioni correlate (stessi file o stessa area). Un solo ciclo di verifica, un solo push, un solo deploy.
+- Un **lotto** è fatto di 1-4 correzioni correlate (stessi file o stessa area). Un solo ciclo di verifica, un solo push su GitHub, nessun deploy.
 - **Un commit per correzione**, così la storia resta pulita e si può annullare una singola correzione.
 - **Non accorpare** quando il lotto cambia il formato dei dati o la migrazione, cambia regole di gioco ancora da approvare, oppure due correzioni toccano lo stesso codice con effetti difficili da separare. In quei casi un task per volta, come prima.
 - Ordine dei lotti: prima i difetti che perdono o duplicano dati e valuta (B1, B2, B3), poi audio, poi bilanciamento.
@@ -34,41 +36,23 @@ Perché conta: un `PROGRESS.md` di 30 KB letto per intero a ogni sessione costa 
 | Dati, valuta, salvataggi, migrazioni | Come sopra, più rottura deliberata del codice per vedere che i test reagiscano. Solo qui. |
 | Componenti e interfaccia | `typecheck` per ogni correzione; **una sola passata nel browser per lotto** con checklist. |
 | Solo documentazione o nomi di file | Nessun test; `git diff` per controllare cosa cambia. |
-| Prima del merge su `main` | `npm run verify:full` (test + typecheck + build), **una volta per lotto**. |
+| Prima del merge su `main` | `npm test`, `npm run typecheck`, `npm run build`, **una volta per lotto**, riusando i controlli già eseguiti sul codice finale. |
 
 Regole di economia:
 - La suite si esegue **una volta**. Tre volte solo se c'è un sospetto concreto di test instabile.
 - La build si esegue prima del merge, non a ogni correzione.
 - I risultati si riportano come righe di esito (`tail`, conteggio di test passati), non come log interi.
-- Script consigliati in `package.json`: `"verify": "npm test && npm run typecheck"` e `"verify:full": "npm run verify && npm run build"`.
+- Gli script `verify`/`verify:full` non sono presenti: usare quelli verificati sopra, senza aggiungere dipendenze o script per questo motivo.
 
-## 4. Git e Vercel con il minimo di deploy
+## 4. GitHub soltanto, nessun deploy Vercel
 
-**Fatto verificato nella documentazione di Vercel.** Un push a un branch collegato crea un deploy. Se si usa "Ignored Build Step" (exit 0 = salta, exit 1 = costruisci) la build viene annullata ma **conta comunque come deploy** per le quote. Per non creare proprio il deploy serve disattivarlo per quel branch in `vercel.json`.
+1. Lavorare su `work/<lotto>`. Prima di pubblicare, `vercel.json` deve contenere `"git": { "deploymentEnabled": false }`: blocca i deploy automatici Git su tutti i branch, incluso `main`. Riferimento: [documentazione ufficiale](https://vercel.com/docs/project-configuration/git-configuration).
+2. Conservare il blocco nel commit pubblicato. Non usare Ignored Build Step come sostituto e non avviare CLI, preview o deploy Vercel manuali. Non cambiare configurazioni dal pannello.
+3. A lotto verificato e autorizzato: merge `--no-ff` in `main`, un solo push su GitHub. Nessun force push né cancellazione del lavoro dei collaboratori.
+4. Codice, test e memoria viaggiano insieme. Dopo il push verificare lo SHA remoto e controllare una volta gli stati GitHub per rilevare eventuali deploy inattesi. Esiti post-push nella risposta e nel prossimo lotto; nessun secondo push documentale.
+5. Il sito pubblico resta alla versione precedente: un push GitHub non equivale a una pubblicazione online.
 
-**Flusso consigliato**
-1. Si lavora su `work/<lotto>` (per esempio `work/audit-a3`). Il push del branch serve da copia di sicurezza e per condividere, non produce nessun deploy.
-2. Si aggiunge a `vercel.json` (se il file esiste già, si **unisce** al contenuto, non lo si sovrascrive):
-   ```json
-   { "git": { "deploymentEnabled": { "work/*": false } } }
-   ```
-   Con questo i branch `work/*` non creano deploy né consumano quota; resta attivo solo `main`.
-3. A lotto verificato: `git switch main`, `git merge --no-ff work/<lotto>`, `git push`. **Un solo push, un solo deploy.**
-4. La documentazione viaggia **nello stesso commit o nello stesso push** del codice. Niente secondo push di sola documentazione. Una nota emersa dopo la prova online entra nel lotto successivo.
-5. Dopo il deploy: **un solo controllo** quando risulta "Ready" (stato del deploy e una richiesta a https://gachamico.vercel.app), non un'interrogazione ripetuta. Poi la checklist del browser, una volta.
-
-**Facoltativo, per risparmiare minuti di build**: in Vercel → Settings → Git → Ignored Build Step, comando
-```
-git diff --quiet HEAD^ HEAD -- app components lib public package.json package-lock.json next.config.mjs tsconfig.json vercel.json
-```
-Salta la build se cambiano solo documenti e test. Attenzione: funziona solo se si unisce con `--no-ff` o `--squash`. Con un'unione "fast-forward" `HEAD^` indica soltanto l'ultimo commit: se è di sola documentazione, Vercel salterebbe la build anche se i commit precedenti cambiavano il codice.
-
-**Provare senza Vercel**
-- Comportamento di produzione in locale: `npm run build && npm start`.
-- Prova sul telefono, stessa rete: `npm run dev -- -H 0.0.0.0` e aprire l'indirizzo IP del computer.
-- Salvataggi: il dominio non va cambiato, perché i dati del browser dipendono dall'indirizzo.
-
-**Annullare un problema**: `git revert` della correzione, oppure dal pannello Deployments riportare in produzione il deploy precedente.
+Provare in locale, fermando il server di sviluppo prima della build e ripristinandolo dopo. Le prove che eliminano carte o assegnano premi usano fixture in memoria, senza modificare i salvataggi dell’utente. Un eventuale ripristino del codice passa da `git revert`; i deploy restano vietati fino a nuova richiesta.
 
 ## 5. Quando usare il livello di ragionamento alto
 
@@ -106,14 +90,12 @@ Se lo strumento non consente di cambiare livello per ogni messaggio, si risparmi
 | Prima | Ora | Effetto |
 |---|---|---|
 | Un problema per intervento | Lotti di 1-4 correzioni correlate | Meno sessioni e meno verifiche ripetute |
-| Push su `main` a ogni task, più un secondo push per la memoria | Branch `work/*` senza deploy; un merge e un deploy per lotto | Con 10 correzioni: circa 20 deploy diventano 3 o 4 (conto aritmetico, non misura) |
+| Push su `main` a ogni task, più un secondo push per la memoria | Branch `work/*`, merge verificato e pubblicazione solo GitHub | Nessun deploy Vercel |
 | Verifica piena a ogni task | Verifica per tipo di rischio; build solo prima del merge | Meno comandi |
 | `PROGRESS.md` letto per intero | Solo "Stato attuale" e "Prossima azione"; archivio a parte | Meno lettura a ogni sessione |
-| Controlli ripetuti del deploy | Un controllo a "Ready" | Meno interrogazioni |
-| Prova online a ogni correzione | Una checklist per lotto | Meno passaggi manuali |
+| Controlli ripetuti del deploy | Una verifica degli stati GitHub, senza avviare deploy | Meno interrogazioni |
+| Prova online a ogni correzione | Una checklist locale per lotto | Nessuna modifica alla produzione |
 
-## 9. Da decidere (le modifiche alle impostazioni sono tue)
+## 9. Decisioni vigenti
 
-1. **`vercel.json` con `work/*` disattivato.** Tocca la configurazione del deploy: lo applichi tu o lo autorizzi esplicitamente.
-2. **Autorizzazione di commit e push** estesa ai branch `work/*`, con il merge su `main` solo a lotto verificato (e con il tuo via libera se tocca dati, valuta o regole di gioco).
-3. **Compattare `PROGRESS.md`** (archivio delle voci vecchie): è la modifica che fa risparmiare di più ed è reversibile, perché il testo non si cancella ma si sposta.
+Commit/push e consolidamento di `main` sono autorizzati per i task verificati, con approvazione preventiva quando si cambiano dati, valuta o regole. La correzione GitHub-only del 2026-10-25 prevale sull’autorizzazione storica Vercel. L’archiviazione delle vecchie voci resta un intervento documentale separato: non leggere la cronologia intera a ogni task.

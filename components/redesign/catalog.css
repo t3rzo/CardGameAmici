@@ -93,6 +93,7 @@
 .rs-detail-actions .rs-action { max-width:100%; }
 .rs-detail-actions .rs-action>span { text-align:left; overflow-wrap:anywhere; }
 .rs-detail-collect { background:none; font-size:12px!important; color:var(--rs-silver)!important; padding:12px 0; text-decoration:underline; text-underline-offset:5px; }
+.rs-detail-owned { color:var(--rs-silver); font-size:12px; }
 .rs-detail-equipment h2 { margin-bottom:14px; }
 .rs-detail-slots { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:9px; }
 .rs-detail-slot { display:flex; align-items:flex-start; gap:9px; padding:12px 9px; min-width:0; text-align:left; background:#151c3b; border:1px solid var(--rs-line)!important; border-radius:9px; font-size:11px!important; }

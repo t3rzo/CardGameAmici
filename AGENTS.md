@@ -53,7 +53,7 @@ Metodo vigente adottato dall'utente: [METODO-DI-LAVORO.md](docs/METODO-DI-LAVORO
 8. Non segnare un task completato senza criteri di accettazione verificati.
 
 ## Ambito attuale
-B5 corretto: lo stato di carta posseduta non è più un pulsante; le carte non possedute usano `addCards` idempotente. Nessuna modifica al formato o alla logica dei salvataggi. 200 test, typecheck/build e prova browser in memoria superati. Pubblicazione solo GitHub, deploy Git disabilitati. Prossimo task singolo B1: verificare l’idempotenza di `finish` prima di modificare il motore; B4/bilanciamento separati.
+B1 ricontrollato su richiesta di sola verifica: il doppio clic dopo HP zero è già bloccato da `actionReady` su Attacca/Abilità/Fuga; 11 test mirati superati. Nessuna modifica al codice. `finish` resta privo di guardia interna: irrobustimento distinto, non nuovo bug riprodotto. Solo md pubblicati su GitHub, Vercel disabilitato. Prossimo task singolo B7: verificare le corrispondenze dei nemici della Torre, senza cambiare statistiche o bilanciamento.
 
 ## Formato della risposta finale dell'agente
 - **Task:** ...

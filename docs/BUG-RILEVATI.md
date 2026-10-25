@@ -1,10 +1,10 @@
 # Bug rilevati e stato delle verifiche
 
-Aggiornato il **2026-10-25**, dopo il fix B7, base main `794b936`. Corretti solo i due riferimenti del pool Torre: statistiche, ricompense, livelli, immagini e salvataggi invariati. Pubblicazione solo GitHub, Vercel disabilitato; nessuna nuova prova del sito pubblico.
+Aggiornato il **2026-10-25**, dopo il fix B13, base main `c69993e`. Il combattente predefinito ora risolve la carta canonica prima di calcolare le statistiche; nessuna modifica al catalogo, alle regole o ai salvataggi. Pubblicazione solo GitHub, Vercel disabilitato; nessuna nuova prova del sito pubblico.
 
 ## Quadro attuale e priorità
 
-Restano **6 problemi funzionali confermati**: B4, B6, B9, B10, B11 e B13. Non sono 6 crash: comprendono funzionalità incomplete e regole non applicate. B1 è già bloccato nella UI, B5 e B7 corretti; B15 è superato dall’avviso già presente in Gallery. B16 è un caso limite sintetico, B8 bilanciamento e B14 contenuti mancanti: separati dal conteggio funzionale.
+Restano **5 problemi funzionali confermati**: B4, B6, B9, B10 e B11. Non sono 5 crash: comprendono funzionalità incomplete e regole non applicate. B1 è già bloccato nella UI, B5, B7 e B13 corretti; B15 è superato dall’avviso già presente in Gallery. B16 è un caso limite sintetico, B8 bilanciamento e B14 contenuti mancanti: separati dal conteggio funzionale.
 
 | Priorità | ID | Impatto attuale | Prossima azione |
 |---|---|---|---|
@@ -13,11 +13,10 @@ Restano **6 problemi funzionali confermati**: B4, B6, B9, B10, B11 e B13. Non so
 | Alta | B10 | Bonus equipaggiamento e pozioni non utilizzabili nel combattimento | Integrare prima i bonus, poi il consumo delle pozioni in un task distinto |
 | Media, regola da confermare | B9 | Città/Torre accessibili sotto il livello dichiarato | Applicare lo sblocco anche all’accesso diretto dopo conferma della regola |
 | Media | B11 | Missioni giornaliere mostrate senza completamento/premi operativi | Collegare eventi e ricompense una sola volta, senza migrare tutto insieme |
-| Bassa, fix circoscritto | B13 | Nome del combattente predefinito e statistiche non corrispondono | Risolvere la carta predefinita prima di calcolare le statistiche |
 
-**Ordine pratico proposto:** B13, poi B6 con un’abilità per task e B10 in lotti distinti. Chiarire B4 prima di intervenire sull’economia; B9 e B11 restano separati. Nessuna nuova regola implementata durante questa revisione.
+**Ordine pratico proposto:** B6 con un’abilità per task e B10 in lotti distinti. Chiarire B4 prima di intervenire sull’economia; B9 e B11 restano separati. Nessuna nuova regola implementata durante questa revisione.
 
-**Verifiche B7:** nuovo test fallisce prima del fix sul nome “Bruno Silvati”, poi suite completa 201/201, typecheck e build locale superati. Tutti i riferimenti dei pool esistono; selezione deterministica dei due nemici Torre confrontata con l’intera definizione canonica (statistiche/ricompense/immagine incluse). Fallback su pool inesistente ancora testato separatamente. Nessuna prova browser necessaria per la modifica dei dati; nessun salvataggio toccato. Gli ID rimandano al report storico [AUDIT-BUG.md](AUDIT-BUG.md), che non prova da solo lo stato corrente.
+**Verifiche B13:** suite esistente 201/201, typecheck e build locale superati. Nel browser, componente Battle reale con store in memoria: prima del fix nome Michele con ATK20/DEF15/VEL15, dopo ATK19/DEF11/VEL24 e HP100. Ingressi senza nome, vuoto o inesistente coerenti; Il Trio Tarallo mantiene ATK95/DEF95/VEL97. Nessuna scrittura e JSON del salvataggio di prova identico. La prova prima/dopo riguarda il componente; non aggiunti test che duplicano la singola riga di risoluzione. Nessuna nuova prova sulla produzione. Gli ID rimandano al report storico [AUDIT-BUG.md](AUDIT-BUG.md), che non prova da solo lo stato corrente.
 
 ## 1. Problemi attuali confermati
 
@@ -52,13 +51,6 @@ Restano **6 problemi funzionali confermati**: B4, B6, B9, B10, B11 e B13. Non so
 - **Verifica:** confermato dalla ricerca mirata nei componenti e in `lib`: [RisonanzaPanels](../components/redesign/RisonanzaPanels.tsx) legge la chiave legacy `dailyTasks`; non esiste un flusso operativo che aggiorni quei task dopo vittorie/evocazioni e assegni i relativi premi. Il formato canonico conserva `dailyTasks`, ma la presenza del campo non implementa il sistema.
 - **Intervento proposto:** collegare eventi, progressi, giorno di riferimento e premi una sola volta, con test contro duplicazioni. **Priorità media.**
 
-### B13 — Il combattente predefinito può avere nome e statistiche incoerenti
-
-- **Impatto:** aprendo `/battle` senza carta viene mostrato Michele Castaldo, ma sono usati i valori di riserva `20/100/15/15`, anziché quelli canonici di Michele `19/100/11/24`.
-- **Verifica:** confermato nel codice: `Battle` usa il nome predefinito ma passa `undefined` a `playerBattleStats` quando manca `cardName`; il test del motore conferma i due insiemi di valori.
-- **Stato Risonanza:** è disponibile il pannello per scegliere una carta posseduta; la vecchia segnalazione “nessun selettore” è quindi superata.
-- **Intervento proposto:** risolvere esplicitamente la carta predefinita o chiedere di scegliere un combattente. **Priorità medio/bassa.**
-
 ## 2. Rischi residui e punti da verificare
 
 | ID | Stato attuale e verifica necessaria |
@@ -72,6 +64,7 @@ Restano **6 problemi funzionali confermati**: B4, B6, B9, B10, B11 e B13. Non so
 
 | ID | Stato |
 |---|---|
+| B13 ✓ | Battle risolve la carta canonica Michele Castaldo per nome assente/vuoto/inesistente: nome e statistiche condividono lo stesso oggetto. Browser prima/dopo e carta valida alternativa verificati; 201 test, typecheck/build. Fallback numerico generico del motore preservato, nessuna modifica a salvataggi/possesso o catalogo. La vecchia nota sul tema non è stata ricontrollata in questo lotto. |
 | B7 ✓ | Pool Torre corretto in `zones.ts`: Bruno il Pinguino e Umberto il Dio. Dati nemici e selettore invariati; test su tutti i riferimenti e selezione deterministica prima/dopo. 201 test, typecheck/build superati; nessun deploy. |
 | B15 ✓ | Già superato nel codice Gallery: autore inesistente mostra un avviso esplicito con il nome richiesto e il comando per tornare al catalogo; nessun intervento necessario. Verifica statica, non nuova prova browser. |
 | B5 ✓ | Stato posseduto non interattivo; aggiunta con `addCards`, senza rimozione/reset. Browser prima/dopo su store in memoria: livello 7/123 XP e JSON intatti, zero scritture; aggiunta singola preservata. 200 test, typecheck/build. API legacy `toggleCard` mantenuta senza chiamate UI attive; progressi già cancellati non ricostruiti. [Prove e limiti](B5-COLLEZIONE.md). |
@@ -89,7 +82,7 @@ Restano **6 problemi funzionali confermati**: B4, B6, B9, B10, B11 e B13. Non so
 
 ## 4. Ordine di lavoro e limiti
 
-Il 2026-10-24 l’utente ha autorizzato la correzione progressiva dei bug del registro, **un bug per volta**, con verifiche e memoria aggiornata. A3 è il primo intervento concluso in questo percorso. Il lotto visivo R2 è stato approvato insieme al ripristino dell’audio R1/A4 e alla pubblicazione; controlli completi superati. A5 verificato con la correzione concreta del movimento ridotto; nessun nesso media/ritardo MP3 dimostrato. A6 corretto con pausa/ripresa e mute nel dettaglio. B5 corretto eliminando l’azione distruttiva dal dettaglio, senza cambiare salvataggi o regole. B1 ricontrollato su richiesta di sola verifica: protezione del doppio clic già presente, nessun codice cambiato. B7 corretto allineando soltanto i riferimenti della Torre. Prossimo task singolo: **B13, coerenza del combattente predefinito**. Non applicare alla cieca il report storico; il flusso evocazioni attivo usa il nuovo controller, non il vecchio helper.
+Il 2026-10-24 l’utente ha autorizzato la correzione progressiva dei bug del registro, **un bug per volta**, con verifiche e memoria aggiornata. A3 è il primo intervento concluso in questo percorso. Il lotto visivo R2 è stato approvato insieme al ripristino dell’audio R1/A4 e alla pubblicazione; controlli completi superati. A5 verificato con la correzione concreta del movimento ridotto; nessun nesso media/ritardo MP3 dimostrato. A6 corretto con pausa/ripresa e mute nel dettaglio. B5 corretto eliminando l’azione distruttiva dal dettaglio, senza cambiare salvataggi o regole. B1 ricontrollato su richiesta di sola verifica: protezione del doppio clic già presente, nessun codice cambiato. B7 corretto allineando soltanto i riferimenti della Torre. B13 corretto risolvendo la carta canonica. Prossimo task singolo: **B6, effetto Scudo**, con durata e consumo dei turni da precisare prima dell’implementazione. Non applicare alla cieca il report storico; il flusso evocazioni attivo usa il nuovo controller, non il vecchio helper.
 
 B1 richiede verifica dell’idempotenza prima di ampliare il motore. Le scelte su carte gratuite, sblocchi, bonus e bilanciamento vanno concordate; la richiesta di risolvere i bug non definisce da sola nuove regole di gioco.
 

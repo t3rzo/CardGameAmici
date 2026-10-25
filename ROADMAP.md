@@ -13,7 +13,8 @@ Fonte: [AUDIT-BUG.md](docs/AUDIT-BUG.md), segnalazioni da verificare una per vol
 - [x] B5 — Stato posseduto non interattivo e aggiunta idempotente (2026-10-25). Browser prima/dopo in memoria, 200 test, typecheck/build. Nessun recupero automatico di progressi già cancellati; dettagli in docs/B5-COLLEZIONE.md. Pubblicazione solo GitHub, deploy Git disabilitati.
 - [x] B1 — Verifica mirata richiesta dall’utente (2026-10-25): doppio clic già bloccato dalla UI a HP zero, 11 test pertinenti superati; solo note aggiornate. `finish` non ha guardia interna, irrobustimento separato non implementato né certificato.
 - [x] B7 — Pool Torre allineato a Bruno il Pinguino e Umberto il Dio (2026-10-25). Nuovo test fallisce prima e passa dopo; 201 test, typecheck/build. Nessuna modifica a dati nemici, statistiche, ricompense o bilanciamento. Solo GitHub, nessun Vercel.
-- [ ] B13 — Prossimo task singolo: risolvere la carta predefinita per coerenza nome/statistiche.
+- [x] B13 — Carta predefinita risolta prima delle statistiche (2026-10-25). Nome assente/vuoto/inesistente → Michele canonico; carta valida preservata. Browser prima/dopo in memoria, 201 test/typecheck/build; nessuna modifica al catalogo o ai salvataggi.
+- [ ] B6 — Prossimo task singolo: effetto Scudo; precisare durata e consumo dei turni, poi implementare/testare soltanto questo effetto. Altre abilità ed equipaggiamento separati.
 - [x] Revisione priorità 2026-10-25 — 7 problemi funzionali confermati; B15 già superato. B6/B10 impatto alto ma lotti dedicati; B4 economia e B9 sblocchi da concordare. B14: 10 audio mancanti, B16 caso limite. 17 test mirati, nessun codice cambiato; dettagli in docs/BUG-RILEVATI.md.
 - [ ] B1–B17 — Un ID per volta; confrontare B2/B3 e le altre segnalazioni con le correzioni registrate. Il registro BUG-RILEVATI.md è il riferimento aggiornato. Decisioni di bilanciamento o design da discutere quando pertinenti.
 

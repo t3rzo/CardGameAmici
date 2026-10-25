@@ -3,14 +3,14 @@
 > Registro operativo tra sessioni. Aggiornarlo alla fine di ogni task, anche se non riuscito. Non registrare come fatto ciò che è soltanto pianificato.
 
 ## Stato attuale
-- **Lotto B6/Rapidità:** branch `work/audit-b6-rapidita`, base main `34cdde0`. Regola proposta approvata dall’utente il 2026-10-25 dopo richiesta di controllo rapido dei fix precedenti; implementata solo Rapidità.
-- **Revisione rapida precedente:** B5/B7/B13/Scudo/Colpo Critico coerenti nei punti ricontrollati; 51 test pertinenti superati. Nessun nuovo audit completo o nuova certificazione dei fix audio. Guardie HP/turno negli handler e idempotenza di `finish` aggiunte nei punti necessari al turno doppio.
-- **Comportamento:** attivazione → risposta nemica → due azioni manuali → risposta nemica. Ricarica5 con decrementi esistenti (5→4→3→2→1 con due attacchi base); fuga chiude il turno e rinuncia al residuo. Vittoria al primo colpo o sconfitta prima del bonus interrompono il percorso; reset al nuovo scontro.
-- **Codice:** helper `lib/game/player-actions.ts`, `Battle`, preview/stato Rapidità e commento skills. Valori del catalogo, salvataggi, Critico e Scudo invariati. Trappola resta senza effetto ed esplicita nella UI; B6 ancora aperto, 5 problemi funzionali complessivi.
-- **Verifiche:** nuovo test preview fallisce prima del fix. `npm test` 214/214 e typecheck superati; build unica superata, dev ripristinato su 3103 (warning Next sul lockfile esterno preesistente). Test finali sulle transizioni, priorità vittoria e rinuncia della fuga; browser reale su fixture in memoria completato.
-- **Browser:** HP450→447 prima delle due azioni; primo colpo85 con nessuna risposta/secondo clic ignorato, secondo85 e una risposta (HP444), turno successivo singolo. Fuga riuscita/fallita, iniziativa nemica, reset pendente e Riprova, morte prima del bonus verificati. Vittoria al primo colpo: una ricompensa35XP/16 Fragment, stabile; critico127 poi85; Scudo2→2 tra le azioni, poi1→assente alle risposte. Rotazioni/cooldown QA modificati solo fuori repo per provare le interazioni.
-- **Integrità/pubblicazione:** zero scritture durante bonus/azioni/fuga; premi/perdita XP verificati solo nello store in memoria, mai su salvataggi reali. Pubblicazione autorizzata secondo metodo e regola approvata: un commit codice/test/memoria, merge --no-ff, unico push solo GitHub. `git.deploymentEnabled: false` mantenuto; nessun deploy/preview. Esiti SHA/stati nella risposta, senza secondo push di note. File utente esclusi.
-- **Ultimo aggiornamento:** 2026-10-25. Prove in `docs/B6-RAPIDITA.md`; prossimo task singolo B6/Trappola, prima verificare e concordare il riflesso della prossima risposta nemica.
+- **Lotto B6/Trappola:** branch `work/audit-b6-trappola`, base main `b188768`. Regola approvata esplicitamente dall’utente il 2026-10-25, compresa la sconfitta simultanea; autorizzati anche merge/push solo GitHub.
+- **Comportamento:** una carica riflette il 50% del danno finale della prossima risposta nemica, incluso il colpo immediato. Arrotondamento per difetto, nessun limite agli HP residui, nessuna riduzione del danno subito o nuovo critico/difesa. Ricarica4/rotazione e decrementi precedenti invariati.
+- **Codice:** helper `lib/game/trap.ts`, collegamento a `Battle`, indicatore/preview e commento skills. Consumo singolo, sconfitta prioritaria se entrambi a zero, un solo esito, reset a fuga riuscita/fine/nuovo scontro. Salvataggi, valori del catalogo, altre abilità ed equipaggiamento invariati.
+- **Verifiche:** 2 controlli preview falliscono prima del fix; 31 test mirati e `npm test`220/220 superati, typecheck superato. Build unica superata, dev ripristinato su 3103 (warning Next sul lockfile esterno preesistente); browser reale con store in memoria completato. Stato transitorio di sconfitta corretto anche con entrambi gli HP a zero.
+- **Browser:** rotazione reale Michele e Cesarini: attivazione senza danno, colpo21→riflesso10 una sola volta, ricarica4→3; minimo3→1, critico nemico32→16, Scudo4→2. Critico del giocatore conservato fino al successivo attacco127. Trappola aspetta la seconda azione Rapidità; fuga fallita la attiva, riuscita la cancella. Riprova e reset pendente verificati.
+- **Esiti/integrità:** vittoria da riflesso con doppio clic iniziale: premio unico35XP/16 Fragment stabile. Entrambi a zero: sola perdita XP (250→225), nessun Fragment; un solo aggiornamento. Zero scritture di bonus/azioni/fuga; soltanto esiti modificano lo store QA. Fixture/rotazioni/cooldown sintetici fuori repo, nessun salvataggio reale o produzione coinvolto. Prove in `docs/B6-TRAPPOLA.md`.
+- **Pubblicazione:** codice/test/memoria nello stesso commit, merge --no-ff e unico push GitHub autorizzati; `git.deploymentEnabled: false` mantenuto. SHA/stati remoti nella risposta, senza secondo push documentale. Nessun deploy/preview, file utente esclusi.
+- **Ultimo aggiornamento:** 2026-10-25. B6 concluso: tutte le sei abilità hanno un effetto. Restano 4 problemi funzionali nel registro: B4/B9/B10/B11. Prossimo task singolo B10/equipaggiamento: verifica e proposta dei bonus prima di implementare.
 
 ## Collaborazione e stato di git (verificato dall'output dell'utente, 2026-10-15)
 > Sezione storica: il consolidamento del 2026-10-22 è stato richiesto esplicitamente dall'utente. Stato aggiornato nel registro sotto; le vecchie indicazioni di attendere una decisione prima del merge sono superate da questa autorizzazione.
@@ -30,6 +30,12 @@
 - **Autorizzazione storica 2026-10-22 (Vercel revocato dalla correzione del 2026-10-25):** l'utente richiede commit e push dopo ogni modifica verificata, consolidamento su `main` e verifica/aggiornamento Vercel. Questa istruzione sostituisce i precedenti divieti di commit/push automatici; regola registrata anche in `AGENTS.md`.
 
 ## Registro degli interventi
+
+#### 2026-10-25 — B6: Trappola approvata e implementata
+- `reflect` prima ignorato; ora carica locale e riflesso singolo `floor(dannoFinale×0,5)` sulla prossima risposta nemica. Sconfitta prioritaria con entrambi a zero, come approvato dall’utente.
+- Helper esito/riflesso, log/indicatore/preview e reset; altre abilità, dati del catalogo e salvataggi invariati. Messaggio transitorio coerente con la sconfitta simultanea.
+- 2 controlli preview rossi prima del fix; 31 test mirati, suite220 e typecheck superati; build superata, dev ripristinato su 3103. Browser in memoria con interazioni, fuga/reset, premio unico e nessun premio nella doppia eliminazione.
+- Merge/push autorizzati, solo GitHub con Vercel disabilitato; codice/test/memoria insieme. B6 concluso, 4 problemi funzionali residui; prossimo B10/equipaggiamento, prima verifica/proposta. Prove in `docs/B6-TRAPPOLA.md`.
 
 #### 2026-10-25 — B6: Rapidità approvata e implementata
 - Revisione rapida dei fix recenti coerente, 51 test pertinenti; regola doppia azione approvata dall’utente.
@@ -342,8 +348,8 @@
 - **Rischi residui:** `legacyToRpg` conserva ancora il fallback a 50; `Card.stats`, `Enemy`, `EquipmentItem` e `BattleStats` usano ancora i nomi italiani con accento finché non si fanno i sotto-task.
 
 ## Prossima azione esatta
-1. Esiti del merge/push Rapidità nella risposta del lotto; confrontare HEAD/origin/main prima di altre operazioni, senza secondo push di sole note. Riutilizzare le verifiche sul codice finale invariato; Vercel resta disabilitato.
-2. Prossimo task singolo B6/Trappola: verificare i dati e concordare il riflesso del 50% della prossima risposta nemica (danno effettivo, arrotondamento, esito simultaneo) prima di implementare. Equipaggiamento ed economia restano separati.
+1. Esiti del merge/push Trappola nella risposta del lotto; confrontare HEAD/origin/main prima di altre operazioni, senza secondo push di sole note. Riutilizzare le verifiche sul codice finale invariato; Vercel resta disabilitato.
+2. Prossimo task singolo B10/equipaggiamento: verificare il collegamento fra oggetti posseduti/equipaggiati e statistiche di combattimento, proporre la regola dei bonus prima di implementare. Pozioni, economia e sblocchi restano separati; nessuna modifica alle regole senza approvazione.
 
 ## Prompt breve da usare a ogni nuova sessione
 Leggi `AGENTS.md`, solo Stato attuale e Prossima azione di `PROGRESS.md`, e le righe pertinenti di `ROADMAP.md`. Segui `docs/METODO-DI-LAVORO.md`: un bug per volta, branch `work/*`, verifiche proporzionate, memoria insieme al codice. Pubblica solo GitHub, blocco globale Vercel mantenuto. Nuovi lotti visivi Risonanza richiedono revisione prima del merge.

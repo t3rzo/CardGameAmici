@@ -53,7 +53,7 @@ Metodo vigente adottato dall'utente: [METODO-DI-LAVORO.md](docs/METODO-DI-LAVORO
 8. Non segnare un task completato senza criteri di accettazione verificati.
 
 ## Ambito attuale
-B6/Rapidità implementata dopo approvazione dell’utente: due azioni manuali nel prossimo turno, una risposta nemica dopo entrambe, ricarica5/decrementi preesistenti. Fuga rinuncia al residuo; feedback/HP/esiti protetti e reset al nuovo scontro. Revisione rapida B5/B7/B13/Scudo/Colpo Critico coerente (51 test); 25 test mirati, suite214, typecheck/build e browser superati. Salvataggi e altri effetti invariati. B6 resta aperto solo per Trappola: verificarne/concordarne la regola prima di implementare. Solo GitHub, unico push del lotto verificato con merge --no-ff, Vercel disabilitato.
+B6/Trappola implementata secondo regola approvata: riflesso singolo del 50% del danno finale, per difetto, prossima risposta nemica inclusa quella immediata; ricarica4 invariata, sconfitta se entrambi a zero. 31 test mirati, suite220, typecheck/build e browser superati. B6 concluso, sei effetti attivi; salvataggi e altri effetti invariati. Prossimo task singolo B10/equipaggiamento: verificare e proporre i bonus prima di implementare; pozioni/economia/sblocchi separati. Merge/push del lotto autorizzati, solo GitHub e Vercel disabilitato.
 
 ## Formato della risposta finale dell'agente
 - **Task:** ...

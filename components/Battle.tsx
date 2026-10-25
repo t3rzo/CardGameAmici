@@ -19,6 +19,7 @@ import { playSfx } from '@/lib/fx';
 import type { Stats } from '@/lib/game/stats';
 import { resolveShieldedHit, shieldDefense, type ShieldEffect } from '@/lib/game/shield';
 import { resolvePlayerAction } from '@/lib/game/player-actions';
+import { resolveTrap } from '@/lib/game/trap';
 import {
   calcDamage,
   nextZone,
@@ -90,6 +91,7 @@ function Fight({ name, player, zone, enemy, onRetry }: FightProps) {
     skillIdx: 0,
     shield: null as ShieldEffect | null,
     guaranteedCrit: false,
+    trap: null as number | null,
     rapidity: null as 'pending' | 'active' | null,
     actionsRemaining: 0,
   });
@@ -119,6 +121,7 @@ function Fight({ name, player, zone, enemy, onRetry }: FightProps) {
   function finish(victory: boolean) {
     if (b.current.over) return;
     b.current.over = true;
+    b.current.trap = null;
     b.current.playerTurn = false;
     b.current.rapidity = null;
     b.current.actionsRemaining = 0;
@@ -156,18 +159,26 @@ function Fight({ name, player, zone, enemy, onRetry }: FightProps) {
     if (b.current.over || b.current.playerHp <= 0 || b.current.enemyHp <= 0) return;
     const shield = b.current.shield;
     const { dmg, shield: remainingShield } = resolveShieldedHit(enemy.stats.attack, player.defense, shield);
+    const response = resolveTrap(dmg, b.current.playerHp, b.current.enemyHp, b.current.trap);
     b.current.shield = remainingShield;
-    b.current.playerHp -= dmg;
+    b.current.playerHp = response.playerHp;
+    b.current.enemyHp = response.enemyHp;
+    b.current.trap = response.trap;
     playSfx('hit');
     hit('player');
     popup('player', `-${dmg}`, 'normal');
     addLog(`👾 ${enemy.nome} ti infligge ${dmg} danni!`);
     if (shield && !remainingShield) addLog('🛡️ Scudo terminato.');
+    if (response.reflected > 0) {
+      popup('enemy', `-${response.reflected}`, 'normal');
+      addLog(`🪤 Trappola riflette ${response.reflected} ${response.reflected === 1 ? 'danno' : 'danni'}!`);
+    }
     b.current.cooldown = Math.max(0, b.current.cooldown - 1);
-    if (b.current.playerHp <= 0) {
+    if (response.outcome) {
+      b.current.playerTurn = false;
       b.current.rapidity = null;
       b.current.actionsRemaining = 0;
-      later(() => finish(false), 600);
+      later(() => finish(response.outcome === 'victory'), response.outcome === 'victory' ? 400 : 600);
     } else beginPlayerTurn();
     render();
   }
@@ -177,6 +188,7 @@ function Fight({ name, player, zone, enemy, onRetry }: FightProps) {
     b.current.actionsRemaining = next.actionsRemaining;
     b.current.playerTurn = false;
     if (next.next === 'victory') {
+      b.current.trap = null;
       b.current.rapidity = null;
       later(() => finish(true), 400);
     } else if (next.next === 'player') {
@@ -231,6 +243,9 @@ function Fight({ name, player, zone, enemy, onRetry }: FightProps) {
     } else if (skill.doubleAttack) {
       b.current.rapidity = 'pending';
       addLog(`${skill.icon} ${skill.nome}: due azioni nel tuo prossimo turno!`);
+    } else if (skill.reflect) {
+      b.current.trap = skill.reflect;
+      addLog(`${skill.icon} ${skill.nome}: riflette il ${Math.round(skill.reflect * 100)}% del prossimo colpo nemico!`);
     } else {
       addLog(`${skill.icon} ${skill.nome} usato!`);
     }
@@ -245,6 +260,7 @@ function Fight({ name, player, zone, enemy, onRetry }: FightProps) {
     b.current.actionsRemaining = resolvePlayerAction(b.current.actionsRemaining, b.current.enemyHp, true).actionsRemaining;
     b.current.rapidity = null;
     if (Math.random() > 0.4) {
+      b.current.trap = null;
       addLog('🏃 Sei fuggito!');
       b.current.over = true;
       render();
@@ -288,7 +304,7 @@ function Fight({ name, player, zone, enemy, onRetry }: FightProps) {
   const reply = damageRange(enemy.stats.attack, defense);
   const nextSkill = skillKeys.length ? SKILLS[skillKeys[(b.current.skillIdx + 1) % skillKeys.length]] : null;
   const cooldownLabel = `${cooldown} ${cooldown === 1 ? 'turno' : 'turni'}`;
-  const turnText = !canAct && !over && log.length <= 1 ? 'Prendi posizione' : over ? 'Scontro concluso' : enemyHp <= 0 ? 'Colpo decisivo' : playerHp <= 0 ? 'Scontro in risoluzione' : ready ? 'A te la mossa.' : b.current.rapidity === 'active' && b.current.actionsRemaining > 0 ? 'Risoluzione della tua azione…' : 'Il nemico sta agendo';
+  const turnText = !canAct && !over && log.length <= 1 ? 'Prendi posizione' : over ? 'Scontro concluso' : playerHp <= 0 ? 'Scontro in risoluzione' : enemyHp <= 0 ? 'Colpo decisivo' : ready ? 'A te la mossa.' : b.current.rapidity === 'active' && b.current.actionsRemaining > 0 ? 'Risoluzione della tua azione…' : 'Il nemico sta agendo';
 
   return (
     <section className="rs-combat-scene" aria-labelledby="rs-combat-title" data-zone={zone.id}>
@@ -313,6 +329,7 @@ function Fight({ name, player, zone, enemy, onRetry }: FightProps) {
             <CombatStats name={name} stats={{ ...player, defense: Number(defense.toFixed(2)) }} />
             {b.current.shield && <p className="rs-shield-status" role="status">🛡️ Scudo +{Math.round(b.current.shield.defenseBonus * 100)}% difesa · {b.current.shield.remainingTurns} {b.current.shield.remainingTurns === 1 ? 'risposta nemica' : 'risposte nemiche'}</p>}
             {b.current.guaranteedCrit && <p className="rs-critical-status" role="status">🎯 Critico garantito · prossimo attacco</p>}
+            {b.current.trap !== null && <p className="rs-trap-status" role="status">🪤 Trappola · riflette il {Math.round(b.current.trap * 100)}% della prossima risposta nemica</p>}
             {b.current.rapidity && <p className="rs-rapidity-status" role="status">⚡ Rapidità · {b.current.rapidity === 'pending' ? '2 azioni nel prossimo turno' : `${b.current.actionsRemaining} ${b.current.actionsRemaining === 1 ? 'azione rimasta' : 'azioni rimaste'}`}</p>}
             {popups.filter((p) => p.side === 'player').map((p) => <div key={p.id} className={`rs-damage tone-${p.tone}`} aria-hidden="true"><small>{p.tone === 'heal' ? 'Cura' : p.tone === 'crit' ? 'Colpo potente' : 'Danno'}</small>{p.text}</div>)}
           </article>

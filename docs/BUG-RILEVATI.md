@@ -1,6 +1,6 @@
 # Bug rilevati e stato delle verifiche
 
-Aggiornato il **2026-10-25**, dopo il fix B13, base main `c69993e`. Il combattente predefinito ora risolve la carta canonica prima di calcolare le statistiche; nessuna modifica al catalogo, alle regole o ai salvataggi. Pubblicazione solo GitHub, Vercel disabilitato; nessuna nuova prova del sito pubblico.
+Aggiornato il **2026-10-25**, dopo B6/Scudo, base main `1e9a540`. Implementato soltanto il bonus difesa temporaneo di Scudo; le altre abilità e i salvataggi non cambiano. Pubblicazione solo GitHub, Vercel disabilitato; nessuna nuova prova del sito pubblico.
 
 ## Quadro attuale e priorità
 
@@ -9,14 +9,14 @@ Restano **5 problemi funzionali confermati**: B4, B6, B9, B10 e B11. Non sono 5 
 | Priorità | ID | Impatto attuale | Prossima azione |
 |---|---|---|---|
 | Alta, decisione necessaria | B4 | Carte e oggetti gratuiti aggirano acquisizione/inventario | Concordare se eliminare le aggiunte libere e come gestire gli oggetti già assegnati |
-| Alta | B6 | 4 abilità su 6 consumano il turno senza applicare l’effetto | Implementare un effetto per volta, con durata e test concordati |
+| Alta | B6 parziale | Scudo implementato; Rapidità, Colpo Critico e Trappola ancora senza effetto | Prossimo Colpo Critico, un effetto per task |
 | Alta | B10 | Bonus equipaggiamento e pozioni non utilizzabili nel combattimento | Integrare prima i bonus, poi il consumo delle pozioni in un task distinto |
 | Media, regola da confermare | B9 | Città/Torre accessibili sotto il livello dichiarato | Applicare lo sblocco anche all’accesso diretto dopo conferma della regola |
 | Media | B11 | Missioni giornaliere mostrate senza completamento/premi operativi | Collegare eventi e ricompense una sola volta, senza migrare tutto insieme |
 
-**Ordine pratico proposto:** B6 con un’abilità per task e B10 in lotti distinti. Chiarire B4 prima di intervenire sull’economia; B9 e B11 restano separati. Nessuna nuova regola implementata durante questa revisione.
+**Ordine pratico proposto:** B6 con un’abilità per task e B10 in lotti distinti. Chiarire B4 prima di intervenire sull’economia; B9 e B11 restano separati. Scudo applica ora il +30% difesa previsto dai dati per due risposte nemiche; altre regole invariate.
 
-**Verifiche B13:** suite esistente 201/201, typecheck e build locale superati. Nel browser, componente Battle reale con store in memoria: prima del fix nome Michele con ATK20/DEF15/VEL15, dopo ATK19/DEF11/VEL24 e HP100. Ingressi senza nome, vuoto o inesistente coerenti; Il Trio Tarallo mantiene ATK95/DEF95/VEL97. Nessuna scrittura e JSON del salvataggio di prova identico. La prova prima/dopo riguarda il componente; non aggiunti test che duplicano la singola riga di risoluzione. Nessuna nuova prova sulla produzione. Gli ID rimandano al report storico [AUDIT-BUG.md](AUDIT-BUG.md), che non prova da solo lo stato corrente.
+**Verifiche Scudo:** 9 test mirati, suite 206/206, typecheck/build/diff superati. Browser con Battle reale, store in memoria e nemico QA deterministico: HP470→445→420→377 (danni25/25/43); difesa95→123,5→95 e stato2→1→assente. Ricarica4 iniziale con decrementi preesistenti, ripartenza senza buff e zero scritture verificati. Dati del nemico QA solo nella fixture fuori repository. Dettagli in [B6-SCUDO.md](B6-SCUDO.md); nessuna prova della produzione. Gli ID rimandano al report storico [AUDIT-BUG.md](AUDIT-BUG.md).
 
 ## 1. Problemi attuali confermati
 
@@ -26,12 +26,12 @@ Restano **5 problemi funzionali confermati**: B4, B6, B9, B10 e B11. Non sono 5 
 - **Verifica:** confermato nel codice: `CardDetail` → `addCards` aggiunge senza spendere Fragment; [EquipModal](../components/EquipModal.tsx) filtra `EQUIPMENT` solo per slot; `CardDetail.equip` scrive l’oggetto scelto senza controllo del possesso.
 - **Intervento proposto:** decidere se sono funzioni di sviluppo o regole volute; poi applicare controlli coerenti nel livello dati, non solo nei pulsanti. **Priorità alta, con decisione di gioco richiesta.**
 
-### B6 — Quattro abilità su sei non applicano il loro effetto
+### B6 — Tre abilità su sei restano senza effetto; Scudo implementato
 
-- **Impatto:** Scudo, Rapidità, Colpo Critico e Trappola consumano il turno e avviano la ricarica, ma non danno il vantaggio previsto dai dati.
-- **Verifica:** confermato in [Battle.useSkill](../components/Battle.tsx) e [skills](../lib/data/skills.ts); implementati solo `multiplier` e `healPct`. Il nuovo test di presentazione verifica che le quattro abilità non siano descritte come operative; il browser QA ne mostra l’avviso.
-- **Stato Risonanza:** difetto reso esplicito, **non corretto nel motore**. Il comportamento è stato preservato.
-- **Intervento proposto:** implementare e testare un effetto per volta, definendo durata, consumo e interazione con i turni. **Priorità media/alta per la giocabilità.**
+- **Impatto residuo:** Rapidità, Colpo Critico e Trappola consumano il turno e avviano la ricarica senza applicare il vantaggio; presentazione “Effetto non attivo” mantenuta.
+- **Scudo corretto:** difesa ×1,3 sulle prossime due risposte nemiche, inclusa quella immediata; durata consumata dopo il danno, poi difesa base. Ricarica4 e rotazione abilità precedenti invariate. Stato temporaneo nello scontro, mai nel salvataggio.
+- **Verifica:** helper del danno e preview testati, sequenza reale del componente provata nel browser isolato; indicatore durata/difesa e stima del danno avversario aggiornati. [Regole e prove](B6-SCUDO.md).
+- **Prossimo effetto separato:** Colpo Critico, da implementare con test senza toccare Rapidità/Trappola. B6 resta aperto: soltanto Scudo è concluso.
 
 ### B9 — Le zone richiedono un livello nel testo, ma restano tutte accessibili
 
@@ -82,7 +82,7 @@ Restano **5 problemi funzionali confermati**: B4, B6, B9, B10 e B11. Non sono 5 
 
 ## 4. Ordine di lavoro e limiti
 
-Il 2026-10-24 l’utente ha autorizzato la correzione progressiva dei bug del registro, **un bug per volta**, con verifiche e memoria aggiornata. A3 è il primo intervento concluso in questo percorso. Il lotto visivo R2 è stato approvato insieme al ripristino dell’audio R1/A4 e alla pubblicazione; controlli completi superati. A5 verificato con la correzione concreta del movimento ridotto; nessun nesso media/ritardo MP3 dimostrato. A6 corretto con pausa/ripresa e mute nel dettaglio. B5 corretto eliminando l’azione distruttiva dal dettaglio, senza cambiare salvataggi o regole. B1 ricontrollato su richiesta di sola verifica: protezione del doppio clic già presente, nessun codice cambiato. B7 corretto allineando soltanto i riferimenti della Torre. B13 corretto risolvendo la carta canonica. Prossimo task singolo: **B6, effetto Scudo**, con durata e consumo dei turni da precisare prima dell’implementazione. Non applicare alla cieca il report storico; il flusso evocazioni attivo usa il nuovo controller, non il vecchio helper.
+Il 2026-10-24 l’utente ha autorizzato la correzione progressiva dei bug del registro, **un bug per volta**, con verifiche e memoria aggiornata. A3 è il primo intervento concluso in questo percorso. Il lotto visivo R2 è stato approvato insieme al ripristino dell’audio R1/A4 e alla pubblicazione; controlli completi superati. A5 verificato con la correzione concreta del movimento ridotto; nessun nesso media/ritardo MP3 dimostrato. A6 corretto con pausa/ripresa e mute nel dettaglio. B5 corretto eliminando l’azione distruttiva dal dettaglio, senza cambiare salvataggi o regole. B1 ricontrollato su richiesta di sola verifica: protezione del doppio clic già presente, nessun codice cambiato. B7 corretto allineando soltanto i riferimenti della Torre. B13 corretto risolvendo la carta canonica. Scudo implementato con durata e turni verificati. Prossimo task singolo: **B6, Colpo Critico**, mantenendo separate le altre abilità. Non applicare alla cieca il report storico; il flusso evocazioni attivo usa il nuovo controller, non il vecchio helper.
 
 B1 richiede verifica dell’idempotenza prima di ampliare il motore. Le scelte su carte gratuite, sblocchi, bonus e bilanciamento vanno concordate; la richiesta di risolvere i bug non definisce da sola nuove regole di gioco.
 

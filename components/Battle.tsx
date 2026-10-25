@@ -17,6 +17,7 @@ import { CARD_SKILLS, SKILLS, type SkillDef } from '@/lib/data/skills';
 import { ZONES, type Zone } from '@/lib/data/zones';
 import { playSfx } from '@/lib/fx';
 import type { Stats } from '@/lib/game/stats';
+import { resolveShieldedHit, shieldDefense, type ShieldEffect } from '@/lib/game/shield';
 import {
   calcDamage,
   nextZone,
@@ -86,6 +87,7 @@ function Fight({ name, player, zone, enemy, onRetry }: FightProps) {
     over: false,
     cooldown: 0,
     skillIdx: 0,
+    shield: null as ShieldEffect | null,
   });
   const [, render] = useReducer((n: number) => n + 1, 0);
   const [log, setLog] = useState<LogEntry[]>([]);
@@ -137,12 +139,15 @@ function Fight({ name, player, zone, enemy, onRetry }: FightProps) {
 
   function enemyTurn() {
     if (b.current.over) return;
-    const { dmg } = calcDamage(enemy.stats.attack, player.defense);
+    const shield = b.current.shield;
+    const { dmg, shield: remainingShield } = resolveShieldedHit(enemy.stats.attack, player.defense, shield);
+    b.current.shield = remainingShield;
     b.current.playerHp -= dmg;
     playSfx('hit');
     hit('player');
     popup('player', `-${dmg}`, 'normal');
     addLog(`👾 ${enemy.nome} ti infligge ${dmg} danni!`);
+    if (shield && !remainingShield) addLog('🛡️ Scudo terminato.');
     b.current.cooldown = Math.max(0, b.current.cooldown - 1);
     if (b.current.playerHp <= 0) later(() => finish(false), 600);
     else b.current.playerTurn = true;
@@ -185,6 +190,9 @@ function Fight({ name, player, zone, enemy, onRetry }: FightProps) {
       b.current.playerHp = Math.min(player.health, b.current.playerHp + heal);
       popup('player', `+${heal}`, 'heal');
       addLog(`${skill.icon} ${skill.nome}: recuperi ${heal} HP!`);
+    } else if (skill.buff) {
+      b.current.shield = { defenseBonus: skill.buff.defense, remainingTurns: skill.buff.duration };
+      addLog(`🛡️ ${skill.nome}: difesa +${Math.round(skill.buff.defense * 100)}% per ${skill.buff.duration} risposte nemiche.`);
     } else {
       addLog(`${skill.icon} ${skill.nome} usato!`);
     }
@@ -233,9 +241,10 @@ function Fight({ name, player, zone, enemy, onRetry }: FightProps) {
   const allyCard = findCard(name);
 
   const ready = actionReady(playerTurn, over, playerHp, enemyHp);
+  const defense = shieldDefense(player.defense, b.current.shield);
   const estimate = damageRange(player.attack, enemy.stats.defense);
   const ability = skillPreview(skill, player, enemy.stats, playerHp);
-  const reply = damageRange(enemy.stats.attack, player.defense);
+  const reply = damageRange(enemy.stats.attack, defense);
   const nextSkill = skillKeys.length ? SKILLS[skillKeys[(b.current.skillIdx + 1) % skillKeys.length]] : null;
   const cooldownLabel = `${cooldown} ${cooldown === 1 ? 'turno' : 'turni'}`;
   const turnText = !canAct && !over && log.length <= 1 ? 'Prendi posizione' : over ? 'Scontro concluso' : enemyHp <= 0 ? 'Colpo decisivo' : playerHp <= 0 ? 'Scontro in risoluzione' : ready ? 'A te la mossa.' : 'Il nemico sta agendo';
@@ -260,7 +269,8 @@ function Fight({ name, player, zone, enemy, onRetry }: FightProps) {
               <div className="rs-fighter-copy"><h2>{name}</h2><HealthBar name={name} current={playerHp} max={player.health} percent={pp} /></div>
               <span className="rs-hit-spark" aria-hidden="true" />
             </div>
-            <CombatStats name={name} stats={player} />
+            <CombatStats name={name} stats={{ ...player, defense: Number(defense.toFixed(2)) }} />
+            {b.current.shield && <p className="rs-shield-status" role="status">🛡️ Scudo +{Math.round(b.current.shield.defenseBonus * 100)}% difesa · {b.current.shield.remainingTurns} {b.current.shield.remainingTurns === 1 ? 'risposta nemica' : 'risposte nemiche'}</p>}
             {popups.filter((p) => p.side === 'player').map((p) => <div key={p.id} className={`rs-damage tone-${p.tone}`} aria-hidden="true"><small>{p.tone === 'heal' ? 'Cura' : p.tone === 'crit' ? 'Colpo potente' : 'Danno'}</small>{p.text}</div>)}
           </article>
           <div className="rs-duel-center" aria-hidden="true"><span className="rs-duel-orbit" /><span className="rs-duel-seal"><Glyph name="sword" size={36} /></span></div>

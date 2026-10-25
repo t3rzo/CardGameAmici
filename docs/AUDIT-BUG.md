@@ -31,7 +31,7 @@ Come leggere: **[E]** = riprodotto eseguendo il codice qui; **[C]** = visto legg
 | B10 | Media | L'equipaggiamento non ha effetto in combattimento; le pozioni cadono ma non c'è un pulsante per usarle; `crit` non è usato. | **[C]** |
 | B11 | Media | I task giornalieri non si completano mai: il pannello mostra premi che nessuno assegna. | **[C]** |
 | B12 | Bassa | La barra HP in alto dice sempre 100/100. | **[C]** |
-| B13 | Bassa | Il tema non viene ricordato. La scheda "Combatti" senza carta usa un combattente fisso (20/100/15/15) anche se ne hai di più forti, e non c'è un selettore di carta. | **[C]** |
+| B13 ✓ (combattente) | Corretta 2026-10-25 | Nome/statistiche ora coerenti: Battle risolve Michele canonico per carta assente o inesistente; carte valide preservate. Browser prima/dopo e 201 test/typecheck/build. Selettore già presente. Nota storica sul tema non ricontrollata. | [Stato attuale](BUG-RILEVATI.md) |
 | B14 | Contenuti | Ricontrollo 2026-10-25: 10 carte su 25 senza MP3 corrispondente (non 11). Stepan e Ugo ha immagine ma non voce nel catalogo. Fallback audio esistente; contenuti da fornire/concordare. | [Elenco attuale](BUG-RILEVATI.md) |
 | B15 ✓ | Superata | Gallery mostra già un avviso per il nome inesistente e il ritorno al catalogo; ricontrollato nel codice il 2026-10-25. | [Stato attuale](BUG-RILEVATI.md) |
 | B16 | Bassa | Una vittoria fa salire al massimo di un livello, anche con XP in avanzo. | **[C]** |

@@ -35,7 +35,7 @@ interface Props {
 
 /** Il nemico si sceglie a caso solo sul client, dopo il mount, per non rompere l'hydration. */
 export default function Battle({ cardName, zoneId }: Props) {
-  const card = cardName ? findCard(cardName) : undefined;
+  const card = (cardName ? findCard(cardName) : undefined) ?? findCard(DEFAULT_CARD);
   const name = card?.name ?? DEFAULT_CARD;
   const zone = ZONES.find((z) => z.id === zoneId) ?? ZONES[0];
   const [round, setRound] = useState(0);

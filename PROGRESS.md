@@ -3,14 +3,14 @@
 > Registro operativo tra sessioni. Aggiornarlo alla fine di ogni task, anche se non riuscito. Non registrare come fatto ciò che è soltanto pianificato.
 
 ## Stato attuale
-- **Lotto B7:** branch `work/audit-b7-torre`, base main `794b936` (revisione priorità pubblicata, senza stati Vercel). Correzione di una riga in `lib/data/zones.ts`: pool Torre con Bruno il Pinguino e Umberto il Dio.
-- **Accettazione:** tutti i nomi nei pool corrispondono al catalogo; selezione dei due nemici Torre confrontata con l’intera definizione canonica su RNG 0/0,499/0,5/0,999. Il fallback per pool inesistente resta testato su una zona sintetica.
-- **Verifiche:** nuovo test B7 fallisce sul codice precedente (`torre: Bruno Silvati`), poi suite 201/201, typecheck/build/diff superati. Un’unica build locale; dev fermato prima e ripristinato su 3103. Nessuna nuova prova browser o in produzione.
-- **Integrità:** `enemies.ts`, motore, statistiche/ricompense, sblocchi, asset e salvataggi invariati. Cambia correttamente il pool estratto, senza introdurre nuove regole o ritoccare i valori dei nemici. File utente intatti/esclusi.
-- **Registro:** B7 chiuso, 6 problemi funzionali aperti (B4/B6/B9/B10/B11/B13). B1 limite interno distinto; B14 contenuti mancanti, B16 caso limite. Elenco nemici aggiornato per la Torre.
-- **Pubblicazione:** codice/test/md insieme, merge main e unico push solo GitHub con `git.deploymentEnabled: false` mantenuto. SHA/stati post-push nella risposta e nel prossimo lotto, nessun secondo commit di note; nessun deploy o preview.
-- **Limiti:** accesso alle zone B9 invariato; nessuna nuova taratura della difficoltà. Warning Next sul lockfile esterno preesistente.
-- **Ultimo aggiornamento:** 2026-10-25. Prossimo task singolo B13: coerenza nome/statistiche del combattente predefinito; non implementato qui.
+- **Lotto B13:** branch `work/audit-b13-combattente`, base main `c69993e` (B7 pubblicato, senza stati Vercel). Una riga in `components/Battle.tsx`: risolve Michele Castaldo canonico quando il nome manca o non corrisponde a una carta.
+- **Accettazione:** nome mostrato e statistiche usano la stessa carta. Prima del fix: Michele con ATK20/HP100/DEF15/VEL15; dopo ATK19/HP100/DEF11/VEL24. Nome vuoto/inesistente con stesso fallback; Il Trio Tarallo conserva ATK95/DEF95/VEL97.
+- **Verifiche:** suite esistente 201/201, typecheck/build/diff superati. Browser prima/dopo sul componente reale con provider/store in memoria; zero scritture e JSON identico. Nessun nuovo test che duplichi la riga; i test esistenti controllano statistiche canoniche e fallback numerico del motore.
+- **Integrità:** cataloghi, motore, regole di possesso, valuta, sblocchi e salvataggi invariati. Nessuna azione di combattimento eseguita. Fixture fuori repo con navigazione/audio neutralizzati, asset locali; nessuna prova su produzione o salvataggi reali.
+- **Registro:** B13 combattente chiuso, 5 problemi funzionali aperti (B4/B6/B9/B10/B11). Vecchia nota tema non ricontrollata. B1 limite interno, B14 contenuti e B16 caso limite separati.
+- **Pubblicazione:** codice/md insieme, merge main e unico push solo GitHub con `git.deploymentEnabled: false`. SHA/stati da verificare dopo push e riferire senza secondo commit di note; nessun deploy/preview. File utente intatti/esclusi.
+- **Limiti:** fallback numerico di `playerBattleStats(undefined)` mantenuto per compatibilità; nessun salvataggio creato/riscritto per correggere B13. Una sola build, dev ripristinato su 3103; warning Next sul lockfile esterno preesistente.
+- **Ultimo aggiornamento:** 2026-10-25. Prossimo task singolo B6 Scudo: precisare durata e turni prima dell’implementazione, senza altre abilità.
 
 ## Collaborazione e stato di git (verificato dall'output dell'utente, 2026-10-15)
 > Sezione storica: il consolidamento del 2026-10-22 è stato richiesto esplicitamente dall'utente. Stato aggiornato nel registro sotto; le vecchie indicazioni di attendere una decisione prima del merge sono superate da questa autorizzazione.
@@ -30,6 +30,13 @@
 - **Autorizzazione storica 2026-10-22 (Vercel revocato dalla correzione del 2026-10-25):** l'utente richiede commit e push dopo ogni modifica verificata, consolidamento su `main` e verifica/aggiornamento Vercel. Questa istruzione sostituisce i precedenti divieti di commit/push automatici; regola registrata anche in `AGENTS.md`.
 
 ## Registro degli interventi
+
+#### 2026-10-25 — B13: nome e statistiche dello stesso combattente
+- `Battle.tsx`: fallback alla carta canonica Michele Castaldo prima del calcolo statistiche. Una riga; nessuna modifica al motore, catalogo, possesso, salvataggi o ricompense.
+- Browser prima/dopo con store in memoria: Michele passa da ATK20/DEF15/VEL15 a 19/11/24, HP100. Verificati nome assente/vuoto/inesistente e carta valida Il Trio Tarallo (95/95/97); zero scritture, JSON identico.
+- Suite esistente 201/201, typecheck/build/diff superati; nessun test nuovo per duplicare la risoluzione. Una sola build e dev ripristinato su 3103; nessuna azione di combattimento/prova produzione.
+- AGENTS/ROADMAP/AUDIT-BUG/BUG-RILEVATI aggiornati insieme: aperti da 6 a 5, prossimo B6 Scudo con durata/turni da precisare. Vecchia nota tema non ricontrollata; file utente esclusi.
+- Unico push GitHub dopo merge, blocco Vercel mantenuto; esiti post-push nella risposta, nessun secondo commit di sole note.
 
 #### 2026-10-25 — B7: nomi canonici nel pool Torre
 - `zones.ts`: sostituiti Bruno Silvati/Umberto Cesarini con Bruno il Pinguino/Umberto il Dio. Nessuna modifica al catalogo nemici, statistiche, ricompense, sblocchi o salvataggi.
@@ -316,8 +323,8 @@
 - **Rischi residui:** `legacyToRpg` conserva ancora il fallback a 50; `Card.stats`, `Enemy`, `EquipmentItem` e `BattleStats` usano ancora i nomi italiani con accento finché non si fanno i sotto-task.
 
 ## Prossima azione esatta
-1. Se B7 è ancora locale, completare commit/merge e unico push GitHub con blocco Vercel mantenuto; non ripetere i controlli già riusciti se il codice non cambia.
-2. Prossimo task singolo B13: risolvere la carta predefinita per coerenza nome/statistiche, verificando il fallback su nome assente/non valido. Non cambiare regole di possesso o bilanciamento. Seguono abilità B6 per effetto; B4 da concordare.
+1. Se B13 è ancora locale, completare commit/merge e unico push GitHub con blocco Vercel mantenuto; non ripetere i controlli se il codice non cambia.
+2. Prossimo task singolo B6 Scudo: leggere dati/turni del motore e precisare applicazione/durata prima di implementare il solo effetto Scudo. Non accorpare altre abilità o equipaggiamento; B4 economia da concordare.
 
 ## Prompt breve da usare a ogni nuova sessione
 Leggi `AGENTS.md`, solo Stato attuale e Prossima azione di `PROGRESS.md`, e le righe pertinenti di `ROADMAP.md`. Segui `docs/METODO-DI-LAVORO.md`: un bug per volta, branch `work/*`, verifiche proporzionate, memoria insieme al codice. Pubblica solo GitHub, blocco globale Vercel mantenuto. Nuovi lotti visivi Risonanza richiedono revisione prima del merge.

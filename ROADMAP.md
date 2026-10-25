@@ -12,7 +12,9 @@ Fonte: [AUDIT-BUG.md](docs/AUDIT-BUG.md), segnalazioni da verificare una per vol
 - [x] A6 — Dettaglio carta con pausa/ripresa, annullamento avvio e mute accessibile locale (2026-10-25); posizione mantenuta, Netrunner muto già dal primo play se richiesto. 199 test, typecheck/build e browser; prove/limiti in docs/A6-CONTROLLI-AUDIO.md.
 - [x] B5 — Stato posseduto non interattivo e aggiunta idempotente (2026-10-25). Browser prima/dopo in memoria, 200 test, typecheck/build. Nessun recupero automatico di progressi già cancellati; dettagli in docs/B5-COLLEZIONE.md. Pubblicazione solo GitHub, deploy Git disabilitati.
 - [x] B1 — Verifica mirata richiesta dall’utente (2026-10-25): doppio clic già bloccato dalla UI a HP zero, 11 test pertinenti superati; solo note aggiornate. `finish` non ha guardia interna, irrobustimento separato non implementato né certificato.
-- [ ] B7 — Prossimo task singolo: verificare corrispondenze dei nemici della Torre; statistiche/bilanciamento separati.
+- [ ] B7 — Prossimo fix singolo: corrispondenze errate dei nemici Torre riconfermate con diagnostica deterministica (Mario Postongino lv8/60HP). Allineare solo nomi, statistiche/bilanciamento separati.
+- [ ] B13 — Successivo fix circoscritto: risolvere la carta predefinita per coerenza nome/statistiche.
+- [x] Revisione priorità 2026-10-25 — 7 problemi funzionali confermati; B15 già superato. B6/B10 impatto alto ma lotti dedicati; B4 economia e B9 sblocchi da concordare. B14: 10 audio mancanti, B16 caso limite. 17 test mirati, nessun codice cambiato; dettagli in docs/BUG-RILEVATI.md.
 - [ ] B1–B17 — Un ID per volta; confrontare B2/B3 e le altre segnalazioni con le correzioni registrate. Il registro BUG-RILEVATI.md è il riferimento aggiornato. Decisioni di bilanciamento o design da discutere quando pertinenti.
 
 ## Fase 0 — Migrazione a Next.js/Vercel

@@ -32,8 +32,8 @@ Come leggere: **[E]** = riprodotto eseguendo il codice qui; **[C]** = visto legg
 | B11 | Media | I task giornalieri non si completano mai: il pannello mostra premi che nessuno assegna. | **[C]** |
 | B12 | Bassa | La barra HP in alto dice sempre 100/100. | **[C]** |
 | B13 | Bassa | Il tema non viene ricordato. La scheda "Combatti" senza carta usa un combattente fisso (20/100/15/15) anche se ne hai di più forti, e non c'è un selettore di carta. | **[C]** |
-| B14 | Bassa | "Stepan e Ugo" ha l'immagine ma non esiste come carta (c'era nel vecchio `search.php`). 11 carte su 25 non hanno audio. | **[E]** |
-| B15 | Bassa | Un nome carta sbagliato nell'indirizzo mostra senza messaggi la pagina di benvenuto. | **[C]** |
+| B14 | Contenuti | Ricontrollo 2026-10-25: 10 carte su 25 senza MP3 corrispondente (non 11). Stepan e Ugo ha immagine ma non voce nel catalogo. Fallback audio esistente; contenuti da fornire/concordare. | [Elenco attuale](BUG-RILEVATI.md) |
+| B15 ✓ | Superata | Gallery mostra già un avviso per il nome inesistente e il ritorno al catalogo; ricontrollato nel codice il 2026-10-25. | [Stato attuale](BUG-RILEVATI.md) |
 | B16 | Bassa | Una vittoria fa salire al massimo di un livello, anche con XP in avanzo. | **[C]** |
 | B17 | Bassa | I pannelli collezione e task, fuori schermo con `right: -420px`, restano raggiungibili con la tastiera. | **[C]** |
 

@@ -53,7 +53,7 @@ Metodo vigente adottato dall'utente: [METODO-DI-LAVORO.md](docs/METODO-DI-LAVORO
 8. Non segnare un task completato senza criteri di accettazione verificati.
 
 ## Ambito attuale
-B1 ricontrollato su richiesta di sola verifica: il doppio clic dopo HP zero è già bloccato da `actionReady` su Attacca/Abilità/Fuga; 11 test mirati superati. Nessuna modifica al codice. `finish` resta privo di guardia interna: irrobustimento distinto, non nuovo bug riprodotto. Solo md pubblicati su GitHub, Vercel disabilitato. Prossimo task singolo B7: verificare le corrispondenze dei nemici della Torre, senza cambiare statistiche o bilanciamento.
+Revisione attuale documentata: 7 problemi funzionali confermati (B4/B6/B7/B9/B10/B11/B13), B15 già superato; B1 mitigato nella UI, B5 corretto, B14 contenuti mancanti, B16 caso limite. 17 test mirati e diagnostica in memoria, solo md modificati. Priorità pratica B7 poi B13; abilità B6/equipaggiamento B10 in lotti separati, economia B4 da concordare. Prossimo task singolo B7: allineare riferimenti dei nemici Torre senza cambiare statistiche, bilanciamento o sblocchi. Solo GitHub, nessun Vercel.
 
 ## Formato della risposta finale dell'agente
 - **Task:** ...

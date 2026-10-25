@@ -1,15 +1,31 @@
 # Bug rilevati e stato delle verifiche
 
-Aggiornato il **2026-10-25**, dopo la verifica B1, base main `4537061`. Dal lotto B5 la pubblicazione è solo GitHub, senza deploy Vercel. Questo registro raccoglie i problemi incontrati e ricontrollati durante il lavoro; non è un nuovo audit completo del sito. La pubblicazione del restyling non corregge automaticamente questi difetti.
+Aggiornato il **2026-10-25**, ricontrollando le segnalazioni aperte sul codice main `6d45519`. Verifica locale di codice, dati e funzioni pure: nessuna nuova prova browser o del sito pubblico, nessuna modifica al gioco. Pubblicazione solo GitHub, Vercel disabilitato.
 
-Gli ID A/B rimandano al report storico [AUDIT-BUG.md](AUDIT-BUG.md). Le sue vecchie etichette non dimostrano lo stato attuale. Qui distinguo **confermato nel codice**, **osservato nel browser QA**, **rischio residuo**, **da verificare** e **già corretto/superato**. L’ultima suite completa passa con 200 test: questo verifica i casi coperti, non l’assenza di tutti i bug elencati.
+## Quadro attuale e priorità
+
+Restano **7 problemi funzionali confermati**: B4, B6, B7, B9, B10, B11 e B13. Non sono 7 crash: comprendono funzionalità incomplete e regole non applicate. B1 è già bloccato nella UI, B5 corretto; B15 è superato dall’avviso già presente in Gallery. B16 è un caso limite sintetico, B8 bilanciamento e B14 contenuti mancanti: separati dal conteggio funzionale.
+
+| Priorità | ID | Impatto attuale | Prossima azione |
+|---|---|---|---|
+| Alta, decisione necessaria | B4 | Carte e oggetti gratuiti aggirano acquisizione/inventario | Concordare se eliminare le aggiunte libere e come gestire gli oggetti già assegnati |
+| Alta | B6 | 4 abilità su 6 consumano il turno senza applicare l’effetto | Implementare un effetto per volta, con durata e test concordati |
+| Alta | B10 | Bonus equipaggiamento e pozioni non utilizzabili nel combattimento | Integrare prima i bonus, poi il consumo delle pozioni in un task distinto |
+| Media, prossimo fix circoscritto | B7 | La Torre seleziona nemici di ripiego | Allineare i due riferimenti al catalogo, senza cambiare statistiche |
+| Media, regola da confermare | B9 | Città/Torre accessibili sotto il livello dichiarato | Applicare lo sblocco anche all’accesso diretto dopo conferma della regola |
+| Media | B11 | Missioni giornaliere mostrate senza completamento/premi operativi | Collegare eventi e ricompense una sola volta, senza migrare tutto insieme |
+| Bassa, fix circoscritto | B13 | Nome del combattente predefinito e statistiche non corrispondono | Risolvere la carta predefinita prima di calcolare le statistiche |
+
+**Ordine pratico proposto:** B7, B13, poi B6 con un’abilità per task e B10 in lotti distinti. Chiarire B4 prima di intervenire sull’economia; B9 e B11 restano separati. Nessuna nuova regola implementata durante questa revisione.
+
+**Verifiche di questo lotto:** 17/17 test esistenti (`battle`, `combat-presentation`, `equipment-stats`, `assets`); diagnostica in memoria di B7/B13/B16 e confronto esatto nomi carte/file audio B14. Suite completa storica: 200/200 nel lotto B5; non rieseguita qui. Gli ID rimandano al report storico [AUDIT-BUG.md](AUDIT-BUG.md), che non prova da solo lo stato corrente.
 
 ## 1. Problemi attuali confermati
 
 ### B4 — Carte ed equipaggiamento ottenibili gratis dal catalogo
 
 - **Impatto:** il percorso gacha può essere aggirato; il selettore equipaggiamento offre l’intero catalogo degli oggetti senza verificare l’inventario.
-- **Verifica:** confermato nel codice: `CardDetail` → `toggleCard` aggiunge senza spendere Fragment; [EquipModal](../components/EquipModal.tsx) filtra `EQUIPMENT` solo per slot; `CardDetail.equip` scrive l’oggetto scelto senza controllo del possesso.
+- **Verifica:** confermato nel codice: `CardDetail` → `addCards` aggiunge senza spendere Fragment; [EquipModal](../components/EquipModal.tsx) filtra `EQUIPMENT` solo per slot; `CardDetail.equip` scrive l’oggetto scelto senza controllo del possesso.
 - **Intervento proposto:** decidere se sono funzioni di sviluppo o regole volute; poi applicare controlli coerenti nel livello dati, non solo nei pulsanti. **Priorità alta, con decisione di gioco richiesta.**
 
 ### B6 — Quattro abilità su sei non applicano il loro effetto
@@ -28,7 +44,7 @@ Gli ID A/B rimandano al report storico [AUDIT-BUG.md](AUDIT-BUG.md). Le sue vecc
 ### B7 — La Torre usa il pool di nemici di ripiego
 
 - **Impatto:** può apparire un nemico iniziale con un’etichetta di livello più alta ma le statistiche originarie.
-- **Verifica:** [zones](../lib/data/zones.ts) usa “Bruno Silvati” e “Umberto Cesarini”; [enemies](../lib/data/enemies.ts) definisce “Bruno il Pinguino” e “Umberto il Dio”. `pickEnemy` non trova corrispondenze e ripiega su tutti i nemici; alza `lvl`, non le statistiche. Il test esistente verifica questo comportamento.
+- **Verifica attuale:** diagnostica deterministica `pickEnemy(torre, () => 0)` restituisce Mario Postongino livello 8 con 60 HP; entrambi i nomi del pool sono senza corrispondenza. [zones](../lib/data/zones.ts) usa “Bruno Silvati” e “Umberto Cesarini”; [enemies](../lib/data/enemies.ts) definisce “Bruno il Pinguino” e “Umberto il Dio”. `pickEnemy` non trova corrispondenze e ripiega su tutti i nemici; alza `lvl`, non le statistiche. Il test esistente verifica questo comportamento.
 - **Intervento proposto:** allineare gli identificatori dei pool; l’eventuale crescita delle statistiche è una decisione distinta. **Priorità media.**
 
 ### B10 — Equipaggiamento e pozioni non sono integrati nello scontro
@@ -50,25 +66,20 @@ Gli ID A/B rimandano al report storico [AUDIT-BUG.md](AUDIT-BUG.md). Le sue vecc
 - **Stato Risonanza:** è disponibile il pannello per scegliere una carta posseduta; la vecchia segnalazione “nessun selettore” è quindi superata.
 - **Intervento proposto:** risolvere esplicitamente la carta predefinita o chiedere di scegliere un combattente. **Priorità medio/bassa.**
 
-### B16 — Salita di livello limitata a una soglia per vittoria
-
-- **Impatto:** se un salvataggio contiene XP sufficienti per più livelli, una vittoria ne assegna al massimo uno e lascia gli XP in avanzo.
-- **Verifica:** confermato per lettura di `resolveVictory`, che usa un solo `if`. Non riprodotto nel browser; la condizione non è dimostrata nel normale percorso con i premi correnti.
-- **Intervento proposto:** testare prima il caso limite con XP elevati e decidere il comportamento voluto. **Priorità bassa.**
-
 ## 2. Rischi residui e punti da verificare
 
 | ID | Stato attuale e verifica necessaria |
 |---|---|
 | B1 | **Verifica mirata 2026-10-25: doppio clic già bloccato nella UI.** `actionReady` richiede entrambi gli HP positivi e disabilita Attacca, Abilità e Fuga prima dell’esito. Test esistente su HP zero/negativi con `over=false` superato; 4 test presentazione + 7 combattimento. Nessuna modifica al codice, nuova prova browser o test di chiamate ripetute a `finish`. Quest’ultima resta senza guardia interna e gli handler non verificano gli HP: idempotenza del motore non certificata, eventuale irrobustimento separato. |
 | B8 | Bilanciamento: le soglie attuali fino al livello 5 sommano 5400 XP. La stima storica di circa 197 vittorie presuppone 27,5 XP medi per vittoria e nessuna sconfitta. È una scelta di progressione da valutare, non un crash dimostrato. |
-| B14 | **Verifica parziale durante A3:** `Michele Castaldo.mp3` non compare negli asset e la scheda mostra ora “Audio non disponibile”. Il conteggio complessivo degli audio mancanti e il caso Stepan e Ugo non sono stati ricontrollati; non estendere la conferma a tutta la segnalazione storica. |
-| B15 | Comportamento degli indirizzi con nomi non validi: segnalazione storica non ricontrollata in questo lotto. |
+| B14 | **Contenuti ricontrollati:** 25 carte, 10 senza MP3 corrispondente (non 11): Antonio Marino, Antonio e Bruno, Marco e Stepan, Marco e Bruno, Marco Manna, Michele Castaldo, Michele e Antonio, Michele e Bruno, Michele e Ugo, Stepan e Cesarini. Stepan e Ugo ha un’immagine ma non una voce nel catalogo; non aggiungerla senza dati/regola forniti. Il fallback audio esiste: contenuto mancante distinto da errore del controller. |
+| B16 | **Caso limite sintetico confermato:** `resolveVictory` con 10000 XP al livello 1 restituisce livello 2 e 9620 XP residui, ancora sufficienti per un altro livello. Usa un solo `if`. Non dimostrato nel percorso ordinario con premi correnti; priorità bassa, comportamento voluto da definire. |
 
 ## 3. Segnalazioni già corrette o superate
 
 | ID | Stato |
 |---|---|
+| B15 ✓ | Già superato nel codice Gallery: autore inesistente mostra un avviso esplicito con il nome richiesto e il comando per tornare al catalogo; nessun intervento necessario. Verifica statica, non nuova prova browser. |
 | B5 ✓ | Stato posseduto non interattivo; aggiunta con `addCards`, senza rimozione/reset. Browser prima/dopo su store in memoria: livello 7/123 XP e JSON intatti, zero scritture; aggiunta singola preservata. 200 test, typecheck/build. API legacy `toggleCard` mantenuta senza chiamate UI attive; progressi già cancellati non ricostruiti. [Prove e limiti](B5-COLLEZIONE.md). |
 | A1 | Nome dell’MP3 di Il Trio Tarallo corretto, commit `9cf787d`; test dell’asset incluso nella suite attuale. Prova online storica registrata in PROGRESS.md. |
 | A2 | Ripresa di AudioContext corretta, commit `bb8af5f`; test dedicati inclusi nella suite. |

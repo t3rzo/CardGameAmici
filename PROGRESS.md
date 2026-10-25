@@ -3,6 +3,7 @@
 > Registro operativo tra sessioni. Aggiornarlo alla fine di ogni task, anche se non riuscito. Non registrare come fatto ciò che è soltanto pianificato.
 
 ## Stato attuale
+- **B9 implementato e verificato localmente:** piano approvato il 2026-10-25 ed eseguito direttamente in sequenza su `work/b9-accesso-zone`. Accesso Foresta1/Città5/Torre8 prima di pickEnemy/Fight, attesa ready, URL e select protetti, ritorno con carta canonica; nessuna modifica a salvataggi o regole B6/B10. Tre regressioni rosse prima del fix; 15 test mirati, suite223/223, typecheck e build superati; QA1–10 con Battle reale/store in memoria (timer revocato, livello senza riavvio, zero scritture dal blocco). Dev ripristinato su3103; warning lockfile esterno preesistente. Commit locale del solo lotto, nessun merge/push/deploy, Vercel disabilitato. Piano/prove: `docs/superpowers/plans/2026-10-25-b9-accesso-zone.md`.
 - **Lotto B6/Trappola:** branch `work/audit-b6-trappola`, base main `b188768`. Regola approvata esplicitamente dall’utente il 2026-10-25, compresa la sconfitta simultanea; autorizzati anche merge/push solo GitHub.
 - **Comportamento:** una carica riflette il 50% del danno finale della prossima risposta nemica, incluso il colpo immediato. Arrotondamento per difetto, nessun limite agli HP residui, nessuna riduzione del danno subito o nuovo critico/difesa. Ricarica4/rotazione e decrementi precedenti invariati.
 - **Codice:** helper `lib/game/trap.ts`, collegamento a `Battle`, indicatore/preview e commento skills. Consumo singolo, sconfitta prioritaria se entrambi a zero, un solo esito, reset a fuga riuscita/fine/nuovo scontro. Salvataggi, valori del catalogo, altre abilità ed equipaggiamento invariati.
@@ -10,7 +11,7 @@
 - **Browser:** rotazione reale Michele e Cesarini: attivazione senza danno, colpo21→riflesso10 una sola volta, ricarica4→3; minimo3→1, critico nemico32→16, Scudo4→2. Critico del giocatore conservato fino al successivo attacco127. Trappola aspetta la seconda azione Rapidità; fuga fallita la attiva, riuscita la cancella. Riprova e reset pendente verificati.
 - **Esiti/integrità:** vittoria da riflesso con doppio clic iniziale: premio unico35XP/16 Fragment stabile. Entrambi a zero: sola perdita XP (250→225), nessun Fragment; un solo aggiornamento. Zero scritture di bonus/azioni/fuga; soltanto esiti modificano lo store QA. Fixture/rotazioni/cooldown sintetici fuori repo, nessun salvataggio reale o produzione coinvolto. Prove in `docs/B6-TRAPPOLA.md`.
 - **Pubblicazione:** codice/test/memoria nello stesso commit, merge --no-ff e unico push GitHub autorizzati; `git.deploymentEnabled: false` mantenuto. SHA/stati remoti nella risposta, senza secondo push documentale. Nessun deploy/preview, file utente esclusi.
-- **Ultimo aggiornamento:** 2026-10-25. B6 concluso: tutte le sei abilità hanno un effetto. Restano 4 problemi funzionali nel registro: B4/B9/B10/B11. Prossimo task singolo B10/equipaggiamento: verifica e proposta dei bonus prima di implementare.
+- **Ultimo aggiornamento:** 2026-10-25. B6 concluso: tutte le sei abilità hanno un effetto. Restano 3 problemi funzionali nel registro: B4/B10/B11; B9 corretto localmente, in attesa di autorizzazione merge/push. Prossimo task singolo B10/equipaggiamento: verifica e proposta dei bonus prima di implementare.
 
 ## Collaborazione e stato di git (verificato dall'output dell'utente, 2026-10-15)
 > Sezione storica: il consolidamento del 2026-10-22 è stato richiesto esplicitamente dall'utente. Stato aggiornato nel registro sotto; le vecchie indicazioni di attendere una decisione prima del merge sono superate da questa autorizzazione.
@@ -348,7 +349,9 @@
 - **Rischi residui:** `legacyToRpg` conserva ancora il fallback a 50; `Card.stats`, `Enemy`, `EquipmentItem` e `BattleStats` usano ancora i nomi italiani con accento finché non si fanno i sotto-task.
 
 ## Prossima azione esatta
-1. Esiti del merge/push Trappola nella risposta del lotto; confrontare HEAD/origin/main prima di altre operazioni, senza secondo push di sole note. Riutilizzare le verifiche sul codice finale invariato; Vercel resta disabilitato.
+**Fase corrente:** B9 corretto e verificato; fermarsi prima di merge/push come richiesto. Codice, test e memoria nel solo commit locale B9. Attendere autorizzazione per l’integrazione; Vercel resta disabilitato. Poi riprendere un solo punto B10 (identità e ripetibilità dei boss) prima di implementare nuove regole. Le note B10 locali e i file utente sono preservati. Nessun subagente automatico.
+
+1. B9 resta locale: nessun merge/push senza nuova autorizzazione. Verifiche concluse sul codice finale; Vercel disabilitato. B6 resta concluso.
 2. Prossimo task singolo B10/equipaggiamento: verificare il collegamento fra oggetti posseduti/equipaggiati e statistiche di combattimento, proporre la regola dei bonus prima di implementare. Pozioni, economia e sblocchi restano separati; nessuna modifica alle regole senza approvazione.
 
 ## Prompt breve da usare a ogni nuova sessione

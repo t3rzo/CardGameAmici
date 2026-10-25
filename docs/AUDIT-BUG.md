@@ -27,7 +27,7 @@ Come leggere: **[E]** = riprodotto eseguendo il codice qui; **[C]** = visto legg
 | B6 | Corretta ✓ | Tutti e sei gli effetti attivi. Trappola approvata e implementata: riflesso singolo50% del danno finale, per difetto, sconfitta simultanea, ricarica4 invariata. 31 test mirati, suite220, typecheck/build/browser. Scudo/Critico/Rapidità preservati, salvataggi intatti; solo GitHub, Vercel disabilitato. | [Prove Trappola](B6-TRAPPOLA.md) |
 | B7 ✓ | Corretta 2026-10-25 | Pool Torre allineato ai nomi canonici Bruno il Pinguino e Umberto il Dio; dati nemici/statistiche/ricompense invariati. Test prima/dopo, suite 201/201, typecheck/build superati. | [Stato attuale](BUG-RILEVATI.md) |
 | B8 | Media | **Progressione irraggiungibile.** Per il livello 5 servono 5400 XP, circa **197 vittorie** nella Foresta (27,5 XP a vittoria). Le zone Città e Torre si sbloccano dal 5 e dall'8. | **[E]** |
-| B9 | Media | Le zone non sono bloccate dal livello: il selettore e l'indirizzo `?zone=torre` le aprono al livello 1. Quindi lo sblocco di B8 non serve a niente. | **[C]** |
+| B9 | Media | ✓ Corretto localmente 2026-10-25: soglie1/5/8 applicate prima di pickEnemy/Fight anche da URL; select protetta, ready e cleanup verificati. Suite223, typecheck/build e QA1–10; merge/push sospesi. | **[C] risolto** |
 | B10 | Media | L'equipaggiamento non ha effetto in combattimento; le pozioni cadono ma non c'è un pulsante per usarle; `crit` non è usato. | **[C]** |
 | B11 | Media | I task giornalieri non si completano mai: il pannello mostra premi che nessuno assegna. | **[C]** |
 | B12 | Bassa | La barra HP in alto dice sempre 100/100. | **[C]** |

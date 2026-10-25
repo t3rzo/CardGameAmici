@@ -162,7 +162,7 @@ export default function CardDetail({ card, onCyber }: { card: Card; onCyber: () 
 
         <div className="rs-detail-actions">
           <button type="button" className="rs-action" onClick={fight}><span><Glyph name="sword" size={19} />Combatti con {card.name}</span></button>
-          <button type="button" className="rs-detail-collect" onClick={() => game.toggleCard(card)}>{owned ? '✓ Nella Collezione' : '+ Aggiungi alla Collezione'}</button>
+          {owned ? <span className="rs-detail-owned" role="status">✓ Nella Collezione</span> : <button type="button" className="rs-detail-collect" onClick={() => game.addCards([card])}>+ Aggiungi alla Collezione</button>}
         </div>
 
         <section className="rs-detail-equipment" aria-label="Equipaggiamento">

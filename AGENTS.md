@@ -32,15 +32,15 @@ Metodo vigente adottato dall'utente: [METODO-DI-LAVORO.md](docs/METODO-DI-LAVORO
 - Se un task richiede modifiche distruttive, migrazioni irreversibili o decisioni di design non documentate, fermati e chiedi conferma.
 - Non dichiarare un test superato se non è stato realmente eseguito.
 
-## Git e pubblicazione — istruzione dell'utente del 2026-10-22
-- Usare questi file Markdown nel repository come memoria condivisa: `AGENTS.md`, `ROADMAP.md`, `PROGRESS.md`.
-- Lavora su `work/<lotto>`; commit di codice e memoria insieme, push solo del branch. Prima del merge esegui una volta test, typecheck e build (gli script consigliati dal metodo vanno prima verificati nel repository).
-- I nuovi lotti Risonanza richiedono revisione visiva prima di merge e deploy. I lotti fino a `48c5980` e il successivo lotto rarità/rivelazione `6ba3ee3`, incluso l’audio alla scoperta richiesto dall’utente, sono stati approvati per integrazione e pubblicazione il 2026-10-24. Non avviare preview remote di nuovi lotti prima della revisione.
-- Se `work/*` non è escluso dai deploy, conserva il commit locale: il metodo richiede autorizzazione esplicita per cambiare la configurazione Vercel. Nessun secondo push di sole note dopo il deploy.
-- `main` è il ramo canonico di integrazione. Consolidare il lavoro verificato tramite merge che preservino la storia dei collaboratori; non usare force push e non cancellare branch o PR per risolvere divergenze.
-- Dopo un merge autorizzato e il push a `main`, verifica una volta Vercel quando Ready e il sito online. Non dichiarare online una modifica solo perché il push è riuscito.
-- Progetto Vercel di riferimento: `gachamico`, team `GachaCardGameFriends`, dominio `https://gachamico.vercel.app`, repository `t3rzo/CardGameAmici`, produzione da `main` nella radice. Il collegamento GitHub e il deploy automatico sono stati autorizzati esplicitamente dall'utente il 2026-10-22; non cambiare dominio, progetto o ambito di accesso senza nuova autorizzazione.
-- Se accessi, conflitti o controlli impediscono pubblicazione o deploy, conservare il lavoro e registrare esattamente ciò che è stato pubblicato e ciò che resta bloccato.
+## Git e pubblicazione — correzione dell’utente del 2026-10-25
+- Memoria condivisa nel repository: `AGENTS.md`, `ROADMAP.md`, `PROGRESS.md`.
+- Lavorare su `work/<lotto>`; codice, test e memoria nello stesso commit. Prima del merge eseguire una volta test, typecheck e build con gli script realmente disponibili.
+- Pubblicare **solo su GitHub**. Nessun deploy Vercel, preview remota o comando di pubblicazione Vercel; questa correzione sostituisce la precedente autorizzazione al deploy automatico.
+- Prima di ogni push verificare che `vercel.json` mantenga `git.deploymentEnabled: false` per tutti i branch, incluso `main`. Non riattivarlo senza nuova richiesta dell’utente. Dopo il push controllare lo SHA e gli eventuali stati GitHub, senza dichiarare aggiornato il sito online.
+- `main` è il ramo canonico: merge `--no-ff` che preservino la storia, un solo push del lotto verificato, nessun secondo push di sole note. Niente force push né cancellazione di branch/PR dei collaboratori.
+- Nuovi lotti visivi Risonanza richiedono revisione dell’utente prima del merge. Modifiche a schema, valuta o regole richiedono il suo via libera. Le correzioni UI conservative dei bug sono autorizzate nel percorso progressivo.
+- Non cambiare dominio, progetto, accessi o impostazioni del pannello Vercel. Riferimento storico: `gachamico`, team `GachaCardGameFriends`, `https://gachamico.vercel.app`, repository `t3rzo/CardGameAmici`.
+- Se la pubblicazione è bloccata, conservare il lavoro e registrare esattamente cosa resta locale.
 
 ## Flusso obbligatorio per ogni task
 1. Leggi la memoria e verifica lo stato del codice interessato.
@@ -53,7 +53,7 @@ Metodo vigente adottato dall'utente: [METODO-DI-LAVORO.md](docs/METODO-DI-LAVORO
 8. Non segnare un task completato senza criteri di accettazione verificati.
 
 ## Ambito attuale
-A6 corretto nel dettaglio: pausa/ripresa, annullamento avvio pendente e mute locale per apertura carta; recupero autoplay/errori e cleanup preservati. Verificato con 199 test, typecheck/build e browser; pubblicazione secondo autorizzazione permanente, memoria nello stesso push. Prossimo task singolo B5: ricontrollare rimozione accidentale carte e recuperabilità, senza cancellare progressi dell’utente. Altri bug separati.
+B5 corretto: lo stato di carta posseduta non è più un pulsante; le carte non possedute usano `addCards` idempotente. Nessuna modifica al formato o alla logica dei salvataggi. 200 test, typecheck/build e prova browser in memoria superati. Pubblicazione solo GitHub, deploy Git disabilitati. Prossimo task singolo B1: verificare l’idempotenza di `finish` prima di modificare il motore; B4/bilanciamento separati.
 
 ## Formato della risposta finale dell'agente
 - **Task:** ...

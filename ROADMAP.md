@@ -10,7 +10,8 @@ Fonte: [AUDIT-BUG.md](docs/AUDIT-BUG.md), segnalazioni da verificare una per vol
 - [x] A4/R1 — Audio nel risultato attivo delle evocazioni (2026-10-24): una traccia, volume 0,7, fallback manuale, pausa/ripresa e rilascio al cambio/riepilogo/chiusura. 191 test, typecheck/build e browser; dettagli in docs/A4-EVOCAZIONI-AUDIO.md. Helper legacy inattivo non ripristinato.
 - [x] A5 — Verifica mirata completata (2026-10-25): GIF lazy, cornice separata, ritardi MP3 non dimostrati; corretta pioggia che ignorava movimento ridotto, effetto normale conservato. 194 test, typecheck/build e browser; misure/limiti in docs/A5-PRESTAZIONI.md.
 - [x] A6 — Dettaglio carta con pausa/ripresa, annullamento avvio e mute accessibile locale (2026-10-25); posizione mantenuta, Netrunner muto già dal primo play se richiesto. 199 test, typecheck/build e browser; prove/limiti in docs/A6-CONTROLLI-AUDIO.md.
-- [ ] B5 — Prossimo task singolo: verificare rimozione accidentale carte e recuperabilità, senza cancellazioni sui progressi dell’utente; priorità annotata nel registro.
+- [x] B5 — Stato posseduto non interattivo e aggiunta idempotente (2026-10-25). Browser prima/dopo in memoria, 200 test, typecheck/build. Nessun recupero automatico di progressi già cancellati; dettagli in docs/B5-COLLEZIONE.md. Pubblicazione solo GitHub, deploy Git disabilitati.
+- [ ] B1 — Prossimo task singolo: verificare idempotenza di `finish` e rischio premi duplicati; UI già mitigata, riproduzione in memoria prima di modificare il motore.
 - [ ] B1–B17 — Un ID per volta; confrontare B2/B3 e le altre segnalazioni con le correzioni registrate. Il registro BUG-RILEVATI.md è il riferimento aggiornato. Decisioni di bilanciamento o design da discutere quando pertinenti.
 
 ## Fase 0 — Migrazione a Next.js/Vercel

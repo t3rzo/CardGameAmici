@@ -1,17 +1,10 @@
 # Bug rilevati e stato delle verifiche
 
-Aggiornato il **2026-10-24**, sulla base Risonanza pubblicata `cf2bffb`, con la successiva correzione A3 descritta in [A3-AUDIO.md](A3-AUDIO.md). Questo registro raccoglie i problemi incontrati e ricontrollati durante il lavoro; non è un nuovo audit completo del sito. La pubblicazione del restyling non corregge automaticamente questi difetti.
+Aggiornato il **2026-10-25**, sul codice del lotto B5, base main `2d786e8`. Dal presente lotto la pubblicazione è solo GitHub, senza deploy Vercel. Questo registro raccoglie i problemi incontrati e ricontrollati durante il lavoro; non è un nuovo audit completo del sito. La pubblicazione del restyling non corregge automaticamente questi difetti.
 
-Gli ID A/B rimandano al report storico [AUDIT-BUG.md](AUDIT-BUG.md). Le sue vecchie etichette non dimostrano lo stato attuale. Qui distinguo **confermato nel codice**, **osservato nel browser QA**, **rischio residuo**, **da verificare** e **già corretto/superato**. L’ultima suite completa passa con 199 test: questo verifica i casi coperti, non l’assenza di tutti i bug elencati.
+Gli ID A/B rimandano al report storico [AUDIT-BUG.md](AUDIT-BUG.md). Le sue vecchie etichette non dimostrano lo stato attuale. Qui distinguo **confermato nel codice**, **osservato nel browser QA**, **rischio residuo**, **da verificare** e **già corretto/superato**. L’ultima suite completa passa con 200 test: questo verifica i casi coperti, non l’assenza di tutti i bug elencati.
 
 ## 1. Problemi attuali confermati
-
-### B5 — Il pulsante di stato può cancellare una carta e i suoi progressi
-
-- **Impatto:** un clic su “✓ Nella Collezione” rimuove la carta con livello e XP. Aggiungerla di nuovo la ricrea a livello 1 e XP 0.
-- **Verifica:** confermato nel codice: [CardDetail](../components/CardDetail.tsx) chiama direttamente `game.toggleCard`; [state.toggleCard](../lib/game/state.ts) elimina l’entry o la ricrea. Non c’è conferma nell’interfaccia.
-- **Riproduzione:** solo con un salvataggio QA recuperabile, aprire una carta posseduta e premere il pulsante. Non provato sui dati dell’utente.
-- **Intervento proposto:** separare stato e azione, confermare la rimozione e definire una strategia di recupero. **Priorità alta per la protezione dei progressi.**
 
 ### B4 — Carte ed equipaggiamento ottenibili gratis dal catalogo
 
@@ -76,6 +69,7 @@ Gli ID A/B rimandano al report storico [AUDIT-BUG.md](AUDIT-BUG.md). Le sue vecc
 
 | ID | Stato |
 |---|---|
+| B5 ✓ | Stato posseduto non interattivo; aggiunta con `addCards`, senza rimozione/reset. Browser prima/dopo su store in memoria: livello 7/123 XP e JSON intatti, zero scritture; aggiunta singola preservata. 200 test, typecheck/build. API legacy `toggleCard` mantenuta senza chiamate UI attive; progressi già cancellati non ricostruiti. [Prove e limiti](B5-COLLEZIONE.md). |
 | A1 | Nome dell’MP3 di Il Trio Tarallo corretto, commit `9cf787d`; test dell’asset incluso nella suite attuale. Prova online storica registrata in PROGRESS.md. |
 | A2 | Ripresa di AudioContext corretta, commit `bb8af5f`; test dedicati inclusi nella suite. |
 | A6 ✓ | Pausa/ripresa dalla posizione, annullamento avvio e mute locale accessibile nel dettaglio, applicato anche prima del play Netrunner. Errori/autoplay/cleanup preservati; 199 test, typecheck/build e browser. [Prove e limiti](A6-CONTROLLI-AUDIO.md). |
@@ -90,8 +84,8 @@ Gli ID A/B rimandano al report storico [AUDIT-BUG.md](AUDIT-BUG.md). Le sue vecc
 
 ## 4. Ordine di lavoro e limiti
 
-Il 2026-10-24 l’utente ha autorizzato la correzione progressiva dei bug del registro, **un bug per volta**, con verifiche e memoria aggiornata. A3 è il primo intervento concluso in questo percorso. Il lotto visivo R2 è stato approvato insieme al ripristino dell’audio R1/A4 e alla pubblicazione; controlli completi superati. A5 verificato con la correzione concreta del movimento ridotto; nessun nesso media/ritardo MP3 dimostrato. A6 corretto con pausa/ripresa e mute nel dettaglio. Prossimo task singolo: **B5, verifica della rimozione accidentale carte e recuperabilità**. Non applicare alla cieca il report storico; il flusso evocazioni attivo usa il nuovo controller, non il vecchio helper.
+Il 2026-10-24 l’utente ha autorizzato la correzione progressiva dei bug del registro, **un bug per volta**, con verifiche e memoria aggiornata. A3 è il primo intervento concluso in questo percorso. Il lotto visivo R2 è stato approvato insieme al ripristino dell’audio R1/A4 e alla pubblicazione; controlli completi superati. A5 verificato con la correzione concreta del movimento ridotto; nessun nesso media/ritardo MP3 dimostrato. A6 corretto con pausa/ripresa e mute nel dettaglio. B5 corretto eliminando l’azione distruttiva dal dettaglio, senza cambiare salvataggi o regole. Prossimo task singolo: **B1, verifica dell’idempotenza di `finish` e dei premi**. Non applicare alla cieca il report storico; il flusso evocazioni attivo usa il nuovo controller, non il vecchio helper.
 
-B5 merita priorità per i progressi e B1 richiede verifica dell’idempotenza prima di ampliare il motore. Le scelte su carte gratuite, sblocchi, bonus e bilanciamento vanno concordate; la richiesta di risolvere i bug non definisce da sola nuove regole di gioco.
+B1 richiede verifica dell’idempotenza prima di ampliare il motore. Le scelte su carte gratuite, sblocchi, bonus e bilanciamento vanno concordate; la richiesta di risolvere i bug non definisce da sola nuove regole di gioco.
 
 Le riproduzioni che eliminano carte o assegnano premi vanno eseguite su una sessione QA con copia recuperabile. Nessun salvataggio dell’utente o della produzione è stato modificato per compilare questo registro. Il warning della build sul lockfile esterno è un limite dell’ambiente locale, non una prova di un bug del sito.

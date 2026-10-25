@@ -1,24 +1,23 @@
 # Bug rilevati e stato delle verifiche
 
-Aggiornato il **2026-10-25**, ricontrollando le segnalazioni aperte sul codice main `6d45519`. Verifica locale di codice, dati e funzioni pure: nessuna nuova prova browser o del sito pubblico, nessuna modifica al gioco. Pubblicazione solo GitHub, Vercel disabilitato.
+Aggiornato il **2026-10-25**, dopo il fix B7, base main `794b936`. Corretti solo i due riferimenti del pool Torre: statistiche, ricompense, livelli, immagini e salvataggi invariati. Pubblicazione solo GitHub, Vercel disabilitato; nessuna nuova prova del sito pubblico.
 
 ## Quadro attuale e priorità
 
-Restano **7 problemi funzionali confermati**: B4, B6, B7, B9, B10, B11 e B13. Non sono 7 crash: comprendono funzionalità incomplete e regole non applicate. B1 è già bloccato nella UI, B5 corretto; B15 è superato dall’avviso già presente in Gallery. B16 è un caso limite sintetico, B8 bilanciamento e B14 contenuti mancanti: separati dal conteggio funzionale.
+Restano **6 problemi funzionali confermati**: B4, B6, B9, B10, B11 e B13. Non sono 6 crash: comprendono funzionalità incomplete e regole non applicate. B1 è già bloccato nella UI, B5 e B7 corretti; B15 è superato dall’avviso già presente in Gallery. B16 è un caso limite sintetico, B8 bilanciamento e B14 contenuti mancanti: separati dal conteggio funzionale.
 
 | Priorità | ID | Impatto attuale | Prossima azione |
 |---|---|---|---|
 | Alta, decisione necessaria | B4 | Carte e oggetti gratuiti aggirano acquisizione/inventario | Concordare se eliminare le aggiunte libere e come gestire gli oggetti già assegnati |
 | Alta | B6 | 4 abilità su 6 consumano il turno senza applicare l’effetto | Implementare un effetto per volta, con durata e test concordati |
 | Alta | B10 | Bonus equipaggiamento e pozioni non utilizzabili nel combattimento | Integrare prima i bonus, poi il consumo delle pozioni in un task distinto |
-| Media, prossimo fix circoscritto | B7 | La Torre seleziona nemici di ripiego | Allineare i due riferimenti al catalogo, senza cambiare statistiche |
 | Media, regola da confermare | B9 | Città/Torre accessibili sotto il livello dichiarato | Applicare lo sblocco anche all’accesso diretto dopo conferma della regola |
 | Media | B11 | Missioni giornaliere mostrate senza completamento/premi operativi | Collegare eventi e ricompense una sola volta, senza migrare tutto insieme |
 | Bassa, fix circoscritto | B13 | Nome del combattente predefinito e statistiche non corrispondono | Risolvere la carta predefinita prima di calcolare le statistiche |
 
-**Ordine pratico proposto:** B7, B13, poi B6 con un’abilità per task e B10 in lotti distinti. Chiarire B4 prima di intervenire sull’economia; B9 e B11 restano separati. Nessuna nuova regola implementata durante questa revisione.
+**Ordine pratico proposto:** B13, poi B6 con un’abilità per task e B10 in lotti distinti. Chiarire B4 prima di intervenire sull’economia; B9 e B11 restano separati. Nessuna nuova regola implementata durante questa revisione.
 
-**Verifiche di questo lotto:** 17/17 test esistenti (`battle`, `combat-presentation`, `equipment-stats`, `assets`); diagnostica in memoria di B7/B13/B16 e confronto esatto nomi carte/file audio B14. Suite completa storica: 200/200 nel lotto B5; non rieseguita qui. Gli ID rimandano al report storico [AUDIT-BUG.md](AUDIT-BUG.md), che non prova da solo lo stato corrente.
+**Verifiche B7:** nuovo test fallisce prima del fix sul nome “Bruno Silvati”, poi suite completa 201/201, typecheck e build locale superati. Tutti i riferimenti dei pool esistono; selezione deterministica dei due nemici Torre confrontata con l’intera definizione canonica (statistiche/ricompense/immagine incluse). Fallback su pool inesistente ancora testato separatamente. Nessuna prova browser necessaria per la modifica dei dati; nessun salvataggio toccato. Gli ID rimandano al report storico [AUDIT-BUG.md](AUDIT-BUG.md), che non prova da solo lo stato corrente.
 
 ## 1. Problemi attuali confermati
 
@@ -40,12 +39,6 @@ Restano **7 problemi funzionali confermati**: B4, B6, B7, B9, B10, B11 e B13. No
 - **Impatto:** un giocatore di livello 1 può entrare in Città o Torre tramite selettore o URL.
 - **Verifica:** osservato nel browser QA con la Città e confermato nel codice: `Battle` sceglie la zona per ID e mostra `ZONES.map(...)`; non verifica il livello del giocatore. `availableZones` è usata per la zona successiva, non per l’accesso iniziale.
 - **Intervento proposto:** confermare la regola di sblocco e validarla anche quando si apre direttamente un indirizzo. **Priorità media.**
-
-### B7 — La Torre usa il pool di nemici di ripiego
-
-- **Impatto:** può apparire un nemico iniziale con un’etichetta di livello più alta ma le statistiche originarie.
-- **Verifica attuale:** diagnostica deterministica `pickEnemy(torre, () => 0)` restituisce Mario Postongino livello 8 con 60 HP; entrambi i nomi del pool sono senza corrispondenza. [zones](../lib/data/zones.ts) usa “Bruno Silvati” e “Umberto Cesarini”; [enemies](../lib/data/enemies.ts) definisce “Bruno il Pinguino” e “Umberto il Dio”. `pickEnemy` non trova corrispondenze e ripiega su tutti i nemici; alza `lvl`, non le statistiche. Il test esistente verifica questo comportamento.
-- **Intervento proposto:** allineare gli identificatori dei pool; l’eventuale crescita delle statistiche è una decisione distinta. **Priorità media.**
 
 ### B10 — Equipaggiamento e pozioni non sono integrati nello scontro
 
@@ -79,6 +72,7 @@ Restano **7 problemi funzionali confermati**: B4, B6, B7, B9, B10, B11 e B13. No
 
 | ID | Stato |
 |---|---|
+| B7 ✓ | Pool Torre corretto in `zones.ts`: Bruno il Pinguino e Umberto il Dio. Dati nemici e selettore invariati; test su tutti i riferimenti e selezione deterministica prima/dopo. 201 test, typecheck/build superati; nessun deploy. |
 | B15 ✓ | Già superato nel codice Gallery: autore inesistente mostra un avviso esplicito con il nome richiesto e il comando per tornare al catalogo; nessun intervento necessario. Verifica statica, non nuova prova browser. |
 | B5 ✓ | Stato posseduto non interattivo; aggiunta con `addCards`, senza rimozione/reset. Browser prima/dopo su store in memoria: livello 7/123 XP e JSON intatti, zero scritture; aggiunta singola preservata. 200 test, typecheck/build. API legacy `toggleCard` mantenuta senza chiamate UI attive; progressi già cancellati non ricostruiti. [Prove e limiti](B5-COLLEZIONE.md). |
 | A1 | Nome dell’MP3 di Il Trio Tarallo corretto, commit `9cf787d`; test dell’asset incluso nella suite attuale. Prova online storica registrata in PROGRESS.md. |
@@ -95,7 +89,7 @@ Restano **7 problemi funzionali confermati**: B4, B6, B7, B9, B10, B11 e B13. No
 
 ## 4. Ordine di lavoro e limiti
 
-Il 2026-10-24 l’utente ha autorizzato la correzione progressiva dei bug del registro, **un bug per volta**, con verifiche e memoria aggiornata. A3 è il primo intervento concluso in questo percorso. Il lotto visivo R2 è stato approvato insieme al ripristino dell’audio R1/A4 e alla pubblicazione; controlli completi superati. A5 verificato con la correzione concreta del movimento ridotto; nessun nesso media/ritardo MP3 dimostrato. A6 corretto con pausa/ripresa e mute nel dettaglio. B5 corretto eliminando l’azione distruttiva dal dettaglio, senza cambiare salvataggi o regole. B1 ricontrollato su richiesta di sola verifica: protezione del doppio clic già presente, nessun codice cambiato. Prossimo task singolo: **B7, corrispondenze dei nemici della Torre**, senza cambiare statistiche. Non applicare alla cieca il report storico; il flusso evocazioni attivo usa il nuovo controller, non il vecchio helper.
+Il 2026-10-24 l’utente ha autorizzato la correzione progressiva dei bug del registro, **un bug per volta**, con verifiche e memoria aggiornata. A3 è il primo intervento concluso in questo percorso. Il lotto visivo R2 è stato approvato insieme al ripristino dell’audio R1/A4 e alla pubblicazione; controlli completi superati. A5 verificato con la correzione concreta del movimento ridotto; nessun nesso media/ritardo MP3 dimostrato. A6 corretto con pausa/ripresa e mute nel dettaglio. B5 corretto eliminando l’azione distruttiva dal dettaglio, senza cambiare salvataggi o regole. B1 ricontrollato su richiesta di sola verifica: protezione del doppio clic già presente, nessun codice cambiato. B7 corretto allineando soltanto i riferimenti della Torre. Prossimo task singolo: **B13, coerenza del combattente predefinito**. Non applicare alla cieca il report storico; il flusso evocazioni attivo usa il nuovo controller, non il vecchio helper.
 
 B1 richiede verifica dell’idempotenza prima di ampliare il motore. Le scelte su carte gratuite, sblocchi, bonus e bilanciamento vanno concordate; la richiesta di risolvere i bug non definisce da sola nuove regole di gioco.
 

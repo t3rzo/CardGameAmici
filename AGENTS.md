@@ -53,7 +53,7 @@ Metodo vigente adottato dall'utente: [METODO-DI-LAVORO.md](docs/METODO-DI-LAVORO
 8. Non segnare un task completato senza criteri di accettazione verificati.
 
 ## Ambito attuale
-Richiesta diretta: nomi/foto di Mario Postongino, Matteo Iazzetta e Cesarini Shadow assegnati dagli allegati dell’utente, senza cambiare valori di combattimento o salvataggi. Verificati con 191 test, typecheck/build e browser; pubblicazione secondo autorizzazione permanente con memoria nello stesso push. Dopo il rilascio, prossimo task singolo A5: misurazione mirata delle prestazioni del dettaglio. B7/Torre resta separato.
+A5 verificato sul dettaglio attuale: GIF lazy e cornice separata, nessuna prova di ritardo MP3 causato dai media. Corretto il difetto della pioggia che ignorava movimento ridotto, con effetto normale preservato; 194 test, typecheck/build e browser superati. Pubblicazione secondo autorizzazione permanente, memoria nello stesso push. Prossimo task singolo A6: pausa/silenziamento nel dettaglio carta. Altri bug separati.
 
 ## Formato della risposta finale dell'agente
 - **Task:** ...

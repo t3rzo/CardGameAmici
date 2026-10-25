@@ -24,7 +24,7 @@ test('cura: mostra solo gli HP davvero recuperabili, anche a vita piena o quasi 
 });
 
 test('le abilità non implementate non promettono effetti tattici attivi', () => {
-  for (const key of ['scudo_duramento', 'velocita_istantanea', 'colpo_critico', 'trappola']) {
+  for (const key of ['velocita_istantanea', 'colpo_critico', 'trappola']) {
     assert.equal(skillPreview(SKILLS[key], player, enemy, 100).kind, 'pending');
   }
   assert.equal(skillPreview(SKILLS.potere_furia, player, enemy, 100).kind, 'attack');
@@ -36,4 +36,12 @@ test('le azioni non riaprono nella finestra tra HP a zero e comparsa dell’esit
   for (const args of [[false,false,100,60], [true,true,100,60], [true,false,0,60], [true,false,100,0], [true,false,100,-10]] as const) {
     assert.equal(actionReady(args[0], args[1], args[2], args[3]), false);
   }
+});
+
+test('Scudo: presenta bonus, due risposte protette e ricarica senza promettere altri effetti', () => {
+  const preview = skillPreview(SKILLS.scudo_duramento, player, enemy, 100);
+  assert.equal(preview.kind, 'shield');
+  assert.equal(preview.value, '+30%');
+  assert.match(preview.detail, /2 risposte nemiche/);
+  assert.match(preview.detail, /Ricarica: 4 turni/);
 });

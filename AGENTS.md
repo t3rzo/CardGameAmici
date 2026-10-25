@@ -53,7 +53,7 @@ Metodo vigente adottato dall'utente: [METODO-DI-LAVORO.md](docs/METODO-DI-LAVORO
 8. Non segnare un task completato senza criteri di accettazione verificati.
 
 ## Ambito attuale
-B13 corretto con risoluzione canonica della carta predefinita in Battle; nome e statistiche coerenti su ingresso senza nome/vuoto/inesistente, carte valide preservate. Una riga di codice, nessuna modifica a catalogo/motore/salvataggi/possesso. Browser prima/dopo in memoria, 201 test e typecheck/build superati. Restano 5 problemi funzionali (B4/B6/B9/B10/B11). Prossimo task singolo B6 Scudo: precisare durata e consumo dei turni prima di implementare l’effetto; altre abilità separate, B4 da concordare. Solo GitHub, Vercel disabilitato.
+B6/Scudo implementato: difesa +30% per due risposte nemiche, inclusa quella immediata, consumo dopo il danno e reset al nuovo scontro. Ricarica4/rotazione e altre abilità invariate; buff solo temporaneo, salvataggi intatti. 9 test mirati, 206 completi, typecheck/build e browser in memoria superati. B6 resta aperto per tre effetti; prossimo task singolo Colpo Critico, senza Rapidità/Trappola o equipaggiamento. Solo GitHub, Vercel disabilitato.
 
 ## Formato della risposta finale dell'agente
 - **Task:** ...

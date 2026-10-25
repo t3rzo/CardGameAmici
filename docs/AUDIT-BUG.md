@@ -13,7 +13,7 @@ Come leggere: **[E]** = riprodotto eseguendo il codice qui; **[C]** = visto legg
 | A3 ✓ | Corretto il recupero dell’autoplay degli MP3: avvio manuale nello stesso gesto, messaggio del blocco, errore file distinto e rilascio sicuro. | 8 test dedicati, 188 complessivi, typecheck/build e prova browser reale; dettagli in [A3-AUDIO.md](A3-AUDIO.md). |
 | A4 ✓ | R1/A4 corretto nel flusso Risonanza: una traccia a volume 0,7, fallback manuale e rilascio su cambio/riepilogo/chiusura. 191 test, typecheck/build e browser; vedi [A4-EVOCAZIONI-AUDIO.md](A4-EVOCAZIONI-AUDIO.md). Helper legacy non usato. | **Corretto nel percorso attivo** |
 | A5 ✓ | Verificato il dettaglio corrente: GIF lazy, foto senza hue-rotate; ritardo MP3 non dimostrato. Corretto il difetto della pioggia con movimento ridotto, 80→0 timer/nodi; modalità normale preservata. 194 test, typecheck/build e browser. [Misure/limiti](A5-PRESTAZIONI.md). | **Verificato; difetto concreto corretto** |
-| A6 | Non c'è nessun controllo per fermare, silenziare o riavviare il suono: parte da solo a ogni visita di una carta. | **[C]** |
+| A6 ✓ | Dettaglio con pausa/ripresa, annullamento avvio e mute accessibile per apertura carta; Netrunner applica il mute prima del play. Autoplay/errori e cleanup preservati. 199 test, typecheck/build e browser. [Prove/limiti](A6-CONTROLLI-AUDIO.md). | **Corretto** |
 
 ## Gioco
 

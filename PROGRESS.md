@@ -3,15 +3,14 @@
 > Registro operativo tra sessioni. Aggiornarlo alla fine di ogni task, anche se non riuscito. Non registrare come fatto ciò che è soltanto pianificato.
 
 ## Stato attuale
-- **Lotto corrente:** A5, verifica mirata del dettaglio mitico e correzione del costo della pioggia con movimento ridotto. Branch `work/audit-a5-motion`, base main `a0461b4`; nessun altro bug implementato.
-- **Base pubblicata verificata nel lotto precedente:** nomi/foto nemici integrati in main `a0461b4`, GitHub allineato, controllo Vercel gachamico success `8tHYsJH9RYC9nrGmVHDgGeCbpd35`. Tre foto online HTTP 200 e hash identici; DOM Mario/foto caricato, saldo QA 61 preservato. Legacy anch’esso success, configurazione invariata.
-- **A5 misurato:** GIF sorgenti 0,458–19,210 MB; Umberto chiuso lazy/non caricato, caricato all’apertura. Foto senza filtro/animazione, cornice arcobaleno separata. Pioggia 80 timer, URL Pasta.png unico; nessuna prova che equivalgano a 80 download o causino ritardi MP3.
-- **Correzione:** pastaRain ora rispetta prefers-reduced-motion, come le altre particelle. Zero timer/nodi in modalità ridotta; modalità normale da 80 immagini, rimozione a fine animazione e cleanup preservati. Nessun effetto raro, GIF o audio rimosso.
-- **Verifiche:** tre regressioni (prima 1 fail/2 pass, dopo 3/3); suite completa 194/194, typecheck/build/diff superati. Browser reale per lazy/filtro e laboratorio con funzione reale per preferenza simulata: prima 80 timer/3 nodi, dopo 0/0; normale 80 timer e nodi presenti, cleanup active=0. Prove in docs/A5-PRESTAZIONI.md.
-- **Sicurezza:** nessuna modifica a provider/store, chiavi/formato del salvataggio, catalogo, regole, audio, dipendenze o deploy. Nessuna impostazione browser/OS cambiata; nessuna importazione/spesa. File dell’utente .agents/, skills-lock.json e check-assets.mts intatti/esclusi. Fixture/screenshot fuori repo.
-- **Rilascio:** codice, test e memoria nello stesso commit, merge main preservando la storia e unico push secondo autorizzazione permanente. Verificare SHA remoto/Ready gachamico e sito; esiti post-push nella risposta e nel prossimo lotto, senza secondo push documentale. Dev ripristinato su 3103 dopo la build.
-- **Limiti:** nessuna profilazione CPU/GPU/FPS o matrice telefoni fisici; ritardo MP3 non riprodotto. GIF pesanti restano su richiesta. A6 e B7/Torre restano aperti e separati; warning root Next preesistente.
-- **Ultimo aggiornamento:** 2026-10-25. Prossimo task singolo A6, pausa/silenziamento nel dettaglio carta.
+- **Lotto corrente:** A6, pausa/ripresa e silenziamento del brano nel dettaglio carta; branch `work/audit-a6-audio-controls`, base main `b6f1b0d`. Nessun altro bug implementato.
+- **Base pubblicata verificata nel lotto precedente:** A5 integrato in main `b6f1b0d`, GitHub allineato, Vercel gachamico success `8RuwqVhmA81MARu4TcoEcVibmMjy` e sito HTTP 200. Dettaglio online con cornice mitica e GIF chiusa/non caricata; legacy anch’esso success, nessuna configurazione cambiata.
+- **A6:** stesso media per play/pausa/ripresa e mute; avvio pendente annullabile, eventi tardivi non riattivano il brano. Toggle accessibile aria-pressed, mute locale azzerato al cambio carta e applicato prima dell’avvio ritardato Netrunner. Riprova autoplay/errori e cleanup precedenti conservati; evocazioni invariate.
+- **Verifiche:** 16/16 test controller, cinque nuovi falliscono sulla copia precedente; suite completa 199/199, typecheck/build/diff superati. Browser: tempo fermo a 0,290956 s e ripresa a 0,290960 s; mute da tastiera, Netrunner già muted=true al primo playing, avvio pendente simulato annullato e ripreso con media reale, errore MP3 assente preservato. Prove in docs/A6-CONTROLLI-AUDIO.md.
+- **Integrità:** nessuna modifica a provider/store, chiavi/formato del salvataggio, catalogo, regole, gacha, combattimento, dipendenze o deploy. Fixture con provider in memoria e media reali, nessuna operazione sui progressi o preferenza OS/browser. File dell’utente .agents/, skills-lock.json e check-assets.mts intatti/esclusi.
+- **Rilascio:** codice/test/memoria nello stesso commit; merge main preservando la storia e unico push secondo autorizzazione permanente. Verificare SHA remoto, Ready gachamico e controlli online; esiti post-push nella risposta e nel prossimo lotto, senza secondo push documentale. Dev ripristinato su 3103 dopo la build.
+- **Limiti:** mute per apertura carta e relativo MP3, non impostazione globale degli effetti sonori. File assenti non ricreati; autoplay subordinato al browser. Nessuna prova altoparlanti/telefoni fisici. Warning root Next preesistente. B5 e gli altri bug separati.
+- **Ultimo aggiornamento:** 2026-10-25. Prossimo task singolo B5: ricontrollare rimozione accidentale carte e recuperabilità senza cancellare progressi dell’utente.
 
 ## Collaborazione e stato di git (verificato dall'output dell'utente, 2026-10-15)
 > Sezione storica: il consolidamento del 2026-10-22 è stato richiesto esplicitamente dall'utente. Stato aggiornato nel registro sotto; le vecchie indicazioni di attendere una decisione prima del merge sono superate da questa autorizzazione.
@@ -31,6 +30,14 @@
 - **Nuova autorizzazione 2026-10-22:** l'utente richiede commit e push dopo ogni modifica verificata, consolidamento su `main` e verifica/aggiornamento Vercel. Questa istruzione sostituisce i precedenti divieti di commit/push automatici; regola registrata anche in `AGENTS.md`.
 
 ## Registro degli interventi
+
+#### 2026-10-25 — A6: pausa/ripresa e mute nel dettaglio
+- Bug confermato: comando disabilitato durante play, mute assente. Controller + CardDetail/CSS e test; aggiunti pause/setMuted, stato paused, annullamento avvio pendente e toggle accessibile locale.
+- Preferenza applicata prima del play ritardato Netrunner e azzerata al cambio carta; posizione mantenuta in pausa/ripresa, niente secondo media. Errori/autoplay/cleanup precedenti e flusso evocazioni preservati, nessun salvataggio modificato dal codice del lotto.
+- 16 test mirati; cinque nuovi falliscono sul controller precedente. Suite completa 199/199, typecheck/build/diff riusciti. Unica build; dev fermato e ripristinato su 3103.
+- Browser con media reali: pausa stabile 0,290956 s, ripresa 0,290960 s, mute/riattivazione da tastiera, primo playing Netrunner già muto, tracce precedenti rilasciate e file assente esplicito. Avvio pendente simulato annullato e ripreso. Fixture senza storage, nessuna preferenza OS cambiata.
+- AGENTS/ROADMAP/AUDIT-BUG/BUG-RILEVATI aggiornati con codice e prove in docs/A6-CONTROLLI-AUDIO.md. Screenshot/fixture fuori repo; file dell’utente esclusi. Nessuna modifica a regole, dati o deploy.
+- Unico rilascio main dopo controlli; esiti GitHub/Vercel da verificare post-push e comunicare nella risposta senza commit documentale aggiuntivo. Prossimo B5, priorità progressi già annotata nel registro.
 
 #### 2026-10-25 — A5: misurazione e movimento ridotto della pioggia
 - Verificato il report sul dettaglio attuale: media sorgenti pesanti ma GIF lazy, foto senza hue-rotate; nessuna prova di ritardo MP3 causato dai media. Misure e limiti in docs/A5-PRESTAZIONI.md.
@@ -281,8 +288,8 @@
 - **Rischi residui:** `legacyToRpg` conserva ancora il fallback a 50; `Card.stats`, `Enemy`, `EquipmentItem` e `BattleStats` usano ancora i nomi italiani con accento finché non si fanno i sotto-task.
 
 ## Prossima azione esatta
-1. Completare rilascio A5 verificato: commit con memoria, merge main, unico push, verifica SHA GitHub/Ready gachamico e dettaglio online in sola lettura. Nessun cambio configurazioni di deploy.
-2. A rilascio verificato, prossimo task singolo A6: pausa/silenziamento nel dettaglio carta, confrontando i controlli già presenti nelle evocazioni. Leggere solo righe e file pertinenti; non accorpare altri bug.
+1. Completare rilascio A6 verificato: commit con memoria, merge main, unico push, verifica SHA GitHub/Ready gachamico e controlli audio online in sola lettura rispetto ai progressi. Nessun cambio configurazioni di deploy.
+2. A rilascio verificato, prossimo task singolo B5: verificare rimozione accidentale delle carte e recuperabilità; leggere solo righe/file pertinenti, non provocare cancellazioni sul salvataggio dell’utente e non accorpare altri bug.
 
 ## Prompt breve da usare a ogni nuova sessione
 Leggi `AGENTS.md`, solo Stato attuale e Prossima azione di `PROGRESS.md`, e le righe pertinenti di `ROADMAP.md`. Segui il metodo vigente in `docs/METODO-DI-LAVORO.md`: prossimo lotto autorizzato, branch `work/*`, verifiche proporzionate, memoria insieme al codice. Risonanza richiede prima la revisione visiva dell'utente; nessun merge o deploy anticipato.

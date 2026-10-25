@@ -36,6 +36,8 @@ export default function CardDetail({ card, onCyber }: { card: Card; onCyber: () 
   const router = useRouter();
   const [barsOn, setBarsOn] = useState(false);
   const [audioState, setAudioState] = useState<CardAudioState | 'waiting'>('waiting');
+  const [audioMuted, setAudioMuted] = useState(false);
+  const mutedRef = useRef(false);
   const [phase, setPhase] = useState<Phase>('normal');
   const [slot, setSlot] = useState<EquipSlot | null>(null);
   const audioRef = useRef<CardAudioController | null>(null);
@@ -53,10 +55,13 @@ export default function CardDetail({ card, onCyber }: { card: Card; onCyber: () 
     const later = (fn: () => void, ms: number) => timers.push(window.setTimeout(fn, ms));
     let activeAudio: CardAudioController | null = null;
     setAudioState('waiting');
+    setAudioMuted(false);
+    mutedRef.current = false;
 
     const startAudio = () => {
       activeAudio = createCardAudio(soundUrl(card.name), setAudioState);
       audioRef.current = activeAudio;
+      activeAudio.setMuted(mutedRef.current);
       activeAudio.play();
     };
 
@@ -110,6 +115,7 @@ export default function CardDetail({ card, onCyber }: { card: Card; onCyber: () 
   }, [slot]);
 
   const cyber = phase === 'cyber';
+  const pausable = audioState === 'playing' || audioState === 'loading';
   const badgeText = cyber ? rarityPresentation(card).label : isCyberCard ? 'comune' : card.rarity;
   const { props: portrait } = getImageProps({ src: imageUrl(card.name), alt: card.name, width: 900, height: 1125, priority: true, sizes: '(max-width: 800px) 90vw, 40vw' });
 
@@ -136,13 +142,22 @@ export default function CardDetail({ card, onCyber }: { card: Card; onCyber: () 
 
         <section className="rs-card-audio" aria-label="Audio della carta">
           <div className="rs-detail-audio">
-            <button type="button" className="rs-audio-start" aria-describedby="rs-card-audio-status" disabled={audioState === 'waiting' || audioState === 'loading' || audioState === 'playing'} onClick={() => audioRef.current?.play()}>
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="m8 4 12 8-12 8Z" /></svg>
-              {audioState === 'waiting' ? 'Audio in preparazione' : audioState === 'loading' ? 'Avvio audio…' : audioState === 'playing' ? 'Audio in riproduzione' : audioState === 'ended' ? 'Riascolta audio' : audioState === 'error' ? 'Riprova audio' : 'Riproduci audio'}
+            <button type="button" className="rs-audio-start" aria-describedby="rs-card-audio-status" disabled={audioState === 'waiting'} onClick={() => pausable ? audioRef.current?.pause() : audioRef.current?.play()}>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d={pausable ? 'M8 4v16M16 4v16' : 'm8 4 12 8-12 8Z'} /></svg>
+              {audioState === 'waiting' ? 'Audio in preparazione' : audioState === 'loading' ? 'Annulla avvio audio' : audioState === 'playing' ? 'Pausa audio' : audioState === 'paused' ? 'Riprendi audio' : audioState === 'ended' ? 'Riascolta audio' : audioState === 'error' ? 'Riprova audio' : 'Riproduci audio'}
             </button>
-            {audioState === 'playing' && <div className="audio-viz" aria-hidden="true">{Array.from({ length: 7 }, (_, i) => <div key={i} className="bar" />)}</div>}
+            <button type="button" className="rs-audio-start" aria-pressed={audioMuted} aria-describedby="rs-card-audio-status" onClick={() => {
+              const muted = !mutedRef.current;
+              mutedRef.current = muted;
+              setAudioMuted(muted);
+              audioRef.current?.setMuted(muted);
+            }}>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="M11 4 6 8H3v8h3l5 4Z" />{audioMuted ? <path d="m16 9 5 6m0-6-5 6" /> : <path d="M15 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14" />}</svg>
+              Silenzia audio
+            </button>
+            {audioState === 'playing' && !audioMuted && <div className="audio-viz" aria-hidden="true">{Array.from({ length: 7 }, (_, i) => <div key={i} className="bar" />)}</div>}
           </div>
-          <p id="rs-card-audio-status" role="status">{audioState === 'blocked' ? 'Il browser non ha avviato l’audio. Premi Riproduci audio per ascoltarlo.' : audioState === 'error' ? 'Audio non disponibile per questa carta. Puoi riprovare.' : audioState === 'ended' ? 'Riproduzione terminata.' : audioState === 'idle' ? 'Premi Riproduci audio per ascoltare la carta.' : ''}</p>
+          <p id="rs-card-audio-status" role="status">{audioState === 'blocked' ? 'Il browser non ha avviato l’audio. Premi Riproduci audio per ascoltarlo.' : audioState === 'error' ? 'Audio non disponibile per questa carta. Puoi riprovare.' : audioState === 'ended' ? 'Riproduzione terminata.' : audioState === 'paused' ? 'Audio in pausa.' : audioState === 'playing' ? 'Riproduzione in corso.' : audioState === 'idle' ? 'Premi Riproduci audio per ascoltare la carta.' : ''}{audioMuted ? ' Audio silenziato.' : ''}</p>
         </section>
 
         <div className="rs-detail-actions">

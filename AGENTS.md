@@ -53,7 +53,7 @@ Metodo vigente adottato dall'utente: [METODO-DI-LAVORO.md](docs/METODO-DI-LAVORO
 8. Non segnare un task completato senza criteri di accettazione verificati.
 
 ## Ambito attuale
-A5 verificato sul dettaglio attuale: GIF lazy e cornice separata, nessuna prova di ritardo MP3 causato dai media. Corretto il difetto della pioggia che ignorava movimento ridotto, con effetto normale preservato; 194 test, typecheck/build e browser superati. Pubblicazione secondo autorizzazione permanente, memoria nello stesso push. Prossimo task singolo A6: pausa/silenziamento nel dettaglio carta. Altri bug separati.
+A6 corretto nel dettaglio: pausa/ripresa, annullamento avvio pendente e mute locale per apertura carta; recupero autoplay/errori e cleanup preservati. Verificato con 199 test, typecheck/build e browser; pubblicazione secondo autorizzazione permanente, memoria nello stesso push. Prossimo task singolo B5: ricontrollare rimozione accidentale carte e recuperabilità, senza cancellare progressi dell’utente. Altri bug separati.
 
 ## Formato della risposta finale dell'agente
 - **Task:** ...

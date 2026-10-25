@@ -33,11 +33,28 @@ test('pickEnemy: usa il pool della zona, altrimenti tutti i nemici; livello mini
   assert.equal(inForesta.nome, 'Mario Postongino');
   assert.equal(pickEnemy(foresta, () => .999).nome, 'Matteo Iazzetta');
   assert.ok(inForesta.lvl >= foresta.livelloMin);
-  const torre = ZONES[2];
-  // il pool della torre non corrisponde a nessun nemico: fallback su tutti
-  const inTorre = pickEnemy(torre);
-  assert.ok(ENEMIES.some((e) => e.nome === inTorre.nome));
-  assert.ok(inTorre.lvl >= torre.livelloMin);
+  const unknownPool = { ...foresta, enemyPool: ['Nemico inesistente'], livelloMin: 20 };
+  const fallback = pickEnemy(unknownPool, () => 0);
+  assert.deepEqual(fallback, { ...ENEMIES[0], lvl: 20 });
+});
+
+test('B7: tutti i pool corrispondono al catalogo; la Torre sceglie solo i propri nemici senza alterarli', () => {
+  for (const zone of ZONES) {
+    for (const name of zone.enemyPool) {
+      assert.ok(ENEMIES.some((enemy) => enemy.nome === name), `${zone.id}: ${name}`);
+    }
+  }
+  const torre = ZONES.find((zone) => zone.id === 'torre');
+  assert.ok(torre);
+  assert.deepEqual(torre.enemyPool, ['Bruno il Pinguino', 'Umberto il Dio']);
+  const bruno = ENEMIES.find((enemy) => enemy.nome === 'Bruno il Pinguino');
+  const umberto = ENEMIES.find((enemy) => enemy.nome === 'Umberto il Dio');
+  assert.ok(bruno);
+  assert.ok(umberto);
+  assert.deepEqual(pickEnemy(torre, () => 0), bruno);
+  assert.deepEqual(pickEnemy(torre, () => 0.499), bruno);
+  assert.deepEqual(pickEnemy(torre, () => 0.5), umberto);
+  assert.deepEqual(pickEnemy(torre, () => 0.999), umberto);
 });
 
 test('resolveVictory: livello sale esattamente alla soglia e il resto di XP si conserva', () => {

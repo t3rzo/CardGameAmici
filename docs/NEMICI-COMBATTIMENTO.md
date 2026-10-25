@@ -13,4 +13,4 @@ Aggiornato il 24 ottobre 2026. Mario, Matteo e Cesarini Shadow usano le immagini
 
 Francesco Orciuoli è stato sostituito da **Mario Postongino**, anche nel pool della Foresta e nel riferimento narrativo di Antonio e Stepan. Statistiche, livelli, ricompense e salvataggi invariati. Cesarini Shadow è inquadrato dall’alto per conservare il volto nell’arena.
 
-Il difetto del pool della Torre (B7) è separato e resta invariato. Fonti: `lib/data/enemies.ts`, `lib/data/zones.ts`, `components/Battle.tsx`.
+B7 corretto il 25 ottobre 2026: il pool della Torre usa ora i nomi canonici **Bruno il Pinguino** e **Umberto il Dio**. Immagini, statistiche, livelli e ricompense dei nemici invariati. Fonti: `lib/data/enemies.ts`, `lib/data/zones.ts`, `components/Battle.tsx`.

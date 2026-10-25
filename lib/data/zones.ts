@@ -29,7 +29,7 @@ export const ZONES: readonly Zone[] = [
     nome: 'Torre del Cazzeggio',
     livelloMin: 8,
     descrizione: 'La cima della torre custodisce i segreti più antichi del gruppo.',
-    enemyPool: ['Bruno Silvati', 'Umberto Cesarini'],
+    enemyPool: ['Bruno il Pinguino', 'Umberto il Dio'],
     ffRewardMultiplier: 2.0,
   },
 ];

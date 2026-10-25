@@ -53,7 +53,7 @@ Metodo vigente adottato dall'utente: [METODO-DI-LAVORO.md](docs/METODO-DI-LAVORO
 8. Non segnare un task completato senza criteri di accettazione verificati.
 
 ## Ambito attuale
-Revisione attuale documentata: 7 problemi funzionali confermati (B4/B6/B7/B9/B10/B11/B13), B15 già superato; B1 mitigato nella UI, B5 corretto, B14 contenuti mancanti, B16 caso limite. 17 test mirati e diagnostica in memoria, solo md modificati. Priorità pratica B7 poi B13; abilità B6/equipaggiamento B10 in lotti separati, economia B4 da concordare. Prossimo task singolo B7: allineare riferimenti dei nemici Torre senza cambiare statistiche, bilanciamento o sblocchi. Solo GitHub, nessun Vercel.
+B7 corretto nei soli riferimenti Torre: Bruno il Pinguino e Umberto il Dio. Catalogo nemici, statistiche, ricompense, immagini, selettore e salvataggi invariati. Test prima/dopo, 201 test, typecheck/build superati. Restano 6 problemi funzionali del registro (B4/B6/B9/B10/B11/B13); prossimo task singolo B13, coerenza del combattente predefinito. B6/B10 in lotti separati, B4 da concordare. Solo GitHub, Vercel disabilitato.
 
 ## Formato della risposta finale dell'agente
 - **Task:** ...

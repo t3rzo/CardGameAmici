@@ -3,14 +3,14 @@
 > Registro operativo tra sessioni. Aggiornarlo alla fine di ogni task, anche se non riuscito. Non registrare come fatto ciò che è soltanto pianificato.
 
 ## Stato attuale
-- **Lotto revisione priorità:** branch `work/audit-priorita-attuali`, base main `6d45519` (verifica B1 pubblicata, senza stati Vercel). Solo Markdown modificati, nessun fix di gioco.
-- **7 problemi funzionali confermati:** B4 acquisizione libera, B6 abilità incomplete, B7 Torre, B9 sblocchi, B10 equipaggiamento/pozioni, B11 missioni giornaliere, B13 combattente predefinito. Dettagli/priorità in `docs/BUG-RILEVATI.md`.
-- **Riduzione del registro:** B15 già superato dall’avviso Gallery; B1 bloccato nella UI, limite interno distinto; B5 corretto. B14: 10 MP3 mancanti su 25 carte, non 11. B16 caso limite sintetico, B8 bilanciamento: non contarli come crash correnti.
-- **Prove:** 17 test mirati superati; diagnostica in memoria Torre→Mario Postongino lv8/60HP, valori predefiniti diversi dal nome esposto, XP elevati con un solo livello assegnato; file audio confrontati esattamente con i nomi carte.
-- **Limiti:** nessuna nuova prova browser/produzione, nessuna ricerca esaustiva di tutti i bug. Nessuna suite completa/typecheck/build ripetuta per sole note; nessun salvataggio toccato, file utente intatti/esclusi.
-- **Pubblicazione:** unico commit/merge/push solo GitHub con `git.deploymentEnabled: false` mantenuto; esiti SHA/stati post-push nella risposta senza altro commit documentale. Nessun deploy o preview.
-- **Prossimo task singolo:** B7, allineare i riferimenti nemici Torre senza statistiche/bilanciamento; poi B13. B6/B10 richiedono lotti dedicati, B4 e B9 decisioni di gioco.
-- **Ultimo aggiornamento:** 2026-10-25.
+- **Lotto B7:** branch `work/audit-b7-torre`, base main `794b936` (revisione priorità pubblicata, senza stati Vercel). Correzione di una riga in `lib/data/zones.ts`: pool Torre con Bruno il Pinguino e Umberto il Dio.
+- **Accettazione:** tutti i nomi nei pool corrispondono al catalogo; selezione dei due nemici Torre confrontata con l’intera definizione canonica su RNG 0/0,499/0,5/0,999. Il fallback per pool inesistente resta testato su una zona sintetica.
+- **Verifiche:** nuovo test B7 fallisce sul codice precedente (`torre: Bruno Silvati`), poi suite 201/201, typecheck/build/diff superati. Un’unica build locale; dev fermato prima e ripristinato su 3103. Nessuna nuova prova browser o in produzione.
+- **Integrità:** `enemies.ts`, motore, statistiche/ricompense, sblocchi, asset e salvataggi invariati. Cambia correttamente il pool estratto, senza introdurre nuove regole o ritoccare i valori dei nemici. File utente intatti/esclusi.
+- **Registro:** B7 chiuso, 6 problemi funzionali aperti (B4/B6/B9/B10/B11/B13). B1 limite interno distinto; B14 contenuti mancanti, B16 caso limite. Elenco nemici aggiornato per la Torre.
+- **Pubblicazione:** codice/test/md insieme, merge main e unico push solo GitHub con `git.deploymentEnabled: false` mantenuto. SHA/stati post-push nella risposta e nel prossimo lotto, nessun secondo commit di note; nessun deploy o preview.
+- **Limiti:** accesso alle zone B9 invariato; nessuna nuova taratura della difficoltà. Warning Next sul lockfile esterno preesistente.
+- **Ultimo aggiornamento:** 2026-10-25. Prossimo task singolo B13: coerenza nome/statistiche del combattente predefinito; non implementato qui.
 
 ## Collaborazione e stato di git (verificato dall'output dell'utente, 2026-10-15)
 > Sezione storica: il consolidamento del 2026-10-22 è stato richiesto esplicitamente dall'utente. Stato aggiornato nel registro sotto; le vecchie indicazioni di attendere una decisione prima del merge sono superate da questa autorizzazione.
@@ -30,6 +30,13 @@
 - **Autorizzazione storica 2026-10-22 (Vercel revocato dalla correzione del 2026-10-25):** l'utente richiede commit e push dopo ogni modifica verificata, consolidamento su `main` e verifica/aggiornamento Vercel. Questa istruzione sostituisce i precedenti divieti di commit/push automatici; regola registrata anche in `AGENTS.md`.
 
 ## Registro degli interventi
+
+#### 2026-10-25 — B7: nomi canonici nel pool Torre
+- `zones.ts`: sostituiti Bruno Silvati/Umberto Cesarini con Bruno il Pinguino/Umberto il Dio. Nessuna modifica al catalogo nemici, statistiche, ricompense, sblocchi o salvataggi.
+- `battle.test.ts`: tutti i riferimenti dei pool devono esistere; selezione Torre verificata ai due lati della soglia con definizioni canoniche complete. Fallback preservato su pool sintetico inesistente.
+- Test B7 fallisce prima (`torre: Bruno Silvati`) e passa dopo. Suite 201/201, typecheck/build/diff riusciti; una sola build, dev ripristinato su 3103. Nessuna nuova prova browser/produzione.
+- Registro, roadmap, AGENTS e documento nemici aggiornati insieme; problemi funzionali aperti da 7 a 6, prossimo B13. Nessun altro bug implementato, file utente esclusi.
+- Unico push GitHub dopo merge, Vercel disabilitato; SHA/stati da verificare post-push e riferire senza secondo push documentale.
 
 #### 2026-10-25 — Revisione dei bug attuali e priorità
 - Richiesta di rivalutazione: ricontrollate le segnalazioni aperte nel codice, dati e test pertinenti; nessun fix implementato.
@@ -309,8 +316,8 @@
 - **Rischi residui:** `legacyToRpg` conserva ancora il fallback a 50; `Card.stats`, `Enemy`, `EquipmentItem` e `BattleStats` usano ancora i nomi italiani con accento finché non si fanno i sotto-task.
 
 ## Prossima azione esatta
-1. Se la revisione è ancora locale, completare unico push delle note su GitHub, con Vercel disabilitato; non rifare i controlli sul gioco.
-2. Prossimo task singolo B7: allineare i nomi del pool Torre al catalogo nemici, test mirato e nessuna modifica a statistiche o sblocchi. Segue B13, quindi abilità B6 per singolo effetto. B4 richiede decisione prima di togliere acquisizioni gratuite.
+1. Se B7 è ancora locale, completare commit/merge e unico push GitHub con blocco Vercel mantenuto; non ripetere i controlli già riusciti se il codice non cambia.
+2. Prossimo task singolo B13: risolvere la carta predefinita per coerenza nome/statistiche, verificando il fallback su nome assente/non valido. Non cambiare regole di possesso o bilanciamento. Seguono abilità B6 per effetto; B4 da concordare.
 
 ## Prompt breve da usare a ogni nuova sessione
 Leggi `AGENTS.md`, solo Stato attuale e Prossima azione di `PROGRESS.md`, e le righe pertinenti di `ROADMAP.md`. Segui `docs/METODO-DI-LAVORO.md`: un bug per volta, branch `work/*`, verifiche proporzionate, memoria insieme al codice. Pubblica solo GitHub, blocco globale Vercel mantenuto. Nuovi lotti visivi Risonanza richiedono revisione prima del merge.

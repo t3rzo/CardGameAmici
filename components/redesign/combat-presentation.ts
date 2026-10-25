@@ -26,6 +26,9 @@ export function skillPreview(skill: SkillDef | null, player: Stats, enemy: Stats
   if (skill.guaranteedCrit) {
     return { kind: 'critical', value: '×1,5', label: 'prossimo attacco', detail: `Garantisce un critico nel prossimo attacco, senza infliggere danno immediato. Ricarica: ${skill.cd} turni.` };
   }
+  if (skill.doubleAttack) {
+    return { kind: 'rapidity', value: '2 azioni', label: 'prossimo turno', detail: `Nel tuo prossimo turno scegli due azioni consecutive; il nemico risponde dopo la seconda. Tentare la fuga chiude il turno. Ricarica: ${skill.cd} turni.` };
+  }
   return { kind: 'pending', value: 'Effetto non attivo', label: 'Abilità in sviluppo', detail: 'Al momento consuma il turno e avvia la ricarica, ma non applica l’effetto descritto nel catalogo.' };
 }
 

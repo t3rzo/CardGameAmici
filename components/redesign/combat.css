@@ -1,5 +1,5 @@
 /* Risonanza: un tavolo di carte immersivo; movimento solo in risposta alle azioni. */
-.rs-shield-status { margin:8px 0 0; text-align:center; color:var(--rs-silver); font-size:12px; }
+.rs-shield-status,.rs-critical-status { margin:8px 0 0; text-align:center; color:var(--rs-silver); font-size:12px; }
 .rs-combat-scene { --rs-opponent:#f0a79c; }
 .rs-combat-intro { display:flex; justify-content:space-between; align-items:center; gap:28px; margin:2px 0 24px; }
 .rs-combat-intro h1 { font:500 clamp(23px,2.8vw,35px)/1.35 var(--rs-display); letter-spacing:-1.2px; }

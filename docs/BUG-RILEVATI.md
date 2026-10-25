@@ -1,6 +1,6 @@
 # Bug rilevati e stato delle verifiche
 
-Aggiornato il **2026-10-25**, dopo B6/Scudo, base main `1e9a540`. Implementato soltanto il bonus difesa temporaneo di Scudo; le altre abilità e i salvataggi non cambiano. Pubblicazione solo GitHub, Vercel disabilitato; nessuna nuova prova del sito pubblico.
+Aggiornato il **2026-10-25**, dopo B6/Colpo Critico, base main `4fbcfd8`. Scudo già integrato; Colpo Critico implementato e verificato; merge/push autorizzati dall’utente il 2026-10-25. Salvataggi invariati. Pubblicazione solo GitHub, Vercel disabilitato; nessuna nuova prova del sito pubblico.
 
 ## Quadro attuale e priorità
 
@@ -9,7 +9,7 @@ Restano **5 problemi funzionali confermati**: B4, B6, B9, B10 e B11. Non sono 5 
 | Priorità | ID | Impatto attuale | Prossima azione |
 |---|---|---|---|
 | Alta, decisione necessaria | B4 | Carte e oggetti gratuiti aggirano acquisizione/inventario | Concordare se eliminare le aggiunte libere e come gestire gli oggetti già assegnati |
-| Alta | B6 parziale | Scudo implementato; Rapidità, Colpo Critico e Trappola ancora senza effetto | Prossimo Colpo Critico, un effetto per task |
+| Alta | B6 parziale | Scudo implementato; Colpo Critico corretto; Rapidità e Trappola ancora senza effetto | Chiarire Rapidità |
 | Alta | B10 | Bonus equipaggiamento e pozioni non utilizzabili nel combattimento | Integrare prima i bonus, poi il consumo delle pozioni in un task distinto |
 | Media, regola da confermare | B9 | Città/Torre accessibili sotto il livello dichiarato | Applicare lo sblocco anche all’accesso diretto dopo conferma della regola |
 | Media | B11 | Missioni giornaliere mostrate senza completamento/premi operativi | Collegare eventi e ricompense una sola volta, senza migrare tutto insieme |
@@ -26,12 +26,13 @@ Restano **5 problemi funzionali confermati**: B4, B6, B9, B10 e B11. Non sono 5 
 - **Verifica:** confermato nel codice: `CardDetail` → `addCards` aggiunge senza spendere Fragment; [EquipModal](../components/EquipModal.tsx) filtra `EQUIPMENT` solo per slot; `CardDetail.equip` scrive l’oggetto scelto senza controllo del possesso.
 - **Intervento proposto:** decidere se sono funzioni di sviluppo o regole volute; poi applicare controlli coerenti nel livello dati, non solo nei pulsanti. **Priorità alta, con decisione di gioco richiesta.**
 
-### B6 — Tre abilità su sei restano senza effetto; Scudo implementato
+### B6 — Due abilità su sei restano senza effetto; Colpo Critico corretto
 
-- **Impatto residuo:** Rapidità, Colpo Critico e Trappola consumano il turno e avviano la ricarica senza applicare il vantaggio; presentazione “Effetto non attivo” mantenuta.
+- **Impatto residuo:** Rapidità e Trappola consumano il turno e avviano la ricarica senza applicare il vantaggio; presentazione “Effetto non attivo” mantenuta.
 - **Scudo corretto:** difesa ×1,3 sulle prossime due risposte nemiche, inclusa quella immediata; durata consumata dopo il danno, poi difesa base. Ricarica4 e rotazione abilità precedenti invariate. Stato temporaneo nello scontro, mai nel salvataggio.
 - **Verifica:** helper del danno e preview testati, sequenza reale del componente provata nel browser isolato; indicatore durata/difesa e stima del danno avversario aggiornati. [Regole e prove](B6-SCUDO.md).
-- **Prossimo effetto separato:** Colpo Critico, da implementare con test senza toccare Rapidità/Trappola. B6 resta aperto: soltanto Scudo è concluso.
+- **Colpo Critico corretto:** carica consumata dal prossimo attacco base/Furia con formula critica esistente; cooldown4, rotazione e salvataggi invariati. 17 test mirati, 210 completi, typecheck/build e browser isolato; merge/push autorizzati il 2026-10-25, solo GitHub. [Regole e prove](B6-COLPO-CRITICO.md).
+- **Prossimo effetto separato:** Rapidità, prima chiarire la doppia azione. B6 resta aperto per Rapidità e Trappola.
 
 ### B9 — Le zone richiedono un livello nel testo, ma restano tutte accessibili
 
@@ -82,7 +83,7 @@ Restano **5 problemi funzionali confermati**: B4, B6, B9, B10 e B11. Non sono 5 
 
 ## 4. Ordine di lavoro e limiti
 
-Il 2026-10-24 l’utente ha autorizzato la correzione progressiva dei bug del registro, **un bug per volta**, con verifiche e memoria aggiornata. A3 è il primo intervento concluso in questo percorso. Il lotto visivo R2 è stato approvato insieme al ripristino dell’audio R1/A4 e alla pubblicazione; controlli completi superati. A5 verificato con la correzione concreta del movimento ridotto; nessun nesso media/ritardo MP3 dimostrato. A6 corretto con pausa/ripresa e mute nel dettaglio. B5 corretto eliminando l’azione distruttiva dal dettaglio, senza cambiare salvataggi o regole. B1 ricontrollato su richiesta di sola verifica: protezione del doppio clic già presente, nessun codice cambiato. B7 corretto allineando soltanto i riferimenti della Torre. B13 corretto risolvendo la carta canonica. Scudo implementato con durata e turni verificati. Prossimo task singolo: **B6, Colpo Critico**, mantenendo separate le altre abilità. Non applicare alla cieca il report storico; il flusso evocazioni attivo usa il nuovo controller, non il vecchio helper.
+Il 2026-10-24 l’utente ha autorizzato la correzione progressiva dei bug del registro, **un bug per volta**, con verifiche e memoria aggiornata. A3 è il primo intervento concluso in questo percorso. Il lotto visivo R2 è stato approvato insieme al ripristino dell’audio R1/A4 e alla pubblicazione; controlli completi superati. A5 verificato con la correzione concreta del movimento ridotto; nessun nesso media/ritardo MP3 dimostrato. A6 corretto con pausa/ripresa e mute nel dettaglio. B5 corretto eliminando l’azione distruttiva dal dettaglio, senza cambiare salvataggi o regole. B1 ricontrollato su richiesta di sola verifica: protezione del doppio clic già presente, nessun codice cambiato. B7 corretto allineando soltanto i riferimenti della Torre. B13 corretto risolvendo la carta canonica. Scudo implementato con durata e turni verificati. Colpo Critico corretto e verificato; merge/push autorizzati dall’utente il 2026-10-25. Prossimo task singolo: **B6, Rapidità**, chiarendo prima la doppia azione e mantenendo separata Trappola. Non applicare alla cieca il report storico; il flusso evocazioni attivo usa il nuovo controller, non il vecchio helper.
 
 B1 richiede verifica dell’idempotenza prima di ampliare il motore. Le scelte su carte gratuite, sblocchi, bonus e bilanciamento vanno concordate; la richiesta di risolvere i bug non definisce da sola nuove regole di gioco.
 

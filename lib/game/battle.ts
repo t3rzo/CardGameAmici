@@ -22,9 +22,9 @@ export function playerBattleStats(card?: Card): Stats {
   return { attack: s.attack, health: s.health * HP_MULTIPLIER, defense: s.defense, speed: s.speed };
 }
 
-export function calcDamage(attack: number, defense: number, rng: Rng = Math.random) {
+export function calcDamage(attack: number, defense: number, rng: Rng = Math.random, guaranteedCrit = false) {
   let dmg = attack - defense * 0.6;
-  const isCrit = rng() < CRIT_CHANCE;
+  const isCrit = rng() < CRIT_CHANCE || guaranteedCrit;
   if (isCrit) dmg *= 1.5;
   return { dmg: Math.max(3, Math.floor(dmg)), isCrit };
 }

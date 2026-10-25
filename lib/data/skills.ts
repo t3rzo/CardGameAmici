@@ -11,7 +11,7 @@ export interface SkillDef {
   reflect?: number;
 }
 
-/** In combattimento sono implementati `multiplier`, `healPct` e lo Scudo `buff`; gli altri effetti sono ancora solo dati. */
+/** In combattimento sono implementati `multiplier`, `healPct`, lo Scudo `buff` e `guaranteedCrit`; gli altri effetti sono ancora solo dati. */
 export const SKILLS: Record<string, SkillDef> = {
   potere_furia: { nome: 'Furia', descrizione: 'Attacco potenziato del 50%. CD: 3 turni.', icon: '🔥', cd: 3, multiplier: 1.5 },
   scudo_duramento: { nome: 'Scudo', descrizione: 'Difesa aumentata del 30% per 2 turni. CD: 4 turni.', icon: '🛡️', cd: 4, buff: { defense: 0.3, duration: 2 } },

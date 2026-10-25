@@ -24,11 +24,21 @@ test('cura: mostra solo gli HP davvero recuperabili, anche a vita piena o quasi 
 });
 
 test('le abilità non implementate non promettono effetti tattici attivi', () => {
-  for (const key of ['velocita_istantanea', 'trappola']) {
+  for (const key of ['trappola']) {
     assert.equal(skillPreview(SKILLS[key], player, enemy, 100).kind, 'pending');
   }
   assert.equal(skillPreview(SKILLS.potere_furia, player, enemy, 100).kind, 'attack');
   assert.equal(skillPreview(null, player, enemy, 100).kind, 'none');
+});
+
+test('Rapidità: due azioni manuali nel prossimo turno, risposta dopo la seconda e ricarica5', () => {
+  const preview = skillPreview(SKILLS.velocita_istantanea, player, enemy, 100);
+  assert.equal(preview.kind, 'rapidity');
+  assert.equal(preview.value, '2 azioni');
+  assert.match(preview.detail, /prossimo turno/);
+  assert.match(preview.detail, /dopo la seconda/);
+  assert.match(preview.detail, /fuga chiude il turno/);
+  assert.match(preview.detail, /Ricarica: 5 turni/);
 });
 
 test('Colpo Critico: preview attiva, carica sul prossimo attacco e ricarica esistente', () => {

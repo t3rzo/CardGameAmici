@@ -53,7 +53,7 @@ Metodo vigente adottato dall'utente: [METODO-DI-LAVORO.md](docs/METODO-DI-LAVORO
 8. Non segnare un task completato senza criteri di accettazione verificati.
 
 ## Ambito attuale
-B6/Colpo Critico implementato e verificato sul branch `work/audit-b6-colpo-critico`: carica temporanea consumata dal prossimo attacco base o Furia, formula critica esistente, ricarica4/rotazione invariate e reset al nuovo scontro. 17 test mirati, 210 completi, typecheck/build e browser isolato superati. B6 resta aperto per Rapidità e Trappola. Merge/push autorizzati dall’utente il 2026-10-25; integrazione --no-ff su main e unico push solo GitHub, Vercel disabilitato. Prossimo task singolo Rapidità: verificare e concordare la semantica della doppia azione prima di implementarla.
+B6/Rapidità implementata dopo approvazione dell’utente: due azioni manuali nel prossimo turno, una risposta nemica dopo entrambe, ricarica5/decrementi preesistenti. Fuga rinuncia al residuo; feedback/HP/esiti protetti e reset al nuovo scontro. Revisione rapida B5/B7/B13/Scudo/Colpo Critico coerente (51 test); 25 test mirati, suite214, typecheck/build e browser superati. Salvataggi e altri effetti invariati. B6 resta aperto solo per Trappola: verificarne/concordarne la regola prima di implementare. Solo GitHub, unico push del lotto verificato con merge --no-ff, Vercel disabilitato.
 
 ## Formato della risposta finale dell'agente
 - **Task:** ...

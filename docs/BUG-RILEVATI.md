@@ -1,6 +1,6 @@
 # Bug rilevati e stato delle verifiche
 
-Aggiornato il **2026-10-25**, dopo B6/Colpo Critico, base main `4fbcfd8`. Scudo già integrato; Colpo Critico implementato e verificato; merge/push autorizzati dall’utente il 2026-10-25. Salvataggi invariati. Pubblicazione solo GitHub, Vercel disabilitato; nessuna nuova prova del sito pubblico.
+Aggiornato il **2026-10-25**, dopo B6/Rapidità, base main `34cdde0`. Revisione rapida dei fix recenti coerente nei punti controllati; gestione di Rapidità approvata dall’utente e implementata. Salvataggi invariati. Pubblicazione solo GitHub, Vercel disabilitato; nessuna nuova prova del sito pubblico.
 
 ## Quadro attuale e priorità
 
@@ -9,7 +9,7 @@ Restano **5 problemi funzionali confermati**: B4, B6, B9, B10 e B11. Non sono 5 
 | Priorità | ID | Impatto attuale | Prossima azione |
 |---|---|---|---|
 | Alta, decisione necessaria | B4 | Carte e oggetti gratuiti aggirano acquisizione/inventario | Concordare se eliminare le aggiunte libere e come gestire gli oggetti già assegnati |
-| Alta | B6 parziale | Scudo implementato; Colpo Critico corretto; Rapidità e Trappola ancora senza effetto | Chiarire Rapidità |
+| Alta | B6 parziale | Scudo, Colpo Critico e Rapidità implementati; Trappola ancora senza effetto | Verificare/concordare Trappola |
 | Alta | B10 | Bonus equipaggiamento e pozioni non utilizzabili nel combattimento | Integrare prima i bonus, poi il consumo delle pozioni in un task distinto |
 | Media, regola da confermare | B9 | Città/Torre accessibili sotto il livello dichiarato | Applicare lo sblocco anche all’accesso diretto dopo conferma della regola |
 | Media | B11 | Missioni giornaliere mostrate senza completamento/premi operativi | Collegare eventi e ricompense una sola volta, senza migrare tutto insieme |
@@ -26,13 +26,14 @@ Restano **5 problemi funzionali confermati**: B4, B6, B9, B10 e B11. Non sono 5 
 - **Verifica:** confermato nel codice: `CardDetail` → `addCards` aggiunge senza spendere Fragment; [EquipModal](../components/EquipModal.tsx) filtra `EQUIPMENT` solo per slot; `CardDetail.equip` scrive l’oggetto scelto senza controllo del possesso.
 - **Intervento proposto:** decidere se sono funzioni di sviluppo o regole volute; poi applicare controlli coerenti nel livello dati, non solo nei pulsanti. **Priorità alta, con decisione di gioco richiesta.**
 
-### B6 — Due abilità su sei restano senza effetto; Colpo Critico corretto
+### B6 — Trappola resta senza effetto; Rapidità implementata
 
-- **Impatto residuo:** Rapidità e Trappola consumano il turno e avviano la ricarica senza applicare il vantaggio; presentazione “Effetto non attivo” mantenuta.
+- **Impatto residuo:** Trappola consuma il turno e avvia la ricarica senza applicare il vantaggio; presentazione “Effetto non attivo” mantenuta.
 - **Scudo corretto:** difesa ×1,3 sulle prossime due risposte nemiche, inclusa quella immediata; durata consumata dopo il danno, poi difesa base. Ricarica4 e rotazione abilità precedenti invariate. Stato temporaneo nello scontro, mai nel salvataggio.
 - **Verifica:** helper del danno e preview testati, sequenza reale del componente provata nel browser isolato; indicatore durata/difesa e stima del danno avversario aggiornati. [Regole e prove](B6-SCUDO.md).
 - **Colpo Critico corretto:** carica consumata dal prossimo attacco base/Furia con formula critica esistente; cooldown4, rotazione e salvataggi invariati. 17 test mirati, 210 completi, typecheck/build e browser isolato; merge/push autorizzati il 2026-10-25, solo GitHub. [Regole e prove](B6-COLPO-CRITICO.md).
-- **Prossimo effetto separato:** Rapidità, prima chiarire la doppia azione. B6 resta aperto per Rapidità e Trappola.
+- **Rapidità corretta:** regola approvata, due azioni manuali nel turno successivo con una risposta nemica finale; ricarica5/decrementi preservati. Fuga rinuncia al residuo, esiti e feedback protetti, reset al nuovo scontro. Suite214, typecheck/build e browser isolato superati. [Regole e prove](B6-RAPIDITA.md).
+- **Prossimo effetto separato:** Trappola, prima concordare riflesso/arrotondamento/esito simultaneo. B6 resta aperto soltanto per questo effetto.
 
 ### B9 — Le zone richiedono un livello nel testo, ma restano tutte accessibili
 
@@ -56,7 +57,7 @@ Restano **5 problemi funzionali confermati**: B4, B6, B9, B10 e B11. Non sono 5 
 
 | ID | Stato attuale e verifica necessaria |
 |---|---|
-| B1 | **Verifica mirata 2026-10-25: doppio clic già bloccato nella UI.** `actionReady` richiede entrambi gli HP positivi e disabilita Attacca, Abilità e Fuga prima dell’esito. Test esistente su HP zero/negativi con `over=false` superato; 4 test presentazione + 7 combattimento. Nessuna modifica al codice, nuova prova browser o test di chiamate ripetute a `finish`. Quest’ultima resta senza guardia interna e gli handler non verificano gli HP: idempotenza del motore non certificata, eventuale irrobustimento separato. |
+| B1 | Protezione UI a HP zero già presente. Nel lotto Rapidità, handler protetti anche da HP/turno e `finish` protetto da `over`, necessari alla doppia azione. Browser QA: doppio clic al primo colpo letale, nessuna seconda azione/risposta e premio unico35XP/16 Fragment stabile. Non è una certificazione generale di ogni percorso legacy. |
 | B8 | Bilanciamento: le soglie attuali fino al livello 5 sommano 5400 XP. La stima storica di circa 197 vittorie presuppone 27,5 XP medi per vittoria e nessuna sconfitta. È una scelta di progressione da valutare, non un crash dimostrato. |
 | B14 | **Contenuti ricontrollati:** 25 carte, 10 senza MP3 corrispondente (non 11): Antonio Marino, Antonio e Bruno, Marco e Stepan, Marco e Bruno, Marco Manna, Michele Castaldo, Michele e Antonio, Michele e Bruno, Michele e Ugo, Stepan e Cesarini. Stepan e Ugo ha un’immagine ma non una voce nel catalogo; non aggiungerla senza dati/regola forniti. Il fallback audio esiste: contenuto mancante distinto da errore del controller. |
 | B16 | **Caso limite sintetico confermato:** `resolveVictory` con 10000 XP al livello 1 restituisce livello 2 e 9620 XP residui, ancora sufficienti per un altro livello. Usa un solo `if`. Non dimostrato nel percorso ordinario con premi correnti; priorità bassa, comportamento voluto da definire. |
@@ -83,8 +84,8 @@ Restano **5 problemi funzionali confermati**: B4, B6, B9, B10 e B11. Non sono 5 
 
 ## 4. Ordine di lavoro e limiti
 
-Il 2026-10-24 l’utente ha autorizzato la correzione progressiva dei bug del registro, **un bug per volta**, con verifiche e memoria aggiornata. A3 è il primo intervento concluso in questo percorso. Il lotto visivo R2 è stato approvato insieme al ripristino dell’audio R1/A4 e alla pubblicazione; controlli completi superati. A5 verificato con la correzione concreta del movimento ridotto; nessun nesso media/ritardo MP3 dimostrato. A6 corretto con pausa/ripresa e mute nel dettaglio. B5 corretto eliminando l’azione distruttiva dal dettaglio, senza cambiare salvataggi o regole. B1 ricontrollato su richiesta di sola verifica: protezione del doppio clic già presente, nessun codice cambiato. B7 corretto allineando soltanto i riferimenti della Torre. B13 corretto risolvendo la carta canonica. Scudo implementato con durata e turni verificati. Colpo Critico corretto e verificato; merge/push autorizzati dall’utente il 2026-10-25. Prossimo task singolo: **B6, Rapidità**, chiarendo prima la doppia azione e mantenendo separata Trappola. Non applicare alla cieca il report storico; il flusso evocazioni attivo usa il nuovo controller, non il vecchio helper.
+Il 2026-10-24 l’utente ha autorizzato la correzione progressiva dei bug del registro, **un bug per volta**, con verifiche e memoria aggiornata. A3 è il primo intervento concluso in questo percorso. Il lotto visivo R2 è stato approvato insieme al ripristino dell’audio R1/A4 e alla pubblicazione; controlli completi superati. A5 verificato con la correzione concreta del movimento ridotto; nessun nesso media/ritardo MP3 dimostrato. A6 corretto con pausa/ripresa e mute nel dettaglio. B5 corretto eliminando l’azione distruttiva dal dettaglio, senza cambiare salvataggi o regole. B1 ricontrollato su richiesta di sola verifica: protezione del doppio clic già presente, nessun codice cambiato. B7 corretto allineando soltanto i riferimenti della Torre. B13 corretto risolvendo la carta canonica. Scudo implementato con durata e turni verificati. Colpo Critico corretto e verificato; merge/push autorizzati dall’utente il 2026-10-25. Rapidità approvata dall’utente e implementata; revisione rapida B5/B7/B13/Scudo/Critico coerente, 51 test pertinenti. Prossimo task singolo: **B6, Trappola**, prima concordare la regola. Non applicare alla cieca il report storico; il flusso evocazioni attivo usa il nuovo controller, non il vecchio helper.
 
-B1 richiede verifica dell’idempotenza prima di ampliare il motore. Le scelte su carte gratuite, sblocchi, bonus e bilanciamento vanno concordate; la richiesta di risolvere i bug non definisce da sola nuove regole di gioco.
+Le guardie di B1 nei punti coinvolti sono state rafforzate con Rapidità; altri percorsi non sono stati riesaminati in modo completo. Le scelte su carte gratuite, sblocchi, bonus e bilanciamento vanno concordate; la richiesta di risolvere i bug non definisce da sola nuove regole di gioco.
 
 Le riproduzioni che eliminano carte o assegnano premi vanno eseguite su una sessione QA con copia recuperabile. Nessun salvataggio dell’utente o della produzione è stato modificato per compilare questo registro. Il warning della build sul lockfile esterno è un limite dell’ambiente locale, non una prova di un bug del sito.

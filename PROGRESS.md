@@ -3,14 +3,14 @@
 > Registro operativo tra sessioni. Aggiornarlo alla fine di ogni task, anche se non riuscito. Non registrare come fatto ciò che è soltanto pianificato.
 
 ## Stato attuale
-- **Lotto B1, sola verifica richiesta dall’utente:** branch `work/audit-b1-verifica`, base main `4537061`. Nessuna modifica al codice o ai test.
-- **Esito:** il vecchio doppio clic è già bloccato dalla UI: `actionReady` richiede HP positivi di entrambi, turno attivo e scontro non concluso; Attacca, Abilità e Fuga usano questa condizione. Il colpo mortale richiede il render prima del timer finale.
-- **Controlli:** 4 test presentazione e 7 test combattimento, tutti superati. Incluso HP nemico zero/negativo durante `over=false`. Lettura mirata dei pulsanti/handler e `finish`; nessuna nuova prova browser, nessuna chiamata ripetuta a `finish` eseguita.
-- **Limite residuo:** `finish` non è idempotente internamente e gli handler non controllano gli HP; non dichiarare il motore protetto da invocazioni arbitrarie o chiamate duplicate. Non riprodotto un nuovo percorso UI; irrobustimento separato, non implementato per la richiesta “controlla soltanto”.
-- **Integrità:** solo Markdown, nessun salvataggio toccato. Nessuna suite completa/typecheck/build ripetuta per sole note. File utente `.agents/`, `skills-lock.json`, `check-assets.mts` intatti/esclusi.
-- **Pubblicazione precedente:** B5 integrato in main `4537061`, GitHub allineato; controllo post-push senza stati Vercel. Blocco globale `git.deploymentEnabled: false` mantenuto.
-- **Pubblicazione corrente:** solo GitHub, commit md e merge main con unico push; SHA e stati da verificare dopo push, esiti nella risposta senza altro push documentale. Nessun deploy/preview o prova in produzione.
-- **Ultimo aggiornamento:** 2026-10-25. Prossimo task singolo B7: verificare i nomi dei nemici della Torre, senza cambiare statistiche o bilanciamento.
+- **Lotto revisione priorità:** branch `work/audit-priorita-attuali`, base main `6d45519` (verifica B1 pubblicata, senza stati Vercel). Solo Markdown modificati, nessun fix di gioco.
+- **7 problemi funzionali confermati:** B4 acquisizione libera, B6 abilità incomplete, B7 Torre, B9 sblocchi, B10 equipaggiamento/pozioni, B11 missioni giornaliere, B13 combattente predefinito. Dettagli/priorità in `docs/BUG-RILEVATI.md`.
+- **Riduzione del registro:** B15 già superato dall’avviso Gallery; B1 bloccato nella UI, limite interno distinto; B5 corretto. B14: 10 MP3 mancanti su 25 carte, non 11. B16 caso limite sintetico, B8 bilanciamento: non contarli come crash correnti.
+- **Prove:** 17 test mirati superati; diagnostica in memoria Torre→Mario Postongino lv8/60HP, valori predefiniti diversi dal nome esposto, XP elevati con un solo livello assegnato; file audio confrontati esattamente con i nomi carte.
+- **Limiti:** nessuna nuova prova browser/produzione, nessuna ricerca esaustiva di tutti i bug. Nessuna suite completa/typecheck/build ripetuta per sole note; nessun salvataggio toccato, file utente intatti/esclusi.
+- **Pubblicazione:** unico commit/merge/push solo GitHub con `git.deploymentEnabled: false` mantenuto; esiti SHA/stati post-push nella risposta senza altro commit documentale. Nessun deploy o preview.
+- **Prossimo task singolo:** B7, allineare i riferimenti nemici Torre senza statistiche/bilanciamento; poi B13. B6/B10 richiedono lotti dedicati, B4 e B9 decisioni di gioco.
+- **Ultimo aggiornamento:** 2026-10-25.
 
 ## Collaborazione e stato di git (verificato dall'output dell'utente, 2026-10-15)
 > Sezione storica: il consolidamento del 2026-10-22 è stato richiesto esplicitamente dall'utente. Stato aggiornato nel registro sotto; le vecchie indicazioni di attendere una decisione prima del merge sono superate da questa autorizzazione.
@@ -30,6 +30,13 @@
 - **Autorizzazione storica 2026-10-22 (Vercel revocato dalla correzione del 2026-10-25):** l'utente richiede commit e push dopo ogni modifica verificata, consolidamento su `main` e verifica/aggiornamento Vercel. Questa istruzione sostituisce i precedenti divieti di commit/push automatici; regola registrata anche in `AGENTS.md`.
 
 ## Registro degli interventi
+
+#### 2026-10-25 — Revisione dei bug attuali e priorità
+- Richiesta di rivalutazione: ricontrollate le segnalazioni aperte nel codice, dati e test pertinenti; nessun fix implementato.
+- Restano 7 problemi funzionali; B15 già superato, B14 aggiornato a 10 audio assenti/25 carte, B16 isolato come caso limite sintetico. B1/B5 non ricontati come bug UI attivi.
+- 17 test esistenti superati; diagnostica pura per Torre, combattente predefinito, XP e confronto nomi audio. Nessuna prova browser o sul sito pubblico; nessun salvataggio modificato.
+- Registro/roadmap/AGENTS aggiornati: prossimo B7 poi B13; impatto maggiore B6/B10, B4 richiede decisione sull’economia. Non certificata assenza di altri bug.
+- Solo md in unico push GitHub, blocco Vercel mantenuto; controlli remoti nella risposta. File utente esclusi, nessuna nuova build necessaria.
 
 #### 2026-10-25 — B1: verifica rapida, protezione UI già presente
 - Utente richiede controllo soltanto, senza soffermarsi: letti `Battle`, `actionReady` e test pertinenti; nessuna modifica al codice.
@@ -302,8 +309,8 @@
 - **Rischi residui:** `legacyToRpg` conserva ancora il fallback a 50; `Card.stats`, `Enemy`, `EquipmentItem` e `BattleStats` usano ancora i nomi italiani con accento finché non si fanno i sotto-task.
 
 ## Prossima azione esatta
-1. Se B1 è ancora locale, completare commit/merge e unico push delle sole note su GitHub, mantenendo `git.deploymentEnabled: false`; verificare SHA/stati senza avviare Vercel.
-2. Prossimo task singolo B7: verificare corrispondenze tra pool della Torre e catalogo nemici; correggere solo riferimenti errati se confermati. Non modificare statistiche, sblocchi o bilanciamento. B1: eventuale irrobustimento interno resta distinto dalla protezione UI già presente.
+1. Se la revisione è ancora locale, completare unico push delle note su GitHub, con Vercel disabilitato; non rifare i controlli sul gioco.
+2. Prossimo task singolo B7: allineare i nomi del pool Torre al catalogo nemici, test mirato e nessuna modifica a statistiche o sblocchi. Segue B13, quindi abilità B6 per singolo effetto. B4 richiede decisione prima di togliere acquisizioni gratuite.
 
 ## Prompt breve da usare a ogni nuova sessione
 Leggi `AGENTS.md`, solo Stato attuale e Prossima azione di `PROGRESS.md`, e le righe pertinenti di `ROADMAP.md`. Segui `docs/METODO-DI-LAVORO.md`: un bug per volta, branch `work/*`, verifiche proporzionate, memoria insieme al codice. Pubblica solo GitHub, blocco globale Vercel mantenuto. Nuovi lotti visivi Risonanza richiedono revisione prima del merge.

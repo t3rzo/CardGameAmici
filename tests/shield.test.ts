@@ -45,4 +45,3 @@ test('Scudo assente o scaduto: formula e statistiche preesistenti invariate', ()
     }
   }
 });
-

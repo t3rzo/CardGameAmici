@@ -9,7 +9,7 @@
 - **Verifiche:** test senza bonus/durata falliscono durante preparazione; finali 9 mirati e 206 complessivi, typecheck/build/diff riusciti. Casi critico, difesa frazionaria, danno minimo, scadenza e assenza buff coperti. Una sola build, dev ripristinato su 3103.
 - **Browser:** Battle reale con store in memoria/nemico QA ATK100/HP10000/RNG0,99; danni25/25/43, HP470→445→420→377, difesa95→123,5→95, durata2→1→assente. Ricarica4/3/2/1/0 con percorso preesistente, ripartenza senza Scudo e zero scritture/JSON identico verificati.
 - **Integrità/limiti:** nessun formato, catalogo, nemico reale, salvataggio o altra abilità modificato. Fixture/audio/navigazione neutralizzati fuori repo; nessuna prova produzione. 5 problemi funzionali ancora aperti: B6 ora parzialmente corretto. Warning Next sul lockfile esterno preesistente.
-- **Pubblicazione:** codice/test/md insieme, merge e unico push GitHub con `git.deploymentEnabled: false`; SHA/stati dopo push nella risposta senza altro commit documentale. Nessun deploy/preview; file utente esclusi. Prove in `docs/B6-SCUDO.md`.
+- **Pubblicazione:** codice/test/md insieme su GitHub con `git.deploymentEnabled: false`; primo merge `8370203` pubblicato. Il controllo staged ha rilevato una riga vuota finale nel nuovo test: follow-up minimo di formattazione con questa nota, senza ripetere test/build. SHA/stati finali nella risposta. Nessun deploy/preview; file utente esclusi. Prove in `docs/B6-SCUDO.md`.
 - **Ultimo aggiornamento:** 2026-10-25. Prossimo task singolo B6/Colpo Critico; non implementato qui.
 
 ## Collaborazione e stato di git (verificato dall'output dell'utente, 2026-10-15)
@@ -36,7 +36,7 @@
 - Preview/indicatore durata/difesa/stima aggiornati; Rapidità, Colpo Critico, Trappola, Furia e Rigenerazione invariate. Commento skills aggiornato senza cambiare valori.
 - Test senza bonus/durata falliscono; 9 mirati e 206 completi, typecheck/build/diff superati. Browser: 25/25/43 danni contro nemico QA, difesa123,5→95, durata/scadenza/ricarica/reset verificati; zero scritture, nessun salvataggio reale toccato.
 - Una build, dev ripristinato; fixture/screenshot fuori repo, rapporto docs/B6-SCUDO.md. AGENTS/ROADMAP/AUDIT-BUG/BUG-RILEVATI aggiornati insieme; B6 ancora aperto per tre effetti, prossimo Colpo Critico.
-- Unico push GitHub dopo merge, blocco Vercel mantenuto; verificare SHA/stati post-push senza secondo push di note. File utente esclusi.
+- GitHub: primo merge `8370203` pubblicato; follow-up necessario per riga vuota EOF nel nuovo test, con nota aggiornata. Nessun cambio di comportamento, suite/build non ripetute; controllo diff finale. Blocco Vercel mantenuto, file utente esclusi.
 
 #### 2026-10-25 — B13: nome e statistiche dello stesso combattente
 - `Battle.tsx`: fallback alla carta canonica Michele Castaldo prima del calcolo statistiche. Una riga; nessuna modifica al motore, catalogo, possesso, salvataggi o ricompense.

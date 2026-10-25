@@ -1,7 +1,8 @@
-export type CardAudioState = 'idle' | 'loading' | 'playing' | 'blocked' | 'error' | 'ended';
+export type CardAudioState = 'idle' | 'loading' | 'playing' | 'paused' | 'blocked' | 'error' | 'ended';
 
 interface CardAudioElement {
   readonly paused: boolean;
+  muted: boolean;
   play(): Promise<void> | void;
   pause(): void;
   load(): void;
@@ -12,6 +13,8 @@ interface CardAudioElement {
 
 export interface CardAudioController {
   play(): void;
+  pause(): void;
+  setMuted(muted: boolean): void;
   dispose(): void;
 }
 
@@ -38,10 +41,14 @@ export function createCardAudio(
     update(next);
   };
   const listeners: Array<[string, EventListener]> = [
-    ['playing', () => { pending = false; update('playing'); }],
+    ['playing', () => {
+      if (state === 'paused') { audio.pause(); return; }
+      pending = false;
+      update('playing');
+    }],
     ['pause', () => {
       // Media failures/end can emit a later pause: preserve the reason for retry.
-      if (state !== 'error' && state !== 'blocked' && state !== 'ended') settle('idle');
+      if (state !== 'error' && state !== 'blocked' && state !== 'ended' && state !== 'paused') settle('idle');
     }],
     ['ended', () => settle('ended')],
     ['error', () => settle('error')],
@@ -72,6 +79,14 @@ export function createCardAudio(
       } catch (error) {
         failed(error);
       }
+    },
+    pause() {
+      if (disposed || (state !== 'playing' && state !== 'loading')) return;
+      settle('paused');
+      audio.pause();
+    },
+    setMuted(muted) {
+      if (!disposed) audio.muted = muted;
     },
     dispose() {
       if (disposed) return;

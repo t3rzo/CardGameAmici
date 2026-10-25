@@ -4,6 +4,8 @@ import { createCardAudio, type CardAudioState } from '../lib/card-audio';
 
 class Media extends EventTarget {
   paused = true;
+  muted = false;
+  currentTime = 17;
   plays = 0;
   pauses = 0;
   loads = 0;
@@ -159,6 +161,85 @@ for (const terminal of ['error', 'blocked', 'ended'] as const) {
     assert.equal(states.at(-1), 'playing');
     assert.equal(media.plays, 2);
     assert.equal(media.loads, terminal === 'error' ? 1 : 0);
+    controller.dispose();
+  });
+}
+
+test('A6: pausa e ripresa mantengono posizione e singolo media senza ricaricarlo', async () => {
+  const { media, controller, states } = setup();
+  controller.play();
+  await flush();
+  controller.pause();
+  assert.equal(media.paused, true);
+  assert.equal(states.at(-1), 'paused');
+  assert.equal(media.currentTime, 17);
+  assert.equal(media.loads, 0);
+  controller.play();
+  await flush();
+  assert.equal(media.paused, false);
+  assert.equal(media.plays, 2);
+  assert.equal(media.loads, 0);
+  assert.equal(media.currentTime, 17);
+  controller.dispose();
+});
+
+test('A6: annullare un avvio pendente impedisce risposte ed eventi playing tardivi', async () => {
+  const { media, controller, states } = setup();
+  const success = media.next;
+  let resolve!: () => void;
+  media.next = () => new Promise<void>(done => { resolve = done; });
+  controller.play();
+  controller.pause();
+  media.paused = false;
+  media.dispatchEvent(new Event('playing'));
+  resolve();
+  await flush();
+  assert.deepEqual(states, ['loading', 'paused']);
+  assert.equal(media.paused, true);
+  media.next = success;
+  controller.play();
+  await flush();
+  assert.equal(states.at(-1), 'playing');
+  controller.dispose();
+});
+
+test('A6: mute non avvia il brano, resta durante pausa/ripresa e viene ignorato dopo dispose', async () => {
+  const { media, controller, states } = setup();
+  controller.setMuted(true);
+  assert.equal(media.muted, true);
+  assert.equal(media.plays, 0);
+  assert.deepEqual(states, []);
+  controller.play();
+  await flush();
+  controller.pause();
+  controller.play();
+  await flush();
+  assert.equal(media.muted, true);
+  controller.setMuted(false);
+  assert.equal(media.muted, false);
+  assert.equal(media.plays, 2);
+  controller.dispose();
+  const pauses = media.pauses;
+  controller.setMuted(true);
+  controller.pause();
+  controller.play();
+  assert.equal(media.muted, false);
+  assert.equal(media.pauses, pauses);
+  assert.equal(media.plays, 2);
+});
+
+for (const reason of ['NotAllowedError', 'NotSupportedError']) {
+  test(`A6: pausa/mute dopo ${reason} non cancellano il motivo della riprova`, async () => {
+    const { media, controller, states } = setup();
+    media.next = () => Promise.reject(new DOMException('failed', reason));
+    controller.play();
+    await flush();
+    const expected = reason === 'NotAllowedError' ? 'blocked' : 'error';
+    controller.pause();
+    controller.setMuted(true);
+    assert.equal(states.at(-1), expected);
+    assert.equal(media.pauses, 0);
+    assert.equal(media.plays, 1);
     controller.dispose();
   });
 }

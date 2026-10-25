@@ -2,7 +2,7 @@
 
 Aggiornato il **2026-10-24**, sulla base Risonanza pubblicata `cf2bffb`, con la successiva correzione A3 descritta in [A3-AUDIO.md](A3-AUDIO.md). Questo registro raccoglie i problemi incontrati e ricontrollati durante il lavoro; non è un nuovo audit completo del sito. La pubblicazione del restyling non corregge automaticamente questi difetti.
 
-Gli ID A/B rimandano al report storico [AUDIT-BUG.md](AUDIT-BUG.md). Le sue vecchie etichette non dimostrano lo stato attuale. Qui distinguo **confermato nel codice**, **osservato nel browser QA**, **rischio residuo**, **da verificare** e **già corretto/superato**. L’ultima suite completa passa con 194 test: questo verifica i casi coperti, non l’assenza di tutti i bug elencati.
+Gli ID A/B rimandano al report storico [AUDIT-BUG.md](AUDIT-BUG.md). Le sue vecchie etichette non dimostrano lo stato attuale. Qui distinguo **confermato nel codice**, **osservato nel browser QA**, **rischio residuo**, **da verificare** e **già corretto/superato**. L’ultima suite completa passa con 199 test: questo verifica i casi coperti, non l’assenza di tutti i bug elencati.
 
 ## 1. Problemi attuali confermati
 
@@ -57,12 +57,6 @@ Gli ID A/B rimandano al report storico [AUDIT-BUG.md](AUDIT-BUG.md). Le sue vecc
 - **Stato Risonanza:** è disponibile il pannello per scegliere una carta posseduta; la vecchia segnalazione “nessun selettore” è quindi superata.
 - **Intervento proposto:** risolvere esplicitamente la carta predefinita o chiedere di scegliere un combattente. **Priorità medio/bassa.**
 
-### A6 — Pausa e silenziamento della carta ancora da aggiungere
-
-- **Stato A3:** corretto separatamente: rifiuto autoplay esplicito, comando manuale nello stesso clic, errore file distinto, riascolto e pulizia all’uscita. Prova reale nel browser e test in [A3-AUDIO.md](A3-AUDIO.md).
-- **Problema residuo A6:** mancano comandi dedicati per mettere in pausa o silenziare il brano durante la permanenza nella scheda. Il comando di avvio viene disabilitato durante la riproduzione per evitare doppioni; non è un comando di pausa.
-- **Intervento proposto:** aggiungere controlli coerenti dopo la verifica del ciclo di vita dell’audio delle evocazioni. **Priorità media; A6 resta aperto.**
-
 ### B16 — Salita di livello limitata a una soglia per vittoria
 
 - **Impatto:** se un salvataggio contiene XP sufficienti per più livelli, una vittoria ne assegna al massimo uno e lascia gli XP in avanzo.
@@ -84,6 +78,7 @@ Gli ID A/B rimandano al report storico [AUDIT-BUG.md](AUDIT-BUG.md). Le sue vecc
 |---|---|
 | A1 | Nome dell’MP3 di Il Trio Tarallo corretto, commit `9cf787d`; test dell’asset incluso nella suite attuale. Prova online storica registrata in PROGRESS.md. |
 | A2 | Ripresa di AudioContext corretta, commit `bb8af5f`; test dedicati inclusi nella suite. |
+| A6 ✓ | Pausa/ripresa dalla posizione, annullamento avvio e mute locale accessibile nel dettaglio, applicato anche prima del play Netrunner. Errori/autoplay/cleanup preservati; 199 test, typecheck/build e browser. [Prove e limiti](A6-CONTROLLI-AUDIO.md). |
 | A5 ✓ | Ricognizione del dettaglio completata: GIF lazy, foto senza hue-rotate. Corretto il caso concreto della pioggia con movimento ridotto (80→0 timer/nodi), effetto normale preservato. Ritardi MP3 non dimostrati; 194 test, typecheck/build e browser. [Misure e limiti](A5-PRESTAZIONI.md). |
 | R2 ✓ | Effetti delle rarità e risultato verticale corretti nel lotto `6ba3ee3`, approvato per il rilascio. Con audio alla scoperta: 191 test, typecheck/build e prove UI. [Prove e limiti](RISONANZA-RARITA.md). |
 | R1/A4 ✓ | Canzone della carta mostrata, singolo media a volume 0,7, fallback manuale e cleanup su transizione/riepilogo/uscita; pause tardivo conserva gli errori. Browser reale e tre regressioni nuove, 191 test complessivi. [Dettagli](A4-EVOCAZIONI-AUDIO.md). |
@@ -95,7 +90,7 @@ Gli ID A/B rimandano al report storico [AUDIT-BUG.md](AUDIT-BUG.md). Le sue vecc
 
 ## 4. Ordine di lavoro e limiti
 
-Il 2026-10-24 l’utente ha autorizzato la correzione progressiva dei bug del registro, **un bug per volta**, con verifiche e memoria aggiornata. A3 è il primo intervento concluso in questo percorso. Il lotto visivo R2 è stato approvato insieme al ripristino dell’audio R1/A4 e alla pubblicazione; controlli completi superati. A5 verificato con la correzione concreta del movimento ridotto; nessun nesso media/ritardo MP3 dimostrato. Prossimo task singolo: **A6, pausa/silenziamento nel dettaglio carta**. Non applicare alla cieca il report storico; il flusso evocazioni attivo usa il nuovo controller, non il vecchio helper.
+Il 2026-10-24 l’utente ha autorizzato la correzione progressiva dei bug del registro, **un bug per volta**, con verifiche e memoria aggiornata. A3 è il primo intervento concluso in questo percorso. Il lotto visivo R2 è stato approvato insieme al ripristino dell’audio R1/A4 e alla pubblicazione; controlli completi superati. A5 verificato con la correzione concreta del movimento ridotto; nessun nesso media/ritardo MP3 dimostrato. A6 corretto con pausa/ripresa e mute nel dettaglio. Prossimo task singolo: **B5, verifica della rimozione accidentale carte e recuperabilità**. Non applicare alla cieca il report storico; il flusso evocazioni attivo usa il nuovo controller, non il vecchio helper.
 
 B5 merita priorità per i progressi e B1 richiede verifica dell’idempotenza prima di ampliare il motore. Le scelte su carte gratuite, sblocchi, bonus e bilanciamento vanno concordate; la richiesta di risolvere i bug non definisce da sola nuove regole di gioco.
 

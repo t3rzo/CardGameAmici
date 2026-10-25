@@ -3,14 +3,14 @@
 > Registro operativo tra sessioni. Aggiornarlo alla fine di ogni task, anche se non riuscito. Non registrare come fatto ciò che è soltanto pianificato.
 
 ## Stato attuale
-- **Lotto corrente B5:** branch `work/audit-b5-owned-status`, base main `2d786e8` (A6 già pubblicato/verificato nel lotto precedente). Stato posseduto non interattivo; aggiunta tramite `addCards` idempotente. Nessun altro bug implementato.
-- **Prove:** vecchio pulsante elimina in memoria una carta livello 7/123 XP; nuovo stato conserva il salvataggio byte per byte, zero scritture. Carta assente aggiunta una sola volta; nessuna modifica ai salvataggi reali.
-- **Controlli:** 38 test mirati, suite 200/200, typecheck, build locale e diff superati. Il nuovo test copre l’API già sicura; la regressione UI è verificata prima/dopo nel browser. Prove in `docs/B5-COLLEZIONE.md`.
-- **Integrità:** store/state/schema/regole invariati; API legacy `toggleCard` mantenuta, nessuna chiamata nei componenti UI attivi. Nessuna dipendenza nuova; file utente `.agents/`, `skills-lock.json`, `check-assets.mts` esclusi.
-- **Pubblicazione:** ultima correzione dell’utente: **solo GitHub, nessun Vercel**. Aggiunto `vercel.json` con `git.deploymentEnabled: false` per tutti i branch; metodo e AGENTS allineati. Nessuna impostazione del pannello modificata.
-- **Rilascio B5:** codice/test/memoria insieme, merge main e unico push dopo verifiche. Esiti SHA/stati GitHub da controllare post-push e riferire senza secondo commit documentale; nessuna prova sulla produzione e nessuna dichiarazione di sito aggiornato.
-- **Limiti:** non ricostruisce progressi già cancellati; aggiunte gratuite B4 invariate. Warning Next sul lockfile esterno preesistente. Dev ripristinato su 3103.
-- **Ultimo aggiornamento:** 2026-10-25. Prossimo task singolo B1: verificare idempotenza di `finish` e premi, senza ampliare il combattimento.
+- **Lotto B1, sola verifica richiesta dall’utente:** branch `work/audit-b1-verifica`, base main `4537061`. Nessuna modifica al codice o ai test.
+- **Esito:** il vecchio doppio clic è già bloccato dalla UI: `actionReady` richiede HP positivi di entrambi, turno attivo e scontro non concluso; Attacca, Abilità e Fuga usano questa condizione. Il colpo mortale richiede il render prima del timer finale.
+- **Controlli:** 4 test presentazione e 7 test combattimento, tutti superati. Incluso HP nemico zero/negativo durante `over=false`. Lettura mirata dei pulsanti/handler e `finish`; nessuna nuova prova browser, nessuna chiamata ripetuta a `finish` eseguita.
+- **Limite residuo:** `finish` non è idempotente internamente e gli handler non controllano gli HP; non dichiarare il motore protetto da invocazioni arbitrarie o chiamate duplicate. Non riprodotto un nuovo percorso UI; irrobustimento separato, non implementato per la richiesta “controlla soltanto”.
+- **Integrità:** solo Markdown, nessun salvataggio toccato. Nessuna suite completa/typecheck/build ripetuta per sole note. File utente `.agents/`, `skills-lock.json`, `check-assets.mts` intatti/esclusi.
+- **Pubblicazione precedente:** B5 integrato in main `4537061`, GitHub allineato; controllo post-push senza stati Vercel. Blocco globale `git.deploymentEnabled: false` mantenuto.
+- **Pubblicazione corrente:** solo GitHub, commit md e merge main con unico push; SHA e stati da verificare dopo push, esiti nella risposta senza altro push documentale. Nessun deploy/preview o prova in produzione.
+- **Ultimo aggiornamento:** 2026-10-25. Prossimo task singolo B7: verificare i nomi dei nemici della Torre, senza cambiare statistiche o bilanciamento.
 
 ## Collaborazione e stato di git (verificato dall'output dell'utente, 2026-10-15)
 > Sezione storica: il consolidamento del 2026-10-22 è stato richiesto esplicitamente dall'utente. Stato aggiornato nel registro sotto; le vecchie indicazioni di attendere una decisione prima del merge sono superate da questa autorizzazione.
@@ -30,6 +30,13 @@
 - **Autorizzazione storica 2026-10-22 (Vercel revocato dalla correzione del 2026-10-25):** l'utente richiede commit e push dopo ogni modifica verificata, consolidamento su `main` e verifica/aggiornamento Vercel. Questa istruzione sostituisce i precedenti divieti di commit/push automatici; regola registrata anche in `AGENTS.md`.
 
 ## Registro degli interventi
+
+#### 2026-10-25 — B1: verifica rapida, protezione UI già presente
+- Utente richiede controllo soltanto, senza soffermarsi: letti `Battle`, `actionReady` e test pertinenti; nessuna modifica al codice.
+- Tutte e tre le azioni disabilitate con HP zero prima dell’esito; test su HP nemico zero/negativo e scontro non ancora concluso superato. Vecchio doppio clic già mitigato nel percorso UI attivo.
+- Eseguiti `node --import tsx --test tests/combat-presentation.test.ts` (4/4) e `node --import tsx --test tests/battle.test.ts` (7/7); diff Markdown controllato. Non ripetuti browser, suite, typecheck o build per sole note.
+- `finish` resta senza guardia interna; nessuna prova di invocazioni duplicate, nessuna garanzia di idempotenza del motore. Limite separato registrato senza refactor.
+- AGENTS/ROADMAP/AUDIT-BUG/BUG-RILEVATI/PROGRESS aggiornati insieme; unico push GitHub con blocco Vercel mantenuto, esiti remoti nella risposta. Prossimo B7, statistiche/bilanciamento esclusi.
 
 #### 2026-10-25 — B5: stato posseduto sicuro e pubblicazione solo GitHub
 - Riprodotto nel browser in memoria: vecchio pulsante cancella carta livello 7/123 XP. CardDetail ora usa uno stato non interattivo e `addCards` per l’aggiunta; CSS limitato al testo di stato.
@@ -295,8 +302,8 @@
 - **Rischi residui:** `legacyToRpg` conserva ancora il fallback a 50; `Card.stats`, `Enemy`, `EquipmentItem` e `BattleStats` usano ancora i nomi italiani con accento finché non si fanno i sotto-task.
 
 ## Prossima azione esatta
-1. Se B5 è ancora locale, completare commit/merge e unico push GitHub con `git.deploymentEnabled: false`; verificare SHA/stati senza avviare Vercel. Non ripetere i controlli già riusciti se il codice non cambia.
-2. A pubblicazione verificata, prossimo task singolo B1: confrontare `finish` e timer del colpo mortale col rischio di premi duplicati; riprodurre solo in memoria prima di modificare il motore. B4 e nuove regole restano separati.
+1. Se B1 è ancora locale, completare commit/merge e unico push delle sole note su GitHub, mantenendo `git.deploymentEnabled: false`; verificare SHA/stati senza avviare Vercel.
+2. Prossimo task singolo B7: verificare corrispondenze tra pool della Torre e catalogo nemici; correggere solo riferimenti errati se confermati. Non modificare statistiche, sblocchi o bilanciamento. B1: eventuale irrobustimento interno resta distinto dalla protezione UI già presente.
 
 ## Prompt breve da usare a ogni nuova sessione
 Leggi `AGENTS.md`, solo Stato attuale e Prossima azione di `PROGRESS.md`, e le righe pertinenti di `ROADMAP.md`. Segui `docs/METODO-DI-LAVORO.md`: un bug per volta, branch `work/*`, verifiche proporzionate, memoria insieme al codice. Pubblica solo GitHub, blocco globale Vercel mantenuto. Nuovi lotti visivi Risonanza richiedono revisione prima del merge.

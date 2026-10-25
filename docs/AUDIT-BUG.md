@@ -19,7 +19,7 @@ Come leggere: **[E]** = riprodotto eseguendo il codice qui; **[C]** = visto legg
 
 | ID | Gravità | Cosa | Prova |
 |---|---|---|---|
-| B1 | **Alta** | **Premi doppi.** Dopo il colpo mortale `playerTurn` resta vero e `over` falso per 400 ms, con i pulsanti attivi. Un secondo clic in quella finestra lancia una seconda `finish(true)`: XP, Fragment e drop raddoppiati. Prova: contro Francesco Orciuoli (60 PV) con una carta forte, doppio clic veloce su Attacca all'ultimo colpo. Si vedono due righe "VITTORIA!". | **[C]**, `Battle.tsx` righe 146-154 e 226 |
+| B1 | Verificato 2026-10-25 | Segnalazione storica del doppio clic: già bloccato nella UI Risonanza da `actionReady`, usato per tutte le azioni con HP zero. 11 test mirati superati; solo note aggiornate su richiesta. `finish` non ha guardia interna: idempotenza del motore non certificata, irrobustimento separato. | [Stato e limiti](BUG-RILEVATI.md) |
 | B2 | **Alta** | **Due schede aperte si sovrascrivono.** Partendo da 100 Fragment: la scheda A spende 50, la B guadagna 5. Riaprendo il gioco ci sono **105** Fragment, invece di 55: la spesa è sparita. Ogni scheda scrive il proprio stato intero senza rileggere quello su disco. | **[E]** |
 | B3 | **Alta** | **Evocazione che si perde.** I Fragment vengono tolti subito, la carta entra in collezione solo con il clic su "Aggiungi". Lasciare la pagina durante l'animazione, o dopo il risultato senza cliccare, fa perdere i Fragment e la carta. | **[C]** |
 | B4 | **Alta (scelta di gioco)** | **Collezione gratis.** In galleria "+ Aggiungi alla Collezione" aggiunge qualsiasi carta senza costo, e dal modale si può equipaggiare qualsiasi oggetto gratis, anche per carte non possedute. Il gacha si può saltare del tutto. | **[C]** |

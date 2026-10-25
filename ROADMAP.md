@@ -11,7 +11,8 @@ Fonte: [AUDIT-BUG.md](docs/AUDIT-BUG.md), segnalazioni da verificare una per vol
 - [x] A5 — Verifica mirata completata (2026-10-25): GIF lazy, cornice separata, ritardi MP3 non dimostrati; corretta pioggia che ignorava movimento ridotto, effetto normale conservato. 194 test, typecheck/build e browser; misure/limiti in docs/A5-PRESTAZIONI.md.
 - [x] A6 — Dettaglio carta con pausa/ripresa, annullamento avvio e mute accessibile locale (2026-10-25); posizione mantenuta, Netrunner muto già dal primo play se richiesto. 199 test, typecheck/build e browser; prove/limiti in docs/A6-CONTROLLI-AUDIO.md.
 - [x] B5 — Stato posseduto non interattivo e aggiunta idempotente (2026-10-25). Browser prima/dopo in memoria, 200 test, typecheck/build. Nessun recupero automatico di progressi già cancellati; dettagli in docs/B5-COLLEZIONE.md. Pubblicazione solo GitHub, deploy Git disabilitati.
-- [ ] B1 — Prossimo task singolo: verificare idempotenza di `finish` e rischio premi duplicati; UI già mitigata, riproduzione in memoria prima di modificare il motore.
+- [x] B1 — Verifica mirata richiesta dall’utente (2026-10-25): doppio clic già bloccato dalla UI a HP zero, 11 test pertinenti superati; solo note aggiornate. `finish` non ha guardia interna, irrobustimento separato non implementato né certificato.
+- [ ] B7 — Prossimo task singolo: verificare corrispondenze dei nemici della Torre; statistiche/bilanciamento separati.
 - [ ] B1–B17 — Un ID per volta; confrontare B2/B3 e le altre segnalazioni con le correzioni registrate. Il registro BUG-RILEVATI.md è il riferimento aggiornato. Decisioni di bilanciamento o design da discutere quando pertinenti.
 
 ## Fase 0 — Migrazione a Next.js/Vercel

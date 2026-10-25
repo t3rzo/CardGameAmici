@@ -1,6 +1,6 @@
 # Bug rilevati e stato delle verifiche
 
-Aggiornato il **2026-10-25**, sul codice del lotto B5, base main `2d786e8`. Dal presente lotto la pubblicazione è solo GitHub, senza deploy Vercel. Questo registro raccoglie i problemi incontrati e ricontrollati durante il lavoro; non è un nuovo audit completo del sito. La pubblicazione del restyling non corregge automaticamente questi difetti.
+Aggiornato il **2026-10-25**, dopo la verifica B1, base main `4537061`. Dal lotto B5 la pubblicazione è solo GitHub, senza deploy Vercel. Questo registro raccoglie i problemi incontrati e ricontrollati durante il lavoro; non è un nuovo audit completo del sito. La pubblicazione del restyling non corregge automaticamente questi difetti.
 
 Gli ID A/B rimandano al report storico [AUDIT-BUG.md](AUDIT-BUG.md). Le sue vecchie etichette non dimostrano lo stato attuale. Qui distinguo **confermato nel codice**, **osservato nel browser QA**, **rischio residuo**, **da verificare** e **già corretto/superato**. L’ultima suite completa passa con 200 test: questo verifica i casi coperti, non l’assenza di tutti i bug elencati.
 
@@ -60,7 +60,7 @@ Gli ID A/B rimandano al report storico [AUDIT-BUG.md](AUDIT-BUG.md). Le sue vecc
 
 | ID | Stato attuale e verifica necessaria |
 |---|---|
-| B1 | **Mitigato nell’interfaccia, irrobustimento del motore ancora da valutare.** `actionReady` blocca tutte le azioni a HP zero; test e browser QA confermano il blocco prima dell’esito. Tuttavia `finish` non ha una guardia di idempotenza e il ramo del colpo mortale programma un timer senza impostare subito `over`. Non dichiaro ancora riproducibile il vecchio doppio clic nella nuova UI. Prima di estendere il motore, verificare che più richieste di conclusione non assegnino premi duplicati. |
+| B1 | **Verifica mirata 2026-10-25: doppio clic già bloccato nella UI.** `actionReady` richiede entrambi gli HP positivi e disabilita Attacca, Abilità e Fuga prima dell’esito. Test esistente su HP zero/negativi con `over=false` superato; 4 test presentazione + 7 combattimento. Nessuna modifica al codice, nuova prova browser o test di chiamate ripetute a `finish`. Quest’ultima resta senza guardia interna e gli handler non verificano gli HP: idempotenza del motore non certificata, eventuale irrobustimento separato. |
 | B8 | Bilanciamento: le soglie attuali fino al livello 5 sommano 5400 XP. La stima storica di circa 197 vittorie presuppone 27,5 XP medi per vittoria e nessuna sconfitta. È una scelta di progressione da valutare, non un crash dimostrato. |
 | B14 | **Verifica parziale durante A3:** `Michele Castaldo.mp3` non compare negli asset e la scheda mostra ora “Audio non disponibile”. Il conteggio complessivo degli audio mancanti e il caso Stepan e Ugo non sono stati ricontrollati; non estendere la conferma a tutta la segnalazione storica. |
 | B15 | Comportamento degli indirizzi con nomi non validi: segnalazione storica non ricontrollata in questo lotto. |
@@ -84,7 +84,7 @@ Gli ID A/B rimandano al report storico [AUDIT-BUG.md](AUDIT-BUG.md). Le sue vecc
 
 ## 4. Ordine di lavoro e limiti
 
-Il 2026-10-24 l’utente ha autorizzato la correzione progressiva dei bug del registro, **un bug per volta**, con verifiche e memoria aggiornata. A3 è il primo intervento concluso in questo percorso. Il lotto visivo R2 è stato approvato insieme al ripristino dell’audio R1/A4 e alla pubblicazione; controlli completi superati. A5 verificato con la correzione concreta del movimento ridotto; nessun nesso media/ritardo MP3 dimostrato. A6 corretto con pausa/ripresa e mute nel dettaglio. B5 corretto eliminando l’azione distruttiva dal dettaglio, senza cambiare salvataggi o regole. Prossimo task singolo: **B1, verifica dell’idempotenza di `finish` e dei premi**. Non applicare alla cieca il report storico; il flusso evocazioni attivo usa il nuovo controller, non il vecchio helper.
+Il 2026-10-24 l’utente ha autorizzato la correzione progressiva dei bug del registro, **un bug per volta**, con verifiche e memoria aggiornata. A3 è il primo intervento concluso in questo percorso. Il lotto visivo R2 è stato approvato insieme al ripristino dell’audio R1/A4 e alla pubblicazione; controlli completi superati. A5 verificato con la correzione concreta del movimento ridotto; nessun nesso media/ritardo MP3 dimostrato. A6 corretto con pausa/ripresa e mute nel dettaglio. B5 corretto eliminando l’azione distruttiva dal dettaglio, senza cambiare salvataggi o regole. B1 ricontrollato su richiesta di sola verifica: protezione del doppio clic già presente, nessun codice cambiato. Prossimo task singolo: **B7, corrispondenze dei nemici della Torre**, senza cambiare statistiche. Non applicare alla cieca il report storico; il flusso evocazioni attivo usa il nuovo controller, non il vecchio helper.
 
 B1 richiede verifica dell’idempotenza prima di ampliare il motore. Le scelte su carte gratuite, sblocchi, bonus e bilanciamento vanno concordate; la richiesta di risolvere i bug non definisce da sola nuove regole di gioco.
 

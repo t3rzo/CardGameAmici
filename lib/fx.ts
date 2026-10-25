@@ -78,6 +78,7 @@ export function spawnGachaParticles(host: HTMLElement, rarity: Rarity, count: nu
 
 /** Pioggia di pasta per "Michele e Stepan". */
 export function pastaRain(): () => void {
+  if (prefersReducedMotion()) return () => undefined;
   const timers: number[] = [];
   const nodes: HTMLElement[] = [];
   for (let i = 0; i < 80; i++) {

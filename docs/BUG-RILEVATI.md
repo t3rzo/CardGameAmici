@@ -2,7 +2,7 @@
 
 Aggiornato il **2026-10-24**, sulla base Risonanza pubblicata `cf2bffb`, con la successiva correzione A3 descritta in [A3-AUDIO.md](A3-AUDIO.md). Questo registro raccoglie i problemi incontrati e ricontrollati durante il lavoro; non è un nuovo audit completo del sito. La pubblicazione del restyling non corregge automaticamente questi difetti.
 
-Gli ID A/B rimandano al report storico [AUDIT-BUG.md](AUDIT-BUG.md). Le sue vecchie etichette non dimostrano lo stato attuale. Qui distinguo **confermato nel codice**, **osservato nel browser QA**, **rischio residuo**, **da verificare** e **già corretto/superato**. L’ultima suite completa passa con 191 test: questo verifica i casi coperti, non l’assenza di tutti i bug elencati.
+Gli ID A/B rimandano al report storico [AUDIT-BUG.md](AUDIT-BUG.md). Le sue vecchie etichette non dimostrano lo stato attuale. Qui distinguo **confermato nel codice**, **osservato nel browser QA**, **rischio residuo**, **da verificare** e **già corretto/superato**. L’ultima suite completa passa con 194 test: questo verifica i casi coperti, non l’assenza di tutti i bug elencati.
 
 ## 1. Problemi attuali confermati
 
@@ -74,7 +74,6 @@ Gli ID A/B rimandano al report storico [AUDIT-BUG.md](AUDIT-BUG.md). Le sue vecc
 | ID | Stato attuale e verifica necessaria |
 |---|---|
 | B1 | **Mitigato nell’interfaccia, irrobustimento del motore ancora da valutare.** `actionReady` blocca tutte le azioni a HP zero; test e browser QA confermano il blocco prima dell’esito. Tuttavia `finish` non ha una guardia di idempotenza e il ramo del colpo mortale programma un timer senza impostare subito `over`. Non dichiaro ancora riproducibile il vecchio doppio clic nella nuova UI. Prima di estendere il motore, verificare che più richieste di conclusione non assegnino premi duplicati. |
-| A5 | Prestazioni di immagini/GIF, particelle e audio da misurare sulla versione attuale. I pesi e gli effetti descritti nel report storico non sono una misurazione aggiornata. |
 | B8 | Bilanciamento: le soglie attuali fino al livello 5 sommano 5400 XP. La stima storica di circa 197 vittorie presuppone 27,5 XP medi per vittoria e nessuna sconfitta. È una scelta di progressione da valutare, non un crash dimostrato. |
 | B14 | **Verifica parziale durante A3:** `Michele Castaldo.mp3` non compare negli asset e la scheda mostra ora “Audio non disponibile”. Il conteggio complessivo degli audio mancanti e il caso Stepan e Ugo non sono stati ricontrollati; non estendere la conferma a tutta la segnalazione storica. |
 | B15 | Comportamento degli indirizzi con nomi non validi: segnalazione storica non ricontrollata in questo lotto. |
@@ -85,6 +84,7 @@ Gli ID A/B rimandano al report storico [AUDIT-BUG.md](AUDIT-BUG.md). Le sue vecc
 |---|---|
 | A1 | Nome dell’MP3 di Il Trio Tarallo corretto, commit `9cf787d`; test dell’asset incluso nella suite attuale. Prova online storica registrata in PROGRESS.md. |
 | A2 | Ripresa di AudioContext corretta, commit `bb8af5f`; test dedicati inclusi nella suite. |
+| A5 ✓ | Ricognizione del dettaglio completata: GIF lazy, foto senza hue-rotate. Corretto il caso concreto della pioggia con movimento ridotto (80→0 timer/nodi), effetto normale preservato. Ritardi MP3 non dimostrati; 194 test, typecheck/build e browser. [Misure e limiti](A5-PRESTAZIONI.md). |
 | R2 ✓ | Effetti delle rarità e risultato verticale corretti nel lotto `6ba3ee3`, approvato per il rilascio. Con audio alla scoperta: 191 test, typecheck/build e prove UI. [Prove e limiti](RISONANZA-RARITA.md). |
 | R1/A4 ✓ | Canzone della carta mostrata, singolo media a volume 0,7, fallback manuale e cleanup su transizione/riepilogo/uscita; pause tardivo conserva gli errori. Browser reale e tre regressioni nuove, 191 test complessivi. [Dettagli](A4-EVOCAZIONI-AUDIO.md). |
 | A3 ✓ | Recupero manuale dal rifiuto autoplay implementato nella scheda carta. 8 test dedicati, 188 complessivi, typecheck/build e prova nel browser reale; errori file e tentativi tardivi gestiti. Limiti in A3-AUDIO.md. |
@@ -95,7 +95,7 @@ Gli ID A/B rimandano al report storico [AUDIT-BUG.md](AUDIT-BUG.md). Le sue vecc
 
 ## 4. Ordine di lavoro e limiti
 
-Il 2026-10-24 l’utente ha autorizzato la correzione progressiva dei bug del registro, **un bug per volta**, con verifiche e memoria aggiornata. A3 è il primo intervento concluso in questo percorso. Il lotto visivo R2 è stato approvato insieme al ripristino dell’audio R1/A4 e alla pubblicazione; controlli completi superati. Prossimo task singolo: **A5, misurazione mirata del dettaglio attuale**. Non applicare alla cieca il report storico; il flusso evocazioni attivo usa il nuovo controller, non il vecchio helper.
+Il 2026-10-24 l’utente ha autorizzato la correzione progressiva dei bug del registro, **un bug per volta**, con verifiche e memoria aggiornata. A3 è il primo intervento concluso in questo percorso. Il lotto visivo R2 è stato approvato insieme al ripristino dell’audio R1/A4 e alla pubblicazione; controlli completi superati. A5 verificato con la correzione concreta del movimento ridotto; nessun nesso media/ritardo MP3 dimostrato. Prossimo task singolo: **A6, pausa/silenziamento nel dettaglio carta**. Non applicare alla cieca il report storico; il flusso evocazioni attivo usa il nuovo controller, non il vecchio helper.
 
 B5 merita priorità per i progressi e B1 richiede verifica dell’idempotenza prima di ampliare il motore. Le scelte su carte gratuite, sblocchi, bonus e bilanciamento vanno concordate; la richiesta di risolvere i bug non definisce da sola nuove regole di gioco.
 

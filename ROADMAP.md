@@ -8,8 +8,9 @@ Fonte: [AUDIT-BUG.md](docs/AUDIT-BUG.md), segnalazioni da verificare una per vol
 - [x] A2 — Sospensione/ripresa di `AudioContext` corretta (2026-10-23, main `bb8af5f`, deploy Vercel riuscito). 11 test mirati, typecheck, build e prova browser con contesto reale: timer sospeso, ripresa al clic, nuova sospensione e contesto chiuso. Percorso glitch→attacco provato online senza blocchi/errori console; limiti Safari/iOS in `PROGRESS.md`.
 - [x] A3 — Recupero manuale degli MP3 dopo rifiuto autoplay (2026-10-24): messaggi distinti, riprova sincrona al clic, gestione errori e rilascio. 8 test mirati, 188 complessivi, typecheck/build e browser reale. Dettagli in docs/A3-AUDIO.md.
 - [x] A4/R1 — Audio nel risultato attivo delle evocazioni (2026-10-24): una traccia, volume 0,7, fallback manuale, pausa/ripresa e rilascio al cambio/riepilogo/chiusura. 191 test, typecheck/build e browser; dettagli in docs/A4-EVOCAZIONI-AUDIO.md. Helper legacy inattivo non ripristinato.
-- [ ] A5 — Prossimo task singolo: misurare immagini/GIF/particelle nel dettaglio attuale; nessuna ottimizzazione prima di verificare il costo reale.
-- [ ] A6 e B1–B17 — Un ID per volta; confrontare B2/B3 e le altre segnalazioni con le correzioni registrate. Il registro BUG-RILEVATI.md è il riferimento aggiornato. Decisioni di bilanciamento o design da discutere quando pertinenti.
+- [x] A5 — Verifica mirata completata (2026-10-25): GIF lazy, cornice separata, ritardi MP3 non dimostrati; corretta pioggia che ignorava movimento ridotto, effetto normale conservato. 194 test, typecheck/build e browser; misure/limiti in docs/A5-PRESTAZIONI.md.
+- [ ] A6 — Prossimo task singolo: pausa/silenziamento nel dettaglio carta, distinto dai controlli già presenti nelle evocazioni.
+- [ ] B1–B17 — Un ID per volta; confrontare B2/B3 e le altre segnalazioni con le correzioni registrate. Il registro BUG-RILEVATI.md è il riferimento aggiornato. Decisioni di bilanciamento o design da discutere quando pertinenti.
 
 ## Fase 0 — Migrazione a Next.js/Vercel
 - [x] 0.1 Porting del codice PHP in Next.js + TypeScript (scritto, vedi `MIGRAZIONE.md`).

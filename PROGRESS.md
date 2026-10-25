@@ -3,16 +3,15 @@
 > Registro operativo tra sessioni. Aggiornarlo alla fine di ogni task, anche se non riuscito. Non registrare come fatto ciò che è soltanto pianificato.
 
 ## Stato attuale
-- **Lotto corrente:** richiesta diretta di sostituire tre foto nemici e rinominare Francesco Orciuoli in Mario Postongino. Branch `work/enemy-portraits`, base main `faa7eb7`; A5 non incluso.
-- **Base pubblicata verificata nel lotto precedente:** rarità/evocazioni/audio R1/A4 integrati in main `faa7eb7`, GitHub allineato, Vercel gachamico Ready `5s5CfaK5HGn2dq7HUmC91A5SU5op`, produzione corrente e HTTP 200. Anche controllo Vercel legacy success, nessuna configurazione modificata. Galleria online 25 carte, saldo QA 61 preservato.
-- **Nemici:** Mario Postongino→Mario Postongino.png, Matteo Iazzetta→Matteo Iazzetta.jpg, Cesarini Shadow→Cesarini Shadow.png. Originali forniti dall’utente copiati byte per byte; normalizzate solo maiuscole dei nomi file. Aggiornati pool Foresta e riferimento narrativo di Antonio e Stepan; vecchie immagini conservate per le altre carte.
-- **Inquadratura:** solo la foto di Cesarini Shadow usa center top per mantenere occhi/volto visibili; nessun ritocco all’immagine o cambiamento al layout dell’arena.
-- **Verifiche:** 191/191 test completi, typecheck finale, build unica e diff superati; hash SHA-256 dei tre file identici agli allegati, firme PNG/JPEG e sei percorsi validi. Confronto completo dei valori nemici esclusi nome/img: statistiche, livelli e ricompense identici. Test Foresta deterministico verifica Mario e Matteo agli estremi del pool.
-- **Browser locale:** osservati tutti e tre i nemici con le foto corrette caricate; Cesarini con object-position 50% 0% e volto visibile. Nessun comando di attacco o modifica al salvataggio. Screenshot esterni al repo; server locale ripristinato su 3103 dopo build.
-- **Memoria:** elenco condiviso [NEMICI-COMBATTIMENTO.md](docs/NEMICI-COMBATTIMENTO.md), anche copia consegnabile aggiornata. AGENTS/ROADMAP e memoria nello stesso commit. File dell’utente `.agents/`, skills-lock.json e check-assets.mts esclusi.
-- **Rilascio:** commit del lotto e merge preservando la storia, unico push main secondo autorizzazione permanente. Prima di dichiarare online verificare SHA remoto, Ready gachamico e tre immagini pubbliche; esiti post-push nella risposta/lotto successivo, senza secondo push documentale.
-- **Limiti:** B7/Torre, regole, salvataggi, audio e altri bug invariati. Nessuna dipendenza o configurazione deploy cambiata; warning root Next preesistente. Prossimo task singolo A5, misurazione mirata del dettaglio attuale.
-- **Ultimo aggiornamento:** 2026-10-24.
+- **Lotto corrente:** A5, verifica mirata del dettaglio mitico e correzione del costo della pioggia con movimento ridotto. Branch `work/audit-a5-motion`, base main `a0461b4`; nessun altro bug implementato.
+- **Base pubblicata verificata nel lotto precedente:** nomi/foto nemici integrati in main `a0461b4`, GitHub allineato, controllo Vercel gachamico success `8tHYsJH9RYC9nrGmVHDgGeCbpd35`. Tre foto online HTTP 200 e hash identici; DOM Mario/foto caricato, saldo QA 61 preservato. Legacy anch’esso success, configurazione invariata.
+- **A5 misurato:** GIF sorgenti 0,458–19,210 MB; Umberto chiuso lazy/non caricato, caricato all’apertura. Foto senza filtro/animazione, cornice arcobaleno separata. Pioggia 80 timer, URL Pasta.png unico; nessuna prova che equivalgano a 80 download o causino ritardi MP3.
+- **Correzione:** pastaRain ora rispetta prefers-reduced-motion, come le altre particelle. Zero timer/nodi in modalità ridotta; modalità normale da 80 immagini, rimozione a fine animazione e cleanup preservati. Nessun effetto raro, GIF o audio rimosso.
+- **Verifiche:** tre regressioni (prima 1 fail/2 pass, dopo 3/3); suite completa 194/194, typecheck/build/diff superati. Browser reale per lazy/filtro e laboratorio con funzione reale per preferenza simulata: prima 80 timer/3 nodi, dopo 0/0; normale 80 timer e nodi presenti, cleanup active=0. Prove in docs/A5-PRESTAZIONI.md.
+- **Sicurezza:** nessuna modifica a provider/store, chiavi/formato del salvataggio, catalogo, regole, audio, dipendenze o deploy. Nessuna impostazione browser/OS cambiata; nessuna importazione/spesa. File dell’utente .agents/, skills-lock.json e check-assets.mts intatti/esclusi. Fixture/screenshot fuori repo.
+- **Rilascio:** codice, test e memoria nello stesso commit, merge main preservando la storia e unico push secondo autorizzazione permanente. Verificare SHA remoto/Ready gachamico e sito; esiti post-push nella risposta e nel prossimo lotto, senza secondo push documentale. Dev ripristinato su 3103 dopo la build.
+- **Limiti:** nessuna profilazione CPU/GPU/FPS o matrice telefoni fisici; ritardo MP3 non riprodotto. GIF pesanti restano su richiesta. A6 e B7/Torre restano aperti e separati; warning root Next preesistente.
+- **Ultimo aggiornamento:** 2026-10-25. Prossimo task singolo A6, pausa/silenziamento nel dettaglio carta.
 
 ## Collaborazione e stato di git (verificato dall'output dell'utente, 2026-10-15)
 > Sezione storica: il consolidamento del 2026-10-22 è stato richiesto esplicitamente dall'utente. Stato aggiornato nel registro sotto; le vecchie indicazioni di attendere una decisione prima del merge sono superate da questa autorizzazione.
@@ -32,6 +31,14 @@
 - **Nuova autorizzazione 2026-10-22:** l'utente richiede commit e push dopo ogni modifica verificata, consolidamento su `main` e verifica/aggiornamento Vercel. Questa istruzione sostituisce i precedenti divieti di commit/push automatici; regola registrata anche in `AGENTS.md`.
 
 ## Registro degli interventi
+
+#### 2026-10-25 — A5: misurazione e movimento ridotto della pioggia
+- Verificato il report sul dettaglio attuale: media sorgenti pesanti ma GIF lazy, foto senza hue-rotate; nessuna prova di ritardo MP3 causato dai media. Misure e limiti in docs/A5-PRESTAZIONI.md.
+- Difetto concreto: pioggia da 80 timer anche con movimento ridotto. Una guardia in lib/fx.ts la evita; effetto normale, audio e cornici delle rarità invariati.
+- Tre regressioni significative, prima 1 fail/2 pass e dopo 3/3; suite completa 194/194, typecheck/build/diff superati. Browser laboratorio reale: ridotto 80→0 timer e nodi; normale 80 timer, cleanup senza nodi attivi.
+- Browser app: GIF Umberto non caricata a sezione chiusa, caricata all’apertura; foto filter/animation none, cornice animata. Nessun salvataggio o preferenza OS/browser modificato, nessuna importazione/spesa.
+- AGENTS/ROADMAP/BUG-RILEVATI/AUDIT-BUG aggiornati con codice e test. Fixture fuori repo, file locali dell’utente esclusi. A5 verificato con il difetto corretto; niente promessa di ottimizzazione universale o FPS misurati.
+- Unico rilascio main dopo controlli; esiti GitHub/Vercel da verificare dopo push e comunicare nella risposta, senza push documentale aggiuntivo. Prossimo A6 del dettaglio.
 
 #### 2026-10-24 — Nomi e foto dei nemici forniti dall’utente
 - Tre allegati assegnati a Matteo Iazzetta, Cesarini Shadow e Mario Postongino (ex Francesco Orciuoli); nessuna nuova scelta di design o immagine generata. Branch work/enemy-portraits, base faa7eb7.
@@ -274,8 +281,8 @@
 - **Rischi residui:** `legacyToRpg` conserva ancora il fallback a 50; `Card.stats`, `Enemy`, `EquipmentItem` e `BattleStats` usano ancora i nomi italiani con accento finché non si fanno i sotto-task.
 
 ## Prossima azione esatta
-1. Completare il rilascio nomi/foto dei nemici: commit con memoria, merge main, unico push, verifica SHA GitHub e Ready gachamico, poi tre asset pubblici e combattimento in sola lettura. Nessuna modifica alle impostazioni di deploy.
-2. A rilascio verificato, prossimo task singolo A5: misurare immagini/GIF/particelle nel dettaglio attuale; leggere solo la riga pertinente e i punti d’ingresso reali. Torre/B7 e gli altri bug restano separati.
+1. Completare rilascio A5 verificato: commit con memoria, merge main, unico push, verifica SHA GitHub/Ready gachamico e dettaglio online in sola lettura. Nessun cambio configurazioni di deploy.
+2. A rilascio verificato, prossimo task singolo A6: pausa/silenziamento nel dettaglio carta, confrontando i controlli già presenti nelle evocazioni. Leggere solo righe e file pertinenti; non accorpare altri bug.
 
 ## Prompt breve da usare a ogni nuova sessione
 Leggi `AGENTS.md`, solo Stato attuale e Prossima azione di `PROGRESS.md`, e le righe pertinenti di `ROADMAP.md`. Segui il metodo vigente in `docs/METODO-DI-LAVORO.md`: prossimo lotto autorizzato, branch `work/*`, verifiche proporzionate, memoria insieme al codice. Risonanza richiede prima la revisione visiva dell'utente; nessun merge o deploy anticipato.

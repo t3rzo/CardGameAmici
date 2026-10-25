@@ -23,12 +23,23 @@ test('cura: mostra solo gli HP davvero recuperabili, anche a vita piena o quasi 
   assert.equal(skillPreview(SKILLS.rigenerazione, player, enemy, 40).value, '+20');
 });
 
-test('le abilità non implementate non promettono effetti tattici attivi', () => {
-  for (const key of ['trappola']) {
-    assert.equal(skillPreview(SKILLS[key], player, enemy, 100).kind, 'pending');
+test('le sei abilità hanno una preview attiva; assenza di abilità ancora esplicita', () => {
+  for (const skill of Object.values(SKILLS)) {
+    assert.notEqual(skillPreview(skill, player, enemy, 100).kind, 'pending');
   }
   assert.equal(skillPreview(SKILLS.potere_furia, player, enemy, 100).kind, 'attack');
   assert.equal(skillPreview(null, player, enemy, 100).kind, 'none');
+});
+
+test('Trappola: riflesso singolo del 50%, prossima risposta e ricarica4', () => {
+  const preview = skillPreview(SKILLS.trappola, player, enemy, 100);
+  assert.equal(preview.kind, 'reflect');
+  assert.equal(preview.value, '50%');
+  assert.match(preview.detail, /prossima risposta nemica/);
+  assert.match(preview.detail, /danno finale/);
+  assert.match(preview.detail, /per difetto/);
+  assert.match(preview.detail, /entrambi.*zero.*sconfitta/);
+  assert.match(preview.detail, /Ricarica: 4 turni/);
 });
 
 test('Rapidità: due azioni manuali nel prossimo turno, risposta dopo la seconda e ricarica5', () => {

@@ -88,6 +88,7 @@ function Fight({ name, player, zone, enemy, onRetry }: FightProps) {
     cooldown: 0,
     skillIdx: 0,
     shield: null as ShieldEffect | null,
+    guaranteedCrit: false,
   });
   const [, render] = useReducer((n: number) => n + 1, 0);
   const [log, setLog] = useState<LogEntry[]>([]);
@@ -166,7 +167,8 @@ function Fight({ name, player, zone, enemy, onRetry }: FightProps) {
 
   function attack() {
     if (!b.current.playerTurn || b.current.over) return;
-    const { dmg, isCrit } = calcDamage(player.attack, enemy.stats.defense);
+    const { dmg, isCrit } = calcDamage(player.attack, enemy.stats.defense, Math.random, b.current.guaranteedCrit);
+    b.current.guaranteedCrit = false;
     b.current.enemyHp -= dmg;
     playSfx('attack');
     hit('enemy');
@@ -180,7 +182,8 @@ function Fight({ name, player, zone, enemy, onRetry }: FightProps) {
     if (!b.current.playerTurn || b.current.over || b.current.cooldown > 0 || !skill) return;
     playSfx('attack');
     if (skill.multiplier) {
-      const total = Math.floor(calcDamage(player.attack, enemy.stats.defense).dmg * skill.multiplier);
+      const total = Math.floor(calcDamage(player.attack, enemy.stats.defense, Math.random, b.current.guaranteedCrit).dmg * skill.multiplier);
+      b.current.guaranteedCrit = false;
       b.current.enemyHp -= total;
       hit('enemy');
       popup('enemy', `-${total}!`, 'crit');
@@ -193,6 +196,9 @@ function Fight({ name, player, zone, enemy, onRetry }: FightProps) {
     } else if (skill.buff) {
       b.current.shield = { defenseBonus: skill.buff.defense, remainingTurns: skill.buff.duration };
       addLog(`🛡️ ${skill.nome}: difesa +${Math.round(skill.buff.defense * 100)}% per ${skill.buff.duration} risposte nemiche.`);
+    } else if (skill.guaranteedCrit) {
+      b.current.guaranteedCrit = true;
+      addLog(`${skill.icon} ${skill.nome}: critico garantito al prossimo attacco!`);
     } else {
       addLog(`${skill.icon} ${skill.nome} usato!`);
     }
@@ -242,8 +248,8 @@ function Fight({ name, player, zone, enemy, onRetry }: FightProps) {
 
   const ready = actionReady(playerTurn, over, playerHp, enemyHp);
   const defense = shieldDefense(player.defense, b.current.shield);
-  const estimate = damageRange(player.attack, enemy.stats.defense);
-  const ability = skillPreview(skill, player, enemy.stats, playerHp);
+  const estimate = damageRange(player.attack, enemy.stats.defense, 1, b.current.guaranteedCrit);
+  const ability = skillPreview(skill, player, enemy.stats, playerHp, b.current.guaranteedCrit);
   const reply = damageRange(enemy.stats.attack, defense);
   const nextSkill = skillKeys.length ? SKILLS[skillKeys[(b.current.skillIdx + 1) % skillKeys.length]] : null;
   const cooldownLabel = `${cooldown} ${cooldown === 1 ? 'turno' : 'turni'}`;
@@ -271,6 +277,7 @@ function Fight({ name, player, zone, enemy, onRetry }: FightProps) {
             </div>
             <CombatStats name={name} stats={{ ...player, defense: Number(defense.toFixed(2)) }} />
             {b.current.shield && <p className="rs-shield-status" role="status">🛡️ Scudo +{Math.round(b.current.shield.defenseBonus * 100)}% difesa · {b.current.shield.remainingTurns} {b.current.shield.remainingTurns === 1 ? 'risposta nemica' : 'risposte nemiche'}</p>}
+            {b.current.guaranteedCrit && <p className="rs-critical-status" role="status">🎯 Critico garantito · prossimo attacco</p>}
             {popups.filter((p) => p.side === 'player').map((p) => <div key={p.id} className={`rs-damage tone-${p.tone}`} aria-hidden="true"><small>{p.tone === 'heal' ? 'Cura' : p.tone === 'crit' ? 'Colpo potente' : 'Danno'}</small>{p.text}</div>)}
           </article>
           <div className="rs-duel-center" aria-hidden="true"><span className="rs-duel-orbit" /><span className="rs-duel-seal"><Glyph name="sword" size={36} /></span></div>
@@ -294,7 +301,7 @@ function Fight({ name, player, zone, enemy, onRetry }: FightProps) {
         <div className="rs-command-deck" aria-label="Azioni di combattimento">
           <button type="button" className="rs-command rs-command-attack" disabled={!ready} onClick={attack}>
             <span className="rs-command-heading"><span className="rs-command-icon"><Glyph name="sword" size={26} /></span><span>Attacca<small>Attacco base</small></span><Glyph name="arrow" size={18} /></span>
-            <span className="rs-command-power">{estimate.min}–{estimate.max}<small>danni stimati</small></span><span className="rs-command-description">Un colpo diretto. Include il possibile critico.</span>
+            <span className="rs-command-power">{estimate.min}–{estimate.max}<small>danni stimati</small></span><span className="rs-command-description">{b.current.guaranteedCrit ? 'Un colpo diretto. Critico garantito attivo.' : 'Un colpo diretto. Include il possibile critico.'}</span>
           </button>
           <button type="button" className={`rs-command rs-command-skill rs-skill-${ability.kind}`} disabled={!ready || cooldown > 0 || !skill} onClick={useSkill}>
             <span className="rs-command-heading"><span className="rs-command-icon"><Glyph name={ability.kind === 'heal' ? 'star' : 'bolt'} size={26} /></span><span>{skill?.nome ?? 'Nessuna abilità'}<small>{cooldown > 0 ? `Ricarica: ${cooldownLabel}` : skill ? ability.kind === 'pending' ? 'Effetto non attivo' : 'Abilità pronta' : 'Non disponibile'}</small></span>{cooldown > 0 && <span className="rs-cooldown-badge" aria-label={`${cooldownLabel} di ricarica`}>{cooldown}</span>}</span>

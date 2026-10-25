@@ -3,14 +3,13 @@
 > Registro operativo tra sessioni. Aggiornarlo alla fine di ogni task, anche se non riuscito. Non registrare come fatto ciò che è soltanto pianificato.
 
 ## Stato attuale
-- **Lotto B6/Scudo:** branch `work/audit-b6-scudo`, base main `1e9a540` (B13 pubblicato, senza stati Vercel). Solo effetto Scudo; altre abilità e relativi dati invariati.
-- **Regola applicata:** +30% difesa sulle prossime due risposte nemiche, inclusa quella subito dopo l’uso. Durata consumata dopo il danno; nessun consumo al render o nell’attesa. Ricarica4 e rotazione/decrementi già esistenti preservati.
-- **Codice:** helper puro `lib/game/shield.ts` collegato a `Battle`; buff temporaneo in ref, indicatore durata, difesa effettiva e stima risposta aggiornati. Preview Scudo attiva, tre effetti non implementati ancora espliciti; commento skills aggiornato senza cambiare dati.
-- **Verifiche:** test senza bonus/durata falliscono durante preparazione; finali 9 mirati e 206 complessivi, typecheck/build/diff riusciti. Casi critico, difesa frazionaria, danno minimo, scadenza e assenza buff coperti. Una sola build, dev ripristinato su 3103.
-- **Browser:** Battle reale con store in memoria/nemico QA ATK100/HP10000/RNG0,99; danni25/25/43, HP470→445→420→377, difesa95→123,5→95, durata2→1→assente. Ricarica4/3/2/1/0 con percorso preesistente, ripartenza senza Scudo e zero scritture/JSON identico verificati.
-- **Integrità/limiti:** nessun formato, catalogo, nemico reale, salvataggio o altra abilità modificato. Fixture/audio/navigazione neutralizzati fuori repo; nessuna prova produzione. 5 problemi funzionali ancora aperti: B6 ora parzialmente corretto. Warning Next sul lockfile esterno preesistente.
-- **Pubblicazione:** codice/test/md insieme su GitHub con `git.deploymentEnabled: false`; primo merge `8370203` pubblicato. Il controllo staged ha rilevato una riga vuota finale nel nuovo test: follow-up minimo di formattazione con questa nota, senza ripetere test/build. SHA/stati finali nella risposta. Nessun deploy/preview; file utente esclusi. Prove in `docs/B6-SCUDO.md`.
-- **Ultimo aggiornamento:** 2026-10-25. Prossimo task singolo B6/Colpo Critico; non implementato qui.
+- **Lotto B6/Colpo Critico:** branch `work/audit-b6-colpo-critico`, base main `4fbcfd8`; Scudo già presente nel codice e su main. Implementato soltanto l’effetto `guaranteedCrit` già descritto nel catalogo.
+- **Comportamento:** attivazione senza danno, critico ×1,5 sul prossimo attacco base o Furia, consumo una sola volta. Risposte nemiche, fuga fallita e Scudo non consumano la carica; nuovo scontro senza carica. Ricarica4/rotazione invariate.
+- **Codice:** `Battle`, formula `calcDamage`, preview/indicatore e commento skills; nessun valore del catalogo, schema o salvataggio modificato. Rapidità/Trappola ancora inattive e segnalate.
+- **Verifiche:** 4 nuovi casi falliscono prima della correzione; 17 test mirati e 210 complessivi superati, typecheck riuscito. Primo avvio `npm test` bloccato sulla pipe tsx dal sandbox, poi eseguito con permesso. Build riuscita (unica esecuzione); dev ripristinato su 3103. Warning Next sul lockfile esterno preesistente.
+- **Browser:** Battle reale/store in memoria, nemico QA ATK1/HP10000/DEF8/VEL1 e RNG0,1. Attivazione HP nemico invariati; primo attacco132 critico, successivo88 ordinario. Fughe fallite/Scudo preservano la carica; reset verificato. Rotazione sintetica Critico→Furia solo nella fixture: Furia198, poi base88. Zero scritture e JSON identico. Prove in `docs/B6-COLPO-CRITICO.md`.
+- **Pubblicazione/limiti:** lavoro locale in attesa del via libera prima del merge per modifica al combattimento (AGENTS/metodo). Nessun push o deploy in questo lotto; `git.deploymentEnabled: false` mantenuto. File utente non tracciati esclusi. Nessuna prova produzione; B6 aperto per due effetti, 5 problemi funzionali complessivi ancora aperti.
+- **Ultimo aggiornamento:** 2026-10-25. Prossimo task singolo Rapidità: verificare e concordare la semantica della doppia azione.
 
 ## Collaborazione e stato di git (verificato dall'output dell'utente, 2026-10-15)
 > Sezione storica: il consolidamento del 2026-10-22 è stato richiesto esplicitamente dall'utente. Stato aggiornato nel registro sotto; le vecchie indicazioni di attendere una decisione prima del merge sono superate da questa autorizzazione.
@@ -30,6 +29,12 @@
 - **Autorizzazione storica 2026-10-22 (Vercel revocato dalla correzione del 2026-10-25):** l'utente richiede commit e push dopo ogni modifica verificata, consolidamento su `main` e verifica/aggiornamento Vercel. Questa istruzione sostituisce i precedenti divieti di commit/push automatici; regola registrata anche in `AGENTS.md`.
 
 ## Registro degli interventi
+
+#### 2026-10-25 — B6: soltanto effetto Colpo Critico
+- `guaranteedCrit` ignorato da `Battle`: ora attiva una carica locale e la consuma sul prossimo danno del giocatore, usando la formula critica esistente anche per Furia.
+- Indicatore e stime coerenti; cooldown/rotazione, dati e salvataggi invariati. Rapidità/Trappola ancora aperte.
+- 17 test mirati, 210 complessivi, typecheck/build e browser isolato superati; dev ripristinato su 3103. Nessuna verifica produzione.
+- Documenti del bug aggiornati insieme al codice; merge/push attendono il via libera sul combattimento. Prove in `docs/B6-COLPO-CRITICO.md`.
 
 #### 2026-10-25 — B6: soltanto effetto Scudo
 - Helper difesa/danno e durata, collegamento a Battle: +30% per due risposte nemiche inclusa l’immediata; scade dopo il secondo danno. Ricarica/rotazione invariate, nessun accumulo sulla statistica base, stato non persistito.
@@ -330,8 +335,8 @@
 - **Rischi residui:** `legacyToRpg` conserva ancora il fallback a 50; `Card.stats`, `Enemy`, `EquipmentItem` e `BattleStats` usano ancora i nomi italiani con accento finché non si fanno i sotto-task.
 
 ## Prossima azione esatta
-1. Se Scudo è ancora locale, completare commit/merge e unico push GitHub con blocco Vercel mantenuto; non ripetere i controlli se il codice non cambia.
-2. Prossimo task singolo B6/Colpo Critico: verificare dati e consumo del prossimo attacco prima di implementare soltanto il critico garantito. Rapidità, Trappola, equipaggiamento ed economia restano separati.
+1. Ottenuto il via libera sul combattimento, integrare `work/audit-b6-colpo-critico` con merge `--no-ff` e unico push GitHub. Verificare blocco globale Vercel prima del push, poi SHA/stati remoti; riusare i controlli sul codice finale se invariato.
+2. Prossimo task singolo B6/Rapidità: verificare e concordare quali azioni raddoppiare e quando risponde il nemico prima di implementare. Trappola, equipaggiamento ed economia restano separati.
 
 ## Prompt breve da usare a ogni nuova sessione
 Leggi `AGENTS.md`, solo Stato attuale e Prossima azione di `PROGRESS.md`, e le righe pertinenti di `ROADMAP.md`. Segui `docs/METODO-DI-LAVORO.md`: un bug per volta, branch `work/*`, verifiche proporzionate, memoria insieme al codice. Pubblica solo GitHub, blocco globale Vercel mantenuto. Nuovi lotti visivi Risonanza richiedono revisione prima del merge.

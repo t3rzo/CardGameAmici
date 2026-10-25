@@ -20,6 +20,19 @@ test('calcDamage: minimo 3, critico x1.5', () => {
   assert.deepEqual(calcDamage(100, 0, () => 0.05), { dmg: 150, isCrit: true });
 });
 
+test('Colpo Critico: forza il critico anche con RNG sfavorevole, senza raddoppiare il bonus naturale', () => {
+  assert.deepEqual(calcDamage(100, 0, () => .99, true), { dmg: 150, isCrit: true });
+  assert.deepEqual(calcDamage(100, 0, () => .05, true), { dmg: 150, isCrit: true });
+  assert.deepEqual(calcDamage(100, 0, () => .99, false), { dmg: 100, isCrit: false });
+});
+
+test('Colpo Critico: stessa formula, arrotondamento finale e minimo del critico naturale', () => {
+  for (const [attack, defense] of [[19, 5], [69, 8], [1, 100]]) {
+    assert.deepEqual(calcDamage(attack, defense, () => .99, true), calcDamage(attack, defense, () => 0));
+  }
+  assert.equal(calcDamage(69, 8, () => .99, true).dmg, 96);
+});
+
 test('playerBattleStats: statistiche canoniche, vita moltiplicata, riserva se la carta manca', () => {
   const card = findCard('Michele Castaldo');
   assert.ok(card);

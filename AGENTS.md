@@ -53,7 +53,7 @@ Metodo vigente adottato dall'utente: [METODO-DI-LAVORO.md](docs/METODO-DI-LAVORO
 8. Non segnare un task completato senza criteri di accettazione verificati.
 
 ## Ambito attuale
-B6/Scudo implementato: difesa +30% per due risposte nemiche, inclusa quella immediata, consumo dopo il danno e reset al nuovo scontro. Ricarica4/rotazione e altre abilità invariate; buff solo temporaneo, salvataggi intatti. 9 test mirati, 206 completi, typecheck/build e browser in memoria superati. B6 resta aperto per tre effetti; prossimo task singolo Colpo Critico, senza Rapidità/Trappola o equipaggiamento. Solo GitHub, Vercel disabilitato.
+B6/Colpo Critico implementato e verificato sul branch `work/audit-b6-colpo-critico`: carica temporanea consumata dal prossimo attacco base o Furia, formula critica esistente, ricarica4/rotazione invariate e reset al nuovo scontro. 17 test mirati, 210 completi, typecheck/build e browser isolato superati. B6 resta aperto per Rapidità e Trappola. Merge/push in attesa del via libera sul combattimento; solo GitHub, Vercel disabilitato. Prossimo task singolo Rapidità: verificare e concordare la semantica della doppia azione prima di implementarla.
 
 ## Formato della risposta finale dell'agente
 - **Task:** ...

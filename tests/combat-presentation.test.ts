@@ -24,11 +24,25 @@ test('cura: mostra solo gli HP davvero recuperabili, anche a vita piena o quasi 
 });
 
 test('le abilità non implementate non promettono effetti tattici attivi', () => {
-  for (const key of ['velocita_istantanea', 'colpo_critico', 'trappola']) {
+  for (const key of ['velocita_istantanea', 'trappola']) {
     assert.equal(skillPreview(SKILLS[key], player, enemy, 100).kind, 'pending');
   }
   assert.equal(skillPreview(SKILLS.potere_furia, player, enemy, 100).kind, 'attack');
   assert.equal(skillPreview(null, player, enemy, 100).kind, 'none');
+});
+
+test('Colpo Critico: preview attiva, carica sul prossimo attacco e ricarica esistente', () => {
+  const preview = skillPreview(SKILLS.colpo_critico, player, enemy, 100);
+  assert.equal(preview.kind, 'critical');
+  assert.match(preview.detail, /prossimo attacco/);
+  assert.match(preview.detail, /Ricarica: 4 turni/);
+});
+
+test('Colpo Critico: stima certa per attacco base e Furia finché la carica è attiva', () => {
+  assert.deepEqual(damageRange(69, 8, 1, true), { min: 96, max: 96 });
+  assert.deepEqual(damageRange(1, 100, 1, true), { min: 3, max: 3 });
+  assert.equal(skillPreview(SKILLS.potere_furia, player, enemy, 100, true).value, '36–36');
+  assert.match(skillPreview(SKILLS.potere_furia, player, enemy, 100, true).detail, /garantito/);
 });
 
 test('le azioni non riaprono nella finestra tra HP a zero e comparsa dell’esito', () => {

@@ -24,11 +24,15 @@ interface GameSaveV1 {
     weapon?: string; armor?: string; accessory?: string;   // nome dell'oggetto
   }>;
   inventory: { potions: number; items: string[] };         // items = nomi, i doppioni sono copie
-  dailyTasks: Record<string, Record<string, true>>;        // data ISO "2026-10-14" → id task completati
+  dailyTasks: Record<string, Record<string, true>>;        // data ISO "2026-10-14" → id premi già riscossi
+  dailyProgress?: Record<string, { wins: number; pulls: number; cards: number }>; // opzionale, B11
   flags: { welcomeBonusGranted: boolean };
   settings: { theme: 'default' | 'dark' | 'light' };
 }
 ```
+
+### Estensione B11 approvata il 2026-10-26
+Giorno civile `Europe/Rome`; progressi facoltativi, assenti nei vecchi salvataggi e inizialmente zero. I contatori si saturano alle soglie3 vittorie/3 evocazioni/5 carte; ×10 vale dieci e i duplicati contano. Solo gli eventi riusciti vengono registrati. I flag preesistenti `dailyTasks` sono trattati conservativamente come premi già riscossi. Premio e flag vengono scritti insieme solo su Riscuoti; la storia e le chiavi legacy restano conservate. Nessuna migrazione o ricostruzione retroattiva degli eventi.
 
 ### Valori predefiniti (salvataggio assente)
 `version 1`, `updatedAt` = ora, `player {level 1, xp 0}`, `fragments 0`, `collection {}`, `equipment {}`, `inventory {potions 0, items []}`, `dailyTasks {}`, `welcomeBonusGranted false`, `theme 'default'`.

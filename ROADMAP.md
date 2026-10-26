@@ -77,7 +77,7 @@ Ordine suggerito, un task per volta:
 - [ ] Inventario ed equipaggiamento.
 - [ ] Combattimento e risultati.
 - [ ] Progressione delle zone.
-- [ ] Task giornalieri ed eventi reali.
+- [ ] Task giornalieri ed eventi reali — giornaliere B11 implementate/verificate localmente2026-10-26; eventi separati.
 - [ ] Tema e impostazioni.
 - **Criterio di completamento:** ogni area legge e aggiorna la fonte canonica; refresh e navigazione non perdono i dati.
 
@@ -113,7 +113,7 @@ Ordine suggerito, un task per volta:
 - [ ] Livello ed esperienza carta, distinti.
 - [ ] Equipaggiamento e bonus.
 - [x] Prima taratura statica di zone, rarità e oggetti verificata2026-10-26; successivo playtest mirato sulle eccezioni documentate.
-- [ ] Obiettivi giornalieri basati su eventi verificabili.
+- [x] Obiettivi giornalieri basati su eventi verificabili — B11 verificato2026-10-26, notifica/Riscuoti e premi unici; incluso nel rilascio completo autorizzato2026-10-27.
 
 ## Fase 5 — Restyling
 Registro aggiornato dei problemi: [BUG-RILEVATI.md](docs/BUG-RILEVATI.md). Gli esiti del deploy richiedono controllo remoto dello SHA; le spunte sotto attestano integrazione e approvazione.

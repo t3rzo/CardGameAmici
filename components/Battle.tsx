@@ -161,6 +161,7 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry }: FightProps
         const drop = r.drop;
         game.updateItems((i) => ({ ...i, inventory: [...(i.inventory ?? []), drop] }));
       }
+      game.recordBattleWin();
       if (r.levelUp) playSfx('levelup');
       addLog(`🏆 VITTORIA! +${r.xpGain} XP, +${r.ffGain} Fragment${r.potion ? ' 🧪 +1 Pozione' : ''}${r.drop ? ` 🎁 ${r.drop.nome}` : ''}`);
       setOutcome({ victory: true, xpGain: r.xpGain, ffGain: r.ffGain, levelUp: r.levelUp, next: nextZone(r.save.level, zone.id) });
@@ -412,6 +413,8 @@ function ArenaScenery({ zone }: { zone: string }) {
 }
 
 function BattleResult({ outcome, name, onRetry, onNavigate }: { outcome: Outcome; name: string; onRetry: () => void; onNavigate: (href: string) => void }) {
+  const game = useGame();
+  const available = game.dailyTasks.tasks.filter(task => task.completed && !task.claimed);
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const el = dialog.current;
@@ -422,6 +425,7 @@ function BattleResult({ outcome, name, onRetry, onNavigate }: { outcome: Outcome
     <div className="rs-result-emblem" aria-hidden="true"><Glyph name={outcome.victory ? 'star' : 'sword'} size={48} /></div>
     <p>Scontro concluso</p><h2 id="rs-result-title">{outcome.victory ? 'Vittoria!' : 'Sconfitto.'}</h2>
     {outcome.victory ? <><div className="rs-battle-rewards"><span>+{outcome.xpGain}<small>Esperienza</small></span><span>+{outcome.ffGain}<small>Fragment</small></span></div>{outcome.levelUp && <p className="rs-battle-levelup">Hai raggiunto un nuovo livello!</p>}</> : <p className="rs-defeat-note">Il nemico è stato più forte.<br />Riprova o cambia strategia.</p>}
+    {outcome.victory && available.length > 0 && <p className="daily-task-result" role="status">Premi giornalieri disponibili: {available.map(task => task.nome).join(', ')}. Apri i Task giornalieri e premi Riscuoti.</p>}
     <div className="rs-result-actions">
       {outcome.next && <button type="button" className="rs-action" onClick={() => onNavigate(`/battle?card=${encodeURIComponent(name)}&zone=${encodeURIComponent(outcome.next!.id)}`)}><span>Vai a: {outcome.next.nome}</span></button>}
       <button type="button" className="rs-action" onClick={onRetry}><span>Riprova</span></button>

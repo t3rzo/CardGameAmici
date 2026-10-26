@@ -2,6 +2,7 @@
  * Negozio dello stato di gioco: carica (con migrazione), applica le modifiche e scrive solo tramite `persist`.
  * Indipendente da React e dal browser: riceve lo storage, quindi è testabile con uno storage finto.
  */
+import { advanceDailyTasks, dailyDay, dailyTaskView, type DailyTaskSnapshot } from './daily-tasks';
 import type { Card } from '../data/cards';
 import { WELCOME_BONUS, type GameSaveV1 } from '../save';
 import { loadOrMigrate, type BackupResult, type ImportResult } from '../storage';
@@ -16,6 +17,7 @@ export interface GameSnapshot {
   save: SaveData;
   collection: CollectionData;
   currency: number;
+  dailyTasks: DailyTaskSnapshot;
   items: ItemsData;
   equipmentOwnership: EquipmentOwnership;
   /** false se in questo momento i progressi non vengono scritti su disco. */
@@ -36,6 +38,9 @@ export interface GameStore {
   exportRecovery(): BackupResult;
   importBackup(raw: string): ImportResult;
   summon(count: 1 | 10, rng?: Rng): SummonResult;
+  recordBattleWin(): boolean;
+  claimDailyTask(id: string, day: string): boolean;
+  refreshDailyTasks(): void;
   addCards(cards: readonly Card[]): number;
   toggleCard(card: Card): boolean;
   spend(amount: number): boolean;
@@ -68,6 +73,7 @@ export function createGameStore(storage: KeyValueStore | null, options: StoreOpt
     save: state.saveView(save),
     collection: save.collection,
     currency: save.currency.fragments,
+    dailyTasks: dailyTaskView(save, clock()),
     items: state.itemsView(save),
     equipmentOwnership: getEquipmentOwnership(save),
     saving: writable && !persistFailed && !loaded.session.hasConflict(),
@@ -115,6 +121,11 @@ export function createGameStore(storage: KeyValueStore | null, options: StoreOpt
     return persisted;
   }
 
+  function notifyCompleted(before: DailyTaskSnapshot, now: number) {
+    const completed = dailyTaskView(save, now).tasks.filter(task => task.completed && !before.tasks.find(old => old.id === task.id)?.completed);
+    if (completed.length) notify(`✓ ${completed.length === 1 ? 'Missione completata' : 'Missioni completate'}: ${completed.map(task => task.nome).join(', ')}. Apri i Task giornalieri e premi Riscuoti.`);
+  }
+
   function equipmentAction(cardName: string, slot: EquipSlot, itemName: string | null): EquipmentActionResult {
     if (!writable || loaded.session.hasConflict()) return { ok: false, reason: 'save-unavailable' };
     try {
@@ -128,7 +139,31 @@ export function createGameStore(storage: KeyValueStore | null, options: StoreOpt
   }
 
   return {
-    getState: () => current,
+    getState: () => current.dailyTasks.day === dailyDay(clock()) ? current : derive(),
+    refreshDailyTasks() {
+      if (current.dailyTasks.day === dailyDay(clock())) return;
+      current = derive();
+      for (const listener of listeners) listener(current);
+    },
+    recordBattleWin() {
+      if (!writable || loaded.session.hasConflict()) return false;
+      const now = clock();
+      const before = dailyTaskView(save, now);
+      if (!commit(advanceDailyTasks(save, { type: 'battle-win' }, now), true)) return false;
+      notifyCompleted(before, now);
+      return true;
+    },
+    claimDailyTask(id, day) {
+      if (!writable || loaded.session.hasConflict()) return false;
+      const daily = dailyTaskView(save, clock());
+      const task = daily.tasks.find(task => task.id === id);
+      if (daily.day !== day || !task?.completed || task.claimed) return false;
+      const next = state.earn(save, task.rewardFf);
+      next.dailyTasks = { ...save.dailyTasks, [day]: { ...save.dailyTasks[day], [id]: true } };
+      if (!commit(next, true)) return false;
+      notify(`✓ Premio riscosso: +${task.rewardFf} Fragment.`);
+      return true;
+    },
     subscribe(listener) {
       listeners.add(listener);
       return () => void listeners.delete(listener);
@@ -159,8 +194,11 @@ export function createGameStore(storage: KeyValueStore | null, options: StoreOpt
       const paid = state.spend(save, count === 1 ? COST_SINGLE : COST_TEN);
       if (!paid) return { ok: false, reason: 'insufficient-funds' };
       const cards = count === 1 ? [pullOne(rng)] : pullTen(rng);
-      const next = state.addCards(paid, cards, clock()).save;
+      const now = clock();
+      const before = dailyTaskView(save, now);
+      const next = advanceDailyTasks(state.addCards(paid, cards, now).save, { type: 'summon', count }, now);
       if (!commit(next, true)) return { ok: false, reason: 'save-unavailable' };
+      notifyCompleted(before, now);
       return { ok: true, cards };
     },
     addCards(cards) {

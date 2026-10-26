@@ -20,6 +20,12 @@ export interface EquipmentSlotsV1 {
   accessory?: string;
 }
 
+export interface DailyProgress {
+  wins: number;
+  pulls: number;
+  cards: number;
+}
+
 export interface GameSaveV1 {
   version: 1;
   updatedAt: number;
@@ -28,7 +34,10 @@ export interface GameSaveV1 {
   collection: Record<string, CollectionEntryV1>;
   equipment: Record<string, EquipmentSlotsV1>;
   inventory: { potions: number; items: string[] };
+  /** Premi giornalieri già riscossi; i flag preesistenti restano vincolanti. */
   dailyTasks: Record<string, Record<string, true>>;
+  /** Opzionale per leggere senza migrazioni i salvataggi v1 preesistenti. */
+  dailyProgress?: Record<string, DailyProgress>;
   flags: { welcomeBonusGranted: boolean };
   settings: { theme: Theme };
 }
@@ -130,6 +139,20 @@ function repairEquipment(raw: Record<string, unknown>, issues: string[]): Record
   );
 }
 
+function repairDailyProgress(raw: Record<string, unknown>, issues: string[]): Record<string, DailyProgress> {
+  return Object.fromEntries(Object.entries(raw).flatMap(([date, value]) => {
+    if (!ISO_DATE.test(date) || !isRecord(value)) {
+      issues.push(`dailyProgress["${date}"]: voce non valida, scartata`);
+      return [];
+    }
+    return [[date, {
+      wins: intField(value, 'wins', 0, 0, `dailyProgress.${date}`, issues),
+      pulls: intField(value, 'pulls', 0, 0, `dailyProgress.${date}`, issues),
+      cards: intField(value, 'cards', 0, 0, `dailyProgress.${date}`, issues),
+    }]];
+  }));
+}
+
 function repairDailyTasks(raw: Record<string, unknown>, issues: string[]): Record<string, Record<string, true>> {
   const out: Array<[string, Record<string, true>]> = [];
   for (const [date, tasks] of Object.entries(raw)) {
@@ -187,6 +210,7 @@ function repair(input: Record<string, unknown>, now: number): { save: GameSaveV1
     equipment: repairEquipment(equipmentRaw, issues),
     inventory: { potions: intField(inventory, 'potions', 0, 0, 'inventory', issues), items },
     dailyTasks: repairDailyTasks(tasksRaw, issues),
+    ...(input.dailyProgress !== undefined ? { dailyProgress: repairDailyProgress(section(input, 'dailyProgress', issues), issues) } : {}),
     flags: { welcomeBonusGranted },
     settings: { theme },
   };

@@ -24,3 +24,7 @@ Revisione visiva approvata dall'utente il 2026-10-26 con autorizzazione esplicit
 - La revisione automatica ha rifiutato una seconda evocazione con addebito locale: ulteriori verifiche concluse nel laboratorio privo di salvataggi. Nessun backup importato e nessun salvataggio del sito pubblicato modificato.
 - Verifica integrazione sopra main aggiornato: suite completa **241/241 PASS**, typecheck PASS, build PASS, diff-check PASS. Aggiunti 18 test già presenti negli aggiornamenti GitHub, nessuna modifica alle loro regole. Un solo push del merge; SHA remoto e stati GitHub da controllare dopo il push e riportare nella risposta, senza secondo push documentale.
 - Prossimo passo singolo: nuova richiesta mirata dell'utente; nessuna pubblicazione Vercel.
+
+## QA mobile dopo pubblicazione — 2026-10-26
+- Nuova richiesta esplicita: controllare il sito online e correggere i problemi di animazioni/caricamento da telefono. Produzione iniziale 9b0aff7, deployment dpl_uyHb7Ga6n8XdXFMuPEuqodwCwGXj READY, alias gachamico.vercel.app verificato; deploy manuale autorizzato nel messaggio precedente, automatici Git ancora disattivati.
+- Attesa ritratto riprodotta con asset ritardato di 6 secondi nel laboratorio privo di GameProvider/store: etichetta fuori dal contenitore con overflow:clip e audio già montato. Correzione: stato visibile dentro l'area della carta, audio montato solo quando l'immagine è arrivata o il fallback è pronto. Prova dopo: ready=false, statusWithinArt=true, audioMounted=false; arrivo immagine e riepilogo x10 funzionanti.

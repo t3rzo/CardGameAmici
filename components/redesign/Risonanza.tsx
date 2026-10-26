@@ -102,7 +102,7 @@ export default function Risonanza(props: RisonanzaProps) {
     {demo && <div className="rs-demo">Anteprima interattiva · saldo, energia e risultati dimostrativi</div>}
     <header className="rs-header">
       <button className="rs-brand" type="button" onClick={() => onScreen('hub')} aria-label="CardGameAmici, apri l’hub"><Glyph name="star" size={30} /><span>amici<span className="rs-brand-dot">.</span><small>CardGameAmici</small></span></button>
-      <nav className="rs-top-nav" aria-label="Schermate principali"><button type="button" aria-current={screen === 'hub' ? 'page' : undefined} onClick={() => onScreen('hub')}>Il tuo mondo</button><button type="button" aria-current={screen === 'summon' ? 'page' : undefined} onClick={() => onScreen('summon')}>Evocazioni</button><button type="button" onClick={() => onNavigate('collection')}>Collezione</button></nav>
+      <nav className="rs-top-nav" aria-label="Schermate principali"><button type="button" aria-current={screen === 'hub' ? 'page' : undefined} onClick={() => onScreen('hub')}>Il tuo mondo</button><button type="button" aria-current={screen === 'summon' ? 'page' : undefined} onClick={() => onScreen('summon')}>Evocazioni</button><button type="button" onClick={() => onNavigate('gallery')}>Galleria</button><button type="button" onClick={() => onNavigate('collection')}>Collezione</button></nav>
       <div className="rs-wallet">
         {props.energy && <div className="rs-energy" aria-label={`Energia ${props.energy.current} su ${props.energy.max}`}><Glyph name="bolt" size={16} /><span>{props.energy.current}<small>/{props.energy.max}</small></span></div>}
         <div className="rs-currency" aria-label={`Saldo ${fragments} Fragment`}><Glyph name="gem" size={19} /><RollingNumber value={fragments} /><span className="rs-currency-label">Fragment</span></div>
@@ -111,7 +111,7 @@ export default function Risonanza(props: RisonanzaProps) {
     </header>
     <div className="rs-layout">
       <nav className="rs-rail" aria-label="Navigazione rapida">
-        {[['home', 'Hub', () => onScreen('hub'), screen === 'hub'], ['star', 'Evoca', () => onScreen('summon'), screen === 'summon'], ['sword', 'Combatti', () => onNavigate('battle'), false], ['cards', 'Collezione', () => onNavigate('collection'), false]].map(([icon, label, click, active]) => <button type="button" key={String(label)} onClick={click as () => void} aria-current={active ? 'page' : undefined}><Glyph name={String(icon)} /><span>{String(label)}</span></button>)}
+        {[['home', 'Hub', () => onScreen('hub'), screen === 'hub'], ['cards', 'Galleria', () => onNavigate('gallery'), false], ['star', 'Evoca', () => onScreen('summon'), screen === 'summon'], ['sword', 'Combatti', () => onNavigate('battle'), false], ['cards', 'Collezione', () => onNavigate('collection'), false]].map(([icon, label, click, active]) => <button type="button" key={String(label)} onClick={click as () => void} aria-current={active ? 'page' : undefined}><Glyph name={String(icon)} /><span>{String(label)}</span></button>)}
         <span className="rs-rail-bottom" aria-hidden="true">◇</span>
       </nav>
       <main className="rs-main">

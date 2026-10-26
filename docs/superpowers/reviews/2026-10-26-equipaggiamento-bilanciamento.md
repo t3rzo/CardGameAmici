@@ -1,6 +1,6 @@
 # Equipaggiamento e bilanciamento — diagnosi e proposta
 
-Data: 2026-10-26. Stato: diagnosi verificata; proposta da approvare, nessun fix applicato.
+Data: 2026-10-26. Documento di diagnosi iniziale: proposta successivamente approvata dall'utente, con richiesta di preparare il piano ed eseguire fix e bilanciamento. [Esito verificato](2026-10-26-equipaggiamento-bilanciamento-esito.md).
 Base esaminata: `origin/main` locale `fc84cf1`; checkout Desktop a `c713fc6` con modifiche altrui preservate.
 Aggiornamento remoto non verificato: `git ls-remote` non risolve github.com nell'ambiente corrente.
 Lavoro isolato: branch `work/bilanciamento-equipaggiamento`.

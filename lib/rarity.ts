@@ -36,14 +36,14 @@ export const RARITY_WEIGHTS: Record<Rarity, number> = {
 
 /** Intervallo [min, max] delle statistiche generate per ogni rarità. */
 export const RARITY_RANGES: Record<Rarity, readonly [number, number]> = {
-  comune: [10, 30],
-  'non-comune': [25, 45],
-  raro: [40, 60],
-  epico: [55, 75],
-  leggendario: [70, 90],
-  mitico: [80, 100],
-  esotico: [75, 95],
-  segreto: [90, 100],
+  comune: [27, 33],
+  'non-comune': [35, 41],
+  raro: [43, 49],
+  epico: [51, 57],
+  leggendario: [59, 65],
+  esotico: [67, 73],
+  mitico: [75, 81],
+  segreto: [83, 89],
 };
 
 export function rarityRank(rarity: Rarity): number {

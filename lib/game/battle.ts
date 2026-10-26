@@ -1,4 +1,4 @@
-import { ENEMIES, type Enemy } from '../data/enemies';
+import { ENEMIES, ENEMY_ZONE_STATS, type Enemy } from '../data/enemies';
 import { EQUIPMENT, type EquipmentItem } from '../data/equipment';
 import { ZONES, type Zone } from '../data/zones';
 import type { Card } from '../data/cards';
@@ -47,7 +47,8 @@ export function pickEnemy(zone: Zone, rng: Rng = Math.random): Enemy {
   const inZone = normals.filter((e) => zone.enemyPool.includes(e.nome));
   const pool = inZone.length > 0 ? inZone : normals;
   const base = boss && rng() < BOSS_CHANCE ? boss : pool[Math.floor(rng() * pool.length)];
-  return { ...base, lvl: Math.max(base.lvl, zone.livelloMin) };
+  const stats = ENEMY_ZONE_STATS[zone.id]?.[base.nome] ?? base.stats;
+  return { ...base, stats: { ...stats }, lvl: Math.max(base.lvl, zone.livelloMin) };
 }
 
 /** XP necessari per raggiungere il livello dato. */

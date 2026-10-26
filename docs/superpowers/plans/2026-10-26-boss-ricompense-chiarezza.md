@@ -48,19 +48,21 @@
 
 **Files:** modificare `components/Battle.tsx`, `components/redesign/combat.css`; creare `components/BattleRewards.tsx`, `tests/battle-rewards-ui.test.ts`; aggiornare il piano e `docs/PROGRESS-GAMEPLAY.md` con risultati reali.
 
-**Interfaces:** consuma Task1; `BattleRewards({result: VictoryResult, cardName: string})` rende premio base/bonus/totale e drop già estratti, senza calcolare/accreditare nuovamente. `Outcome` conserva il risultato completo e identità avversario/zona. Link gestione verso `/gallery?author=<nome codificato>`, rotta esistente verificata.
+**Interfaces:** consuma Task1; `BattleRewards({result: VictoryResult, cardName: string, saving?: boolean, saveWarning?: string})` rende premio base/bonus/totale e drop già estratti, senza calcolare/accreditare nuovamente. `Outcome` conserva il risultato completo; identità avversario/zona arrivano dai props stabili dello scontro. Link gestione verso `/gallery?author=<nome codificato>`, rotta esistente verificata.
 
-- [ ] Test RED sul componente reale con renderToStaticMarkup: riepilogo boss distingue base/bonus/totali, drop lungo con rarità/tipo/malus, assenza drop con chance, pozione sì/no e link reale codificato. Estendere il test di UI solo per comportamento visibile, senza confronti del sorgente.
-- [ ] Integrare `resolveVictory(..., zone)` in finish; conservare guardia over, lifecycle e assegnazione esistenti; portare `r` intero nel risultato, senza nuove scritture.
-- [ ] UI: nome boss/frequenza, dettaglio indipendenza e ricompense zona; annuncio accessibile, etichetta/cornice boss e bonus prima dell'azione; titolo finale boss/normale, avversario/zona; azione «Nuovo incontro».
-- [ ] Riepilogo: base/bonus/totali, pozione, oggetto/assenza, proprietà estese con malus e avviso bonus non ancora applicati; nessun auto-equipaggiamento. CSS coerente con Risonanza, dialogo scorrevole e target44px.
-- [ ] Eseguire `node --import tsx --test tests/battle-rewards-ui.test.ts tests/battle-rewards.test.ts tests/battle.test.ts tests/card-access.test.ts` e typecheck: atteso PASS.
-- [ ] Browser locale con componenti reali, router/provider adattati e store reale in memoria: tre boss, normale Matteo Città, drop/assenza, pozione, sconfitta/fuga, doppio clic, ri-render, annullamento premio se accesso revocato, copia duplicata, gestione equipaggiamento. Nessuna route QA o dipendenza nel prodotto.
-- [ ] Controllare320/375/390px e desktop, dialogo lungo scorrevole, focus, comandi e assenza overflow; salvare screenshot/prove fuori dai file applicativi. Eseguire una volta detector Impeccable sui target cambiati.
-- [ ] Ultima verifica: `node --import tsx --test tests/*.test.ts`, `npm run typecheck`, `npm run build`, `git diff --check`; atteso PASS. Stop server dev prima della build, poi ripristino se necessario.
-- [ ] Revisione finale dell'autore in passata separata (AGENTS vieta subagenti automatici), memoria e secondo commit. Lasciare il ramo locale pronto per revisione utente, senza merge/push/deploy.
+- [x] Test RED sul componente reale con renderToStaticMarkup: riepilogo boss distingue base/bonus/totali, drop lungo con rarità/tipo/malus, assenza drop con chance, pozione sì/no e link reale codificato. Estendere il test di UI solo per comportamento visibile, senza confronti del sorgente.
+- [x] Integrare `resolveVictory(..., zone)` in finish; conservare guardia over, lifecycle e assegnazione esistenti; portare `r` intero nel risultato, senza nuove scritture.
+- [x] UI: nome boss/frequenza, dettaglio indipendenza e ricompense zona; annuncio accessibile, etichetta/cornice boss e bonus prima dell'azione; titolo finale boss/normale, avversario/zona; azione «Nuovo incontro».
+- [x] Riepilogo: base/bonus/totali, pozione, oggetto/assenza, proprietà estese con malus e avviso bonus non ancora applicati; nessun auto-equipaggiamento. CSS coerente con Risonanza, dialogo scorrevole e target44px.
+- [x] Eseguire `node --import tsx --test tests/battle-rewards-ui.test.ts tests/battle-rewards.test.ts tests/battle.test.ts tests/card-access.test.ts` e typecheck: atteso PASS.
+- [x] Browser locale con componenti reali, router/provider adattati e store reale in memoria: tre boss, normale Matteo Città, drop/assenza, pozione, sconfitta/fuga, doppio clic, ri-render, annullamento premio se accesso revocato, copia duplicata, gestione equipaggiamento. Nessuna route QA o dipendenza nel prodotto.
+- [x] Controllare320/375/390px e desktop, dialogo lungo scorrevole, focus, comandi e assenza overflow; salvare screenshot/prove fuori dai file applicativi. Eseguire una volta detector Impeccable sui target cambiati.
+- [x] Ultima verifica: `node --import tsx --test tests/*.test.ts`, `npm run typecheck`, `npm run build`, `git diff --check`; atteso PASS. Stop server dev prima della build, poi ripristino se necessario.
+- [x] Revisione finale dell'autore in passata separata (AGENTS vieta subagenti automatici), memoria e secondo commit. Lasciare il ramo locale pronto per revisione utente, senza merge/push/deploy.
 
 ## Registro esecuzione
 
 - Baseline iniziale:26/26 test battle/card-access PASS. Dipendenze riusate con collegamento locale, nessuna installazione.
 - Piano auto-revisionato: Task2 consuma esattamente i campi di Task1; la conservazione del parametro numerico evita modifiche ai chiamanti/test legacy. Specifica coperta dalle due task e dalla checklist browser.
+- Ruling Task2: quota di salvataggio simulata ha mostrato l'avviso sotto il dialogo; aggiunti due soli props di presentazione per mostrare il messaggio già esistente dentro il riepilogo. Nuovo test RED→GREEN; nessuna modifica allo store o alle sue regole di persistenza.
+- Verifica finale dopo questa correzione:274/274 test, typecheck/build PASS; browser con stato esclusivamente in memoria e18 registrazioni di scenario/dimensioni. Autorevisione separata, nessun subagente automatico come richiesto da AGENTS; nessun merge/push/deploy.

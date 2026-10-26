@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useEffect, useReducer, useRef, useState } from 'react';
 import { useGame } from './GameProvider';
+import BattleRewards from './BattleRewards';
 import SafeImg from './SafeImg';
 import CatalogFrame from './redesign/CatalogFrame';
 import { Glyph } from './redesign/RisonanzaUI';
@@ -16,7 +17,8 @@ import { findCard } from '@/lib/data/cards';
 import { isOwned } from '@/lib/game/collection';
 import type { Enemy } from '@/lib/data/enemies';
 import { CARD_SKILLS, SKILLS, type SkillDef } from '@/lib/data/skills';
-import { ZONES, type Zone } from '@/lib/data/zones';
+import { BOSS_CHANCE, ZONES, type Zone } from '@/lib/data/zones';
+import { encounterRewards } from '@/lib/game/battle-rewards';
 import { playSfx } from '@/lib/fx';
 import type { Stats } from '@/lib/game/stats';
 import { resolveShieldedHit, shieldDefense, type ShieldEffect } from '@/lib/game/shield';
@@ -30,6 +32,7 @@ import {
   resolveBattleZone,
   resolveDefeat,
   resolveVictory,
+  type VictoryResult,
 } from '@/lib/game/battle';
 
 const DEFAULT_CARD = 'Michele Castaldo';
@@ -96,7 +99,7 @@ interface FightProps {
 
 interface LogEntry { id: number; text: string }
 interface Popup { id: number; side: 'player' | 'enemy'; text: string; tone: 'normal' | 'crit' | 'heal' }
-interface Outcome { victory: boolean; xpGain: number; ffGain: number; levelUp: boolean; next: Zone | null }
+interface Outcome { victory: boolean; result?: VictoryResult; next: Zone | null }
 
 function randomSkillKeys(): string[] {
   return Object.keys(SKILLS).sort(() => Math.random() - 0.5).slice(0, 2);
@@ -105,6 +108,8 @@ function randomSkillKeys(): string[] {
 function Fight({ name, player, zone, enemy, onRetry }: FightProps) {
   const game = useGame();
   const router = useRouter();
+  const rewards = encounterRewards(zone, enemy);
+  const secretWeight = (zone.rewards?.rarities.find(r => r.rarity === 'segreto')?.weight ?? 0) / 100;
   const [skillKeys] = useState<readonly string[]>(() => CARD_SKILLS[name] ?? randomSkillKeys());
   const b = useRef({
     playerHp: player.health,
@@ -152,7 +157,7 @@ function Fight({ name, player, zone, enemy, onRetry }: FightProps) {
     render();
     if (victory) {
       playSfx('victory');
-      const r = resolveVictory(game.snapshot().save, enemy, zone.ffRewardMultiplier);
+      const r = resolveVictory(game.snapshot().save, enemy, zone);
       game.updateSave(() => r.save);
       game.earn(r.ffGain);
       if (r.potion) game.updateItems((i) => ({ ...i, potions: (i.potions ?? 0) + 1 }));
@@ -162,13 +167,13 @@ function Fight({ name, player, zone, enemy, onRetry }: FightProps) {
       }
       if (r.levelUp) playSfx('levelup');
       addLog(`🏆 VITTORIA! +${r.xpGain} XP, +${r.ffGain} Fragment${r.potion ? ' 🧪 +1 Pozione' : ''}${r.drop ? ` 🎁 ${r.drop.nome}` : ''}`);
-      setOutcome({ victory: true, xpGain: r.xpGain, ffGain: r.ffGain, levelUp: r.levelUp, next: nextZone(r.save.level, zone.id) });
+      setOutcome({ victory: true, result: r, next: nextZone(r.save.level, zone.id) });
     } else {
       playSfx('hit');
       const d = resolveDefeat(game.snapshot().save);
       game.updateSave(() => d.save);
       addLog(`💀 SCONFITTO! Perdi ${d.lostXp} XP.`);
-      setOutcome({ victory: false, xpGain: 0, ffGain: 0, levelUp: false, next: null });
+      setOutcome({ victory: false, next: null });
     }
   }
 
@@ -331,13 +336,29 @@ function Fight({ name, player, zone, enemy, onRetry }: FightProps) {
   const turnText = !canAct && !over && log.length <= 1 ? 'Prendi posizione' : over ? 'Scontro concluso' : playerHp <= 0 ? 'Scontro in risoluzione' : enemyHp <= 0 ? 'Colpo decisivo' : ready ? 'A te la mossa.' : b.current.rapidity === 'active' && b.current.actionsRemaining > 0 ? 'Risoluzione della tua azione…' : 'Il nemico sta agendo';
 
   return (
-    <section className="rs-combat-scene" aria-labelledby="rs-combat-title" data-zone={zone.id}>
+    <section className="rs-combat-scene" aria-labelledby="rs-combat-title" data-zone={zone.id} data-boss={rewards.isBoss}>
       <header className="rs-combat-intro">
         <div><h1 id="rs-combat-title">{zone.nome}</h1><p>{zone.descrizione}</p></div>
         <div className="rs-zone-control"><label htmlFor="rs-zone-select">Cambia zona</label><select id="rs-zone-select" value={zone.id} onChange={(e) => router.push(`/battle?card=${encodeURIComponent(name)}&zone=${encodeURIComponent(e.target.value)}`)}>
           {ZONES.map((z) => <option key={z.id} value={z.id} disabled={!resolveBattleZone(z.id, game.save.level).allowed}>{z.nome} (Lv≥{z.livelloMin})</option>)}
         </select></div>
       </header>
+      <div className="rs-encounter-guide">
+        <p>Boss della zona: <strong>{zone.boss}</strong> · {BOSS_CHANCE * 100}% a ogni nuovo incontro</p>
+        <details>
+          <summary>Ricompense della zona</summary>
+          <p>Ogni incontro è indipendente: il boss può apparire subito, più volte di seguito oppure dopo molti scontri. Non è garantito un boss ogni 20 scontri.</p>
+          {zone.rewards && <>
+            <p>Equipaggiamento dopo una vittoria: <strong>{zone.rewards.equipmentChance * 100}% nemico normale · {zone.rewards.bossEquipmentChance * 100}% boss</strong>. Al massimo un oggetto, senza garanzia di ritrovamento.</p>
+            <p>Rarità, soltanto se trovi un oggetto: {zone.rewards.rarities.map(r => `${r.rarity} ${r.weight}%`).join(' · ')}.</p>
+            {secretWeight > 0 && <p>Un oggetto segreto ha quindi il {(zone.rewards.equipmentChance * secretWeight * 100).toLocaleString('it-IT')}% di probabilità dopo una vittoria normale e il {(zone.rewards.bossEquipmentChance * secretWeight * 100).toLocaleString('it-IT')}% dopo una vittoria boss.</p>}
+          </>}
+        </details>
+      </div>
+      {rewards.isBoss && <div className="rs-boss-alert" role="status">
+        <Glyph name="sword" size={24} />
+        <div><strong>È apparso il boss della zona!</strong><p>Vittoria: bonus garantito +{rewards.bossXpBonus} XP e +{rewards.bossFfBonus} Fragment</p></div>
+      </div>}
       <div className="rs-combat-stage" data-impact={shaking ?? 'none'}>
         <ArenaScenery zone={zone.id} />
         <div className="rs-arena-heading"><span className="rs-arena-rule"><Glyph name="sword" size={16} />Duello a turni</span><div className="rs-turn-status" role="status" data-ready={ready}><span />{turnText}</div><span className="rs-arena-rule">{player.speed >= enemy.stats.speed ? 'Prima mossa: tua' : 'Prima mossa: nemico'}</span></div>
@@ -366,7 +387,7 @@ function Fight({ name, player, zone, enemy, onRetry }: FightProps) {
                   <img src={`/images/${encodeURIComponent(enemy.img)}`} alt={enemy.nome} style={enemy.nome === 'Cesarini Shadow' ? { objectPosition: 'center top' } : undefined} onError={() => setEnemyImgFailed(true)} />
                 )}
               </div>
-              <div className="rs-fighter-edition"><Glyph name="sword" size={14} /><span>Avversario · Lv. {enemy.lvl}</span></div>
+              <div className="rs-fighter-edition"><Glyph name="sword" size={14} /><span>{rewards.isBoss ? 'BOSS' : 'Avversario'} · Lv. {enemy.lvl}</span></div>
               <div className="rs-fighter-copy"><h2>{enemy.nome}</h2><HealthBar name={enemy.nome} current={enemyHp} max={enemy.stats.health} percent={ep} /></div>
               <span className="rs-hit-spark" aria-hidden="true" />
             </div>
@@ -391,7 +412,7 @@ function Fight({ name, player, zone, enemy, onRetry }: FightProps) {
         <details className="rs-tactical-notes"><summary>Leggi lo scontro<span>Statistiche e abilità</span></summary><div className="rs-tactical-content"><p><strong>{skill?.nome ?? 'Abilità'}.</strong> {ability.detail}</p><p><strong>Iniziativa.</strong> {player.speed >= enemy.stats.speed ? 'La prima mossa spetta a te' : 'La prima mossa spetta al nemico'}: velocità {player.speed} contro {enemy.stats.speed}.</p><p><strong>Risposta avversaria.</strong> {reply.min}–{reply.max} danni stimati sulla tua difesa, incluso il possibile critico.</p><p><strong>Rotazione abilità.</strong> {skill?.nome ?? 'Nessuna abilità'}{nextSkill ? `, poi ${nextSkill.nome}` : ''}. Le abilità ruotano dopo l’uso; la ricarica scende dopo un attacco base o un attacco nemico.</p><p>Le stime sono indicative: gli HP possono fermarsi a zero e la cura non supera la vita massima.</p></div></details>
         <details className="rs-combat-journal"><summary>Cronaca dello scontro<span>{log.length === 1 ? '1 evento' : `${log.length} eventi`}</span></summary><ol>{log.map((l) => <li key={l.id}>{l.text}</li>)}</ol></details>
       </div>
-      {outcome && <BattleResult outcome={outcome} name={name} onRetry={onRetry} onNavigate={(href) => router.push(href)} />}
+      {outcome && <BattleResult outcome={outcome} name={name} enemyName={enemy.nome} zoneName={zone.nome} onRetry={onRetry} onNavigate={(href) => router.push(href)} />}
     </section>
   );
 }
@@ -410,7 +431,8 @@ function ArenaScenery({ zone }: { zone: string }) {
   </svg></div>;
 }
 
-function BattleResult({ outcome, name, onRetry, onNavigate }: { outcome: Outcome; name: string; onRetry: () => void; onNavigate: (href: string) => void }) {
+function BattleResult({ outcome, name, enemyName, zoneName, onRetry, onNavigate }: { outcome: Outcome; name: string; enemyName: string; zoneName: string; onRetry: () => void; onNavigate: (href: string) => void }) {
+  const game = useGame();
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const el = dialog.current;
@@ -419,11 +441,12 @@ function BattleResult({ outcome, name, onRetry, onNavigate }: { outcome: Outcome
   }, []);
   return <dialog ref={dialog} className="rs-battle-result" aria-labelledby="rs-result-title" onCancel={(e) => e.preventDefault()}>
     <div className="rs-result-emblem" aria-hidden="true"><Glyph name={outcome.victory ? 'star' : 'sword'} size={48} /></div>
-    <p>Scontro concluso</p><h2 id="rs-result-title">{outcome.victory ? 'Vittoria!' : 'Sconfitto.'}</h2>
-    {outcome.victory ? <><div className="rs-battle-rewards"><span>+{outcome.xpGain}<small>Esperienza</small></span><span>+{outcome.ffGain}<small>Fragment</small></span></div>{outcome.levelUp && <p className="rs-battle-levelup">Hai raggiunto un nuovo livello!</p>}</> : <p className="rs-defeat-note">Il nemico è stato più forte.<br />Riprova o cambia strategia.</p>}
+    <h2 id="rs-result-title">{outcome.victory ? outcome.result?.isBoss ? 'Boss sconfitto!' : 'Vittoria!' : 'Sconfitto.'}</h2>
+    <p>{enemyName} · {zoneName}</p>
+    {outcome.victory && outcome.result ? <BattleRewards result={outcome.result} cardName={name} saving={game.saving} saveWarning={game.saveWarning} /> : <p className="rs-defeat-note">Il nemico è stato più forte.<br />Riprova o cambia strategia.</p>}
     <div className="rs-result-actions">
       {outcome.next && <button type="button" className="rs-action" onClick={() => onNavigate(`/battle?card=${encodeURIComponent(name)}&zone=${encodeURIComponent(outcome.next!.id)}`)}><span>Vai a: {outcome.next.nome}</span></button>}
-      <button type="button" className="rs-action" onClick={onRetry}><span>Riprova</span></button>
+      <button type="button" className="rs-action" onClick={onRetry}><span>Nuovo incontro</span></button>
       <button type="button" className="rs-result-home" onClick={() => onNavigate('/gacha')}>Torna alle evocazioni</button>
     </div>
   </dialog>;

@@ -24,14 +24,17 @@ export default function RisonanzaPanels() {
 
   useEffect(() => {
     const el = dialog.current;
-    if (panel && el && !el.open) el.showModal();
-    return () => { if (el?.open) el.close(); };
+    if (!panel || !el) return;
+    const overflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    if (!el.open) el.showModal();
+    return () => { if (el.open) el.close(); document.body.style.overflow = overflow; };
   }, [panel]);
 
   function close() {
     dialog.current?.close();
     setPanel(null);
-    trigger.current?.focus();
+    trigger.current?.focus({ preventScroll: true });
   }
 
   function open(which: 'tasks' | 'collection', button: HTMLButtonElement) {

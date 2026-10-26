@@ -45,6 +45,11 @@ Gameplay/economia/progressione (B4/B8/B10/B11/B16) restano nell’altra strada (
 - Prove: 390x844, 667x300, asset ritardato 6s con fixture senza salvataggi, x1/x10 e riepilogo; 241/241 test, typecheck, build e diff-check PASS. Dettagli in PROGRESS-ANIMAZIONI.md. Nessun consumo del saldo online e nessun telefono fisico usato.
 - Pubblicazione manuale in produzione autorizzata dalla richiesta Vercel in questa conversazione; deploy automatici Git ancora disabilitati. Esiti SHA e deployment da riportare dopo la pubblicazione, senza ulteriore push documentale.
 
+## QA Galleria, Collezione, Combattimento e Hub — 2026-10-26
+- Richiesta diretta: controllo mobile, grafica/animazioni, verifica hub e pubblicazione GitHub/Vercel. Quattro interventi: ritratto hub stabile durante attesa/cambio rapido; pannelli con sfondo bloccato e target44px; ricerca16px e animazioni catalogo/collezione senza flash globale; combattimento più leggibile con contraccolpo direzionale.
+- Prove prima/dopo e limiti in [QA-VISTE-MOBILE-2026-10-26.md](QA-VISTE-MOBILE-2026-10-26.md). Ritorno Netrunner→hub pulito, nessuna affermazione di avere riprodotto il vecchio glitch persistente. Combattimento completo solo su store in memoria; saldo online non consumato.
+- Integrazione sopra main082f050 conserva Galleria sempre disponibile della chat parallela. Risultato integrato verificato: 241/241 test, typecheck, build e diff-check PASS; unico push e deploy manuale esplicitamente richiesti dall'utente. Automatici Git ancora false; SHA e stato Vercel nella risposta, senza secondo push di sole note.
+
 ## Prossima azione
 Galleria sempre presente: fix verificato, pubblicazione solo GitHub. Il blocco delle carte non possedute è assegnato alla chat Gameplay e non va duplicato qui. Prossimo singolo bug UI da scegliere dopo riproduzione mirata; nessun deploy Vercel.
 

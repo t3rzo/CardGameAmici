@@ -25,3 +25,10 @@
 .rs-panel-empty { display:grid; gap:22px; justify-items:start; padding-block:30px; }
 @keyframes rs-panel-enter { from { opacity:0; transform:translateX(25px); } to { opacity:1; transform:translateX(0); } }
 @media(max-width:580px) { .rs .rs-side-panel { padding:24px 20px; } .rs .rs-panel-triggers button { width:36px; height:36px; } }
+
+.rs .rs-side-panel { overscroll-behavior:contain; }
+@media(max-width:580px) {
+  .rs .rs-panel-triggers button,.rs .rs-panel-heading button { width:44px; height:44px; }
+}
+@media(prefers-reduced-motion:reduce) { .rs .rs-side-panel { animation:none; } }
+@media(max-width:580px) { .rs-side-panel::backdrop { backdrop-filter:none; } }

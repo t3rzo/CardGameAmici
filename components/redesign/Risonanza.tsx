@@ -6,6 +6,7 @@ import { Glyph, RollingNumber } from './RisonanzaUI';
 import { CardAura } from './CardAura';
 import SummonReveal from './SummonReveal';
 import SummonCharge from './SummonCharge';
+import FeaturedPortrait from './FeaturedPortrait';
 import { rarityPresentation } from '@/lib/rarity-presentation';
 
 export interface Portrait { name: string; description: string; rarity: string; image: string; srcSet?: string; sizes?: string }
@@ -120,7 +121,7 @@ export default function Risonanza(props: RisonanzaProps) {
         <section className="rs-stage" aria-label={screen === 'hub' ? 'Personaggio in vetrina' : 'Vetrina delle evocazioni'}>
           <CardAura card={portrait} /><div className="rs-stage-grid" aria-hidden="true" />
           <div className="rs-portal" aria-hidden="true"><span /><span /><i /></div>
-          <div className="rs-photo"><img key={portrait.image} src={portrait.image} srcSet={portrait.srcSet} sizes={portrait.sizes} alt={portrait.name} fetchPriority="high" /><div className="rs-photo-veil" /></div>
+          <FeaturedPortrait portrait={portrait} />
           <div className="rs-photo-tag"><Glyph name="star" size={16} /><span>{rarityPresentation(portrait).label}</span><span className="rs-photo-tag-rule" /></div>
           <div className="rs-stage-copy">
             <span className="rs-story"><span className="rs-story-mark">✧</span> Eroi di tutti i giorni.</span>

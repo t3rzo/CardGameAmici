@@ -5,6 +5,8 @@ import type { Card } from '../data/cards';
 import type { SaveData } from '../types';
 import type { Rng } from './gacha';
 import type { Stats } from './stats';
+import { equipmentBonuses } from './equipment';
+import type { EquipmentOwnership } from './equipment-ownership';
 
 export const HP_MULTIPLIER = 5;
 const CRIT_CHANCE = 0.1;
@@ -13,19 +15,28 @@ const EQUIPMENT_DROP_CHANCE = 0.12;
 const DEFEAT_XP_LOSS = 0.1;
 const BOSS_CHANCE = 0.05;
 
+export interface PlayerBattleStats extends Stats { critChance: number; }
+
 /**
  * Statistiche di combattimento del giocatore. `health` è già moltiplicata per HP_MULTIPLIER ed è il massimo dei punti vita.
  * Carta sconosciuta o assente: combattente di riserva con statistiche fisse.
  */
-export function playerBattleStats(card?: Card): Stats {
-  if (!card) return { attack: 20, health: 100, defense: 15, speed: 15 };
+export function playerBattleStats(card?: Card, ownership?: EquipmentOwnership): PlayerBattleStats {
+  if (!card) return { attack: 20, health: 100, defense: 15, speed: 15, critChance: CRIT_CHANCE };
   const s = card.stats;
-  return { attack: s.attack, health: s.health * HP_MULTIPLIER, defense: s.defense, speed: s.speed };
+  const bonus = equipmentBonuses(card.name, ownership);
+  return {
+    attack: Math.max(1, s.attack + bonus.attack),
+    health: Math.max(1, s.health * HP_MULTIPLIER + bonus.health),
+    defense: Math.max(0, s.defense + bonus.defense),
+    speed: Math.max(0, s.speed + bonus.speed),
+    critChance: Math.min(1, Math.max(0, CRIT_CHANCE + bonus.crit)),
+  };
 }
 
-export function calcDamage(attack: number, defense: number, rng: Rng = Math.random, guaranteedCrit = false) {
+export function calcDamage(attack: number, defense: number, rng: Rng = Math.random, guaranteedCrit = false, critChance = CRIT_CHANCE) {
   let dmg = attack - defense * 0.6;
-  const isCrit = rng() < CRIT_CHANCE || guaranteedCrit;
+  const isCrit = rng() < Math.min(1, Math.max(0, critChance)) || guaranteedCrit;
   if (isCrit) dmg *= 1.5;
   return { dmg: Math.max(3, Math.floor(dmg)), isCrit };
 }

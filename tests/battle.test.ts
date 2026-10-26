@@ -40,8 +40,8 @@ test('Colpo Critico: stessa formula, arrotondamento finale e minimo del critico 
 test('playerBattleStats: statistiche canoniche, vita moltiplicata, riserva se la carta manca', () => {
   const card = findCard('Michele Castaldo');
   assert.ok(card);
-  assert.deepEqual(playerBattleStats(card), { attack: 19, health: 100, defense: 11, speed: 24 });
-  assert.deepEqual(playerBattleStats(undefined), { attack: 20, health: 100, defense: 15, speed: 15 });
+  assert.deepEqual(playerBattleStats(card), { ...card.stats, health: card.stats.health * 5, critChance: .1 });
+  assert.deepEqual(playerBattleStats(undefined), { attack: 20, health: 100, defense: 15, speed: 15, critChance: .1 });
 });
 
 test('pickEnemy: usa il pool della zona, altrimenti tutti i nemici; livello minimo della zona', () => {

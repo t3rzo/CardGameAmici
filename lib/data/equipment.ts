@@ -11,7 +11,7 @@ export interface EquipmentItem {
   icon: string;
   /** Bonus alle statistiche; può essere negativo (per esempio la velocità di un'armatura pesante). */
   bonus: Partial<Stats>;
-  /** Probabilità aggiuntiva di colpo critico (0.15 = 15%). Non ancora usata in combattimento. */
+  /** Probabilità aggiuntiva di colpo critico (0.15 = 15 punti percentuali). */
   crit?: number;
 }
 

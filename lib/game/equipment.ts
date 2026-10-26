@@ -1,9 +1,23 @@
-import type { EquipmentItem } from '../data/equipment';
+import { EQUIPMENT, type EquipmentItem } from '../data/equipment';
+import type { EquipmentOwnership } from './equipment-ownership';
 import { STAT_KEYS, type Stats } from './stats';
 
 const LABELS: Record<keyof Stats, string> = { attack: 'ATK', health: 'HP', defense: 'DEF', speed: 'SPD' };
 
 const signed = (n: number) => `${n > 0 ? '+' : ''}${n}`;
+
+/** Solo assegnazioni validate; i dati storici degli oggetti non forniscono mai bonus. */
+export function equipmentBonuses(cardName: string, ownership?: EquipmentOwnership): Stats & { crit: number } {
+  const total = { attack: 0, health: 0, defense: 0, speed: 0, crit: 0 };
+  for (const assignment of ownership?.assignments ?? []) {
+    if (assignment.cardName !== cardName || assignment.status !== 'usable') continue;
+    const item = EQUIPMENT.find(i => i.nome === assignment.itemName && i.slot === assignment.slot);
+    if (!item) continue;
+    for (const key of STAT_KEYS) total[key] += item.bonus[key] ?? 0;
+    total.crit += item.crit ?? 0;
+  }
+  return total;
+}
 
 /** Testo breve dei bonus, per esempio "ATK+5 SPD-2 CRIT+15%". Ordine fisso; i bonus a zero o assenti sono omessi. */
 export function formatBonus(item: EquipmentItem): string {

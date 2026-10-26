@@ -78,7 +78,7 @@ export default function Battle({ cardName, zoneId }: Props) {
     <CatalogFrame activePath="/battle"><Fight
       key={key}
       name={name}
-      player={playerBattleStats(card)}
+      player={playerBattleStats(card, game.equipmentOwnership)}
       zone={zone}
       enemy={picked.enemy}
       onRetry={() => { setPicked(null); setRound((r) => r + 1); }}
@@ -88,7 +88,7 @@ export default function Battle({ cardName, zoneId }: Props) {
 
 interface FightProps {
   name: string;
-  player: Stats;
+  player: ReturnType<typeof playerBattleStats>;
   zone: Zone;
   enemy: Enemy;
   onRetry: () => void;
@@ -102,9 +102,10 @@ function randomSkillKeys(): string[] {
   return Object.keys(SKILLS).sort(() => Math.random() - 0.5).slice(0, 2);
 }
 
-function Fight({ name, player, zone, enemy, onRetry }: FightProps) {
+function Fight({ name, player: initialPlayer, zone, enemy, onRetry }: FightProps) {
   const game = useGame();
   const router = useRouter();
+  const [player] = useState(() => initialPlayer);
   const [skillKeys] = useState<readonly string[]>(() => CARD_SKILLS[name] ?? randomSkillKeys());
   const b = useRef({
     playerHp: player.health,
@@ -231,7 +232,7 @@ function Fight({ name, player, zone, enemy, onRetry }: FightProps) {
   function attack() {
     if (!actionReady(b.current.playerTurn, b.current.over, b.current.playerHp, b.current.enemyHp)) return;
     b.current.playerTurn = false;
-    const { dmg, isCrit } = calcDamage(player.attack, enemy.stats.defense, Math.random, b.current.guaranteedCrit);
+    const { dmg, isCrit } = calcDamage(player.attack, enemy.stats.defense, Math.random, b.current.guaranteedCrit, player.critChance);
     b.current.guaranteedCrit = false;
     b.current.enemyHp -= dmg;
     playSfx('attack');
@@ -247,7 +248,7 @@ function Fight({ name, player, zone, enemy, onRetry }: FightProps) {
     b.current.playerTurn = false;
     playSfx('attack');
     if (skill.multiplier) {
-      const total = Math.floor(calcDamage(player.attack, enemy.stats.defense, Math.random, b.current.guaranteedCrit).dmg * skill.multiplier);
+      const total = Math.floor(calcDamage(player.attack, enemy.stats.defense, Math.random, b.current.guaranteedCrit, player.critChance).dmg * skill.multiplier);
       b.current.guaranteedCrit = false;
       b.current.enemyHp -= total;
       hit('enemy');

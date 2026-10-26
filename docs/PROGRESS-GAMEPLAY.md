@@ -1,6 +1,10 @@
 # Progresso — Gameplay
 
 ## Stato attuale
+- **2026-10-26 — rilascio completo richiesto:** l’utente autorizza esplicitamente il deploy Vercel di TUTTE le modifiche di tutte le chat, incluso il blocco carte55a190c, grafica/mobileb778b08, Galleria082f050 e il lotto bosscf53bc4 finora locale. Integrata soltanto l’implementazione esistente, nessuna nuova regola o codice aggiunto. I vecchi divieti di pubblicazione B10 sono superati da questa richiesta; deploy Git automatici restano disabilitati.
+- **B10/incontri incluso:** boss indipendenti al5% in ogni zona, ripetibili senza limiti; Matteo Iazzetta Foresta, Cesarini Shadow Città, Stepan il Guerriero Torre. Matteo normale in Città, Bruno e Umberto normali in Torre. Ricompense, bonus, pozioni e salvataggi invariati; specifica/piano e test già presenti nel commit originario.
+- **Verifica rilascio completo:** suite254/254, typecheck, build e diff-check PASS. Tutti i worktree applicativi e il clone della chat animazioni confrontati: le modifiche B4 locali sono identiche al commit già pubblicatod530351; nessun codice applicativo più recente fuori dal rilascio oltre al boss ora integrato. I file locali di strumenti/configurazione non applicativi non vengono pubblicati. Esiti GitHub/Vercel e controllo online registrati dopo deploy, senza secondo push di note.
+- **Esito carte, nota locale post-push:** commit da705df, merge --no-ff55a190c664426407ae7927a2a2b6be5d9d1a0cad pubblicato su main e confermato con ls-remote; stati GitHub vuoti. Nessun deploy Vercel eseguito per questo lotto; sito pubblico non aggiornato dal fix. Nessun secondo push documentale.
 - **2026-10-26 — B4/carte non sbloccate:** su assegnazione esplicita dell’utente tramite chat Interfaccia, rimossa l’aggiunta gratuita dal dettaglio; Combatti disabilitato senza possesso, con collegamento alle evocazioni. URL diretto protetto prima di pickEnemy/Fight, nomi canonici e chiavi proprie; nome inesistente bloccato senza fallback a un’altra carta. Default Michele richiede comunque il possesso.
 - **File del lotto:** components/CardDetail.tsx, components/Battle.tsx, tests/card-access.test.ts e questa sola memoria. Acquisizione summon esistente, costi, salvataggi e carte pregresse invariati; nessuna revoca o migrazione. Bonus e incontri B10 esclusi.
 - **Prove:** tre regressioni rosse sul codice precedente; 22 test mirati, suite246/246, typecheck/build e diff-check PASS. Main avanzato durante il lavoro: verifiche complete superate anche sul risultato integrato con b778b08, oltre alla base082f050 iniziale. `npm test` bloccato dall’IPC tsx nel sandbox: stessa suite eseguita con `node --import tsx --test tests/*.test.ts`. Warning Next sul lockfile esterno preesistente; autorevisione, senza revisore indipendente.
@@ -14,7 +18,7 @@
 - Rilascio dal main attuale, aggiornamenti audio conservati. B10/incontri cf53bc4 resta locale nel suo worktree e non è incluso nella pubblicazione B4, come da autorizzazioni precedenti.
 
 ## Prossima azione
-B4/carte non sbloccate corretto e verificato; consegnare esito GitHub e prova locale visibile. Il sito pubblico non cambia con questo lotto. Prossimo task singolo da concordare: B10/bonus equipaggiamento, prima le regole; nessuna implementazione implicita.
+Verificare il rilascio integrato, pubblicare il merge completo su GitHub e fare un solo deploy manuale Vercel sul progetto gachamico; confermare stato Ready e contenuti online. Nessun altro intervento applicativo. Prossimo task singolo da concordare: B10/bonus equipaggiamento, prima le regole.
 
 ## Confini
 Gameplay separato da PROGRESS-INTERFACCIA.md; worktree distinti e nessuna pubblicazione del lavoro non autorizzato. Salvataggi, sconosciuti e chiavi legacy conservati.

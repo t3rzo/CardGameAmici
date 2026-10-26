@@ -11,6 +11,7 @@ const CRIT_CHANCE = 0.1;
 const POTION_DROP_CHANCE = 0.3;
 const EQUIPMENT_DROP_CHANCE = 0.12;
 const DEFEAT_XP_LOSS = 0.1;
+const BOSS_CHANCE = 0.05;
 
 /**
  * Statistiche di combattimento del giocatore. `health` è già moltiplicata per HP_MULTIPLIER ed è il massimo dei punti vita.
@@ -30,9 +31,11 @@ export function calcDamage(attack: number, defense: number, rng: Rng = Math.rand
 }
 
 export function pickEnemy(zone: Zone, rng: Rng = Math.random): Enemy {
-  const inZone = ENEMIES.filter((e) => zone.enemyPool.includes(e.nome));
-  const pool = inZone.length > 0 ? inZone : ENEMIES;
-  const base = pool[Math.floor(rng() * pool.length)];
+  const boss = ENEMIES.find((e) => e.nome === zone.boss);
+  const normals = ENEMIES.filter((e) => e.nome !== boss?.nome);
+  const inZone = normals.filter((e) => zone.enemyPool.includes(e.nome));
+  const pool = inZone.length > 0 ? inZone : normals;
+  const base = boss && rng() < BOSS_CHANCE ? boss : pool[Math.floor(rng() * pool.length)];
   return { ...base, lvl: Math.max(base.lvl, zone.livelloMin) };
 }
 

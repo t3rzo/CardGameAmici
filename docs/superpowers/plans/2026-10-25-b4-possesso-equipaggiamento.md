@@ -141,7 +141,7 @@ Store: aggiungere `GameSnapshot.equipmentOwnership`, `GameStore.equip(cardName: 
   Rivedere diff e ambito. Una sola esecuzione di npm test e npm run build sul codice finale, riusando l'ultimo typecheck valido. Fermare/ripristinare soltanto il proprio eventuale dev, non quello dell'altra chat. Script verify/verify:full assenti.
   Aggiornare Gameplay con RED/GREEN, sensibilità, QA, risultati reali e limiti. Chiudere solo possesso equipaggiamento: B4/carte gratuite e B10/bonus restano separati. Un commit locale di codice/test/memoria selezionati esplicitamente, nessuna aggiunta indiscriminata delle modifiche preesistenti. La richiesta attuale non esegue neppure questo commit.
 
-- [ ] **Step 10: pubblicazione successiva, soltanto dopo implementazione verificata.**
+- [x] **Step 10: pubblicazione successiva, soltanto dopo implementazione verificata.**
   Applicare la nuova autorizzazione GitHub/Vercel per B4 dopo tutti i criteri sopra, preservando il lavoro dell'altra chat. Usare la storia canonica con merge --no-ff e unico push del lotto, senza force push né pubblicare modifiche estranee. Non cambiare branch nel checkout dell'altra chat: usare un checkout d'integrazione separato se necessario. Verificare SHA/stati GitHub.
   Verificare strumenti/metodo di deploy disponibili e identità del progetto Vercel già esistente prima di operare; nessun comando inventato o cambio di progetto/dominio/accessi. Preferire deploy manuale esplicito mantenendo git.deploymentEnabled:false, senza riattivare deploy automatici di altri branch. Verificare l'esito del deploy e uno smoke test pertinente su sessione QA; non usare salvataggi reali per prove di premi/rimozione. Se manca accesso o un requisito, conservare il lotto e registrare il blocco. Non dichiarare il sito aggiornato dal solo push.
 
@@ -155,3 +155,5 @@ Prossimo passo: revisione del piano. Una successiva richiesta potrà autorizzare
 
 ## Esecuzione 2026-10-26
 Richiesta di lavoro concreto eseguita come avvio del piano. Passi1–9 verificati; pubblicazione successiva autorizzata. Esiti: ../reviews/2026-10-26-b4-possesso-esito.md. Il precedente vincolo di sola pianificazione descrive la fase storica.
+
+Esito post-push locale: PR7 unita, main a83d66f, Vercel production Ready su gachamico.vercel.app; HTTP200 e bundle B4 verificato. Nessun secondo push documentale.

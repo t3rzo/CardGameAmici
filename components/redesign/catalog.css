@@ -80,6 +80,7 @@
 .rs-detail-stats { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px 22px; margin-top:26px; padding-block:24px; border-block:1px solid var(--rs-line); }
 .rs-detail h2 { font:500 13px/1.5 var(--rs-display); letter-spacing:-.3px; }
 .rs-detail-stats h2 { grid-column:1/-1; margin-bottom:2px; }
+.rs-detail-stats>p { grid-column:1/-1; margin:0; font-size:12px; line-height:1.6; color:var(--rs-silver); }
 .rs-detail-stat { display:grid; grid-template-columns:1fr auto; gap:8px; align-items:center; font-size:12px; }
 .rs-detail-stat>span { color:var(--rs-silver); }
 .rs-detail-stat strong { font-weight:500; font-variant-numeric:tabular-nums; }

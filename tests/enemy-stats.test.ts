@@ -3,14 +3,14 @@ import { test } from 'node:test';
 import { ENEMIES } from '../lib/data/enemies';
 import { STAT_KEYS } from '../lib/game/stats';
 
-// Valori del porting precedente (e del vecchio enemies.php): il passaggio ai nomi canonici non deve cambiarli.
-const EXPECTED: Record<string, [attack: number, health: number, defense: number, speed: number]> = {
-  'Mario Postongino': [15, 60, 5, 10],
-  'Matteo Iazzetta': [22, 90, 8, 14],
-  'Cesarini Shadow': [30, 140, 12, 16],
-  'Bruno il Pinguino': [35, 200, 18, 8],
-  'Stepan il Guerriero': [45, 280, 20, 22],
-  'Umberto il Dio': [55, 400, 30, 25],
+// Il bilanciamento cambia le statistiche, non identità, livelli o ricompense.
+const REWARDS: Record<string, [lvl: number, xp: number, ffMin: number, ffMax: number]> = {
+  'Mario Postongino': [3, 20, 5, 12],
+  'Matteo Iazzetta': [5, 35, 8, 16],
+  'Cesarini Shadow': [8, 55, 12, 22],
+  'Bruno il Pinguino': [10, 80, 15, 28],
+  'Stepan il Guerriero': [12, 110, 18, 35],
+  'Umberto il Dio': [15, 160, 25, 45],
 };
 
 test('ogni nemico ha le quattro statistiche canoniche come numeri finiti', () => {
@@ -20,11 +20,10 @@ test('ogni nemico ha le quattro statistiche canoniche come numeri finiti', () =>
   }
 });
 
-test('i valori dei nemici non sono cambiati', () => {
-  assert.deepEqual(ENEMIES.map((e) => e.nome).sort(), Object.keys(EXPECTED).sort());
+test('il bilanciamento conserva identita livelli e ricompense dei nemici', () => {
+  assert.deepEqual(ENEMIES.map((e) => e.nome).sort(), Object.keys(REWARDS).sort());
   for (const e of ENEMIES) {
-    const [attack, health, defense, speed] = EXPECTED[e.nome];
-    assert.deepEqual(e.stats, { attack, health, defense, speed }, e.nome);
+    assert.deepEqual([e.lvl, e.xpDrop, e.ffMin, e.ffMax], REWARDS[e.nome], e.nome);
   }
 });
 

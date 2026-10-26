@@ -20,7 +20,7 @@ Fonte: [AUDIT-BUG.md](docs/AUDIT-BUG.md), segnalazioni da verificare una per vol
 - [x] B6/Rapidità — Regola approvata e implementata: due azioni nel turno successivo, una risposta nemica; ricarica5 invariata, fuga rinuncia al residuo, esiti/feedback protetti. Suite214, typecheck/build e browser isolato; prove in docs/B6-RAPIDITA.md.
 - [x] B6/Trappola — Regola approvata e implementata: riflesso singolo50% del danno finale, per difetto; sconfitta simultanea, consumo/reset, ricarica4 invariata. 31 test mirati, suite220, typecheck/build/browser; prove in docs/B6-TRAPPOLA.md. B6 complessivo concluso.
 - [x] B9/preparazione B10 — Accesso Foresta1/Città5/Torre8 applicato a URL e select prima dello scontro; ready, fallback e ritorno preservati. 15 test mirati, suite223, typecheck/build e QA1–10 superati. Merge --no-ff e unico push GitHub successivamente autorizzati dall’utente il 2026-10-25; codice applicativo invariato rispetto alle verifiche, Vercel disabilitato. Specifica/piano/prove in docs/superpowers/plans/2026-10-25-b9-accesso-zone.md.
-- [ ] B10/equipaggiamento — Prossimo task singolo: verificare il collegamento agli oggetti posseduti/equipaggiati e proporre i bonus di combattimento prima di implementare. Pozioni/economia/sblocchi separati.
+- [x] B10/bonus equipaggiamento e B8 prima taratura — Regole approvate ed esecuzione richiesta2026-10-26; bonus reali, HP effettivi e critico additivo, snapshot per scontro, budget per rarità e nemici per zona.269 test/typecheck/build, QA319px,3,15milioni di duelli e revisione. Limiti per carta e set in docs/superpowers/reviews/2026-10-26-equipaggiamento-bilanciamento-esito.md. Ritrovamenti/pozioni/economia restano lotti distinti.
 - [x] Revisione priorità 2026-10-25 — 7 problemi funzionali confermati; B15 già superato. B6/B10 impatto alto ma lotti dedicati; B4 economia e B9 sblocchi da concordare. B14: 10 audio mancanti, B16 caso limite. 17 test mirati, nessun codice cambiato; dettagli in docs/BUG-RILEVATI.md.
 - [ ] B1–B17 — Un ID per volta; confrontare B2/B3 e le altre segnalazioni con le correzioni registrate. Il registro BUG-RILEVATI.md è il riferimento aggiornato. Decisioni di bilanciamento o design da discutere quando pertinenti.
 
@@ -112,7 +112,7 @@ Ordine suggerito, un task per volta:
 - [ ] Livello ed esperienza giocatore.
 - [ ] Livello ed esperienza carta, distinti.
 - [ ] Equipaggiamento e bonus.
-- [ ] Difficoltà delle zone e bilanciamento rarità.
+- [x] Prima taratura statica di zone, rarità e oggetti verificata2026-10-26; successivo playtest mirato sulle eccezioni documentate.
 - [ ] Obiettivi giornalieri basati su eventi verificabili.
 
 ## Fase 5 — Restyling

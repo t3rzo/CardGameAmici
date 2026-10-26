@@ -19,11 +19,12 @@ import { isOwned } from '@/lib/game/collection';
 import { flash, pastaRain, playGlitchSound, spawnParticles } from '@/lib/fx';
 import { RARITY_COLORS } from '@/lib/rarity';
 import { sumStats } from '@/lib/game/stats';
+import { HP_MULTIPLIER, playerBattleStats } from '@/lib/game/battle';
 import { createCardAudio, type CardAudioController, type CardAudioState } from '@/lib/card-audio';
 
 const STAT_ROWS = [
   { key: 'attack', label: 'Attacco', cls: 'stat-forza' },
-  { key: 'health', label: 'Vita', cls: 'stat-mentalità' },
+  { key: 'health', label: 'HP effettivi', cls: 'stat-mentalità' },
   { key: 'defense', label: 'Difesa', cls: 'stat-tecnica' },
   { key: 'speed', label: 'Velocità', cls: 'stat-velocità' },
 ] as const;
@@ -57,6 +58,7 @@ export default function CardDetail({ card, onCyber }: { card: Card; onCyber: () 
 
   const isCyberCard = card.name === CYBER_CARD;
   const owned = isOwned(game.collection, card.name);
+  const stats = playerBattleStats(card, game.equipmentOwnership);
   const equipped = owned ? game.save.equipped[card.name] ?? {} : {};
   const assignments = game.equipmentOwnership.assignments.filter(a => a.cardName === card.name || a.status === 'pending');
   const selectedAssignment = slot ? game.equipmentOwnership.assignments.find(a => a.cardName === card.name && a.slot === slot) : undefined;
@@ -147,15 +149,16 @@ export default function CardDetail({ card, onCyber }: { card: Card; onCyber: () 
       </div>
 
       <div className="rs-detail-info">
-        <div className="rs-detail-heading"><h1 id="rs-detail-name">{card.name}</h1><div className="rs-detail-score"><strong>{sumStats(card.stats)}</strong><span>punti statistiche</span></div></div>
+        <div className="rs-detail-heading"><h1 id="rs-detail-name">{card.name}</h1><div className="rs-detail-score"><strong>{sumStats(stats)}</strong><span>totale effettivo</span></div></div>
         <p className="rs-detail-story">{isCyberCard && !cyber ? 'Analisi dati in corso…' : card.desc}</p>
 
         <section className="rs-detail-stats" aria-label="Statistiche della carta">
           <h2>Il suo carattere</h2>
           {STAT_ROWS.map((row) => <div key={row.key} className={`rs-detail-stat ${row.cls}`}>
-            <span>{row.label}</span><strong>{card.stats[row.key]}</strong>
-            <div className="rs-detail-stat-track" aria-hidden="true"><span style={{ width: `${barsOn ? card.stats[row.key] : 0}%` }} /></div>
+            <span>{row.label}</span><strong>{stats[row.key]}</strong>
+            <div className="rs-detail-stat-track" aria-hidden="true"><span style={{ width: `${barsOn ? Math.min(100, stats[row.key] / (row.key === 'health' ? HP_MULTIPLIER : 1)) : 0}%` }} /></div>
           </div>)}
+          <p>Vita base: {card.stats.health} · Critico: {Math.round(stats.critChance * 100)}%. Valori con gli equipaggiamenti utilizzabili.</p>
         </section>
 
         <section className="rs-card-audio" aria-label="Audio della carta">

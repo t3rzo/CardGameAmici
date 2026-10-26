@@ -6,6 +6,9 @@ import { createElement, type ComponentType } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { findCard } from '../lib/data/cards';
 import { DEFAULT_SAVE } from '../lib/types';
+import { defaultSave } from '../lib/save';
+import { getEquipmentOwnership } from '../lib/game/equipment-ownership';
+import { saveView } from '../lib/game/state';
 
 // Keep the actual access decisions and rendered controls; replace only the
 // provider boundary and Next's router/layout, which need a mounted app.
@@ -66,4 +69,24 @@ test('B4 carte: possesso canonico accettato e controllo zone conservato, soltant
   assert.match(render('Battle', { cardName: 'michele castaldo' }, collection), /Preparazione del combattimento/);
   assert.match(render('Battle', { cardName: 'Michele Castaldo', zoneId: 'torre' }, collection), /Zona bloccata/);
   assert.match(render('Battle', {}, {}, false), /Preparazione del combattimento/);
+});
+
+test('equipaggiamento: il dettaglio mostra HP effettivi, vita base e bonus critico, poi torna alla base', () => {
+  const save = defaultSave(1000);
+  const card = { ...findCard('Michele Castaldo')!, stats: { attack: 20, health: 30, defense: 10, speed: 15 } };
+  save.collection[card.name] = { collectedAt: 1, level: 1, xp: 0 };
+  save.inventory.items = ['Sudario del Vuoto', 'Glitch Blade'];
+  save.equipment[card.name] = { armor: 'Sudario del Vuoto', weapon: 'Glitch Blade' };
+  const detail = () => {
+    components.setGame({ ready: true, collection: save.collection, save: saveView(save), equipmentOwnership: getEquipmentOwnership(save) });
+    return renderToStaticMarkup(createElement(components.Detail, { card, onCyber() {} }));
+  };
+  const html = detail();
+  assert.match(html, /HP effettivi<\/span><strong>210<\/strong>/);
+  assert.match(html, /Vita base: 30/);
+  assert.match(html, /Critico: /);
+  save.equipment = {};
+  const removed = detail();
+  assert.match(removed, /HP effettivi<\/span><strong>150<\/strong>/);
+  assert.match(removed, /Attacco<\/span><strong>20<\/strong>/);
 });

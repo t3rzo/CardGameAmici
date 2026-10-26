@@ -30,7 +30,11 @@ export function crc32(input: string): number {
 /** Statistiche deterministiche da nome e rarità (porting di genStats/genStatsLegacy di cards.php). */
 export function genStatsLegacy(name: string, rarity: Rarity): LegacyStats {
   const seed = crc32(name) % 1000;
-  const [min, max] = RARITY_RANGES[rarity];
+  const legacyRanges: Record<Rarity, readonly [number, number]> = {
+    comune: [10, 30], 'non-comune': [25, 45], raro: [40, 60], epico: [55, 75],
+    leggendario: [70, 90], esotico: [75, 95], mitico: [80, 100], segreto: [90, 100],
+  };
+  const [min, max] = legacyRanges[rarity];
   const span = max - min + 1;
   const pick = (divisor: number) => (Math.floor(seed / divisor) % span) + min;
   return { forza: pick(1), velocità: pick(11), tecnica: pick(7), mentalità: pick(3) };
@@ -55,7 +59,16 @@ export function fromLegacy(s: LegacyStats): Stats {
 
 /** Statistiche di una carta dalle sue definizioni (nome e rarità). */
 export function genStats(name: string, rarity: Rarity): Stats {
-  return fromLegacy(genStatsLegacy(name, rarity));
+  const [min, max] = RARITY_RANGES[rarity];
+  const middle = (min + max) / 2;
+  const offsets = [-3, -1, 1, 3];
+  // Un budget fisso evita carte della stessa rarità nettamente inferiori in tutto.
+  // Il nome distribuisce le specializzazioni senza cambiare il totale.
+  for (let i = offsets.length - 1; i > 0; i--) {
+    const j = crc32(`${name}:${i}`) % (i + 1);
+    [offsets[i], offsets[j]] = [offsets[j], offsets[i]];
+  }
+  return { attack: middle + offsets[0], health: middle + offsets[1], defense: middle + offsets[2], speed: middle + offsets[3] };
 }
 
 export function sumStats(s: Stats): number {

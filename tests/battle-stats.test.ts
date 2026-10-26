@@ -2,15 +2,13 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { CARDS } from '../lib/data/cards';
 import { HP_MULTIPLIER, playerBattleStats } from '../lib/game/battle';
-import { genStatsLegacy } from '../lib/game/stats';
 
-// Formula del combattimento di prima, ricalcolata dal generatore storico: forza, mentalità×5, tecnica, velocità.
-test('le statistiche di combattimento di ogni carta coincidono con quelle di prima', () => {
+test('senza equipaggiamento il combattimento usa la carta corrente e critico base', () => {
   for (const card of CARDS) {
-    const old = genStatsLegacy(card.name, card.rarity);
+    const s = card.stats;
     assert.deepEqual(
       playerBattleStats(card),
-      { attack: old.forza, health: old.mentalità * HP_MULTIPLIER, defense: old.tecnica, speed: old.velocità },
+      { attack: s.attack, health: s.health * HP_MULTIPLIER, defense: s.defense, speed: s.speed, critChance: .1 },
       card.name,
     );
   }

@@ -153,3 +153,9 @@ body.rs-premium-body { margin:0; min-width:0; display:block; background:#080c24;
   .rs[data-screen=summon] .rs-stage-bottom { left:18px; right:18px; bottom:16px; }
   .rs[data-screen=summon] .rs-banner-note { font-size:10px; padding-left:9px; }
 }
+
+/* Portrait selection: crossfade only once the new asset has decoded. */
+.rs-featured-photo>img { position:absolute; inset:0; animation:none; }
+.rs-featured-photo>.rs-featured-current { opacity:0; transition:opacity .22s cubic-bezier(.16,1,.3,1); }
+.rs-featured-photo>.rs-featured-current[data-ready=true] { opacity:1; }
+.rs-featured-loading { position:absolute; z-index:2; top:65px; right:20px; max-width:24ch; padding:7px 10px; border-radius:6px; background:#080c24e6; color:var(--rs-ivory); font-size:12px; line-height:1.5; }

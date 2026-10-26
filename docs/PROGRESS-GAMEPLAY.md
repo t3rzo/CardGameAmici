@@ -1,6 +1,12 @@
 # Progresso — Gameplay
 
 ## Stato attuale
+- **2026-10-26 — B4/carte non sbloccate:** su assegnazione esplicita dell’utente tramite chat Interfaccia, rimossa l’aggiunta gratuita dal dettaglio; Combatti disabilitato senza possesso, con collegamento alle evocazioni. URL diretto protetto prima di pickEnemy/Fight, nomi canonici e chiavi proprie; nome inesistente bloccato senza fallback a un’altra carta. Default Michele richiede comunque il possesso.
+- **File del lotto:** components/CardDetail.tsx, components/Battle.tsx, tests/card-access.test.ts e questa sola memoria. Acquisizione summon esistente, costi, salvataggi e carte pregresse invariati; nessuna revoca o migrazione. Bonus e incontri B10 esclusi.
+- **Prove:** tre regressioni rosse sul codice precedente; 22 test mirati, suite246/246, typecheck/build e diff-check PASS. Main avanzato durante il lavoro: verifiche complete superate anche sul risultato integrato con b778b08, oltre alla base082f050 iniziale. `npm test` bloccato dall’IPC tsx nel sandbox: stessa suite eseguita con `node --import tsx --test tests/*.test.ts`. Warning Next sul lockfile esterno preesistente; autorevisione, senza revisore indipendente.
+- **Browser:** componenti reali con provider/router adattati e store in memoria: dettaglio consultabile, link evocazioni, URL bloccato con zero estrazioni/scritture; summon1 porta320→270 Fragment e abilita lo scontro con una sola scrittura. Carta pregressa conserva livello7/XP25/data1000. Attesa ready, perdita possesso e annullamento della risposta nemica pendente verificati; nessun premio tardivo. Prove /private/tmp/b4-cards-browser-evidence.json e b4-carte-dettaglio.png; nessun salvataggio reale modificato, non E2E Next o telefono fisico.
+- **Coordinamento e pubblicazione:** Galleria082f050 e migliorie mobileb778b08 delle altre chat conservate; solo i quattro file Gameplay nel diff verso origin/main. Merge/push solo GitHub secondo le istruzioni AGENTS correnti, Vercel automatico disabilitato e nessun deploy manuale di questo lotto. Esito remoto dopo push nella risposta, senza secondo push di note; vecchia nota locale del piano equipaggiamento esclusa dal commit.
+- **Esito pubblicazione verificato2026-10-26 (nota locale post-push):** PR https://github.com/t3rzo/CardGameAmici/pull/7 unita con merge commit a83d66fe17d659f16bb9ee5c439daed95a744136; commit B4 d530351. Vercel dpl_8G7HyXYGhxqekqKJPAEZo19PDuxx, targetproduction, Ready; alias https://gachamico.vercel.app HTTP200 e bundle B4 confermato. Deploy manuale, git.deploymentEnabled:false conservato. Nessun secondo push di note. La scheda pubblica duplicata è stata chiusa perché il lock segnala un’altra scheda attiva: aggiornare quella già aperta, senza cancellare salvataggi.
 - 2026-10-26: B4/possesso equipaggiamento implementato: copie contate, guardia updateSave, rimozioni esplicite del preesistente e feedback UI. Nessuna migrazione, copia gratuita, modifica a valuta, bonus o ritrovamenti.
 - Test mirati96/96 con RED iniziale e sensibilità; rilascio su main cba0ecf: suite238/238, typecheck/build PASS. Browser con store in memoria: quantità, doppio clic, inventario vuoto, preesistente, carta non posseduta, quota e conflitto verificati.
 - Prove: docs/superpowers/reviews/2026-10-26-b4-possesso-esito.md. Autorevisione; warning Next sul lockfile esterno preesistente.
@@ -8,7 +14,7 @@
 - Rilascio dal main attuale, aggiornamenti audio conservati. B10/incontri cf53bc4 resta locale nel suo worktree e non è incluso nella pubblicazione B4, come da autorizzazioni precedenti.
 
 ## Prossima azione
-Verificare esito remoto del rilascio B4 prima del prossimo lotto. Poi un solo tema da concordare: B10/bonus oppure B4/carte gratuite; nessuna implementazione implicita.
+B4/carte non sbloccate corretto e verificato; consegnare esito GitHub e prova locale visibile. Il sito pubblico non cambia con questo lotto. Prossimo task singolo da concordare: B10/bonus equipaggiamento, prima le regole; nessuna implementazione implicita.
 
 ## Confini
 Gameplay separato da PROGRESS-INTERFACCIA.md; worktree distinti e nessuna pubblicazione del lavoro non autorizzato. Salvataggi, sconosciuti e chiavi legacy conservati.

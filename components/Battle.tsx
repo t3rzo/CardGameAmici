@@ -13,6 +13,7 @@ import './redesign/combat.css';
 import { actionReady, damageRange, skillPreview } from './redesign/combat-presentation';
 import { imageUrl } from '@/lib/assets';
 import { findCard } from '@/lib/data/cards';
+import { isOwned } from '@/lib/game/collection';
 import type { Enemy } from '@/lib/data/enemies';
 import { CARD_SKILLS, SKILLS, type SkillDef } from '@/lib/data/skills';
 import { ZONES, type Zone } from '@/lib/data/zones';
@@ -41,22 +42,30 @@ interface Props {
 /** Il nemico si sceglie a caso solo sul client, dopo il mount, per non rompere l'hydration. */
 export default function Battle({ cardName, zoneId }: Props) {
   const game = useGame();
-  const card = (cardName ? findCard(cardName) : undefined) ?? findCard(DEFAULT_CARD);
+  const card = findCard(cardName ?? DEFAULT_CARD);
   const name = card?.name ?? DEFAULT_CARD;
+  const owned = !!card && isOwned(game.collection, card.name);
   const { zone, allowed } = resolveBattleZone(zoneId, game.save.level);
   const [round, setRound] = useState(0);
   const key = `${name}|${zone.id}|${round}`;
   const [picked, setPicked] = useState<{ key: string; enemy: Enemy } | null>(null);
 
   useEffect(() => {
-    if (!game.ready || !allowed) {
+    if (!game.ready || !owned || !allowed) {
       setPicked(null);
       return;
     }
     setPicked({ key, enemy: pickEnemy(zone) });
-  }, [key, zone, game.ready, allowed]);
+  }, [key, zone, game.ready, owned, allowed]);
 
   if (!game.ready) return <CatalogFrame activePath="/battle"><p role="status">Preparazione del combattimento…</p></CatalogFrame>;
+  if (!owned) return (
+    <CatalogFrame activePath="/battle">
+      <h1>{card ? 'Carta non sbloccata' : 'Carta non disponibile'}</h1>
+      <p>{card ? `Sblocca ${card.name} nelle evocazioni per usarla in combattimento.` : 'Questa carta non è presente nel catalogo.'}</p>
+      <Link href="/summon">Vai alle evocazioni</Link>{' · '}<Link href="/collection">Scegli dalla tua collezione</Link>
+    </CatalogFrame>
+  );
   if (!allowed) return (
     <CatalogFrame activePath="/battle">
       <h1>Zona bloccata</h1>

@@ -34,6 +34,11 @@ Gameplay/economia/progressione (B4/B8/B10/B11/B16) restano nell’altra strada (
 - Dettagli e prove browser desktop/mobile: [PROGRESS-ANIMAZIONI.md](PROGRESS-ANIMAZIONI.md). Verifica integrata: 241/241 test, typecheck, build e diff-check PASS; git.deploymentEnabled=false. Stato SHA remoto e controlli post-push nella risposta, nessun secondo push di note.
 - Checkout Desktop e modifiche non committate delle altre chat preservati; integrazione nel checkout isolato della chat animazioni. Nessun deploy o modifica ai salvataggi pubblicati.
 
+## QA mobile del sito online — 2026-10-26
+- Richiesta diretta dell'utente: verificare online animazioni gacha e caricamento su telefono, correggendo i problemi. Tre fix conservativi: etichetta di caricamento visibile e audio dopo l'arrivo dell'immagine; vetrina Evocazioni mobile compatta con pulsanti raggiungibili; rituale senza tagli in orizzontale.
+- Prove: 390x844, 667x300, asset ritardato 6s con fixture senza salvataggi, x1/x10 e riepilogo; 241/241 test, typecheck, build e diff-check PASS. Dettagli in PROGRESS-ANIMAZIONI.md. Nessun consumo del saldo online e nessun telefono fisico usato.
+- Pubblicazione manuale in produzione autorizzata dalla richiesta Vercel in questa conversazione; deploy automatici Git ancora disabilitati. Esiti SHA e deployment da riportare dopo la pubblicazione, senza ulteriore push documentale.
+
 ## Prossima azione
 Fallback foto responsive corretto e verificato; consegnare confronto prima/dopo e pubblicazione. Non aggiungere asset mancanti o modificare Gameplay. Prossimo singolo bug da scegliere soltanto dopo una nuova riproduzione mirata, senza riaprire casi già conclusi o applicare refactor per produrre modifiche.
 

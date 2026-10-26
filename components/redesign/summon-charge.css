@@ -1,5 +1,6 @@
 .rs .rs-ritual { position:fixed; inset:0; box-sizing:border-box; width:100vw; max-width:none; height:100dvh; max-height:none; margin:0; padding:32px 20px; overflow:auto; border:0; color:var(--rs-ivory); background:radial-gradient(ellipse at 50% 35%,#27234c 0,#0b1028 62%); text-align:center; }
-.rs-ritual[open] { display:flex; flex-direction:column; align-items:center; justify-content:center; }
+.rs-ritual[open] { display:flex; flex-direction:column; align-items:center; justify-content:flex-start; justify-content:safe center; }
+.rs-ritual-copy,.rs-ritual-skip,.rs-ritual-saved { flex-shrink:0; }
 .rs-ritual::backdrop { background:#0b1028; }
 .rs-ritual-orbit { position:relative; width:min(58vw,300px); aspect-ratio:1; display:grid; place-items:center; flex-shrink:0; margin-bottom:34px; }
 .rs-ritual-orbit>span { position:absolute; inset:0; border:1px solid #ac95ff44; border-radius:50%; }
@@ -23,5 +24,13 @@
 @keyframes rs-sigil-gather { 0% { transform:rotateX(58deg) rotate(-24deg) scale(1.15); opacity:.3; } 55% { opacity:1; } 100% { transform:rotateX(0) rotate(90deg) scale(.7); opacity:0; } }
 @keyframes rs-sigil-wake { 0% { transform:translateY(12px) rotateY(-25deg) scale(.85); } 55% { transform:translateY(-5px) rotateY(0) scale(1); } 100% { transform:translateY(0) scale(1.08); } }
 @media(max-height:640px) { .rs-ritual-orbit { width:150px; margin-bottom:20px; }.rs-ritual-skip { margin-top:16px!important; }.rs-ritual h2 { font-size:21px; } }
+@media(max-height:420px) and (min-width:580px) {
+  .rs-ritual[open] { display:grid; grid-template-columns:140px minmax(0,1fr); column-gap:28px; align-content:start; align-content:safe center; justify-content:stretch; justify-items:center; }
+  .rs-ritual-orbit { grid-column:1; grid-row:1 / 4; width:140px; margin:0; }
+  .rs-ritual-copy,.rs-ritual-skip,.rs-ritual-saved { grid-column:2; }
+  .rs .rs-ritual-count { margin-bottom:8px; }
+  .rs .rs-ritual-copy>p:last-child { margin-top:10px; font-size:12px; }
+  .rs .rs-ritual-saved { margin-top:10px; }
+}
 @media(prefers-reduced-motion:reduce) { .rs-ritual *, .rs-ritual *::after { animation:none!important; transition:none!important; } }
 html[data-rs-hidden=true] .rs-ritual *,html[data-rs-hidden=true] .rs-ritual *::after { animation-play-state:paused!important; }

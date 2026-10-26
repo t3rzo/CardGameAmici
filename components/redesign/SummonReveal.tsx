@@ -33,7 +33,7 @@ function RevealScene({ card, index }: { card: Portrait; index: number }) {
       </div>
       {!ready && <p className="rs-reveal-image-loading" role="status">Preparazione della carta…</p>}
     </div>
-    <div className="rs-reveal-copy"><span className="rs-reveal-rarity"><Glyph name="star" size={19} />{presentation.label}</span><p className="rs-reveal-headline">{presentation.headline}</p><h3>{card.name}</h3><p className="rs-reveal-description">{card.description}</p><SummonCardAudio name={card.name} /><div className="rs-reveal-divider" aria-hidden="true"><span />✧<span /></div></div>
+    <div className="rs-reveal-copy"><span className="rs-reveal-rarity"><Glyph name="star" size={19} />{presentation.label}</span><p className="rs-reveal-headline">{presentation.headline}</p><h3>{card.name}</h3><p className="rs-reveal-description">{card.description}</p>{ready && <SummonCardAudio name={card.name} />}<div className="rs-reveal-divider" aria-hidden="true"><span />✧<span /></div></div>
   </section>;
 }
 

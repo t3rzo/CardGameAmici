@@ -138,3 +138,18 @@ body.rs-premium-body { margin:0; min-width:0; display:block; background:#080c24;
 .rs-pull-buttons small { font-size:12px; }
 @keyframes rs-menu-in { from { opacity:0; transform:translateY(5px); } to { opacity:1; transform:translateY(0); } }
 @media(prefers-reduced-motion:reduce) { .rs-rail { animation:none; } }
+
+/* On phones, keep the summoning controls ahead of the decorative showcase. */
+@media(max-width:580px) {
+  .rs[data-screen=summon] .rs-stage { min-height:300px; }
+  .rs[data-screen=summon] .rs-stage-copy { width:66%; padding:24px 18px 84px; }
+  .rs[data-screen=summon] .rs-story { display:none; }
+  .rs[data-screen=summon] .rs-stage h2 { font-size:25px; letter-spacing:-.03em; margin:8px 0 12px; }
+  .rs[data-screen=summon] .rs-description { display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; margin-bottom:12px!important; }
+  .rs[data-screen=summon] .rs-photo { width:65%; height:100%; mask-image:linear-gradient(90deg,transparent,#000 35%); }
+  .rs[data-screen=summon] .rs-photo-veil { background:linear-gradient(90deg,#151c3b,transparent 75%); }
+  .rs[data-screen=summon] .rs-photo-tag { top:16px; right:14px; font-size:10px; }
+  .rs[data-screen=summon] .rs-photo-tag-rule { display:none; }
+  .rs[data-screen=summon] .rs-stage-bottom { left:18px; right:18px; bottom:16px; }
+  .rs[data-screen=summon] .rs-banner-note { font-size:10px; padding-left:9px; }
+}

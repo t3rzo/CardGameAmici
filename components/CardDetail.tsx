@@ -1,6 +1,7 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
+import Link from 'next/link';
 import { getImageProps } from 'next/image';
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { Glyph } from './redesign/RisonanzaUI';
@@ -106,8 +107,8 @@ export default function CardDetail({ card, onCyber }: { card: Card; onCyber: () 
   }, [card.name, card.rarity, isCyberCard]);
 
   function fight() {
-    if (owned) router.push(`/battle?card=${encodeURIComponent(card.name)}`);
-    else game.notify('Devi prima aggiungere questa carta alla collezione per combattere con lei!');
+    if (game.ready && isOwned(game.snapshot().collection, card.name)) router.push(`/battle?card=${encodeURIComponent(card.name)}`);
+    else game.notify('Sblocca questa carta nelle evocazioni per usarla in combattimento.');
   }
 
   function equip(item: EquipmentItem) {
@@ -178,8 +179,8 @@ export default function CardDetail({ card, onCyber }: { card: Card; onCyber: () 
         </section>
 
         <div className="rs-detail-actions">
-          <button type="button" className="rs-action" onClick={fight}><span><Glyph name="sword" size={19} />Combatti con {card.name}</span></button>
-          {owned ? <span className="rs-detail-owned" role="status">✓ Nella Collezione</span> : <button type="button" className="rs-detail-collect" onClick={() => game.addCards([card])}>+ Aggiungi alla Collezione</button>}
+          <button type="button" className="rs-action" disabled={!game.ready || !owned} onClick={fight}><span><Glyph name="sword" size={19} />Combatti con {card.name}</span></button>
+          {owned ? <span className="rs-detail-owned" role="status">✓ Nella Collezione</span> : <><p>Questa carta è consultabile. Sbloccala nelle evocazioni per usarla in combattimento.</p><Link className="rs-detail-collect" href="/summon">Vai alle evocazioni</Link></>}
         </div>
 
         <section className="rs-detail-equipment" aria-label="Equipaggiamento">

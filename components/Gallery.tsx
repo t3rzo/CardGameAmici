@@ -38,16 +38,16 @@ export default function Gallery({ author }: { author: string }) {
   function search(event: FormEvent) {
     event.preventDefault();
     const first = card ? matches[0] : visible[0];
-    if (first) { setOpen(false); router.push(`/?author=${encodeURIComponent(first.name)}`); }
+    if (first) { setOpen(false); router.push(`/gallery?author=${encodeURIComponent(first.name)}`); }
   }
   function reset() {
     setQuery(''); setRarity(''); setOpen(false);
-    if (author) router.push('/');
+    if (author) router.push('/gallery');
   }
 
   return (
     <CatalogFrame>
-      {card ? <div className="rs-detail-breadcrumb"><Link className="rs-back-link" href="/">Tutti gli Amici</Link></div> : <header className="rs-catalog-intro">
+      {card ? <div className="rs-detail-breadcrumb"><Link className="rs-back-link" href="/gallery">Tutti gli Amici</Link></div> : <header className="rs-catalog-intro">
         <div>
           <h1>Ogni Amico ha una storia.</h1>
           <p>Volti che conosci. Legami che diventano carte.</p>
@@ -66,7 +66,7 @@ export default function Gallery({ author }: { author: string }) {
             <button type="submit" aria-label="Apri il primo risultato" disabled={!(card ? matches.length : visible.length)}><Glyph name="arrow" size={20} /></button>
           </div>
           {card && open && q && matches.length > 0 && <ul id="rs-search-matches" className="rs-search-matches" aria-label="Amici trovati">
-            {matches.slice(0, 8).map((item) => <li key={item.name}><Link href={`/?author=${encodeURIComponent(item.name)}`} onClick={() => setOpen(false)}>{item.name}<span>{rarityPresentation(item).label}</span></Link></li>)}
+            {matches.slice(0, 8).map((item) => <li key={item.name}><Link href={`/gallery?author=${encodeURIComponent(item.name)}`} onClick={() => setOpen(false)}>{item.name}<span>{rarityPresentation(item).label}</span></Link></li>)}
           </ul>}
           {card && open && q && matches.length === 0 && <p className="rs-search-no-match" role="status">Nessun Amico con questo nome. Prova un’altra ricerca.</p>}
         </form>
@@ -82,7 +82,7 @@ export default function Gallery({ author }: { author: string }) {
           {visible.map((item, index) => {
             const owned = isOwned(game.collection, item.name);
             const { props: portrait } = getImageProps({ src: imageUrl(item.name), alt: '', width: 600, height: 750, priority: index < 4, sizes: '(max-width: 580px) 45vw, (max-width: 1000px) 40vw, 25vw' });
-            return <Link className="rs-catalog-card" key={item.name} href={`/?author=${encodeURIComponent(item.name)}`} style={{ '--card-rarity': RARITY_COLORS[item.rarity], '--portrait-position': item.name === 'Umberto Cesarini' ? '15% 50%' : undefined } as CSSProperties}>
+            return <Link className="rs-catalog-card" key={item.name} href={`/gallery?author=${encodeURIComponent(item.name)}`} style={{ '--card-rarity': RARITY_COLORS[item.rarity], '--portrait-position': item.name === 'Umberto Cesarini' ? '15% 50%' : undefined } as CSSProperties}>
               <div className="rs-catalog-portrait"><SafeImg {...portrait} loading={index < 4 ? 'eager' : 'lazy'} fetchPriority={index === 0 ? 'high' : undefined} /><CardAura card={item} /><span className="rs-catalog-rarity">{rarityPresentation(item).label}</span></div>
               <div className="rs-catalog-caption"><h2>{item.name}</h2><p>{owned ? 'Nella collezione' : 'Da incontrare'}</p><Glyph name="arrow" size={17} /></div>
             </Link>;

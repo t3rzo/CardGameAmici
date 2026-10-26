@@ -15,7 +15,7 @@ import { KEYS, readJSON } from '@/lib/storage';
 
 const TABS = [
   { href: '/hub', label: '✧ Hub' },
-  { href: '/', label: '🏠 Galleria' },
+  { href: '/gallery', label: '🏠 Galleria' },
   { href: '/summon', label: '🎰 Evocazioni' },
   { href: '/battle', label: '⚔️ Combatti' },
   { href: '/collection', label: '🎒 Collezione' },

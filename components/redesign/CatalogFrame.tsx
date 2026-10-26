@@ -10,13 +10,13 @@ import './catalog.css';
 
 const destinations = [
   { href: '/hub', name: 'Hub', icon: 'home' },
-  { href: '/', name: 'Galleria', icon: 'cards' },
+  { href: '/gallery', name: 'Galleria', icon: 'cards' },
   { href: '/summon', name: 'Evoca', icon: 'star' },
   { href: '/battle', name: 'Combatti', icon: 'sword' },
   { href: '/collection', name: 'Collezione', icon: 'cards' },
 ] as const;
 
-export default function CatalogFrame({ children, activePath = '/' }: { children: ReactNode; activePath?: '/' | '/collection' | '/battle' }) {
+export default function CatalogFrame({ children, activePath = '/gallery' }: { children: ReactNode; activePath?: '/gallery' | '/collection' | '/battle' }) {
   const game = useGame();
   return (
     <div className={`rs rs-catalog${activePath === '/collection' ? ' rs-collection' : ''}${activePath === '/battle' ? ' rs-combat' : ''}`}>

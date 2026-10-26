@@ -32,7 +32,7 @@ export default function NextAdapter({screen}:{screen:'hub'|'summon'}) {
     fragments={game.currency} playerLevel={game.save.level} ownedCount={owned.length}
     catalogCount={CARDS.length} owned={owned} featured={featured} rates={rates}
     singleCost={COST_SINGLE} tenCost={COST_TEN} canSummon={game.ready&&game.saving}
-    onNavigate={(destination)=>router.push(destination==='gallery'?'/':destination==='collection'?'/collection':'/battle')}
+    onNavigate={(destination)=>router.push(destination==='gallery'?'/gallery':destination==='collection'?'/collection':'/battle')}
     onSummon={(count)=>{
       const result=game.summon(count);
       return result.ok ? {ok:true,cards:result.cards.map(toPortrait)} : {ok:false,message:result.reason==='insufficient-funds'?'Fragment insufficienti.':'Il salvataggio non è disponibile. Ricarica prima di riprovare.'};

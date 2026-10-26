@@ -3,7 +3,7 @@ import { LEGACY_KEYS, migrateLegacy, type LegacyRaw, type MigrationReport } from
 import { parseSave, serializeSave, defaultSave, newGameSave, type GameSaveV1 } from './save';
 import { validateBackup, type BackupValidation } from './backup';
 
-/** Chiavi legacy ancora lette direttamente: solo i task giornalieri (il collegamento al salvataggio canonico è il task 1.6g). */
+/** Chiave legacy conservata per compatibilità; le giornaliere operative usano il salvataggio canonico. */
 export const KEYS = { tasks: 'dailyTasks' } as const;
 
 export function readJSON<T>(key: string, fallback: T): T {

@@ -1,6 +1,11 @@
 # Progresso — Gameplay
 
 ## Stato attuale
+- **2026-10-26 — B11 giornaliere, locale verificato:** collegati vittorie ed evocazioni ai progressi canonici; pannelli condivisi, notifica al completamento e nel riepilogo vittoria, badge e Riscuoti una sola volta. ×10/duplicati inclusi, giorno Europe/Rome, premi50/120/80/100 invariati; regole approvate dall'utente.
+- **Sicurezza:** dailyProgress opzionale retrocompatibile, dailyTasks conserva i premi riscossi; premio+flag atomici, niente premio su errore/conflitto o richiesta scaduta. Nessun salvataggio reale/chiave legacy modificato; formule e premi di combattimento invariati.
+- **Prove:** regressioni RED per avanzamento/notifica vittoria; sensibilità della guardia doppia riscossione verificata. 15 nuovi test, suite269/269 PASS, typecheck e build PASS; npm test bloccato da IPC tsx/EPERM, suite equivalente con node --import tsx --test tests/*.test.ts. Typecheck senza cache per permessi tsbuildinfo; warning lockfile esterno Next preesistente.
+- **Browser:** provider/store/pannelli/Battle reali con storage solo in memoria e router adattato; doppio clic letale conta una vittoria, claim unico, backup riaperto, pannelli sincronizzati, Invio/Tab e cambio giorno senza scritture. Vista iframe390×844 leggibile/scorrevole, non telefono fisico né E2E Next. Prove /private/tmp/b11-browser-evidence.json e screenshot b11-giornaliere-desktop.png/mobile.png e b11-vittoria.png.
+- **Consegna:** work/b11-giornaliere da origin/main fc84cf1; autorevisione, senza subagenti come da progetto. Nessun merge/push/deploy di questo lotto; git.deploymentEnabled:false invariato. Specifica e piano in docs/superpowers/{specs,plans}/2026-10-26-b11-*.md. Prossimo singolo passo: revisione del lotto locale prima dell'integrazione autorizzata.
 - **2026-10-26 — rilascio completo richiesto:** l’utente autorizza esplicitamente il deploy Vercel di TUTTE le modifiche di tutte le chat, incluso il blocco carte55a190c, grafica/mobileb778b08, Galleria082f050 e il lotto bosscf53bc4 finora locale. Integrata soltanto l’implementazione esistente, nessuna nuova regola o codice aggiunto. I vecchi divieti di pubblicazione B10 sono superati da questa richiesta; deploy Git automatici restano disabilitati.
 - **B10/incontri incluso:** boss indipendenti al5% in ogni zona, ripetibili senza limiti; Matteo Iazzetta Foresta, Cesarini Shadow Città, Stepan il Guerriero Torre. Matteo normale in Città, Bruno e Umberto normali in Torre. Ricompense, bonus, pozioni e salvataggi invariati; specifica/piano e test già presenti nel commit originario.
 - **Verifica rilascio completo:** suite254/254, typecheck, build e diff-check PASS. Tutti i worktree applicativi e il clone della chat animazioni confrontati: le modifiche B4 locali sono identiche al commit già pubblicatod530351; nessun codice applicativo più recente fuori dal rilascio oltre al boss ora integrato. I file locali di strumenti/configurazione non applicativi non vengono pubblicati. Esiti GitHub/Vercel e controllo online registrati dopo deploy, senza secondo push di note.
@@ -18,6 +23,8 @@
 - Rilascio dal main attuale, aggiornamenti audio conservati. B10/incontri cf53bc4 resta locale nel suo worktree e non è incluso nella pubblicazione B4, come da autorizzazioni precedenti.
 
 ## Prossima azione
+**B11 corrente:** revisione della correzione giornaliera locale verificata prima dell’integrazione. Nessun merge/push/deploy autorizzato dalla sola approvazione delle regole. Il testo seguente riguarda il rilascio precedente.
+
 Verificare il rilascio integrato, pubblicare il merge completo su GitHub e fare un solo deploy manuale Vercel sul progetto gachamico; confermare stato Ready e contenuti online. Nessun altro intervento applicativo. Prossimo task singolo da concordare: B10/bonus equipaggiamento, prima le regole.
 
 ## Confini

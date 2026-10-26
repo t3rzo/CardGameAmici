@@ -3,6 +3,7 @@
 import { Fragment, createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import type { Card } from '@/lib/data/cards';
 import { createGameStore, type GameSnapshot, type GameStore } from '@/lib/game/store';
+import { dailyTaskView } from '@/lib/game/daily-tasks';
 import { DEFAULT_SAVE, type ItemsData, type SaveData } from '@/lib/types';
 import { holdGameTabLock } from '@/lib/tab-lock';
 import { getBrowserStorage } from '@/lib/storage';
@@ -14,6 +15,8 @@ interface GameApi {
   /** Stato più recente, anche dentro timer e callback asincroni. */
   snapshot(): GameSnapshot;
   summon: GameStore['summon'];
+  recordBattleWin: GameStore['recordBattleWin'];
+  claimDailyTask: GameStore['claimDailyTask'];
   equip: GameStore['equip'];
   unequip: GameStore['unequip'];
   exportBackup: GameStore['exportBackup'];
@@ -32,6 +35,7 @@ const EMPTY: GameSnapshot = {
   save: DEFAULT_SAVE,
   collection: {},
   currency: 0,
+  dailyTasks: dailyTaskView({ dailyTasks: {} }, 0),
   items: {},
   equipmentOwnership: { stock: [], assignments: [] },
   saving: true,
@@ -68,10 +72,29 @@ export default function GameProvider({ children }: { children: ReactNode }) {
     }, () => setAccessUnavailable(true));
   }, []);
 
+  useEffect(() => {
+    if (!store) return;
+    const refresh = () => store.refreshDailyTasks();
+    const timer = window.setInterval(refresh, 30_000);
+    window.addEventListener('focus', refresh);
+    document.addEventListener('visibilitychange', refresh);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener('focus', refresh);
+      document.removeEventListener('visibilitychange', refresh);
+    };
+  }, [store]);
+
   const api = useMemo<GameApi>(
     () => ({
       snapshot: () => store?.getState() ?? EMPTY,
       summon: (count, rng) => store?.summon(count, rng) ?? { ok: false, reason: 'save-unavailable' },
+      recordBattleWin: () => store?.recordBattleWin() ?? false,
+      claimDailyTask: (id, day) => {
+        const claimed = store?.claimDailyTask(id, day) ?? false;
+        store?.refreshDailyTasks();
+        return claimed;
+      },
       exportBackup: () => store?.exportBackup() ?? { ok: false, reason: 'unavailable' },
       exportRecovery: () => store?.exportRecovery() ?? { ok: false, reason: 'unavailable' },
       importBackup: (raw) => {

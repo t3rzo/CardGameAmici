@@ -6,12 +6,11 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { useGame } from './GameProvider';
 import SafeImg from './SafeImg';
 import SaveTools from './SaveTools';
-import { TASKS } from '@/lib/data/tasks';
+import DailyTaskList from './DailyTaskList';
 import { collectionPoints, ownedCards } from '@/lib/game/collection';
 import { sumStats } from '@/lib/game/stats';
 import { imageUrl } from '@/lib/assets';
 import { RARITY_COLORS } from '@/lib/rarity';
-import { KEYS, readJSON } from '@/lib/storage';
 
 const TABS = [
   { href: '/hub', label: '✧ Hub' },
@@ -24,7 +23,6 @@ const TABS = [
 const THEMES = ['', 'dark-mode', 'light-mode'] as const;
 
 type Panel = 'collection' | 'tasks' | null;
-type DayTasks = Record<string, boolean>;
 
 export default function Shell({ children }: { children: ReactNode }) {
   const game = useGame();
@@ -32,7 +30,6 @@ export default function Shell({ children }: { children: ReactNode }) {
   const router = useRouter();
   const [panel, setPanel] = useState<Panel>(null);
   const [theme, setTheme] = useState(0);
-  const [dayTasks, setDayTasks] = useState<DayTasks>({});
 
   useEffect(() => {
     document.body.classList.remove('dark-mode', 'light-mode');
@@ -40,8 +37,6 @@ export default function Shell({ children }: { children: ReactNode }) {
   }, [theme]);
 
   function openTasks() {
-    const all = readJSON<Record<string, DayTasks> | null>(KEYS.tasks, null) ?? {};
-    setDayTasks(all[new Date().toDateString()] ?? {});
     setPanel('tasks');
   }
 
@@ -64,7 +59,7 @@ export default function Shell({ children }: { children: ReactNode }) {
         </div>
         <div className="hud-right">
           <div className="currency-display"><span className="ff-icon">💎</span> <span>{game.currency}</span></div>
-          <button type="button" className="ctrl-btn ctrl-tasks" title="Task Giornalieri" aria-label="Task giornalieri" onClick={openTasks}>🎁</button>
+          <button type="button" className="ctrl-btn ctrl-tasks" title="Task Giornalieri" aria-label={`Task giornalieri${game.dailyTasks.claimable ? `, ${game.dailyTasks.claimable} premi da riscuotere` : ''}`} onClick={openTasks}>🎁{game.dailyTasks.claimable > 0 && <span className="daily-task-badge" aria-hidden="true">{game.dailyTasks.claimable}</span>}</button>
           <button type="button" className={`ctrl-btn${theme ? ' active' : ''}`} title="Cambia tema" aria-label="Cambia tema" onClick={() => setTheme((t) => (t + 1) % THEMES.length)}>◐</button>
           <button type="button" className="ctrl-btn" title="Collezione" aria-label="Apri la collezione" onClick={() => setPanel('collection')}>📚</button>
         </div>
@@ -124,19 +119,7 @@ export default function Shell({ children }: { children: ReactNode }) {
           <h3>🎐 TASK GIORNALIERI</h3>
           <button type="button" className="panel-close" aria-label="Chiudi" onClick={() => setPanel(null)}>&times;</button>
         </div>
-        {TASKS.map((t) => {
-          const done = Boolean(dayTasks[t.id]);
-          return (
-            <div key={t.id} className={`task-row${done ? ' done' : ''}`}>
-              <span className="task-icon">{t.icon}</span>
-              <div className="task-text">
-                <div className="task-name">{t.nome}</div>
-                <div className="task-desc">{t.descrizione}</div>
-              </div>
-              <div className="task-reward">{done ? '✓' : '○'} {t.rewardFf}💎</div>
-            </div>
-          );
-        })}
+        <DailyTaskList />
       </aside>
 
       {panel && <div className="overlay" onClick={() => setPanel(null)} />}

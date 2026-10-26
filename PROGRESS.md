@@ -3,6 +3,7 @@
 > Registro operativo tra sessioni. Aggiornarlo alla fine di ogni task, anche se non riuscito. Non registrare come fatto ciò che è soltanto pianificato.
 
 ## Stato attuale
+- **2026-10-27 — rilascio completo manuale autorizzato:** inclusi equipaggiamenti/bilanciamento già su main, giornaliere0ec50c6 e boss/ricompense45c98f6. UI/audio/Galleria precedenti conservati; copie B4 locali confrontate e già incluse.304 test, typecheck/build e QA integrata in memoria PASS. [Manifesto e verifiche](docs/superpowers/reviews/2026-10-27-rilascio-completo.md). Unico push GitHub e deploy manuale Vercel richiesti esplicitamente; deploy Git automatici disabilitati. Esiti post-pubblicazione nella risposta, senza secondo push di note.
 - **2026-10-26 — B10/bonus e prima taratura B8:** proposta approvata ed esecuzione richiesta; bonus validati applicati a dettaglio/Battle, HP dopo×5 e critico additivo, snapshot per scontro. Carte/oggetti/nemici ritarati per rarità e zona.269 test, typecheck/build, browser319px e3,15milioni di simulazioni PASS; limiti per singola carta nel [rapporto](docs/superpowers/reviews/2026-10-26-equipaggiamento-bilanciamento-esito.md). Salvataggi intatti, solo integrazione/GitHub secondo Metodo§9; Vercel disabilitato.
 - **2026-10-26 — B11 locale verificato:** giornaliere operative, notifiche e Riscuoti unico; ×10/duplicati e giorno italiano approvati. 15 regressioni nuove, suite269/269, typecheck/build e browser in memoria PASS. Dettagli in docs/PROGRESS-GAMEPLAY.md; nessun merge/push/deploy, salvataggi reali preservati.
 - **2026-10-26 B4/possesso equipaggiamento:** implementato e verificato con96 mirati, suite238/typecheck/build e browser. Quantità, pendenti e rimozioni visibili nel dettaglio carta. Memoria corrente docs/PROGRESS-GAMEPLAY.md; GitHub/Vercel autorizzati dopo verifica, deploy Git automatici disabilitati. Carte gratuite/bonus separati.
@@ -352,6 +353,7 @@
 - **Rischi residui:** `legacyToRpg` conserva ancora il fallback a 50; `Card.stats`, `Enemy`, `EquipmentItem` e `BattleStats` usano ancora i nomi italiani con accento finché non si fanno i sotto-task.
 
 ## Prossima azione esatta
+- **Rilascio corrente2026-10-27:** completare l'unico deploy manuale autorizzato e verificare READY, alias e contenuti pubblici; nessuna nuova modifica applicativa. Il precedente vincolo solo GitHub resta superato per questo rilascio, non per quelli futuri.
 - **Punto corrente2026-10-26:** prova di gioco della taratura documentata in `docs/superpowers/reviews/2026-10-26-equipaggiamento-bilanciamento-esito.md`, soprattutto epiche/set avanzati contro boss Torre e segrete/set massimo. Nessun altro intervento automatico; bonus già collegati. Le istruzioni B4/B9 qui sotto restano storico superato.
 **B11 corrente:** revisionare il lotto locale work/b11-giornaliere e autorizzarne l’integrazione; non riprendere automaticamente i lotti storici sotto.
 **Aggiornamento Gameplay2026-10-26:** verificare il rilascio B4, seguendo docs/PROGRESS-GAMEPLAY.md; non rieseguire B9 o anticipare bonus/carte gratuite.

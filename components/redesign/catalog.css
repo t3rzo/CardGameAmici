@@ -140,3 +140,15 @@
   .rs-card-audio>p { font-size:13px; }
 }
 @media(prefers-reduced-motion:reduce) { .rs-detail[data-phase=glitch] .rs-detail-photo { animation:none; } .rs-catalog #flash-overlay { display:none; } .rs-detail-scene img { display:none; } .rs-detail-motion-note { display:block; } }
+
+/* Deal new filter results into the catalog without moving surrounding content. */
+.rs-catalog-card { animation:rs-catalog-deal .28s cubic-bezier(.16,1,.3,1) backwards; transform-origin:50% 100%; }
+.rs-catalog #flash-overlay { display:none; }
+.rs-detail-photo { animation:rs-detail-arrival .32s cubic-bezier(.16,1,.3,1); }
+@keyframes rs-catalog-deal { from { opacity:.65; transform:translateY(7px) rotate(-.6deg); } to { opacity:1; transform:none; } }
+@keyframes rs-detail-arrival { from { opacity:.7; transform:scale(.985); } to { opacity:1; transform:none; } }
+@media(max-width:580px) {
+  .rs-search-field input,.rs-rarity-filter select { font-size:16px; }
+  .rs-catalog-summary button,.rs-catalog-notice button { min-height:44px; }
+}
+@media(prefers-reduced-motion:reduce) { .rs-catalog-card,.rs-detail-photo { animation:none; } }

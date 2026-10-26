@@ -149,3 +149,46 @@
   .rs-combat .rs-wallet { min-width:0; flex:1; flex-wrap:wrap; justify-content:flex-end; gap:5px; }
   .rs-combat .rs-brand { flex-shrink:0; }
 }
+
+/* Boss e bottino: ruolo persistente, probabilità esplicite, premi già accreditati. */
+.rs-encounter-guide { margin:0 0 18px; color:var(--rs-silver); font-size:13px; line-height:1.65; }
+.rs-encounter-guide strong { color:var(--rs-ivory); font-weight:500; }
+.rs-encounter-guide summary { cursor:pointer; width:fit-content; min-height:44px; padding:10px 0; color:var(--rs-ivory); }
+.rs-encounter-guide details p { max-width:75ch; margin:0 0 10px; }
+.rs-boss-alert { display:flex; align-items:center; gap:14px; padding:15px 18px; margin-bottom:18px; border:1px solid var(--rs-gold); border-radius:10px; background:#241e30; color:var(--rs-gold); line-height:1.55; }
+.rs-boss-alert>svg { flex-shrink:0; }
+.rs-boss-alert strong { font-size:15px; font-weight:600; }
+.rs-boss-alert p { font-size:13px; margin-top:3px; color:var(--rs-ivory); }
+.rs-combat-scene[data-boss="true"] .rs-fighter-enemy .rs-fighter-card { border:2px solid var(--rs-gold); }
+.rs-combat-scene[data-boss="true"] .rs-fighter-enemy .rs-fighter-edition { background:#241e30; color:var(--rs-gold); font-weight:600; }
+.rs-reward-summary { margin-block:24px; font-size:14px; line-height:1.6; text-align:left; }
+.rs-reward-currencies { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:24px; }
+.rs-reward-currencies h3 { font-size:14px; font-weight:500; margin-bottom:12px; color:var(--rs-ivory); }
+.rs-reward-currencies dl { margin:0; }
+.rs-reward-currencies dl>div { display:flex; justify-content:space-between; align-items:baseline; gap:8px; margin-bottom:8px; }
+.rs-reward-currencies dt { font-size:12px; color:var(--rs-silver); }
+.rs-reward-currencies dd { margin:0; font-variant-numeric:tabular-nums; color:var(--rs-ivory); }
+.rs-reward-currencies .rs-reward-bonus dd { color:var(--rs-gold); }
+.rs-reward-currencies .rs-reward-total { padding-top:10px; margin-top:12px; border-top:1px solid var(--rs-line); }
+.rs-reward-total dd { font:500 25px/1.3 var(--rs-display); color:var(--rs-gold); }
+.rs-reward-potion { padding-block:17px; margin-top:12px; color:var(--rs-silver); }
+.rs-reward-drop { padding-top:18px; border-top:1px solid var(--rs-line); overflow-wrap:anywhere; }
+.rs-reward-drop h3 { font-size:18px; line-height:1.5; margin:4px 0 10px; font-weight:600; }
+.rs-reward-drop p { color:var(--rs-silver); margin:0 0 12px; }
+.rs-reward-drop .rs-drop-kind { color:var(--rs-gold); margin-bottom:4px; font-size:13px; }
+.rs-reward-drop .rs-drop-modifiers { color:var(--rs-ivory); font-weight:500; }
+.rs-reward-drop .rs-drop-status { font-size:12px; line-height:1.65; margin-top:12px; }
+.rs-reward-manage { display:inline-flex; align-items:center; min-height:44px; padding-block:10px; color:var(--rs-gold); text-decoration:underline; text-underline-offset:4px; }
+.rs-reward-empty { color:var(--rs-silver); border-top:1px solid var(--rs-line); padding-top:17px; }
+.rs-battle-result h2 { overflow-wrap:anywhere; }
+.rs-result-actions button,.rs-result-actions a { min-height:44px; }
+@media(max-width:580px) {
+  .rs-encounter-guide { font-size:13px; margin-bottom:14px; }
+  .rs-boss-alert { padding:12px; gap:10px; margin-bottom:14px; }
+  .rs-boss-alert strong { font-size:14px; }
+  .rs-reward-currencies { gap:18px; }
+  .rs-reward-currencies dt { font-size:11px; }
+  .rs-reward-currencies dd { font-size:13px; }
+  .rs-reward-total dd { font-size:22px; }
+  .rs-battle-result h2 { font-size:27px; line-height:1.35; }
+}

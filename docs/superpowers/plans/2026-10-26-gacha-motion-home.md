@@ -7,7 +7,7 @@
 
 - [x] Ingresso: / → /hub; catalogo /gallery, aggiornare collegamenti; PresentationGate nasconde la vecchia schermata e reindirizza alla home soltanto al montaggio iniziale. Navigazione client e Indietro restano liberi.
 - [x] Caricamento: GameLoading riusabile per apertura salvataggio, cambio iniziale e caricamento route; gestione errore/riprova senza percentuali o attesa minima. GameProvider cambia soltanto il markup della vista di attesa.
-- [ ] Animazioni: dialog di evocazione con sigillo e anelli, richiesta reale → carica finita → risultati; skip e Escape arrivano alle carte già salvate. Reveal per carta con animazione finita, immagine pronta prima dell'apertura, fallback per asset mancante, riepilogo x10. Timer e focus puliti, lock contro clic ripetuti mantenuto.
+- [x] Animazioni: dialog di evocazione con sigillo e anelli, richiesta reale → carica finita → risultati; skip e Escape arrivano alle carte già salvate. Reveal per carta con animazione finita, immagine pronta prima dell'apertura, fallback per asset mancante, riepilogo x10. Timer e focus puliti, lock contro clic ripetuti mantenuto.
 - [ ] Performance/accessibilità: CSS bounded transform/opacity, niente nuove librerie/canvas; effetti continui sospesi offscreen e tab nascosta; reduced motion. Verificare desktop/mobile, focus/skip/Escape, reload dalla galleria, x1/x10 in fixture locale senza toccare salvataggi reali.
 - [ ] Verifica: test gacha/store baseline (37/37 PASS); test pertinenti + typecheck/build finali, detector Impeccable, diff; aggiornare nota locale di interfaccia, conservare patch reviewabile senza merge/deploy.
 

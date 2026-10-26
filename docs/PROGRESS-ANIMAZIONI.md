@@ -15,3 +15,11 @@ Lotto visivo da sottoporre alla revisione dell'utente prima del merge come richi
 - Dialog a schermo intero: sigillo, orbite che si raccolgono, passaggio ai risultati. Durata ordinaria 1450 ms, salto immediato e Escape; nessun nuovo addebito nei componenti di presentazione.
 - Reveal sigillato → apertura → ritratto, colore e trattamento per rarità; si avvia all'arrivo reale dell'immagine (inclusa cache). Asset rotto: fallback leggibile e risultati sempre accessibili. Riepilogo x10, focus e scorrimento ripristinati; sfondo bloccato mentre il dialog è aperto.
 - Laboratorio separato `work/motion-lab`: usa gli stessi componenti, risultati statici in memoria e nessun GameProvider/store. Verificati x1/x10, skip, Escape, avanzamento, 10 risultati, fallback immagine, caricamento/errore/riprova; desktop 1280x800 e mobile 390x844. Overflow mobile corretto e misurato: scrollWidth=clientWidth=368.
+
+## Prestazioni e verifiche finali
+- Nessuna nuova dipendenza. Sequenze finite con transform/opacity, blur dello sfondo del reveal rimosso; aure continue in pausa fuori viewport o con scheda nascosta. CSS reduced motion e salto del rituale previsti; preferenza OS non commutata durante QA.
+- Baseline gacha/store 37/37 PASS; suite completa `node --import tsx --test tests/*.test.ts`: **223/223 PASS**, `npm run typecheck` PASS, `npm run build` PASS, `git diff --check` PASS. `npm test` ha incontrato il limite sandbox sul socket IPC di tsx; stessa suite eseguita col loader Node senza quel socket.
+- Detector Impeccable eseguito una volta sui target: un warning preesistente sul bordo dell'avviso errori in risonanza.css, lasciato fuori scope. Revisione diff eseguita in proprio; nessuna delega secondo le istruzioni del progetto.
+- Limiti: nessuna misura su device fisico economico o rete mobile rallentata; nessuna garanzia numerica di FPS/Core Web Vitals. Audio B14 e i suoi asset mancanti rimangono fuori ambito.
+- La revisione automatica ha rifiutato una seconda evocazione con addebito locale: ulteriori verifiche concluse nel laboratorio privo di salvataggi. Nessun backup importato e nessun salvataggio del sito pubblicato modificato.
+- Prossimo passo singolo: revisione visiva dell'utente, poi integrazione coordinata del solo branch; nessuna pubblicazione Vercel.

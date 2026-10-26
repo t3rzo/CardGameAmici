@@ -1,17 +1,16 @@
 import { ENEMIES, type Enemy } from '../data/enemies';
-import { EQUIPMENT, type EquipmentItem } from '../data/equipment';
-import { ZONES, type Zone } from '../data/zones';
+import type { EquipmentItem } from '../data/equipment';
+import { BOSS_CHANCE, ZONES, type Zone } from '../data/zones';
 import type { Card } from '../data/cards';
 import type { SaveData } from '../types';
 import type { Rng } from './gacha';
 import type { Stats } from './stats';
+import { DEFAULT_ENCOUNTER_REWARDS, encounterRewards, rollEquipmentDrop } from './battle-rewards';
 
 export const HP_MULTIPLIER = 5;
 const CRIT_CHANCE = 0.1;
 const POTION_DROP_CHANCE = 0.3;
-const EQUIPMENT_DROP_CHANCE = 0.12;
 const DEFEAT_XP_LOSS = 0.1;
-const BOSS_CHANCE = 0.05;
 
 /**
  * Statistiche di combattimento del giocatore. `health` è già moltiplicata per HP_MULTIPLIER ed è il massimo dei punti vita.
@@ -61,6 +60,12 @@ export function nextZone(playerLevel: number, currentId: string): Zone | null {
 
 export interface VictoryResult {
   save: SaveData;
+  baseXpGain: number;
+  baseFfGain: number;
+  bossXpBonus: number;
+  bossFfBonus: number;
+  isBoss: boolean;
+  equipmentDropChance: number;
   xpGain: number;
   ffGain: number;
   levelUp: boolean;
@@ -71,13 +76,17 @@ export interface VictoryResult {
 export function resolveVictory(
   save: SaveData,
   enemy: Enemy,
-  ffMultiplier: number,
+  zoneOrMultiplier: Zone | number,
   rng: Rng = Math.random,
 ): VictoryResult {
-  const xpGain = Math.floor(enemy.xpDrop * ffMultiplier);
-  const ffGain = Math.floor((rng() * (enemy.ffMax - enemy.ffMin + 1) + enemy.ffMin) * ffMultiplier);
+  const ffMultiplier = typeof zoneOrMultiplier === 'number' ? zoneOrMultiplier : zoneOrMultiplier.ffRewardMultiplier;
+  const rewards = typeof zoneOrMultiplier === 'number' ? DEFAULT_ENCOUNTER_REWARDS : encounterRewards(zoneOrMultiplier, enemy);
+  const baseXpGain = Math.floor(enemy.xpDrop * ffMultiplier);
+  const baseFfGain = Math.floor((rng() * (enemy.ffMax - enemy.ffMin + 1) + enemy.ffMin) * ffMultiplier);
+  const xpGain = baseXpGain + rewards.bossXpBonus;
+  const ffGain = baseFfGain + rewards.bossFfBonus;
   const potion = rng() < POTION_DROP_CHANCE;
-  const drop = rng() < EQUIPMENT_DROP_CHANCE ? EQUIPMENT[Math.floor(rng() * EQUIPMENT.length)] : undefined;
+  const drop = rollEquipmentDrop(rewards, rng);
 
   let { level, xp } = save;
   xp += xpGain;
@@ -88,7 +97,10 @@ export function resolveVictory(
     xp -= needed;
     levelUp = true;
   }
-  return { save: { ...save, level, xp }, xpGain, ffGain, levelUp, potion, drop };
+  return { save: { ...save, level, xp }, baseXpGain, baseFfGain,
+    bossXpBonus: rewards.bossXpBonus, bossFfBonus: rewards.bossFfBonus,
+    isBoss: rewards.isBoss, equipmentDropChance: rewards.equipmentDropChance,
+    xpGain, ffGain, levelUp, potion, drop };
 }
 
 export function resolveDefeat(save: SaveData): { save: SaveData; lostXp: number } {

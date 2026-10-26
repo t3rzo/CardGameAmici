@@ -113,6 +113,10 @@ test('le modifiche arrivano su disco e al riavvio ci sono ancora', () => {
 
 test('equipaggiare un oggetto: salvato come nome, visibile al riavvio', () => {
   const storage = new FakeStorage();
+  const seed = newGameSave(NOW);
+  seed.collection['Marco Manna'] = { collectedAt: NOW, level: 1, xp: 0 };
+  seed.inventory.items = ['Fucile da Caccia'];
+  storage.setItem(SAVE_KEY, JSON.stringify(seed));
   const { store } = open(storage);
   const fucile = EQUIPMENT.find((i) => i.nome === 'Fucile da Caccia');
   assert.ok(fucile);
@@ -473,3 +477,32 @@ for (const count of [1, 10] as const) {
     assert.equal(stale.getState().saving, false);
   });
 }
+
+
+test('B4: updateSave rifiuta oggetto non posseduto', () => {
+  const storage = new FakeStorage();
+  const seed = newGameSave(NOW);
+  seed.collection = { 'Michele Castaldo': { collectedAt: NOW, level: 1, xp: 0 } };
+  storage.setItem(SAVE_KEY, JSON.stringify(seed));
+  const { store } = open(storage);
+  const before = storage.getItem(SAVE_KEY);
+  let writes = 0;
+  storage.failSet = () => { writes++; return false; };
+  store.updateSave(s => ({ ...s, equipped: { 'Michele Castaldo': { weapon: EQUIPMENT[0] } } }));
+  assert.equal(storage.getItem(SAVE_KEY), before);
+  assert.equal(writes, 0);
+});
+
+test('B4: updateSave non assegna due volte una sola copia', () => {
+  const storage = new FakeStorage();
+  const seed = newGameSave(NOW);
+  seed.collection = { 'Michele Castaldo': { collectedAt: NOW, level: 1, xp: 0 }, 'Marco Manna': { collectedAt: NOW, level: 1, xp: 0 } };
+  seed.inventory.items = ['Pugnale da Cucina'];
+  seed.equipment = { 'Michele Castaldo': { weapon: 'Pugnale da Cucina' } };
+  storage.setItem(SAVE_KEY, JSON.stringify(seed));
+  const { store } = open(storage);
+  const before = storage.getItem(SAVE_KEY);
+  store.updateSave(s => ({ ...s, equipped: { ...s.equipped, 'Marco Manna': { weapon: EQUIPMENT[0] } } }));
+  assert.equal(storage.getItem(SAVE_KEY), before);
+  assert.equal(store.getState().save.equipped['Marco Manna']?.weapon, undefined);
+});

@@ -3,6 +3,7 @@
 Ogni task va verificato sul codice corrente prima di implementarlo: le note potrebbero non riflettere più lo stato del repository.
 
 ## Revisione dei bug segnalati — ordine richiesto il 2026-10-23
+- [x] B4/possesso equipaggiamento2026-10-26: copie e assegnazioni validate nello store, preesistente conservato/rimovibile, UI quantità.96 mirati, suite238/typecheck/build e browser superati. B4/carte gratuite resta aperto; prove docs/superpowers/reviews/2026-10-26-b4-possesso-esito.md.
 Fonte: [AUDIT-BUG.md](docs/AUDIT-BUG.md), segnalazioni da verificare una per volta sul codice attuale; non sono istruzioni operative né prova di bug ancora presenti. La nuova richiesta anticipa questa revisione al reset.
 - [x] A1 — Nome dell'audio di “Il Trio Tarallo” corretto (2026-10-23, `main` `9cf787d`, deploy riuscito). URL canonica da HTTP 404 a 200, tipo `audio/mpeg`, contenuto invariato verificato tramite hash locale/remoto; test mirato, typecheck e build riusciti.
 - [x] A2 — Sospensione/ripresa di `AudioContext` corretta (2026-10-23, main `bb8af5f`, deploy Vercel riuscito). 11 test mirati, typecheck, build e prova browser con contesto reale: timer sospeso, ripresa al clic, nuova sospensione e contesto chiuso. Percorso glitch→attacco provato online senza blocchi/errori console; limiti Safari/iOS in `PROGRESS.md`.

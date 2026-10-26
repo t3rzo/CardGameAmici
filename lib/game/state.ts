@@ -5,6 +5,7 @@
  * (carte e oggetti che non sono più nel catalogo restano nel salvataggio).
  */
 import type { Card } from '../data/cards';
+import { validateEquipmentChanges } from './equipment-ownership';
 import { EQUIPMENT, type EquipSlot } from '../data/equipment';
 import type { EquipmentSlotsV1, GameSaveV1 } from '../save';
 import type { ItemsData, SaveData } from '../types';
@@ -99,12 +100,15 @@ export function applySaveView(save: GameSaveV1, before: SaveData, after: SaveDat
       const was = before.equipped[card]?.[slot]?.nome;
       const now = after.equipped[card]?.[slot]?.nome;
       if (was === now) continue;
-      const slots = (equipment[card] ??= {});
+      if (!Object.hasOwn(equipment, card)) Object.defineProperty(equipment, card, { value: {}, enumerable: true, writable: true, configurable: true });
+      const slots = equipment[card];
       if (now === undefined) delete slots[slot];
       else slots[slot] = now;
     }
   }
-  return { ...save, player: { level: after.level, xp: after.xp }, equipment };
+  const next = { ...save, player: { level: after.level, xp: after.xp }, equipment };
+  if (!validateEquipmentChanges(save, next)) next.equipment = save.equipment;
+  return next;
 }
 
 /** Riporta pozioni e inventario. Gli oggetti che non sono più nel catalogo restano nel salvataggio. */

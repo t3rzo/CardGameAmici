@@ -99,6 +99,8 @@ test('applySaveView con la vista invariata non cambia nulla (nessuna perdita di 
 
 test('applySaveView: livello, XP, equipaggiamento nuovo, sostituito e rimosso', () => {
   const s = rich();
+  s.collection['Marco Manna'] = { collectedAt: NOW, level: 1, xp: 0 };
+  s.inventory.items.push('Fucile da Caccia', 'Maglia di Lana');
   const before = saveView(s);
   const maglia = EQUIPMENT.find((i) => i.nome === 'Maglia di Lana');
   const fucile = EQUIPMENT.find((i) => i.nome === 'Fucile da Caccia');

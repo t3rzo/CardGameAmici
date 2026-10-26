@@ -13,6 +13,8 @@ interface GameApi {
   /** Stato più recente, anche dentro timer e callback asincroni. */
   snapshot(): GameSnapshot;
   summon: GameStore['summon'];
+  equip: GameStore['equip'];
+  unequip: GameStore['unequip'];
   exportBackup: GameStore['exportBackup'];
   exportRecovery: GameStore['exportRecovery'];
   importBackup: GameStore['importBackup'];
@@ -30,6 +32,7 @@ const EMPTY: GameSnapshot = {
   collection: {},
   currency: 0,
   items: {},
+  equipmentOwnership: { stock: [], assignments: [] },
   saving: true,
 };
 
@@ -79,6 +82,8 @@ export default function GameProvider({ children }: { children: ReactNode }) {
         }
         return result;
       },
+      equip: (card, slot, name) => store?.equip(card, slot, name) ?? { ok: false, reason: 'save-unavailable' },
+      unequip: (card, slot) => store?.unequip(card, slot) ?? { ok: false, reason: 'save-unavailable' },
       addCards: (cards) => store?.addCards(cards) ?? 0,
       toggleCard: (card) => store?.toggleCard(card) ?? false,
       spend: (amount) => store?.spend(amount) ?? false,

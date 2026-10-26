@@ -3,6 +3,7 @@
 > Registro operativo tra sessioni. Aggiornarlo alla fine di ogni task, anche se non riuscito. Non registrare come fatto ciò che è soltanto pianificato.
 
 ## Stato attuale
+- **2026-10-26 B4/possesso equipaggiamento:** implementato e verificato con96 mirati, suite238/typecheck/build e browser. Quantità, pendenti e rimozioni visibili nel dettaglio carta. Memoria corrente docs/PROGRESS-GAMEPLAY.md; GitHub/Vercel autorizzati dopo verifica, deploy Git automatici disabilitati. Carte gratuite/bonus separati.
 - **B9 verificato, integrazione autorizzata:** piano approvato il 2026-10-25 ed eseguito direttamente in sequenza su `work/b9-accesso-zone`. Accesso Foresta1/Città5/Torre8 prima di pickEnemy/Fight, attesa ready, URL e select protetti, ritorno con carta canonica; nessuna modifica a salvataggi o regole B6/B10. Tre regressioni rosse prima del fix; 15 test mirati, suite223/223, typecheck e build superati; QA1–10 con Battle reale/store in memoria (timer revocato, livello senza riavvio, zero scritture dal blocco). Dev ripristinato su3103; warning lockfile esterno preesistente. Merge --no-ff e unico push GitHub autorizzati dall’utente nel turno successivo; codice applicativo identico al lotto verificato, nessun deploy/preview e Vercel disabilitato. SHA remoto ed esito nella risposta dell’integrazione, senza secondo push di sole note. Piano/prove: `docs/superpowers/plans/2026-10-25-b9-accesso-zone.md`.
 - **Lotto B6/Trappola:** branch `work/audit-b6-trappola`, base main `b188768`. Regola approvata esplicitamente dall’utente il 2026-10-25, compresa la sconfitta simultanea; autorizzati anche merge/push solo GitHub.
 - **Comportamento:** una carica riflette il 50% del danno finale della prossima risposta nemica, incluso il colpo immediato. Arrotondamento per difetto, nessun limite agli HP residui, nessuna riduzione del danno subito o nuovo critico/difesa. Ricarica4/rotazione e decrementi precedenti invariati.
@@ -349,6 +350,7 @@
 - **Rischi residui:** `legacyToRpg` conserva ancora il fallback a 50; `Card.stats`, `Enemy`, `EquipmentItem` e `BattleStats` usano ancora i nomi italiani con accento finché non si fanno i sotto-task.
 
 ## Prossima azione esatta
+**Aggiornamento Gameplay2026-10-26:** verificare il rilascio B4, seguendo docs/PROGRESS-GAMEPLAY.md; non rieseguire B9 o anticipare bonus/carte gratuite.
 **Fase corrente:** l’utente ha autorizzato merge --no-ff e unico push GitHub di B9 il 2026-10-25, con Vercel disabilitato. Verifiche già concluse e riusate solo sul contenuto applicativo invariato; controllare SHA/stati remoti dopo il push e riportarli nella risposta, senza secondo push documentale. Prossimo singolo punto B10: identità e ripetibilità dei boss, prima di implementare nuove regole. Note B10 locali e file utente preservati. Nessun subagente automatico.
 
 1. B9: merge/push solo GitHub autorizzati, Vercel disabilitato; SHA/stati remoti nella risposta, senza secondo push di sole note. B6 resta concluso.

@@ -9,12 +9,15 @@ import type { ItemsData, SaveData } from '../types';
 import type { CollectionData } from './collection';
 import { COST_SINGLE, COST_TEN, pullOne, pullTen, type Rng } from './gacha';
 import * as state from './state';
+import { changeEquipment, getEquipmentOwnership, EquipmentRuleError, type EquipmentActionResult, type EquipmentOwnership } from './equipment-ownership';
+import type { EquipSlot } from '../data/equipment';
 
 export interface GameSnapshot {
   save: SaveData;
   collection: CollectionData;
   currency: number;
   items: ItemsData;
+  equipmentOwnership: EquipmentOwnership;
   /** false se in questo momento i progressi non vengono scritti su disco. */
   saving: boolean;
   saveWarning?: string;
@@ -37,6 +40,8 @@ export interface GameStore {
   toggleCard(card: Card): boolean;
   spend(amount: number): boolean;
   earn(amount: number): void;
+  equip(cardName: string, slot: EquipSlot, itemName: string): EquipmentActionResult;
+  unequip(cardName: string, slot: EquipSlot): EquipmentActionResult;
   updateSave(fn: (s: SaveData) => SaveData): void;
   updateItems(fn: (i: ItemsData) => ItemsData): void;
 }
@@ -64,6 +69,7 @@ export function createGameStore(storage: KeyValueStore | null, options: StoreOpt
     collection: save.collection,
     currency: save.currency.fragments,
     items: state.itemsView(save),
+    equipmentOwnership: getEquipmentOwnership(save),
     saving: writable && !persistFailed && !loaded.session.hasConflict(),
     ...(loaded.session.hasConflict()
       ? { saveWarning: 'Il salvataggio è cambiato in un’altra scheda. Ricarica la pagina prima di continuare.' }
@@ -107,6 +113,18 @@ export function createGameStore(storage: KeyValueStore | null, options: StoreOpt
     current = derive();
     for (const listener of listeners) listener(current);
     return persisted;
+  }
+
+  function equipmentAction(cardName: string, slot: EquipSlot, itemName: string | null): EquipmentActionResult {
+    if (!writable || loaded.session.hasConflict()) return { ok: false, reason: 'save-unavailable' };
+    try {
+      const next = changeEquipment(save, cardName, slot, itemName);
+      if (next === save) return { ok: true, changed: false };
+      return commit(next, true) ? { ok: true, changed: true } : { ok: false, reason: 'save-unavailable' };
+    } catch (error) {
+      if (error instanceof EquipmentRuleError) return { ok: false, reason: error.reason };
+      throw error;
+    }
   }
 
   return {
@@ -169,10 +187,18 @@ export function createGameStore(storage: KeyValueStore | null, options: StoreOpt
       if (loaded.session.hasConflict()) return;
       commit(state.earn(save, amount));
     },
+    equip: (cardName, slot, itemName) => equipmentAction(cardName, slot, itemName),
+    unequip: (cardName, slot) => equipmentAction(cardName, slot, null),
     updateSave(fn) {
       if (loaded.session.hasConflict()) return;
       const before = state.saveView(save);
-      commit(state.applySaveView(save, before, fn(before)));
+      try {
+        const next = state.applySaveView(save, before, fn(before));
+        commit(next, next.equipment !== save.equipment);
+      } catch (error) {
+        if (!(error instanceof EquipmentRuleError)) throw error;
+        notify('Equipaggiamento non disponibile: verifica possesso, slot e copie libere.');
+      }
     },
     updateItems(fn) {
       if (loaded.session.hasConflict()) return;

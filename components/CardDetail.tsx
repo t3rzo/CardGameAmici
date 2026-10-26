@@ -13,6 +13,7 @@ import SafeImg from './SafeImg';
 import { imageUrl, soundUrl } from '@/lib/assets';
 import type { Card } from '@/lib/data/cards';
 import { SLOT_LABELS, type EquipmentItem, type EquipSlot } from '@/lib/data/equipment';
+import type { EquipmentReason } from '@/lib/game/equipment-ownership';
 import { isOwned } from '@/lib/game/collection';
 import { flash, pastaRain, playGlitchSound, spawnParticles } from '@/lib/fx';
 import { RARITY_COLORS } from '@/lib/rarity';
@@ -28,6 +29,13 @@ const STAT_ROWS = [
 
 const SLOTS: EquipSlot[] = ['weapon', 'armor', 'accessory'];
 const CYBER_CARD = 'Michele e Cesarini';
+const EQUIPMENT_MESSAGES: Record<EquipmentReason, string> = {
+  'card-unavailable': 'Devi possedere questa carta prima di equipaggiarla.',
+  'unknown-item': 'Questo oggetto non è disponibile nel catalogo.',
+  'wrong-slot': 'Questo oggetto non è adatto allo slot scelto.',
+  'insufficient-copies': 'Non ci sono copie libere. Rimuovi un’assegnazione o trova un’altra copia.',
+  'save-unavailable': 'Impossibile aggiornare il salvataggio. Ricarica e riprova.',
+};
 
 type Phase = 'normal' | 'glitch' | 'cyber';
 
@@ -40,6 +48,7 @@ export default function CardDetail({ card, onCyber }: { card: Card; onCyber: () 
   const mutedRef = useRef(false);
   const [phase, setPhase] = useState<Phase>('normal');
   const [slot, setSlot] = useState<EquipSlot | null>(null);
+  const [equipmentMessage, setEquipmentMessage] = useState('');
   const audioRef = useRef<CardAudioController | null>(null);
   const equipmentDialog = useRef<HTMLDialogElement>(null);
   const onCyberRef = useRef(onCyber);
@@ -48,6 +57,8 @@ export default function CardDetail({ card, onCyber }: { card: Card; onCyber: () 
   const isCyberCard = card.name === CYBER_CARD;
   const owned = isOwned(game.collection, card.name);
   const equipped = owned ? game.save.equipped[card.name] ?? {} : {};
+  const assignments = game.equipmentOwnership.assignments.filter(a => a.cardName === card.name || a.status === 'pending');
+  const selectedAssignment = slot ? game.equipmentOwnership.assignments.find(a => a.cardName === card.name && a.slot === slot) : undefined;
 
   useEffect(() => {
     const timers: number[] = [];
@@ -100,12 +111,18 @@ export default function CardDetail({ card, onCyber }: { card: Card; onCyber: () 
   }
 
   function equip(item: EquipmentItem) {
-    game.updateSave((s) => ({
-      ...s,
-      equipped: { ...s.equipped, [card.name]: { ...s.equipped[card.name], [item.slot]: item } },
-    }));
-    game.notify(`✓ ${item.nome} equipaggiato!`);
-    setSlot(null);
+    if (!slot) return;
+    const result = game.equip(card.name, slot, item.nome);
+    const message = result.ok ? (result.changed ? `✓ ${item.nome} equipaggiato!` : 'Oggetto già assegnato.') : EQUIPMENT_MESSAGES[result.reason];
+    setEquipmentMessage(message);
+    if (result.ok) { game.notify(message); setSlot(null); }
+  }
+
+  function unequip(cardName: string, targetSlot: EquipSlot) {
+    const result = game.unequip(cardName, targetSlot);
+    const message = result.ok ? 'Assegnazione rimossa. Le copie nell’inventario sono conservate.' : EQUIPMENT_MESSAGES[result.reason];
+    setEquipmentMessage(message);
+    game.notify(message);
   }
 
   useEffect(() => {
@@ -169,10 +186,19 @@ export default function CardDetail({ card, onCyber }: { card: Card; onCyber: () 
           <h2>Al suo fianco</h2>
           <div className="rs-detail-slots">{SLOTS.map((s) => {
             const item = equipped[s];
-            return <button type="button" key={s} className="rs-detail-slot" onClick={() => setSlot(s)}>
+            return <button type="button" key={s} className="rs-detail-slot" disabled={!owned} aria-label={`Scegli ${SLOT_LABELS[s].singular.toLowerCase()}`} onClick={() => { setEquipmentMessage(''); setSlot(s); }}>
               <span aria-hidden="true">{SLOT_LABELS[s].icon}</span><span>{SLOT_LABELS[s].singular}<strong style={{ color: item ? RARITY_COLORS[item.rarity] : undefined }}>{item ? item.nome : 'Nessun oggetto'}</strong></span>
             </button>;
           })}</div>
+          {!owned && <p>Possiedi questa carta per assegnarle nuovi oggetti.</p>}
+          {!slot && equipmentMessage && <p role="status">{equipmentMessage}</p>}
+          {assignments.length > 0 && <ul aria-label="Assegnazioni equipaggiamento">{assignments.map(a => (
+            <li key={`${a.cardName}|${a.slot}`}>
+              <p><strong>{a.itemName}</strong> · {a.cardName} · {SLOT_LABELS[a.slot].singular}</p>
+              {a.status === 'pending' && <p><strong>Da regolarizzare</strong> — {a.reasons.map(reason => EQUIPMENT_MESSAGES[reason]).join(' ')}</p>}
+              <button type="button" className="rs-detail-collect" aria-label={`Rimuovi ${a.itemName} da ${a.cardName}`} onClick={() => unequip(a.cardName, a.slot)}>Rimuovi assegnazione</button>
+            </li>
+          ))}</ul>}
         </section>
         {card.extraGif && <details className="rs-detail-scene"><summary>Il suo mondo</summary><SafeImg src={card.extraGif} loading="lazy" alt={`Scena di ${card.name}`} /><p className="rs-detail-motion-note">La scena animata è nascosta perché hai attivato la riduzione del movimento.</p></details>}
       </div>
@@ -181,7 +207,7 @@ export default function CardDetail({ card, onCyber }: { card: Card; onCyber: () 
       <dialog className="rs-equipment-dialog" ref={equipmentDialog} aria-label={`Equipaggia ${card.name}`}
         onCancel={(event) => { event.preventDefault(); setSlot(null); }}
         onClick={(event) => { if (event.target === event.currentTarget) setSlot(null); }}>
-        {slot && <EquipModal embedded slot={slot} cardName={card.name} onPick={equip} onClose={() => setSlot(null)} />}
+        {slot && <EquipModal embedded slot={slot} cardName={card.name} stock={game.equipmentOwnership.stock} selectedItemName={selectedAssignment?.itemName} selectedUsable={selectedAssignment?.status === 'usable'} message={equipmentMessage} onPick={equip} onClose={() => setSlot(null)} />}
       </dialog>
     </article>
   );

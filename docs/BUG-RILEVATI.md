@@ -8,7 +8,7 @@ Restano **3 problemi funzionali confermati**: B4, B10 e B11. Non sono 3 crash: c
 
 | Priorità | ID | Impatto attuale | Prossima azione |
 |---|---|---|---|
-| Alta, decisione necessaria | B4 | Carte e oggetti gratuiti aggirano acquisizione/inventario | Concordare se eliminare le aggiunte libere e come gestire gli oggetti già assegnati |
+| Alta, decisione necessaria | B4 | Carte gratuite ancora da decidere; possesso equipaggiamento corretto | Concordare separatamente le aggiunte libere delle carte |
 | Alta | B10 | Bonus equipaggiamento e pozioni non utilizzabili nel combattimento | Integrare prima i bonus, poi il consumo delle pozioni in un task distinto |
 | Media | B11 | Missioni giornaliere mostrate senza completamento/premi operativi | Collegare eventi e ricompense una sola volta, senza migrare tutto insieme |
 
@@ -18,11 +18,11 @@ Restano **3 problemi funzionali confermati**: B4, B10 e B11. Non sono 3 crash: c
 
 ## 1. Problemi attuali confermati
 
-### B4 — Carte ed equipaggiamento ottenibili gratis dal catalogo
+### B4 — Possesso equipaggiamento corretto; carte gratuite separate
 
-- **Impatto:** il percorso gacha può essere aggirato; il selettore equipaggiamento offre l’intero catalogo degli oggetti senza verificare l’inventario.
-- **Verifica:** confermato nel codice: `CardDetail` → `addCards` aggiunge senza spendere Fragment; [EquipModal](../components/EquipModal.tsx) filtra `EQUIPMENT` solo per slot; `CardDetail.equip` scrive l’oggetto scelto senza controllo del possesso.
-- **Intervento proposto:** decidere se sono funzioni di sviluppo o regole volute; poi applicare controlli coerenti nel livello dati, non solo nei pulsanti. **Priorità alta, con decisione di gioco richiesta.**
+- Corretto il2026-10-26: quantità e possesso validati anche tramite updateSave, selettore limitato al posseduto, vecchi riferimenti conservati e rimozioni esplicite.
+- Prove:96 test mirati, suite238/typecheck/build e browser; docs/superpowers/reviews/2026-10-26-b4-possesso-esito.md.
+- Resta aperta la scelta CardDetail/addCards che aggiunge carte gratis. Non modificata; bonus e ritrovamenti restano lotti separati.
 
 ### B9 — ✓ Accesso alle zone vincolato al livello (2026-10-25)
 

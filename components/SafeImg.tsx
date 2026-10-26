@@ -2,6 +2,12 @@
 import type { ImgHTMLAttributes } from 'react';
 import { FALLBACK_IMAGE } from '@/lib/assets';
 
+export function applyImageFallback(image: Pick<HTMLImageElement, 'src' | 'removeAttribute'>) {
+  image.removeAttribute('srcset');
+  image.removeAttribute('sizes');
+  if (!image.src.endsWith(FALLBACK_IMAGE)) image.src = FALLBACK_IMAGE;
+}
+
 /** Immagine con fallback locale: se il file manca (asset non ancora aggiunti) mostra un segnaposto. */
 export default function SafeImg({ alt = '', ...props }: ImgHTMLAttributes<HTMLImageElement>) {
   return (
@@ -9,8 +15,7 @@ export default function SafeImg({ alt = '', ...props }: ImgHTMLAttributes<HTMLIm
       alt={alt}
       {...props}
       onError={(e) => {
-        const el = e.currentTarget;
-        if (!el.src.endsWith(FALLBACK_IMAGE)) el.src = FALLBACK_IMAGE;
+        applyImageFallback(e.currentTarget);
       }}
     />
   );

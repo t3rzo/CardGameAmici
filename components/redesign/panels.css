@@ -15,7 +15,7 @@
 .rs-task-list p { font-size:13px; color:var(--rs-silver,#c0c8e0); margin-block:7px 12px; }
 .rs-task-reward { display:flex; align-items:center; gap:7px; color:var(--rs-gold,#f3cf88); font-size:12px; }
 .rs .rs-panel-summary { font-size:13px; color:var(--rs-silver); margin-block:24px 12px; }
-.rs-panel-cards a { display:flex; align-items:center; gap:14px; padding:16px 0; border-bottom:1px solid var(--rs-line); }
+.rs-panel-cards a { display:flex; align-items:center; gap:14px; padding:16px 0; border-bottom:1px solid var(--rs-line); color:inherit; text-decoration:none; }
 .rs-panel-cards img { width:58px; height:76px; object-fit:cover; border-radius:5px 5px 16px 5px; }
 .rs-panel-cards a>div { flex:1; min-width:0; }
 .rs-panel-cards p { color:var(--rs-amethyst); font-size:12px; margin-block:5px; }

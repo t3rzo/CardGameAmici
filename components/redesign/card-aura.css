@@ -39,3 +39,5 @@
 @keyframes rs-astral-breath { from { opacity:.65; } to { opacity:1; } }
 @keyframes rs-network-scan { to { transform:translateY(450%); } }
 @media(prefers-reduced-motion:reduce) { .rs-card-aura,.rs-card-aura *,.rs-card-aura *::after { animation:none!important; } }
+.rs-card-aura[data-visible=false] *,.rs-card-aura[data-visible=false] *::after,
+html[data-rs-hidden=true] .rs-card-aura *,html[data-rs-hidden=true] .rs-card-aura *::after { animation-play-state:paused!important; }

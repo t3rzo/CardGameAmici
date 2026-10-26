@@ -1,0 +1,14 @@
+.rs-loading { min-height:100dvh; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:28px; padding:32px 24px; box-sizing:border-box; background:#0b1028; color:#f6f0e2; font-family:Figtree,system-ui,sans-serif; text-align:center; }
+.rs-loading-emblem { position:relative; width:104px; height:104px; display:grid; place-items:center; color:#f0cf92; }
+.rs-loading-emblem>span { position:absolute; inset:0; border:1px solid #ac95ff55; border-top-color:#f0cf92; border-radius:50%; animation:rs-loading-orbit 2.4s linear infinite; }
+.rs-loading-emblem>span:nth-child(2) { inset:12px; border-color:#ac95ff33; border-bottom-color:#ac95ff; animation-direction:reverse; animation-duration:3.6s; }
+.rs-loading-emblem b { font-size:48px; font-weight:400; }
+.rs-loading h1 { margin:0; font:500 clamp(19px,4vw,28px)/1.5 Unbounded,system-ui,sans-serif; letter-spacing:-.025em; }
+.rs-loading p { margin:14px auto 0; max-width:44ch; color:#b7bed8; font-size:14px; line-height:1.65; }
+.rs-loading button { min-height:44px; padding:12px 22px; border:1px solid #f0cf9280; border-radius:10px; background:#f0cf92; color:#17162b; font:600 14px Figtree,system-ui,sans-serif; cursor:pointer; }
+.rs-loading button:hover { background:#ffe3b0; }.rs-loading button:focus-visible { outline:3px solid #ac95ff; outline-offset:5px; }
+.rs-loading-signature { margin-top:20px; font-size:12px; color:#b7bed8; letter-spacing:.06em; }
+.rs-loading-emblem[data-error=true]>span { animation:none; border-color:#ac95ff55; }
+@keyframes rs-loading-orbit { to { transform:rotate(360deg); } }
+@media(prefers-reduced-motion:reduce) { .rs-loading-emblem>span { animation:none; } }
+html[data-rs-hidden=true] .rs-loading-emblem>span { animation-play-state:paused; }

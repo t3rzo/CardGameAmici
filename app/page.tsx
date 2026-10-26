@@ -1,6 +1,5 @@
-import Gallery from '@/components/Gallery';
+import { redirect } from 'next/navigation';
 
-export default async function Page({ searchParams }: { searchParams: Promise<{ author?: string }> }) {
-  const { author } = await searchParams;
-  return <Gallery author={author ?? ''} />;
+export default function Page() {
+  redirect('/hub');
 }

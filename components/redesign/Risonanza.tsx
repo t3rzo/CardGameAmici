@@ -5,6 +5,7 @@ import './risonanza.css';
 import { Glyph, RollingNumber } from './RisonanzaUI';
 import { CardAura } from './CardAura';
 import SummonReveal from './SummonReveal';
+import SummonCharge from './SummonCharge';
 import { rarityPresentation } from '@/lib/rarity-presentation';
 
 export interface Portrait { name: string; description: string; rarity: string; image: string; srcSet?: string; sizes?: string }
@@ -48,6 +49,7 @@ export default function Risonanza(props: RisonanzaProps) {
   const [phase, setPhase] = useState<'idle' | 'requesting' | 'charging' | 'results'>('idle');
   const [message, setMessage] = useState('');
   const [results, setResults] = useState<Portrait[] | null>(null);
+  const [pullCount, setPullCount] = useState<1 | 10>(1);
   const lock = useRef(false);
   const mounted = useRef(true);
   const pending = useRef<Portrait[]>([]);
@@ -59,6 +61,7 @@ export default function Risonanza(props: RisonanzaProps) {
   }, [phase]);
 
   function reveal() {
+    if (!mounted.current || !pending.current.length) return;
     if (timer.current) clearTimeout(timer.current);
     timer.current = null;
     setResults(pending.current);
@@ -66,6 +69,7 @@ export default function Risonanza(props: RisonanzaProps) {
   }
   function dismiss() {
     setResults(null);
+    pending.current = [];
     setPhase('idle');
     lock.current = false;
   }
@@ -73,6 +77,8 @@ export default function Risonanza(props: RisonanzaProps) {
     if (lock.current) return;
     summonOrigin.current = trigger;
     lock.current = true;
+    setPullCount(count);
+    pending.current = [];
     setMessage('');
     setPhase('requesting');
     try {
@@ -83,7 +89,7 @@ export default function Risonanza(props: RisonanzaProps) {
       }
       pending.current = response.cards;
       setPhase('charging');
-      timer.current = setTimeout(reveal, window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 20 : 1000);
+      timer.current = setTimeout(reveal, window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 1450);
     } catch {
       if (mounted.current) { setMessage('Evocazione non riuscita. Controlla il saldo prima di riprovare.'); setPhase('idle'); lock.current = false; }
     }
@@ -123,7 +129,6 @@ export default function Risonanza(props: RisonanzaProps) {
             {screen === 'hub' ? <><MagneticButton onClick={() => onScreen('summon')}><Glyph name="star" /> Entra nelle evocazioni <Glyph name="arrow" size={18} /></MagneticButton><button type="button" className="rs-text-button" onClick={() => onNavigate('gallery')}>Esplora tutti i personaggi <Glyph name="arrow" size={15} /></button></> : <div className="rs-banner-note">Personaggio in vetrina.<br />Le probabilità del catalogo rimangono invariate.</div>}
           </div>
           <div className="rs-stage-bottom"><span>Legami straordinari. Persone reali.</span><div className="rs-featured" aria-label="Personaggi in vetrina">{featured.map((card, i) => <button type="button" key={card.name} aria-label={`Mostra ${card.name}`} aria-pressed={selected === i} onClick={() => setSelected(i)} disabled={busy}><img src={card.image} srcSet={card.srcSet} sizes="48px" loading="lazy" alt="" /><CardAura card={card} quiet /><span>{card.name}</span></button>)}</div></div>
-          {phase === 'charging' && <div className="rs-charge" role="status"><Glyph name="star" size={72} /><h3>Una nuova risonanza.</h3><p>Il tuo prossimo incontro sta per rivelarsi.</p><button type="button" className="rs-text-button" onClick={reveal}>Mostra subito</button></div>}
         </section>
 
         {screen === 'summon' ? <>
@@ -140,6 +145,7 @@ export default function Risonanza(props: RisonanzaProps) {
         <footer className="rs-footer"><span>CardGameAmici</span><span>Ogni Amico ha la sua storia.</span>{demo && <span>Risonanza — concept UI</span>}</footer>
       </main>
     </div>
+    {(phase === 'requesting' || phase === 'charging') && <SummonCharge count={pullCount} ready={phase === 'charging'} onReveal={reveal} />}
     {results && <SummonReveal cards={results} onClose={dismiss} demo={demo} />}
   </div>;
 }

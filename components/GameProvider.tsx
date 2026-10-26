@@ -6,6 +6,7 @@ import { createGameStore, type GameSnapshot, type GameStore } from '@/lib/game/s
 import { DEFAULT_SAVE, type ItemsData, type SaveData } from '@/lib/types';
 import { holdGameTabLock } from '@/lib/tab-lock';
 import { getBrowserStorage } from '@/lib/storage';
+import GameLoading from './redesign/GameLoading';
 
 export type GameState = GameSnapshot & { ready: boolean };
 
@@ -100,11 +101,7 @@ export default function GameProvider({ children }: { children: ReactNode }) {
   return (
     <GameContext.Provider value={value}>
       {store ? <Fragment key={saveGeneration}>{children}</Fragment> : (
-        <div className="save-warning" role={accessUnavailable ? 'alert' : 'status'}>
-          {accessUnavailable
-            ? 'Impossibile aprire il salvataggio in sicurezza. Riprova ricaricando la pagina con un browser aggiornato.'
-            : 'Accesso al salvataggio in attesa. Se il gioco è aperto in un’altra scheda, chiudila per continuare qui.'}
-        </div>
+        <GameLoading unavailable={accessUnavailable} waitingForSave />
       )}
       {toast && <div className="hint-toast" role="status">{toast}</div>}
     </GameContext.Provider>

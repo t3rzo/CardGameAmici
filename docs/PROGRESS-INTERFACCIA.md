@@ -29,6 +29,11 @@ Gameplay/economia/progressione (B4/B8/B10/B11/B16) restano nell’altra strada (
 - Evidenze locali: `/private/tmp/b14-browser-evidence.json`, `/private/tmp/b14-audio-mancante.png`, `/private/tmp/b14-server.log`; fixture `/private/tmp/b14-build.cjs` e `/private/tmp/b14-serve.py`. Temporanei fuori repository, nessun salvataggio reale usato. Errore di sintassi iniziale nel solo mock Link della fixture corretto prima della prova, nessuna modifica applicativa.
 - Solo memoria aggiornata: nessun fix, nessun test artificiale, nessun typecheck/build/suite completa ripetuti perché il codice è invariato. Nessun merge/push/deploy; Vercel mantiene git.deploymentEnabled=false. Non riaperti B6/B9 né fix audio precedenti; documenti comuni e Gameplay preservati.
 
+## Lotto visivo approvato — 2026-10-26
+- Animazioni gacha, caricamento reale e ingresso iniziale su /hub approvati dall'utente, con merge in main e pubblicazione soltanto GitHub. Tre commit f747858/fde0831/91730bd integrati --no-ff sopra dde0a22, senza alterare B4, audio o il fallback immagini già pubblicati.
+- Dettagli e prove browser desktop/mobile: [PROGRESS-ANIMAZIONI.md](PROGRESS-ANIMAZIONI.md). Verifica integrata: 241/241 test, typecheck, build e diff-check PASS; git.deploymentEnabled=false. Stato SHA remoto e controlli post-push nella risposta, nessun secondo push di note.
+- Checkout Desktop e modifiche non committate delle altre chat preservati; integrazione nel checkout isolato della chat animazioni. Nessun deploy o modifica ai salvataggi pubblicati.
+
 ## Prossima azione
 Fallback foto responsive corretto e verificato; consegnare confronto prima/dopo e pubblicazione. Non aggiungere asset mancanti o modificare Gameplay. Prossimo singolo bug da scegliere soltanto dopo una nuova riproduzione mirata, senza riaprire casi già conclusi o applicare refactor per produrre modifiche.
 

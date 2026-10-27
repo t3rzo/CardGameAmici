@@ -1,22 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { createElement } from 'react';
-import { renderToStaticMarkup } from 'react-dom/server';
-import MichelePassivesPanel from '../components/MichelePassivesPanel';
-import { createMichelePassives } from '../lib/game/michele-passives';
 import { createTransformationAudio } from '../lib/transformation-audio';
-
-test('pannello: contatore, disponibilità di Fondatore e forma sbloccata sono leggibili', () => {
-  const fresh = createMichelePassives('Michele Castaldo')!;
-  assert.equal(renderToStaticMarkup(createElement(MichelePassivesPanel, { state: null })), '');
-  const base = renderToStaticMarkup(createElement(MichelePassivesPanel, { state: { ...fresh, attacks: 2 } }));
-  assert.match(base, /Prossimo colpo \+33%/);
-  assert.match(base, /Fondatore/); assert.match(base, /Disponibile/);
-  assert.match(base, /Sotto il 33%/); assert.match(base, /63%/);
-  const transformed = renderToStaticMarkup(createElement(MichelePassivesPanel, { state: { ...fresh, founderUsed: true, form: 'ssj3' } }));
-  assert.match(transformed, /Consumata/); assert.match(transformed, /Attiva/);
-  assert.match(transformed, /66%/); assert.match(transformed, /33%/);
-});
 
 class Param { value = 0; setValueAtTime(v: number) { this.value = v; } linearRampToValueAtTime() {} exponentialRampToValueAtTime() {} }
 class Node { gain = new Param(); frequency = new Param(); type = ''; buffer: unknown; loop = false; starts = 0; stops = 0; disconnects = 0; startTimes: number[] = []; stopTimes: number[] = []; onended: (() => void) | null = null;

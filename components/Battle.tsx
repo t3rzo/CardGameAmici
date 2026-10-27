@@ -12,6 +12,7 @@ import { CardAura } from './redesign/CardAura';
 import { rarityPresentation } from '@/lib/rarity-presentation';
 import './redesign/combat.css';
 import './redesign/michele.css';
+import './redesign/passives.css';
 import { actionReady, damageRange, skillPreview, formatCombatStat } from './redesign/combat-presentation';
 import { imageUrl } from '@/lib/assets';
 import { findCard } from '@/lib/data/cards';
@@ -26,7 +27,7 @@ import { resolveShieldedHit, shieldDefense, type ShieldEffect } from '@/lib/game
 import { resolvePlayerAction } from '@/lib/game/player-actions';
 import { createMichelePassives, passiveStats, resolveMicheleAttack, resolveMicheleResponse, completeMicheleTransformation, TRANSFORMATION_MS, SSJ3_IMAGE } from '@/lib/game/michele-passives';
 import { createTransformationAudio, type TransformationAudio } from '@/lib/transformation-audio';
-import MichelePassivesPanel from './MichelePassivesPanel';
+import CharacterPassivesPanel from './CharacterPassivesPanel';
 import MicheleTransformation from './MicheleTransformation';
 import MicheleKiAura from './MicheleKiAura';
 import {
@@ -476,7 +477,7 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry, transformati
           <div className="rs-command-retreat"><p>Ogni mossa conta.</p><button type="button" className="rs-flee-action" disabled={!ready} onClick={flee}>Tenta la fuga<Glyph name="arrow" size={16} /></button><span>Se fallisce, il nemico risponde.</span></div>
         </div>
       </div>
-      <MichelePassivesPanel state={b.current.passives} />
+      {b.current.passives && <CharacterPassivesPanel name={name} state={b.current.passives} context="battle" />}
       {b.current.passives && <fieldset className="rs-transformation-audio">
         <legend>Audio trasformazione</legend>
         <button type="button" aria-pressed={transformationMuted} onClick={() => {

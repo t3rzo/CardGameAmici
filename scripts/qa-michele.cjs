@@ -10,11 +10,11 @@ import {newGameSave} from '${root}/lib/save';import {SAVE_KEY} from '${root}/lib
 const params=new URLSearchParams(location.search),name=params.get('card')||'Michele Castaldo';
 Math.random=()=>.99;
 window.qa={player:{attack:30,health:100,defense:10,speed:100,critChance:0},enemy:{nome:'Mario Postongino',img:'Mario Postongino.png',lvl:1,xpDrop:35,ffMin:10,ffMax:10,stats:{attack:30,health:1000,defense:10,speed:1}},skills:(params.get('skills')||'potere_furia,scudo_duramento').split(',')};
-const seed=newGameSave(1800000000000);seed.player={level:8,xp:250};seed.collection={[name]:{collectedAt:1,level:1,xp:0}};seed.currency.fragments=1000;
+const seed=newGameSave(1800000000000);seed.player={level:8,xp:250};seed.collection={[name]:{collectedAt:1,level:1,xp:0},'Antonio Marino':{collectedAt:2,level:1,xp:0}};seed.currency.fragments=1000;seed.inventory.items=['Pugnale da Cucina'];seed.equipment={[name]:{weapon:'Pugnale da Cucina'}};
 const data=new Map([[SAVE_KEY,JSON.stringify(seed)]]);let writes=0;const storage={getItem:k=>data.get(k)??null,setItem:(k,v)=>{writes++;data.set(k,v)}};
 const store=createGameStore(storage,{clock:()=>1800000000000});const C=createContext(null);
 window.qa.report=()=>({writes,save:store.getState(),persisted:JSON.parse(data.get(SAVE_KEY))});
-export function QAProvider({children}){const[state,setState]=useState(store.getState()),[route,navigate]=useState(params.has('detail')?'/detail':'/battle');useEffect(()=>store.subscribe(setState),[]);window.qa.navigate=navigate;return <C.Provider value={{game:{...state,...store,ready:true,saving:true,snapshot:()=>store.getState(),notify:()=>{}},route,navigate,name}}><details id="qa-controls" style={{padding:12,background:'#eef',color:'#112'}}><summary>Controlli QA · solo memoria</summary>
+export function QAProvider({children}){const[state,setState]=useState(store.getState()),[route,navigate]=useState(params.has('detail')?'/gallery?author='+encodeURIComponent(name):params.has('view')?'/'+params.get('view'):'/battle');useEffect(()=>store.subscribe(setState),[]);window.qa.navigate=navigate;return <C.Provider value={{game:{...state,...store,ready:true,saving:true,snapshot:()=>store.getState(),notify:()=>{}},route,navigate,name}}><details id="qa-controls" style={{padding:12,background:'#eef',color:'#112'}}><summary>Controlli QA · solo memoria</summary>
 <button onClick={()=>{const b=window.__combat.current;b.playerHp=10;window.qa.enemy.stats.attack=100;window.__forceRender()}}>QA letale</button>
 <button onClick={()=>{const b=window.__combat.current;b.playerHp=10;b.enemyHp=30;b.trap=.5;window.qa.enemy.stats.attack=100;window.__forceRender()}}>QA riflesso letale</button>
 <button onClick={()=>{window.__combat.current.passives.founderUsed=true;window.__forceRender()}}>QA consuma Fondatore</button>
@@ -26,12 +26,12 @@ export function QAProvider({children}){const[state,setState]=useState(store.getS
 export function useGame(){return useContext(C).game}export function useQARoute(){return useContext(C)}
 `);
 fs.writeFileSync(out+'/entry.jsx',`
-import React from 'react';import {createRoot} from 'react-dom/client';import {QAProvider,useQARoute} from '${root}/components/GameProvider';import Battle from '${root}/components/Battle';import Detail from '${root}/components/CardDetail';import Frame from '${root}/components/redesign/CatalogFrame';import {findCard} from '${root}/lib/data/cards';
+import React from 'react';import {createRoot} from 'react-dom/client';import {QAProvider,useQARoute} from '${root}/components/GameProvider';import Battle from '${root}/components/Battle';import Gallery from '${root}/components/Gallery';import Collection from '${root}/components/CollectionView';import Adapter from '${root}/components/redesign/NextAdapter';import Frame from '${root}/components/redesign/CatalogFrame';
 import '${root}/app/styles/main.css';import '${root}/app/styles/game.css';import '${root}/app/styles/gacha.css';
-function App(){const{route,name}=useQARoute();return route==='/battle'?<Battle cardName={name} zoneId="foresta"/>:route==='/detail'?<Frame><Detail card={findCard(name)} onCyber={()=>{}}/></Frame>:<Frame><h1>Uscita QA</h1></Frame>}
+function App(){const{route,name}=useQARoute();const url=new URL(route,location.origin);return url.pathname==='/battle'?<Battle cardName={url.searchParams.get('card')||name} zoneId="foresta"/>:url.pathname==='/gallery'?<Gallery author={url.searchParams.get('author')||''}/>:url.pathname==='/collection'?<Collection/>:url.pathname==='/summon'?<Adapter screen="summon"/>:<Frame><h1>Uscita QA</h1></Frame>}
 createRoot(document.getElementById('root')).render(<QAProvider><App/></QAProvider>);
 `);
-fs.writeFileSync(out+'/index.html','<!doctype html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/app.css"><title>Michele · QA in memoria</title></head><body><div id="root"></div><script src="/app.js"></script></body></html>');
+fs.writeFileSync(out+'/index.html','<!doctype html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Unbounded:wght@400;500;600;700;800&display=swap"><link rel="stylesheet" href="/app.css"><title>Personaggi e passive · QA in memoria</title></head><body><div id="root"></div><script src="/app.js"></script></body></html>');
 const esbuild=require(root+'/node_modules/esbuild');
 
 esbuild.build({entryPoints:[out+'/entry.jsx'],bundle:true,outfile:out+'/app.js',platform:'browser',jsx:'automatic',tsconfig:root+'/tsconfig.json',nodePaths:[root+'/node_modules'],plugins:[{name:'in-memory-qa',setup(b){

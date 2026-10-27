@@ -21,9 +21,8 @@ import { RARITY_COLORS } from '@/lib/rarity';
 import { sumStats } from '@/lib/game/stats';
 import { HP_MULTIPLIER, playerBattleStats } from '@/lib/game/battle';
 import { createCardAudio, type CardAudioController, type CardAudioState } from '@/lib/card-audio';
-import { createMichelePassives } from '@/lib/game/michele-passives';
-import MichelePassivesPanel from './MichelePassivesPanel';
-import './redesign/michele.css';
+import CharacterPassivesPanel from './CharacterPassivesPanel';
+import './redesign/passives.css';
 
 const STAT_ROWS = [
   { key: 'attack', label: 'Attacco', cls: 'stat-forza' },
@@ -154,7 +153,7 @@ export default function CardDetail({ card, onCyber }: { card: Card; onCyber: () 
       <div className="rs-detail-info">
         <div className="rs-detail-heading"><h1 id="rs-detail-name">{card.name}</h1><div className="rs-detail-score"><strong>{sumStats(stats)}</strong><span>totale effettivo</span></div></div>
         <p className="rs-detail-story">{isCyberCard && !cyber ? 'Analisi dati in corso…' : card.desc}</p>
-        <MichelePassivesPanel state={createMichelePassives(card.name)} catalog />
+        <a className="rs-detail-passives-link" href="#rs-card-passives">Leggi le passive<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="M12 4v16m-6-6 6 6 6-6" /></svg></a>
 
         <section className="rs-detail-stats" aria-label="Statistiche della carta">
           <h2>Il suo carattere</h2>
@@ -211,6 +210,7 @@ export default function CardDetail({ card, onCyber }: { card: Card; onCyber: () 
         {card.extraGif && <details className="rs-detail-scene"><summary>Il suo mondo</summary><SafeImg src={card.extraGif} loading="lazy" alt={`Scena di ${card.name}`} /><p className="rs-detail-motion-note">La scena animata è nascosta perché hai attivato la riduzione del movimento.</p></details>}
       </div>
 
+      <CharacterPassivesPanel name={card.name} id="rs-card-passives" />
       <section className="rs-detail-company" aria-label="La tua collezione per rarità"><h2>La tua compagnia, per rarità</h2><RarityCounter /></section>
       <dialog className="rs-equipment-dialog" ref={equipmentDialog} aria-label={`Equipaggia ${card.name}`}
         onCancel={(event) => { event.preventDefault(); setSlot(null); }}

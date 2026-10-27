@@ -1,12 +1,5 @@
 /* Estensione della sola arena di Michele; colori e caratteri Risonanza. */
 .rs-michele-counter { color:var(--rs-gold,#f5ce87); font-size:12px; margin:12px 0 0; text-align:center; font-variant-numeric:tabular-nums; }
-.rs-michele-passives { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:24px; margin:24px 0; padding:22px 0; border-block:1px solid var(--rs-line,#abb4d233); }
-.rs-michele-passives>div { min-width:0; }
-.rs-michele-passives strong { display:block; color:var(--rs-ivory,#f3ecdd); font:500 17px/1.4 var(--rs-display,serif); }
-.rs-michele-passives span { display:block; margin-top:5px; color:var(--rs-gold,#f5ce87); font-size:12px; font-variant-numeric:tabular-nums; }
-.rs-michele-passives p { color:var(--rs-silver,#abb4d2); font-size:12px; line-height:1.7; margin:9px 0 0; }
-.rs-michele-passives [data-active="true"] strong { color:var(--rs-gold,#f5ce87); }
-.rs-detail .rs-michele-passives { grid-template-columns:1fr; gap:16px; }
 .rs-transformation-audio { display:flex; flex-wrap:wrap; align-items:center; gap:16px 24px; margin:0 0 24px; padding:0; border:0; color:var(--rs-silver,#abb4d2); font-size:12px; }
 .rs-transformation-audio legend { padding:0; margin-bottom:10px; color:var(--rs-ivory,#f3ecdd); }
 .rs-transformation-audio button { min-height:44px; padding:8px 14px; border:1px solid var(--rs-line,#abb4d233); border-radius:8px; background:#151c3b; color:var(--rs-ivory,#f3ecdd); font:inherit; cursor:pointer; }
@@ -38,7 +31,6 @@
 @keyframes rs-ki-lightning { 0%,20% { opacity:0; stroke-dashoffset:1400; } 45% { opacity:.5; } 60% { opacity:.7; stroke-dashoffset:0; } 100% { opacity:.15; stroke-dashoffset:0; } }
 @keyframes rs-ki-reveal { 0%,32% { opacity:0; transform:scale(.86); } 48% { opacity:.7; } 60%,100% { opacity:1; transform:scale(1); } }
 @media (max-width:600px) {
-  .rs-michele-passives { grid-template-columns:1fr; gap:18px; }
   .rs-ssj3-sequence { padding:16px; }
   .rs-ssj3-focus { width:min(370px,84vw); height:min(64vh,480px); }
   .rs-ssj3-reveal>div { padding:60px 16px 20px; }

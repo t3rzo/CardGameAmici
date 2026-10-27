@@ -21,6 +21,9 @@ import { RARITY_COLORS } from '@/lib/rarity';
 import { sumStats } from '@/lib/game/stats';
 import { HP_MULTIPLIER, playerBattleStats } from '@/lib/game/battle';
 import { createCardAudio, type CardAudioController, type CardAudioState } from '@/lib/card-audio';
+import { createMichelePassives } from '@/lib/game/michele-passives';
+import MichelePassivesPanel from './MichelePassivesPanel';
+import './redesign/michele.css';
 
 const STAT_ROWS = [
   { key: 'attack', label: 'Attacco', cls: 'stat-forza' },
@@ -151,6 +154,7 @@ export default function CardDetail({ card, onCyber }: { card: Card; onCyber: () 
       <div className="rs-detail-info">
         <div className="rs-detail-heading"><h1 id="rs-detail-name">{card.name}</h1><div className="rs-detail-score"><strong>{sumStats(stats)}</strong><span>totale effettivo</span></div></div>
         <p className="rs-detail-story">{isCyberCard && !cyber ? 'Analisi dati in corso…' : card.desc}</p>
+        <MichelePassivesPanel state={createMichelePassives(card.name)} catalog />
 
         <section className="rs-detail-stats" aria-label="Statistiche della carta">
           <h2>Il suo carattere</h2>

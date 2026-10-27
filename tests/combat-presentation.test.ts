@@ -1,11 +1,20 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { damageRange, skillPreview, actionReady } from '../components/redesign/combat-presentation';
+import { damageRange, skillPreview, actionReady, formatCombatStat } from '../components/redesign/combat-presentation';
 import { calcDamage } from '../lib/game/battle';
 import { SKILLS } from '../lib/data/skills';
 
 const player = { attack: 19, defense: 11, speed: 24, health: 100 };
 const enemy = { attack: 15, defense: 5, speed: 10, health: 60 };
+
+test('statistiche trasformate: decimali leggibili e anteprima del terzo colpo uguale al danno reale', () => {
+  assert.equal(formatCombatStat(17.290000000000003), '17,29');
+  assert.equal(formatCombatStat(100), '100');
+  const range = damageRange(49.8, enemy.defense, 1.5, false, 133);
+  assert.equal(range.min, Math.floor(Math.floor(calcDamage(49.8, enemy.defense, () => 1).dmg * 1.5) * 133 / 100));
+  const preview = skillPreview(SKILLS.potere_furia, { ...player, attack: 49.8 }, enemy, 100, false, 133);
+  assert.equal(preview.value, `${range.min}–${range.max}`);
+});
 
 test('stima: stessi arrotondamenti dell’attacco e dell’abilità reali, anche al danno minimo', () => {
   for (const [attack, defense] of [[19, 5], [1, 100], [69, 8]]) {

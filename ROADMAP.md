@@ -103,7 +103,7 @@ Ordine suggerito, un task per volta:
 - [x] Nomi/foto nemici richiesti il 2026-10-24: Mario Postongino sostituisce Francesco Orciuoli; Matteo Iazzetta e Cesarini Shadow con foto dedicate. Pool Foresta aggiornato, statistiche/ricompense invariate; 191 test, typecheck/build e browser. Elenco in docs/NEMICI-COMBATTIMENTO.md; B7 separato.
 - [ ] Statistiche effettive di giocatore, carte, nemici ed equipaggiamento.
 - [ ] Turni e ordine di azione.
-- [ ] Abilità e cooldown.
+- [ ] Abilità e cooldown. Michele Castaldo: tre passive e trasformazione implementate/verificate nel ramo locale work/michele-passive2026-10-27, in attesa di revisione visiva/merge; altri personaggi separati.
 - [ ] Vittoria/sconfitta e ricompense.
 - [ ] Nessun blocco dopo la battaglia.
 - [ ] Verifica e sblocco progressivo delle zone.

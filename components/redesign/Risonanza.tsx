@@ -26,6 +26,7 @@ export interface RisonanzaProps {
   tenCost: number;
   canSummon: boolean;
   saveWarning?: string;
+  headerTools?: ReactNode;
   onSummon: (count: 1 | 10) => SummonResponse | Promise<SummonResponse>;
   onNavigate: (destination: 'collection' | 'battle' | 'gallery') => void;
   demo?: boolean;
@@ -107,6 +108,7 @@ export default function Risonanza(props: RisonanzaProps) {
       <div className="rs-wallet">
         {props.energy && <div className="rs-energy" aria-label={`Energia ${props.energy.current} su ${props.energy.max}`}><Glyph name="bolt" size={16} /><span>{props.energy.current}<small>/{props.energy.max}</small></span></div>}
         <div className="rs-currency" aria-label={`Saldo ${fragments} Fragment`}><Glyph name="gem" size={19} /><RollingNumber value={fragments} /><span className="rs-currency-label">Fragment</span></div>
+        {props.headerTools}
         <span className="rs-avatar" aria-label={`Livello ${props.playerLevel}`}>{props.playerLevel}</span>
       </div>
     </header>

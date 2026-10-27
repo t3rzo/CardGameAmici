@@ -8,6 +8,7 @@ import { imageUrl } from '@/lib/assets';
 import { COST_SINGLE, COST_TEN } from '@/lib/game/gacha';
 import { RARITIES, RARITY_WEIGHTS } from '@/lib/rarity';
 import Risonanza, { type Portrait } from './Risonanza';
+import RisonanzaPanels from './RisonanzaPanels';
 
 const toPortrait = (card: Card): Portrait => {
   const image=imageUrl(card.name);
@@ -28,6 +29,7 @@ export default function NextAdapter({screen}:{screen:'hub'|'summon'}) {
   const router=useRouter();
   const owned=CARDS.filter((card)=>Object.hasOwn(game.collection,card.name)).map(toPortrait);
   return <Risonanza screen={screen} onScreen={(next)=>router.push(next==='hub'?'/hub':'/summon')}
+    headerTools={<RisonanzaPanels />}
     saveWarning={game.ready&&!game.saving ? game.saveWarning ?? 'I progressi non vengono salvati.' : undefined}
     fragments={game.currency} playerLevel={game.save.level} ownedCount={owned.length}
     catalogCount={CARDS.length} owned={owned} featured={featured} rates={rates}

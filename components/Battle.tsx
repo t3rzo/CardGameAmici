@@ -11,7 +11,9 @@ import { Glyph } from './redesign/RisonanzaUI';
 import { CardAura } from './redesign/CardAura';
 import { rarityPresentation } from '@/lib/rarity-presentation';
 import './redesign/combat.css';
-import { actionReady, damageRange, skillPreview } from './redesign/combat-presentation';
+import './redesign/michele.css';
+import './redesign/passives.css';
+import { actionReady, damageRange, skillPreview, formatCombatStat } from './redesign/combat-presentation';
 import { imageUrl } from '@/lib/assets';
 import { findCard } from '@/lib/data/cards';
 import { isOwned } from '@/lib/game/collection';
@@ -23,7 +25,11 @@ import { playSfx } from '@/lib/fx';
 import type { Stats } from '@/lib/game/stats';
 import { resolveShieldedHit, shieldDefense, type ShieldEffect } from '@/lib/game/shield';
 import { resolvePlayerAction } from '@/lib/game/player-actions';
-import { resolveTrap } from '@/lib/game/trap';
+import { createMichelePassives, passiveStats, resolveMicheleAttack, resolveMicheleResponse, completeMicheleTransformation, TRANSFORMATION_MS, SSJ3_IMAGE } from '@/lib/game/michele-passives';
+import { createTransformationAudio, type TransformationAudio } from '@/lib/transformation-audio';
+import CharacterPassivesPanel from './CharacterPassivesPanel';
+import MicheleTransformation from './MicheleTransformation';
+import MicheleKiAura from './MicheleKiAura';
 import {
   calcDamage,
   nextZone,
@@ -50,6 +56,7 @@ export default function Battle({ cardName, zoneId }: Props) {
   const owned = !!card && isOwned(game.collection, card.name);
   const { zone, allowed } = resolveBattleZone(zoneId, game.save.level);
   const [round, setRound] = useState(0);
+  const [transformationSound, setTransformationSound] = useState({ volume: .5, muted: false });
   const key = `${name}|${zone.id}|${round}`;
   const [picked, setPicked] = useState<{ key: string; enemy: Enemy } | null>(null);
 
@@ -84,6 +91,8 @@ export default function Battle({ cardName, zoneId }: Props) {
       player={playerBattleStats(card, game.equipmentOwnership)}
       zone={zone}
       enemy={picked.enemy}
+      transformationSound={transformationSound}
+      onTransformationSound={setTransformationSound}
       onRetry={() => { setPicked(null); setRound((r) => r + 1); }}
     /></CatalogFrame>
   );
@@ -95,6 +104,8 @@ interface FightProps {
   zone: Zone;
   enemy: Enemy;
   onRetry: () => void;
+  transformationSound: { volume: number; muted: boolean };
+  onTransformationSound: (settings: { volume: number; muted: boolean }) => void;
 }
 
 interface LogEntry { id: number; text: string }
@@ -105,7 +116,7 @@ function randomSkillKeys(): string[] {
   return Object.keys(SKILLS).sort(() => Math.random() - 0.5).slice(0, 2);
 }
 
-function Fight({ name, player: initialPlayer, zone, enemy, onRetry }: FightProps) {
+function Fight({ name, player: initialPlayer, zone, enemy, onRetry, transformationSound, onTransformationSound }: FightProps) {
   const game = useGame();
   const router = useRouter();
   const [player] = useState(() => initialPlayer);
@@ -124,6 +135,8 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry }: FightProps
     trap: null as number | null,
     rapidity: null as 'pending' | 'active' | null,
     actionsRemaining: 0,
+    passives: createMichelePassives(name),
+    transforming: false,
   });
   const [, render] = useReducer((n: number) => n + 1, 0);
   const [log, setLog] = useState<LogEntry[]>([]);
@@ -133,6 +146,17 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry }: FightProps
   const [enemyImgFailed, setEnemyImgFailed] = useState(false);
   const timers = useRef<number[]>([]);
   const seq = useRef(0);
+  const transformationAudio = useRef<TransformationAudio | null>(null);
+  const { volume: transformationVolume, muted: transformationMuted } = transformationSound;
+
+  useEffect(() => {
+    if (!b.current.passives) return;
+    const audio = createTransformationAudio();
+    audio.setVolume(transformationSound.volume);
+    audio.setMuted(transformationSound.muted);
+    transformationAudio.current = audio;
+    return () => { audio.dispose(); transformationAudio.current = null; };
+  }, []);
 
   const later = (fn: () => void, ms: number) => timers.current.push(window.setTimeout(fn, ms));
   const addLog = (text: string) => setLog((l) => [{ id: ++seq.current, text }, ...l].slice(0, 10));
@@ -151,6 +175,8 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry }: FightProps
   function finish(victory: boolean) {
     if (b.current.over) return;
     b.current.over = true;
+    b.current.transforming = false;
+    transformationAudio.current?.stop();
     b.current.trap = null;
     b.current.playerTurn = false;
     b.current.rapidity = null;
@@ -187,18 +213,20 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry }: FightProps
   }
 
   function enemyTurn() {
-    if (b.current.over || b.current.playerHp <= 0 || b.current.enemyHp <= 0) return;
+    if (b.current.over || b.current.transforming || b.current.playerHp <= 0 || b.current.enemyHp <= 0) return;
     const shield = b.current.shield;
-    const { dmg, shield: remainingShield } = resolveShieldedHit(enemy.stats.attack, player.defense, shield);
-    const response = resolveTrap(dmg, b.current.playerHp, b.current.enemyHp, b.current.trap);
+    const { dmg, shield: remainingShield } = resolveShieldedHit(enemy.stats.attack, passiveStats(player, b.current.passives).defense, shield);
+    const response = resolveMicheleResponse(b.current.passives, dmg, b.current.playerHp, b.current.enemyHp, player.health, b.current.trap);
     b.current.shield = remainingShield;
     b.current.playerHp = response.playerHp;
     b.current.enemyHp = response.enemyHp;
     b.current.trap = response.trap;
+    b.current.passives = response.state;
     playSfx('hit');
     hit('player');
     popup('player', `-${dmg}`, 'normal');
     addLog(`👾 ${enemy.nome} ti infligge ${dmg} danni!`);
+    if (response.founderActivated) addLog('Fondatore: resisti al colpo letale con 1 HP. Carica consumata.');
     if (shield && !remainingShield) addLog('🛡️ Scudo terminato.');
     if (response.reflected > 0) {
       popup('enemy', `-${response.reflected}`, 'normal');
@@ -210,6 +238,23 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry }: FightProps
       b.current.rapidity = null;
       b.current.actionsRemaining = 0;
       later(() => finish(response.outcome === 'victory'), response.outcome === 'victory' ? 400 : 600);
+    } else if (b.current.passives?.form === 'charging') {
+      b.current.transforming = true;
+      b.current.playerTurn = false;
+      transformationAudio.current?.play();
+      addLog('Il ki si risveglia… trasformazione in Super Saiyan 3!');
+      later(() => {
+        if (b.current.over || !b.current.transforming) return;
+        const transformed = completeMicheleTransformation(b.current.passives, b.current.playerHp, player.health);
+        b.current.passives = transformed.state;
+        b.current.playerHp = transformed.playerHp;
+        b.current.transforming = false;
+        transformationAudio.current?.stop();
+        popup('player', `+${transformed.healed}`, 'heal');
+        addLog(`Super Saiyan 3: +${transformed.healed} HP, attacco +66%, difesa +33% fino alla fine dello scontro.`);
+        beginPlayerTurn();
+        render();
+      }, TRANSFORMATION_MS);
     } else beginPlayerTurn();
     render();
   }
@@ -236,30 +281,41 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry }: FightProps
   }
 
   function attack() {
-    if (!actionReady(b.current.playerTurn, b.current.over, b.current.playerHp, b.current.enemyHp)) return;
+    if (b.current.transforming || !actionReady(b.current.playerTurn, b.current.over, b.current.playerHp, b.current.enemyHp)) return;
+    transformationAudio.current?.unlock();
     b.current.playerTurn = false;
-    const { dmg, isCrit } = calcDamage(player.attack, enemy.stats.defense, Math.random, b.current.guaranteedCrit, player.critChance);
+    const hitResult = calcDamage(passiveStats(player, b.current.passives).attack, enemy.stats.defense, Math.random, b.current.guaranteedCrit, player.critChance);
+    const direct = resolveMicheleAttack(b.current.passives, hitResult.dmg);
+    b.current.passives = direct.state;
+    const { damage: dmg } = direct;
+    const { isCrit } = hitResult;
     b.current.guaranteedCrit = false;
     b.current.enemyHp -= dmg;
     playSfx('attack');
     hit('enemy');
     popup('enemy', `-${dmg}${isCrit ? '!' : ''}`, isCrit ? 'crit' : 'normal');
     addLog(`⚔️ ${isCrit ? 'CRITICO! ' : ''}Hai inflitto ${dmg} danni!`);
+    if (direct.empowered) addLog('Il Terzo: colpo potenziato, +33% di danni finali!');
     b.current.cooldown = Math.max(0, b.current.cooldown - 1);
     afterPlayerAction();
   }
 
   function useSkill() {
-    if (!actionReady(b.current.playerTurn, b.current.over, b.current.playerHp, b.current.enemyHp) || b.current.cooldown > 0 || !skill) return;
+    if (b.current.transforming || !actionReady(b.current.playerTurn, b.current.over, b.current.playerHp, b.current.enemyHp) || b.current.cooldown > 0 || !skill) return;
+    transformationAudio.current?.unlock();
     b.current.playerTurn = false;
     playSfx('attack');
     if (skill.multiplier) {
-      const total = Math.floor(calcDamage(player.attack, enemy.stats.defense, Math.random, b.current.guaranteedCrit, player.critChance).dmg * skill.multiplier);
+      const skillDamage = Math.floor(calcDamage(passiveStats(player, b.current.passives).attack, enemy.stats.defense, Math.random, b.current.guaranteedCrit, player.critChance).dmg * skill.multiplier);
+      const direct = resolveMicheleAttack(b.current.passives, skillDamage);
+      b.current.passives = direct.state;
+      const total = direct.damage;
       b.current.guaranteedCrit = false;
       b.current.enemyHp -= total;
       hit('enemy');
       popup('enemy', `-${total}!`, 'crit');
       addLog(`${skill.icon} ${skill.nome}: ${total} danni!`);
+      if (direct.empowered) addLog('Il Terzo: colpo potenziato, +33% di danni finali!');
     } else if (skill.healPct) {
       const heal = Math.floor(player.health * skill.healPct);
       b.current.playerHp = Math.min(player.health, b.current.playerHp + heal);
@@ -286,7 +342,8 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry }: FightProps
   }
 
   function flee() {
-    if (!actionReady(b.current.playerTurn, b.current.over, b.current.playerHp, b.current.enemyHp)) return;
+    if (b.current.transforming || !actionReady(b.current.playerTurn, b.current.over, b.current.playerHp, b.current.enemyHp)) return;
+    transformationAudio.current?.unlock();
     b.current.playerTurn = false;
     b.current.actionsRemaining = resolvePlayerAction(b.current.actionsRemaining, b.current.enemyHp, true).actionsRemaining;
     b.current.rapidity = null;
@@ -325,23 +382,28 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry }: FightProps
   const { playerHp, enemyHp, playerTurn, over, cooldown } = b.current;
   const pp = Math.max(0, (playerHp / player.health) * 100);
   const ep = Math.max(0, (enemyHp / enemy.stats.health) * 100);
-  const canAct = playerTurn && !over;
+  const transforming = b.current.transforming;
+  const transformed = b.current.passives?.form === 'ssj3';
+  const combatPlayer = passiveStats(player, b.current.passives);
+  const canAct = playerTurn && !over && !transforming;
   const allyCard = findCard(name);
 
-  const ready = actionReady(playerTurn, over, playerHp, enemyHp);
-  const defense = shieldDefense(player.defense, b.current.shield);
-  const estimate = damageRange(player.attack, enemy.stats.defense, 1, b.current.guaranteedCrit);
-  const ability = skillPreview(skill, player, enemy.stats, playerHp, b.current.guaranteedCrit);
+  const ready = !transforming && actionReady(playerTurn, over, playerHp, enemyHp);
+  const defense = shieldDefense(combatPlayer.defense, b.current.shield);
+  const thirdPercent = b.current.passives?.attacks === 2 ? 133 : 100;
+  const estimate = damageRange(combatPlayer.attack, enemy.stats.defense, 1, b.current.guaranteedCrit, thirdPercent);
+  const ability = skillPreview(skill, combatPlayer, enemy.stats, playerHp, b.current.guaranteedCrit, thirdPercent);
   const reply = damageRange(enemy.stats.attack, defense);
   const nextSkill = skillKeys.length ? SKILLS[skillKeys[(b.current.skillIdx + 1) % skillKeys.length]] : null;
   const cooldownLabel = `${cooldown} ${cooldown === 1 ? 'turno' : 'turni'}`;
-  const turnText = !canAct && !over && log.length <= 1 ? 'Prendi posizione' : over ? 'Scontro concluso' : playerHp <= 0 ? 'Scontro in risoluzione' : enemyHp <= 0 ? 'Colpo decisivo' : ready ? 'A te la mossa.' : b.current.rapidity === 'active' && b.current.actionsRemaining > 0 ? 'Risoluzione della tua azione…' : 'Il nemico sta agendo';
+  const turnText = transforming ? 'Trasformazione · combattimento in pausa' : !canAct && !over && log.length <= 1 ? 'Prendi posizione' : over ? 'Scontro concluso' : playerHp <= 0 ? 'Scontro in risoluzione' : enemyHp <= 0 ? 'Colpo decisivo' : ready ? 'A te la mossa.' : b.current.rapidity === 'active' && b.current.actionsRemaining > 0 ? 'Risoluzione della tua azione…' : 'Il nemico sta agendo';
 
   return (
     <section className="rs-combat-scene" aria-labelledby="rs-combat-title" data-zone={zone.id} data-boss={rewards.isBoss}>
+      {b.current.passives && <link rel="preload" as="image" href={SSJ3_IMAGE} />}
       <header className="rs-combat-intro">
         <div><h1 id="rs-combat-title">{zone.nome}</h1><p>{zone.descrizione}</p></div>
-        <div className="rs-zone-control"><label htmlFor="rs-zone-select">Cambia zona</label><select id="rs-zone-select" value={zone.id} onChange={(e) => router.push(`/battle?card=${encodeURIComponent(name)}&zone=${encodeURIComponent(e.target.value)}`)}>
+        <div className="rs-zone-control"><label htmlFor="rs-zone-select">Cambia zona</label><select id="rs-zone-select" value={zone.id} disabled={transforming} onChange={(e) => router.push(`/battle?card=${encodeURIComponent(name)}&zone=${encodeURIComponent(e.target.value)}`)}>
           {ZONES.map((z) => <option key={z.id} value={z.id} disabled={!resolveBattleZone(z.id, game.save.level).allowed}>{z.nome} (Lv≥{z.livelloMin})</option>)}
         </select></div>
       </header>
@@ -361,19 +423,24 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry }: FightProps
         <Glyph name="sword" size={24} />
         <div><strong>È apparso il boss della zona!</strong><p>Vittoria: bonus garantito +{rewards.bossXpBonus} XP e +{rewards.bossFfBonus} Fragment</p></div>
       </div>}
-      <div className="rs-combat-stage" data-impact={shaking ?? 'none'}>
+      <div className="rs-combat-stage" data-impact={shaking ?? 'none'} data-ssj3={transformed} aria-busy={transforming}>
+        {transforming && <MicheleTransformation />}
         <ArenaScenery zone={zone.id} />
         <div className="rs-arena-heading"><span className="rs-arena-rule"><Glyph name="sword" size={16} />Duello a turni</span><div className="rs-turn-status" role="status" data-ready={ready}><span />{turnText}</div><span className="rs-arena-rule">{player.speed >= enemy.stats.speed ? 'Prima mossa: tua' : 'Prima mossa: nemico'}</span></div>
         <div className="rs-duel">
           <article className={`rs-fighter rs-fighter-player${shaking === 'player' ? ' is-hit' : ''}${shaking === 'enemy' ? ' is-attacking' : ''}`} data-healing={popups.some(p => p.side === 'player' && p.tone === 'heal')}>
+            <div className="rs-michele-card-envelope">
+              {transformed && <MicheleKiAura />}
             <div className="rs-fighter-card">
-              <div className="rs-fighter-portrait"><SafeImg src={imageUrl(name)} alt={name} fetchPriority="high" /></div>
+              <div className="rs-fighter-portrait"><SafeImg src={transformed ? SSJ3_IMAGE : imageUrl(name)} alt={transformed ? `${name} — Super Saiyan 3` : name} fetchPriority="high" /></div>
               {allyCard && <CardAura card={allyCard} />}
               <div className="rs-fighter-edition"><Glyph name="star" size={14} /><span>{allyCard ? rarityPresentation(allyCard).label : 'Il tuo alleato'}</span></div>
-              <div className="rs-fighter-copy"><h2>{name}</h2><HealthBar name={name} current={playerHp} max={player.health} percent={pp} /></div>
+              <div className="rs-fighter-copy"><h2>{name}{transformed && <small className="rs-ssj3-form">Super Saiyan 3</small>}</h2><HealthBar name={name} current={playerHp} max={player.health} percent={pp} /></div>
               <span className="rs-hit-spark" aria-hidden="true" />
             </div>
-            <CombatStats name={name} stats={{ ...player, defense: Number(defense.toFixed(2)) }} />
+            </div>
+            <CombatStats name={name} stats={{ ...combatPlayer, defense }} />
+            {b.current.passives && <p className="rs-michele-counter" role="status">Il Terzo · {b.current.passives.attacks === 2 ? 'prossimo colpo +33%' : `${b.current.passives.attacks}/3 attacchi`}</p>}
             {b.current.shield && <p className="rs-shield-status" role="status">🛡️ Scudo +{Math.round(b.current.shield.defenseBonus * 100)}% difesa · {b.current.shield.remainingTurns} {b.current.shield.remainingTurns === 1 ? 'risposta nemica' : 'risposte nemiche'}</p>}
             {b.current.guaranteedCrit && <p className="rs-critical-status" role="status">🎯 Critico garantito · prossimo attacco</p>}
             {b.current.trap !== null && <p className="rs-trap-status" role="status">🪤 Trappola · riflette il {Math.round(b.current.trap * 100)}% della prossima risposta nemica</p>}
@@ -410,6 +477,16 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry }: FightProps
           <div className="rs-command-retreat"><p>Ogni mossa conta.</p><button type="button" className="rs-flee-action" disabled={!ready} onClick={flee}>Tenta la fuga<Glyph name="arrow" size={16} /></button><span>Se fallisce, il nemico risponde.</span></div>
         </div>
       </div>
+      {b.current.passives && <CharacterPassivesPanel name={name} state={b.current.passives} context="battle" />}
+      {b.current.passives && <fieldset className="rs-transformation-audio">
+        <legend>Audio trasformazione</legend>
+        <button type="button" aria-pressed={transformationMuted} onClick={() => {
+          const muted = !transformationMuted; onTransformationSound({ ...transformationSound, muted }); transformationAudio.current?.setMuted(muted);
+        }}>{transformationMuted ? 'Riattiva audio trasformazione' : 'Silenzia audio trasformazione'}</button>
+        <label>Volume <input aria-label="Volume trasformazione" type="range" min="0" max="1" step="0.05" value={transformationVolume} onChange={e => {
+          const volume = Number(e.target.value); onTransformationSound({ ...transformationSound, volume }); transformationAudio.current?.setVolume(volume);
+        }} /></label>
+      </fieldset>}
       <div className="rs-combat-notes">
         <details className="rs-tactical-notes"><summary>Leggi lo scontro<span>Statistiche e abilità</span></summary><div className="rs-tactical-content"><p><strong>{skill?.nome ?? 'Abilità'}.</strong> {ability.detail}</p><p><strong>Iniziativa.</strong> {player.speed >= enemy.stats.speed ? 'La prima mossa spetta a te' : 'La prima mossa spetta al nemico'}: velocità {player.speed} contro {enemy.stats.speed}.</p><p><strong>Risposta avversaria.</strong> {reply.min}–{reply.max} danni stimati sulla tua difesa, incluso il possibile critico.</p><p><strong>Rotazione abilità.</strong> {skill?.nome ?? 'Nessuna abilità'}{nextSkill ? `, poi ${nextSkill.nome}` : ''}. Le abilità ruotano dopo l’uso; la ricarica scende dopo un attacco base o un attacco nemico.</p><p>Le stime sono indicative: gli HP possono fermarsi a zero e la cura non supera la vita massima.</p></div></details>
         <details className="rs-combat-journal"><summary>Cronaca dello scontro<span>{log.length === 1 ? '1 evento' : `${log.length} eventi`}</span></summary><ol>{log.map((l) => <li key={l.id}>{l.text}</li>)}</ol></details>
@@ -420,7 +497,7 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry }: FightProps
 }
 
 function CombatStats({ name, stats }: { name: string; stats: Stats }) {
-  return <dl className="rs-combat-stats" aria-label={`Statistiche di ${name}`}><div><dt>Attacco</dt><dd>{stats.attack}</dd></div><div><dt>Difesa</dt><dd>{stats.defense}</dd></div><div><dt>Velocità</dt><dd>{stats.speed}</dd></div></dl>;
+  return <dl className="rs-combat-stats" aria-label={`Statistiche di ${name}`}><div><dt>Attacco</dt><dd>{formatCombatStat(stats.attack)}</dd></div><div><dt>Difesa</dt><dd>{formatCombatStat(stats.defense)}</dd></div><div><dt>Velocità</dt><dd>{formatCombatStat(stats.speed)}</dd></div></dl>;
 }
 
 function HealthBar({ name, current, max, percent }: { name: string; current: number; max: number; percent: number }) {

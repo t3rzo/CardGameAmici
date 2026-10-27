@@ -2,12 +2,14 @@
 
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from 'react';
 import './risonanza.css';
+import './banner-characters.css';
 import { Glyph, RollingNumber } from './RisonanzaUI';
 import { CardAura } from './CardAura';
 import SummonReveal from './SummonReveal';
 import SummonCharge from './SummonCharge';
 import FeaturedPortrait from './FeaturedPortrait';
 import { rarityPresentation } from '@/lib/rarity-presentation';
+import BannerCharacters from './BannerCharacters';
 
 export interface Portrait { name: string; description: string; rarity: string; image: string; srcSet?: string; sizes?: string }
 export type SummonResponse = { ok: true; cards: Portrait[] } | { ok: false; message: string };
@@ -140,6 +142,7 @@ export default function Risonanza(props: RisonanzaProps) {
             <div className="rs-pull-buttons"><MagneticButton secondary disabled={busy || !props.canSummon || fragments < props.singleCost} onClick={button => summon(1, button)}><span>Evoca ×1<small><Glyph name="gem" size={14} /> {props.singleCost} Fragment</small></span></MagneticButton><MagneticButton disabled={busy || !props.canSummon || fragments < props.tenCost} onClick={button => summon(10, button)}><Glyph name="star" size={25} /><span>Evoca ×10<small><Glyph name="gem" size={14} /> {props.tenCost} Fragment</small></span></MagneticButton></div>
           </section>
           <div className="rs-summon-foot"><p>{!props.canSummon ? 'Il salvataggio non è disponibile. Ricarica per riprovare.' : fragments < props.singleCost ? 'Fragment insufficienti per un’evocazione.' : `Saldo disponibile: ${new Intl.NumberFormat('it-IT').format(fragments)} Fragment.`}</p><details><summary>Probabilità e garanzie</summary><div className="rs-rates">{props.rates.map((rate) => <div key={rate.name}><span>{rate.name.replace('-', ' ')}</span><strong>{rate.percentage.toLocaleString('it-IT', { maximumFractionDigits: 2 })}%</strong></div>)}<p>Pesi normalizzati per le singole pescate e le prime nove di x10. L’ultima di x10 estrae una rarità da Raro a Segreto in modo uniforme. Le carte presenti in ciascuna rarità condividono la probabilità della loro categoria.</p></div></details></div>
+          <BannerCharacters />
           {message && <p className="rs-error" role="alert">{message}</p>}
         </> : <section className="rs-hub-bottom" aria-label="Attività e collezione">
           <button type="button" className="rs-adventure" onClick={() => onNavigate('battle')}><div className="rs-adventure-symbol"><Glyph name="sword" size={42} /></div><div><span className="rs-subtle">Il prossimo passo</span><h3>La Foresta ti aspetta.</h3><p>Porta i tuoi Amici in combattimento.</p></div><Glyph name="arrow" /></button>

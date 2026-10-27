@@ -2,18 +2,23 @@ import { calcDamage } from '@/lib/game/battle';
 import type { Stats } from '@/lib/game/stats';
 import type { SkillDef } from '@/lib/data/skills';
 
+/** Formattazione soltanto visiva: il combattimento conserva la precisione delle statistiche. */
+export function formatCombatStat(value: number) {
+  return value.toLocaleString('it-IT', { maximumFractionDigits: 2 });
+}
+
 /** Previsioni di sola lettura: usa la formula reale, senza consumare casualità. */
-export function damageRange(attack: number, defense: number, multiplier = 1, guaranteedCrit = false) {
+export function damageRange(attack: number, defense: number, multiplier = 1, guaranteedCrit = false, finalPercent = 100) {
   return {
-    min: Math.floor(calcDamage(attack, defense, () => 1, guaranteedCrit).dmg * multiplier),
-    max: Math.floor(calcDamage(attack, defense, () => 0, guaranteedCrit).dmg * multiplier),
+    min: Math.floor(Math.floor(calcDamage(attack, defense, () => 1, guaranteedCrit).dmg * multiplier) * finalPercent / 100),
+    max: Math.floor(Math.floor(calcDamage(attack, defense, () => 0, guaranteedCrit).dmg * multiplier) * finalPercent / 100),
   };
 }
 
-export function skillPreview(skill: SkillDef | null, player: Stats, enemy: Stats, currentHp: number, guaranteedCrit = false) {
+export function skillPreview(skill: SkillDef | null, player: Stats, enemy: Stats, currentHp: number, guaranteedCrit = false, finalPercent = 100) {
   if (!skill) return { kind: 'none', value: '—', label: 'Nessuna abilità', detail: 'Questo combattente non ha un’abilità disponibile.' };
   if (skill.multiplier) {
-    const range = damageRange(player.attack, enemy.defense, skill.multiplier, guaranteedCrit);
+    const range = damageRange(player.attack, enemy.defense, skill.multiplier, guaranteedCrit, finalPercent);
     return { kind: 'attack', value: `${range.min}–${range.max}`, label: 'danni stimati', detail: `Attacco potenziato ×${skill.multiplier.toLocaleString('it-IT')}. ${guaranteedCrit ? 'Critico garantito attivo.' : 'La stima include il possibile critico.'}` };
   }
   if (skill.healPct) {

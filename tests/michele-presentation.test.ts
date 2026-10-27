@@ -19,8 +19,8 @@ test('pannello: contatore, disponibilità di Fondatore e forma sbloccata sono le
 });
 
 class Param { value = 0; setValueAtTime(v: number) { this.value = v; } linearRampToValueAtTime() {} exponentialRampToValueAtTime() {} }
-class Node { gain = new Param(); frequency = new Param(); type = ''; buffer: unknown; loop = false; starts = 0; stops = 0; disconnects = 0; onended: (() => void) | null = null;
-  connect() {} disconnect() { this.disconnects++; } start() { this.starts++; } stop() { this.stops++; }
+class Node { gain = new Param(); frequency = new Param(); type = ''; buffer: unknown; loop = false; starts = 0; stops = 0; disconnects = 0; startTimes: number[] = []; stopTimes: number[] = []; onended: (() => void) | null = null;
+  connect() {} disconnect() { this.disconnects++; } start(time = 0) { this.starts++; this.startTimes.push(time); } stop(time = 0) { this.stops++; this.stopTimes.push(time); }
 }
 class Context {
   state = 'running'; currentTime = 10; sampleRate = 64; destination = {}; nodes: Node[] = []; closed = 0; resumed = 0;
@@ -29,6 +29,16 @@ class Context {
   createBuffer(_channels: number, length: number) { return { getChannelData: () => new Float32Array(length) }; }
   resume() { this.resumed++; return Promise.resolve(); } close() { this.closed++; return Promise.resolve(); }
 }
+
+test('trasformazione più lunga: carica e scariche restano sincronizzate per tutti i cinque secondi', () => {
+  const ctx = new Context();
+  const audio = createTransformationAudio(() => ctx as unknown as AudioContext);
+  audio.unlock(); audio.play();
+  const voices = ctx.nodes.filter(n => n.starts);
+  assert.equal(voices.length, 3);
+  for (const voice of voices) assert.equal(voice.stopTimes[0] - voice.startTimes[0], 5);
+  audio.dispose();
+});
 
 test('audio: volume e mute immediati, stop e dispose cancellano tutte le sorgenti', () => {
   const ctx = new Context();

@@ -2,7 +2,7 @@ import type { Stats } from './stats';
 import { resolveTrap } from './trap';
 
 export const MICHELE_NAME = 'Michele Castaldo';
-export const TRANSFORMATION_MS = 2000;
+export const TRANSFORMATION_MS = 5000;
 export const SSJ3_IMAGE = '/images/michele-ssj3.jpg';
 export interface MichelePassives {
   attacks: number;

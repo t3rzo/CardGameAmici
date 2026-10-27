@@ -1,5 +1,16 @@
 # Michele Castaldo — esito locale 2026-10-27
 
+## Revisione grafica successiva, richiesta dall'utente
+Questa revisione sostituisce la durata2s e l'aura discreta della consegna iniziale descritta sotto. Durata condivisa portata a5s per pausa, CSS e audio; forma completamente visibile da3s e mantenuta per gli ultimi2s. Ki procedurale dorato con lingue ascendenti, particelle e archi azzurri, presente sia nella rivelazione sia attorno alla carta dopo la trasformazione. Nessuna modifica a numeri, salvataggi o altre carte. Riferimento dell'utente: [raccolta SSJ3 Tenor](https://tenor.com/search/super-saiyan-3-gifs), senza scaricare o incorporare GIF remote.
+
+Nuovo componente `MicheleKiAura.tsx`: Canvas con risoluzione massima1,5× e cadenza massima30fps, niente RNG del combattimento. Pausa fuori schermo/documento nascosto e cleanup completo; aura statica con reduced-motion. Badge con sfondo opaco nella forma trasformata per evitare filtri backdrop sopra l'aura animata.
+
+Verifiche: nuovo test audio inizialmente RED2s, poi GREEN5s per tutte e tre le sorgenti; suite**321/321**, typecheck/build PASS, detector Impeccable `[]`, diff-check PASS. Browser: circa5047ms tra comparsa e conclusione, comandi bloccati oltre2,3s, cura solo alla fine, ki persistente;390/320px senza overflow; stato aura `running`→`paused` fuori schermo→`running` al ritorno. Preferenza reduced-motion simulata nella fixture con CSS e matchMedia: `still` nella scena e sulla carta. Console senza errori/avvisi osservati. Cadenza effettiva su dispositivi fisici non misurata.
+
+Artefatti della chat: `michele-trasformazione-5s.png`, `michele-ki-desktop.png`, `michele-ki-390.png`, `michele-ki-browser-evidence.json` nella cartella delle visualizzazioni già indicata sotto. Lavoro locale su `work/michele-passive`; nessun merge/push/deploy, revisione visiva ancora necessaria.
+
+## Consegna iniziale
+
 Base ebf22c36e6dba143da893f91ec51394bc577ee5f, branch `work/michele-passive`, worktree isolato. Checkout Desktop e sue note dirty preservati. Specifica approvata in chat; implementazione richiesta esplicitamente. Nessun merge/push/deploy: revisione visiva richiesta prima del merge.
 
 ## Consegna

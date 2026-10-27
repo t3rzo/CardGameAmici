@@ -1,5 +1,7 @@
 # Michele passive — Implementation Plan
 
+Aggiornamento richiesto dall'utente: revisione grafica con durata5s e ki persistente; implementata e verificata sotto, senza cambi ai valori delle passive.
+
 > Esecutore: superpowers:executing-plans, diretto e sequenziale secondo istruzioni del repository; nessun subagente automatico.
 
 **Goal:** completare le tre passive di Michele, trasformazione audiovisiva e verifica senza cambiare salvataggi.
@@ -38,3 +40,8 @@ Colpo letale e Trappola nello stesso evento; revoca accesso/unmount in animazion
 - Ruling: volume/mute dedicati alla trasformazione nel componente Battle — nessun controllo globale SFX esistente; conservati tra incontri, nessuna nuova chiave di salvataggio.
 - Ruling: formule pregresse di Furia e critico conservate, bonus Il Terzo sul danno finale; niente arrotondamento delle statistiche trasformate. Evita cambi alle altre carte.
 - Ruling: unico commit del personaggio con codice, test e memoria — lotto coeso, revisione visiva prima di merge; nessun push o deploy.
+
+## Revisione grafica successiva — completata
+- [x] Regressione audio: tutte le sorgenti durano5s, test iniziale2s fallisce, poi GREEN; durata condivisa da timer, CSS e audio.
+- [x] Ki procedurale Canvas attorno alla carta e nella rivelazione,30fps massimi, nessun uso del RNG di gioco; sospensione via visibilità/intersezione e pulizia dei listener/frame. Badge opaco durante SSJ3 per evitare backdrop blur sopra una sorgente animata.
+- [x] Browser desktop/mobile e reduced-motion, suite321/321, typecheck/build/diff-check, detector `[]`. Rimane revisione visiva prima dell'integrazione.

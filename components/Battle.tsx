@@ -28,6 +28,7 @@ import { createMichelePassives, passiveStats, resolveMicheleAttack, resolveMiche
 import { createTransformationAudio, type TransformationAudio } from '@/lib/transformation-audio';
 import MichelePassivesPanel from './MichelePassivesPanel';
 import MicheleTransformation from './MicheleTransformation';
+import MicheleKiAura from './MicheleKiAura';
 import {
   calcDamage,
   nextZone,
@@ -427,12 +428,15 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry, transformati
         <div className="rs-arena-heading"><span className="rs-arena-rule"><Glyph name="sword" size={16} />Duello a turni</span><div className="rs-turn-status" role="status" data-ready={ready}><span />{turnText}</div><span className="rs-arena-rule">{player.speed >= enemy.stats.speed ? 'Prima mossa: tua' : 'Prima mossa: nemico'}</span></div>
         <div className="rs-duel">
           <article className={`rs-fighter rs-fighter-player${shaking === 'player' ? ' is-hit' : ''}${shaking === 'enemy' ? ' is-attacking' : ''}`} data-healing={popups.some(p => p.side === 'player' && p.tone === 'heal')}>
+            <div className="rs-michele-card-envelope">
+              {transformed && <MicheleKiAura />}
             <div className="rs-fighter-card">
               <div className="rs-fighter-portrait"><SafeImg src={transformed ? SSJ3_IMAGE : imageUrl(name)} alt={transformed ? `${name} — Super Saiyan 3` : name} fetchPriority="high" /></div>
               {allyCard && <CardAura card={allyCard} />}
               <div className="rs-fighter-edition"><Glyph name="star" size={14} /><span>{allyCard ? rarityPresentation(allyCard).label : 'Il tuo alleato'}</span></div>
               <div className="rs-fighter-copy"><h2>{name}{transformed && <small className="rs-ssj3-form">Super Saiyan 3</small>}</h2><HealthBar name={name} current={playerHp} max={player.health} percent={pp} /></div>
               <span className="rs-hit-spark" aria-hidden="true" />
+            </div>
             </div>
             <CombatStats name={name} stats={{ ...combatPlayer, defense }} />
             {b.current.passives && <p className="rs-michele-counter" role="status">Il Terzo · {b.current.passives.attacks === 2 ? 'prossimo colpo +33%' : `${b.current.passives.attacks}/3 attacchi`}</p>}

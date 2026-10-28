@@ -146,3 +146,5 @@ Proposte conservate dalla documentazione già unita in `main`: Duello Lampo, Mem
 
 ## Regola di avanzamento
 Non iniziare una nuova fase finché i criteri di completamento della fase precedente non sono verificati. Non lavorare su più task della roadmap nella stessa richiesta, salvo autorizzazione esplicita.
+
+- [x] Flash del vecchio tema verde: correzione060853a integrata nel rilascio completo2026-10-28,347test/typecheck/build e browser SSR1280/390px PASS; deploy manuale dell’intero stato approvato autorizzato dall’utente. Esiti remoti nella risposta.

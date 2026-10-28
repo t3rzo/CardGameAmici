@@ -1,4 +1,4 @@
-/** Audio sintetico originale, isolato dai suoni preesistenti e cancellabile all'uscita. */
+/** Campione ki originale con fallback sintetico, sempre cancellabile all’uscita. */
 import { TRANSFORMATION_MS } from './game/michele-passives';
 export interface TransformationAudio {
   unlock(): void;
@@ -9,12 +9,30 @@ export interface TransformationAudio {
   dispose(): void;
 }
 
+export const TRANSFORMATION_SOUND = '/audio/michele-ssj3-ki.m4a';
+
+async function loadKiSound(audio: AudioContext): Promise<AudioBuffer> {
+  const response = await fetch(TRANSFORMATION_SOUND, { cache: 'force-cache' });
+  if (!response.ok) throw new Error('Audio trasformazione non disponibile');
+  return audio.decodeAudioData(await response.arrayBuffer());
+}
+
 export function createTransformationAudio(createContext = (): AudioContext | null => {
   const Ctor = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
   return Ctor ? new Ctor() : null;
-}): TransformationAudio {
+}, loadSound: (audio: AudioContext) => Promise<AudioBuffer> = loadKiSound): TransformationAudio {
   let ctx: AudioContext | null = null;
   let disposed = false;
+  let sample: AudioBuffer | null = null;
+  let loadStarted = false;
+  const prepare = (audio: AudioContext) => {
+    if (loadStarted || disposed) return;
+    loadStarted = true;
+    // Precarica soltanto: il completamento della rete non avvia mai la riproduzione.
+    void Promise.resolve().then(() => loadSound(audio)).then(buffer => {
+      if (!disposed) sample = buffer;
+    }).catch(() => undefined);
+  };
   let volume = .5;
   let muted = false;
   let bus: GainNode | null = null;
@@ -33,6 +51,7 @@ export function createTransformationAudio(createContext = (): AudioContext | nul
     unlock() {
       const audio = context();
       if (audio?.state === 'suspended') void audio.resume().catch(() => undefined);
+      if (audio) prepare(audio);
     },
     play() {
       stop();
@@ -44,6 +63,14 @@ export function createTransformationAudio(createContext = (): AudioContext | nul
         const t = audio.currentTime;
         const duration = TRANSFORMATION_MS / 1000;
         bus = audio.createGain(); updateVolume(); bus.connect(audio.destination);
+        if (sample) {
+          const source = audio.createBufferSource(); source.buffer = sample;
+          source.connect(bus); nodes.push(source);
+          source.onended = () => source.disconnect();
+          source.start(t); source.stop(t + duration);
+          return;
+        }
+        // Rete lenta/offline: il suono di riserva parte subito sullo stesso clock.
         for (const [frequency, type, peak] of [[65, 'sawtooth', .055], [150, 'triangle', .12]] as const) {
           const osc = audio.createOscillator(); const envelope = audio.createGain();
           osc.type = type; osc.frequency.setValueAtTime(frequency, t);
@@ -82,7 +109,7 @@ export function createTransformationAudio(createContext = (): AudioContext | nul
     dispose() {
       stop(); disposed = true;
       try { if (ctx && ctx.state !== 'closed') void ctx.close().catch(() => undefined); } catch { /* API opzionale */ }
-      ctx = null;
+      ctx = null; sample = null;
     },
   };
 }

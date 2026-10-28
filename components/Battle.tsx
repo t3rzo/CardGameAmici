@@ -25,11 +25,12 @@ import { createSceneAudio } from '@/lib/scene-audio';
 import { COMBAT_SOUNDS } from '@/lib/game-sounds';
 import type { Stats } from '@/lib/game/stats';
 import { resolveShieldedHit, shieldDefense, type ShieldEffect } from '@/lib/game/shield';
+import { createStepanCesariniPassives, resolveStepanAttack, resolveRimpatriata } from '@/lib/game/stepan-cesarini-passives';
 import { resolvePlayerAction } from '@/lib/game/player-actions';
 import { createMicheleBrunoPassives, recordDuoAction, duoStats, queueBreeze, consumeBreeze, clearDuoPassives } from '@/lib/game/michele-bruno-passives';
 import { createMichelePassives, passiveStats, resolveMicheleAttack, resolveMicheleResponse, completeMicheleTransformation, TRANSFORMATION_MS, SSJ3_IMAGE } from '@/lib/game/michele-passives';
 import { createTransformationAudio, type TransformationAudio } from '@/lib/transformation-audio';
-import CharacterPassivesPanel, { DuoPassivesProgress } from './CharacterPassivesPanel';
+import CharacterPassivesPanel, { DuoPassivesProgress, StepanPassivesProgress } from './CharacterPassivesPanel';
 import MicheleTransformation from './MicheleTransformation';
 import MicheleKiAura from './MicheleKiAura';
 import {
@@ -111,7 +112,7 @@ interface FightProps {
 }
 
 interface LogEntry { id: number; text: string }
-interface Popup { id: number; side: 'player' | 'enemy'; text: string; tone: 'normal' | 'crit' | 'heal' }
+interface Popup { id: number; side: 'player' | 'enemy'; text: string; tone: 'normal' | 'crit' | 'heal' | 'confusion' }
 interface Outcome { victory: boolean; result?: VictoryResult; next: Zone | null }
 
 function randomSkillKeys(): string[] {
@@ -139,6 +140,7 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry, transformati
     actionsRemaining: 0,
     passives: createMichelePassives(name),
     duo: createMicheleBrunoPassives(name),
+    stepan: createStepanCesariniPassives(name),
     transforming: false,
   });
   const [, render] = useReducer((n: number) => n + 1, 0);
@@ -255,6 +257,7 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry, transformati
       popup('enemy', `-${response.reflected}`, 'normal');
       addLog(`🪤 Trappola riflette ${response.reflected} ${response.reflected === 1 ? 'danno' : 'danni'}!`);
     }
+    settleStepanAction(Math.max(0, hpBeforeHit - b.current.playerHp));
     b.current.cooldown = Math.max(0, b.current.cooldown - 1);
     if (response.outcome) {
       b.current.playerTurn = false;
@@ -286,7 +289,41 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry, transformati
     render();
   }
 
-  function afterPlayerAction() {
+  function settleStepanAction(damageTaken: number) {
+    const result = resolveRimpatriata(b.current.stepan, b.current.playerHp, b.current.enemyHp, player.health, damageTaken);
+    b.current.stepan = result.state;
+    b.current.playerHp = result.playerHp;
+    if (result.activated) {
+      // Se confusione e cura coincidono, separa solo i popup, mai la risoluzione degli HP.
+      later(() => popup('player', `+${result.healed}`, 'heal'), 250);
+      addLog(`Rimpatriata: recuperi ${result.healed} HP. Carica usata per questo scontro.`);
+    }
+    return result.outcome;
+  }
+
+  function applyStepanAttack(finalDamage: number) {
+    const direct = resolveStepanAttack(b.current.stepan, finalDamage, b.current.playerHp, b.current.enemyHp);
+    b.current.stepan = direct.state;
+    b.current.playerHp = direct.playerHp;
+    b.current.enemyHp = direct.enemyHp;
+    if (direct.empowered) {
+      if (direct.selfDamage > 0) popup('player', `-${direct.selfDamage}`, 'confusion');
+      addLog(`Combinazione inaspettata: +30% danni, ${direct.selfDamage} HP di autodanno · ${direct.state!.attacks}/3 attacchi confusi.${direct.state!.attacks === 3 ? ' Bonus e confusione conclusi.' : ''}`);
+    }
+    return direct.damage;
+  }
+
+  function afterPlayerAction(hpBefore = b.current.playerHp) {
+    const outcome = settleStepanAction(Math.max(0, hpBefore - b.current.playerHp));
+    if (outcome === 'defeat') {
+      b.current.playerTurn = false;
+      b.current.actionsRemaining = 0;
+      b.current.rapidity = null;
+      b.current.trap = null;
+      later(() => finish(false), 600);
+      render();
+      return;
+    }
     const next = resolvePlayerAction(b.current.actionsRemaining, b.current.enemyHp);
     b.current.actionsRemaining = next.actionsRemaining;
     b.current.playerTurn = false;
@@ -318,13 +355,13 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry, transformati
     transformationAudio.current?.unlock();
     combatAudio.current?.unlock();
     b.current.playerTurn = false;
+    const hpBefore = b.current.playerHp;
     const hitResult = calcDamage(duoStats(passiveStats(player, b.current.passives), b.current.duo).attack, enemy.stats.defense, Math.random, b.current.guaranteedCrit, player.critChance);
     const direct = resolveMicheleAttack(b.current.passives, hitResult.dmg);
     b.current.passives = direct.state;
-    const { damage: dmg } = direct;
+    const dmg = applyStepanAttack(direct.damage);
     const { isCrit } = hitResult;
     b.current.guaranteedCrit = false;
-    b.current.enemyHp -= dmg;
     combatAudio.current?.play('attack');
     hit('enemy');
     popup('enemy', `-${dmg}${isCrit ? '!' : ''}`, isCrit ? 'crit' : 'normal');
@@ -332,7 +369,7 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry, transformati
     if (direct.empowered) addLog('Il Terzo: colpo potenziato, +33% di danni finali!');
     b.current.cooldown = Math.max(0, b.current.cooldown - 1);
     recordTasks('attack');
-    afterPlayerAction();
+    afterPlayerAction(hpBefore);
   }
 
   function useSkill() {
@@ -340,14 +377,14 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry, transformati
     transformationAudio.current?.unlock();
     combatAudio.current?.unlock();
     b.current.playerTurn = false;
+    const hpBefore = b.current.playerHp;
     combatAudio.current?.play('skill');
     if (skill.multiplier) {
       const skillDamage = Math.floor(calcDamage(duoStats(passiveStats(player, b.current.passives), b.current.duo).attack, enemy.stats.defense, Math.random, b.current.guaranteedCrit, player.critChance).dmg * skill.multiplier);
       const direct = resolveMicheleAttack(b.current.passives, skillDamage);
       b.current.passives = direct.state;
-      const total = direct.damage;
+      const total = applyStepanAttack(direct.damage);
       b.current.guaranteedCrit = false;
-      b.current.enemyHp -= total;
       hit('enemy');
       popup('enemy', `-${total}!`, 'crit');
       addLog(`${skill.icon} ${skill.nome}: ${total} danni!`);
@@ -375,7 +412,7 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry, transformati
     b.current.cooldown = skill.cd;
     b.current.skillIdx = (b.current.skillIdx + 1) % skillKeys.length;
     recordTasks('skill');
-    afterPlayerAction();
+    afterPlayerAction(hpBefore);
   }
 
   function flee() {
@@ -429,7 +466,7 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry, transformati
 
   const ready = !transforming && actionReady(playerTurn, over, playerHp, enemyHp);
   const defense = shieldDefense(combatPlayer.defense, b.current.shield);
-  const thirdPercent = b.current.passives?.attacks === 2 ? 133 : 100;
+  const thirdPercent = b.current.stepan && b.current.stepan.attacks < 3 ? 130 : b.current.passives?.attacks === 2 ? 133 : 100;
   const estimate = damageRange(combatPlayer.attack, enemy.stats.defense, 1, b.current.guaranteedCrit, thirdPercent);
   const ability = skillPreview(skill, combatPlayer, enemy.stats, playerHp, b.current.guaranteedCrit, thirdPercent);
   const reply = damageRange(enemy.stats.attack, defense);
@@ -467,7 +504,7 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry, transformati
         <ArenaScenery zone={zone.id} />
         <div className="rs-arena-heading"><span className="rs-arena-rule"><Glyph name="sword" size={16} />Duello a turni</span><div className="rs-turn-status" role="status" data-ready={ready}><span />{turnText}</div><span className="rs-arena-rule">{player.speed >= enemy.stats.speed ? 'Prima mossa: tua' : 'Prima mossa: nemico'}</span></div>
         <div className="rs-duel">
-          <article className={`rs-fighter rs-fighter-player${shaking === 'player' ? ' is-hit' : ''}${shaking === 'enemy' ? ' is-attacking' : ''}`} data-healing={popups.some(p => p.side === 'player' && p.tone === 'heal')}>
+          <article className={`rs-fighter rs-fighter-player${shaking === 'player' ? ' is-hit' : ''}${shaking === 'enemy' ? ' is-attacking' : ''}`} data-confusion={popups.some(p => p.side === 'player' && p.tone === 'confusion')} data-healing={popups.some(p => p.side === 'player' && p.tone === 'heal')}>
             <div className="rs-michele-card-envelope">
               {transformed && <MicheleKiAura />}
             <div className="rs-fighter-card">
@@ -485,7 +522,7 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry, transformati
             {b.current.guaranteedCrit && <p className="rs-critical-status" role="status">🎯 Critico garantito · prossimo attacco</p>}
             {b.current.trap !== null && <p className="rs-trap-status" role="status">🪤 Trappola · riflette il {Math.round(b.current.trap * 100)}% della prossima risposta nemica</p>}
             {b.current.rapidity && <p className="rs-rapidity-status" role="status">⚡ Rapidità · {b.current.rapidity === 'pending' ? '2 azioni nel prossimo turno' : `${b.current.actionsRemaining} ${b.current.actionsRemaining === 1 ? 'azione rimasta' : 'azioni rimaste'}`}</p>}
-            {popups.filter((p) => p.side === 'player').map((p) => <div key={p.id} className={`rs-damage tone-${p.tone}`} aria-hidden="true"><small>{p.tone === 'heal' ? 'Cura' : p.tone === 'crit' ? 'Colpo potente' : 'Danno'}</small>{p.text}</div>)}
+            {popups.filter((p) => p.side === 'player').map((p) => <div key={p.id} className={`rs-damage tone-${p.tone}`} aria-hidden="true"><small>{p.tone === 'heal' ? 'Cura' : p.tone === 'crit' ? 'Colpo potente' : p.tone === 'confusion' ? 'Confusione' : 'Danno'}</small>{p.text}</div>)}
           </article>
           <div className="rs-duel-center" aria-hidden="true"><span className="rs-duel-orbit" /><span className="rs-duel-seal"><Glyph name="sword" size={36} /></span></div>
           <article className={`rs-fighter rs-fighter-enemy${shaking === 'enemy' ? ' is-hit' : ''}${shaking === 'player' ? ' is-attacking' : ''}`}>
@@ -501,8 +538,9 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry, transformati
               <span className="rs-hit-spark" aria-hidden="true" />
             </div>
             <CombatStats name={enemy.nome} stats={enemy.stats} />
-            {popups.filter((p) => p.side === 'enemy').map((p) => <div key={p.id} className={`rs-damage tone-${p.tone}`} aria-hidden="true"><small>{p.tone === 'crit' ? 'Colpo potente' : 'Danno'}</small>{p.text}</div>)}
+            {popups.filter((p) => p.side === 'enemy').map((p) => <div key={p.id} className={`rs-damage tone-${p.tone}`} aria-hidden="true"><small>{p.tone === 'crit' ? 'Colpo potente' : p.tone === 'confusion' ? 'Confusione' : 'Danno'}</small>{p.text}</div>)}
           </article>
+          {b.current.stepan && <StepanPassivesProgress state={b.current.stepan} />}
         </div>
         <div className="rs-battle-moment" role="status"><span aria-hidden="true">✦</span><p key={log[0]?.id}>{log[0]?.text ?? 'I combattenti prendono posizione.'}</p></div>
         <div className="rs-command-deck" aria-label="Azioni di combattimento">
@@ -517,7 +555,7 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry, transformati
           <div className="rs-command-retreat"><p>Ogni mossa conta.</p><button type="button" className="rs-flee-action" disabled={!ready} onClick={flee}>Tenta la fuga<Glyph name="arrow" size={16} /></button><span>Se fallisce, il nemico risponde.</span></div>
         </div>
       </div>
-      {(b.current.passives || b.current.duo) && <CharacterPassivesPanel name={name} state={b.current.passives} duoState={b.current.duo} context="battle" />}
+      {(b.current.passives || b.current.duo || b.current.stepan) && <CharacterPassivesPanel name={name} state={b.current.passives} duoState={b.current.duo} stepanState={b.current.stepan} context="battle" />}
       <fieldset className="rs-transformation-audio">
         <legend>Audio combattimento</legend>
         <button type="button" aria-pressed={transformationMuted} onClick={() => {

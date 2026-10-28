@@ -438,3 +438,7 @@ body.light-mode .desc-box { background: rgba(240,240,250,0.95); }
 }
 .tasks-panel.open { right: 0; }
 .tasks-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+
+/* Document canvas must be ready before JavaScript or the save provider. */
+html { background:#080c24; }
+body.rs-premium-body { margin:0; min-width:0; display:block; background:#080c24; animation:none; transition:none; }

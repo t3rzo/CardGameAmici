@@ -22,10 +22,6 @@ export default function PresentationGate({children}:{children:ReactNode}) {
     document.addEventListener('visibilitychange',visibility);
     return ()=>{document.removeEventListener('visibilitychange',visibility);delete document.documentElement.dataset.rsHidden;};
   },[]);
-  useEffect(()=>{
-    document.body.classList.toggle('rs-premium-body',premium);
-    return ()=>document.body.classList.remove('rs-premium-body');
-  },[premium]);
   if (!entered) return <GameLoading />;
   return premium ? <>{children}</> : <Shell>{children}</Shell>;
 }

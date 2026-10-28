@@ -28,3 +28,13 @@
   .rs-passive dl>div { grid-template-columns:1fr; gap:6px; }
   .rs-passive>header { gap:6px; }
 }
+
+/* Indicatori del duo: una lettura breve vicino alla carta, regole complete nel pannello. */
+.rs-duo-progress { display:grid; gap:12px; width:100%; margin-top:16px; text-align:left; }
+.rs-duo-progress p { display:grid; gap:5px; margin:0; padding-left:12px; border-left:2px solid var(--rs-line,#abb4d233); }
+.rs-duo-progress strong { color:var(--rs-ivory,#f3ecdd); font:600 15px/1.45 'Figtree',sans-serif; }
+.rs-duo-progress span { color:var(--rs-silver,#abb4d2); font:400 15px/1.55 'Figtree',sans-serif; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
+.rs-duo-progress .rs-duo-breeze { border-color:#8ad8bf; }
+.rs-duo-progress .rs-duo-breeze span { color:#b0e5d2; }
+.rs-duo-progress [data-completed="true"] { border-color:var(--rs-gold,#f5ce87); }
+.rs-duo-progress [data-completed="true"] span { color:var(--rs-gold,#f5ce87); }

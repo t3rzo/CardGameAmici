@@ -15,6 +15,8 @@ const data=new Map([[SAVE_KEY,JSON.stringify(seed)]]);let writes=0;const storage
 const store=createGameStore(storage,{clock:()=>1800000000000});const C=createContext(null);
 window.qa.report=()=>({writes,save:store.getState(),persisted:JSON.parse(data.get(SAVE_KEY))});
 export function QAProvider({children}){const[state,setState]=useState(store.getState()),[route,navigate]=useState(params.has('detail')?'/gallery?author='+encodeURIComponent(name):params.has('view')?'/'+params.get('view'):'/battle');useEffect(()=>store.subscribe(setState),[]);window.qa.navigate=navigate;return <C.Provider value={{game:{...state,...store,ready:true,saving:true,snapshot:()=>store.getState(),notify:()=>{}},route,navigate,name}}><details id="qa-controls" style={{padding:12,background:'#eef',color:'#112'}}><summary>Controlli QA · solo memoria</summary>
+<button onClick={()=>{window.qa.enemy.stats.attack=10;window.__forceRender()}}>QA nemico debole</button>
+<button onClick={()=>{const b=window.__combat.current;b.playerHp=60;b.enemyHp=1;b.trap=.5;window.qa.enemy.stats.attack=30;window.__forceRender()}}>QA vittoria riflessa</button>
 <button onClick={()=>{window.__combat.current.enemyHp=1;window.__forceRender()}}>QA vittoria</button>
 <button onClick={()=>{const b=window.__combat.current;b.playerHp=1;if(b.passives)b.passives.founderUsed=true;window.qa.enemy.stats.attack=100;window.__forceRender()}}>QA sconfitta</button>
 <button onClick={()=>{const b=window.__combat.current;b.playerHp=10;window.qa.enemy.stats.attack=100;window.__forceRender()}}>QA letale</button>

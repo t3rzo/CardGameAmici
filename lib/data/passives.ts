@@ -39,7 +39,31 @@ const MICHELE_PASSIVES: readonly PassiveDescription[] = [
   },
 ];
 
-/** Descrizioni consultabili: nessuna assegnazione implicita a personaggi o duo ancora da definire. */
+const MICHELE_BRUNO_PASSIVES: readonly PassiveDescription[] = [
+  {
+    id: 'leggera-brezza-amichevole', name: 'Leggera Brezza Amichevole', kind: 'initial',
+    effect: 'All’inizio del turno successivo recupera il 25% del danno subito, fino all’8% degli HP massimi.',
+    conditions: 'Contano gli HP realmente persi per attacchi normali e abilità offensive nemiche, dopo difesa e Scudo. Il recupero è automatico, prima di scegliere l’azione, e non consuma azioni.',
+    limits: [
+      'Cura pari al minore tra il 25% del danno e l’8% degli HP massimi, equipaggiamento incluso, arrotondata per difetto anche a 0 HP. Non supera gli HP massimi.',
+      'Esclusi danni riflessi, danni nel tempo e costi in HP. Si consuma una volta per turno, anche con Rapidità; non si conserva per i turni seguenti.',
+      'Non salva da un colpo letale e non resuscita. Fine dello scontro e fuga annullano il recupero in attesa.',
+    ],
+  },
+  {
+    id: 'compiti-da-svolgere', name: 'Compiti da svolgere', kind: 'initial',
+    effect: 'Completati i compiti, ottiene attacco +20% e difesa +20% fino alla fine dello scontro.',
+    conditions: 'Esegui un attacco normale e due utilizzi di abilità attive, in qualsiasi ordine. Puoi usare due volte la stessa abilità rispettando la ricarica. Furia conta solo come abilità; cure e potenziamenti contano se eseguiti, anche senza beneficio effettivo.',
+    limits: [
+      'Tentativi bloccati, passive e fuga non avanzano i compiti. Una sola attivazione per scontro, senza accumulo; progressi e bonus ripartono da zero a ogni scontro.',
+      'Il bonus scatta dopo l’azione conclusiva, senza aumentarne retroattivamente il danno. La difesa aumenta già prima della risposta nemica; Scudo moltiplica la difesa potenziata.',
+      'Bonus sulle statistiche di inizio scontro, equipaggiamento incluso, senza arrotondamenti intermedi. HP massimi, velocità e probabilità di critico non cambiano.',
+    ],
+  },
+];
+
+/** Descrizioni condivise fra banner, collezione e combattimento. Nessuna eredità tra singoli e duo. */
 export function characterPassives(name: string): readonly PassiveDescription[] {
-  return name === 'Michele Castaldo' ? MICHELE_PASSIVES : [];
+  if (name === 'Michele Castaldo') return MICHELE_PASSIVES;
+  return name === 'Michele e Bruno' ? MICHELE_BRUNO_PASSIVES : [];
 }

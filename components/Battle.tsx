@@ -26,9 +26,10 @@ import { COMBAT_SOUNDS } from '@/lib/game-sounds';
 import type { Stats } from '@/lib/game/stats';
 import { resolveShieldedHit, shieldDefense, type ShieldEffect } from '@/lib/game/shield';
 import { resolvePlayerAction } from '@/lib/game/player-actions';
+import { createMicheleBrunoPassives, recordDuoAction, duoStats, queueBreeze, consumeBreeze, clearDuoPassives } from '@/lib/game/michele-bruno-passives';
 import { createMichelePassives, passiveStats, resolveMicheleAttack, resolveMicheleResponse, completeMicheleTransformation, TRANSFORMATION_MS, SSJ3_IMAGE } from '@/lib/game/michele-passives';
 import { createTransformationAudio, type TransformationAudio } from '@/lib/transformation-audio';
-import CharacterPassivesPanel from './CharacterPassivesPanel';
+import CharacterPassivesPanel, { DuoPassivesProgress } from './CharacterPassivesPanel';
 import MicheleTransformation from './MicheleTransformation';
 import MicheleKiAura from './MicheleKiAura';
 import {
@@ -137,6 +138,7 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry, transformati
     rapidity: null as 'pending' | 'active' | null,
     actionsRemaining: 0,
     passives: createMichelePassives(name),
+    duo: createMicheleBrunoPassives(name),
     transforming: false,
   });
   const [, render] = useReducer((n: number) => n + 1, 0);
@@ -184,6 +186,7 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry, transformati
   function finish(victory: boolean) {
     if (b.current.over) return;
     b.current.over = true;
+    b.current.duo = clearDuoPassives(b.current.duo);
     b.current.transforming = false;
     transformationAudio.current?.stop();
     b.current.trap = null;
@@ -214,6 +217,14 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry, transformati
   }
 
   function beginPlayerTurn() {
+    if (b.current.over || b.current.playerHp <= 0 || b.current.enemyHp <= 0) return;
+    const recovery = consumeBreeze(b.current.duo, b.current.playerHp, player.health, b.current.enemyHp);
+    b.current.duo = recovery.state;
+    b.current.playerHp = recovery.playerHp;
+    if (recovery.healed > 0) {
+      popup('player', `+${recovery.healed}`, 'heal');
+      addLog(`Leggera Brezza Amichevole: recuperi ${recovery.healed} HP.`);
+    }
     const rapidity = b.current.rapidity === 'pending';
     b.current.actionsRemaining = rapidity ? 2 : 1;
     b.current.rapidity = rapidity ? 'active' : null;
@@ -222,14 +233,18 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry, transformati
 
   function enemyTurn() {
     if (b.current.over || b.current.transforming || b.current.playerHp <= 0 || b.current.enemyHp <= 0) return;
+    const hpBeforeHit = b.current.playerHp;
     const shield = b.current.shield;
-    const { dmg, shield: remainingShield } = resolveShieldedHit(enemy.stats.attack, passiveStats(player, b.current.passives).defense, shield);
+    const { dmg, shield: remainingShield } = resolveShieldedHit(enemy.stats.attack, duoStats(passiveStats(player, b.current.passives), b.current.duo).defense, shield);
     const response = resolveMicheleResponse(b.current.passives, dmg, b.current.playerHp, b.current.enemyHp, player.health, b.current.trap);
     b.current.shield = remainingShield;
     b.current.playerHp = response.playerHp;
     b.current.enemyHp = response.enemyHp;
     b.current.trap = response.trap;
     b.current.passives = response.state;
+    b.current.duo = response.outcome
+      ? clearDuoPassives(b.current.duo)
+      : queueBreeze(b.current.duo, Math.max(0, hpBeforeHit - b.current.playerHp), player.health);
     combatAudio.current?.play('hit');
     hit('player');
     popup('player', `-${dmg}`, 'normal');
@@ -264,6 +279,9 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry, transformati
         beginPlayerTurn();
         render();
       }, TRANSFORMATION_MS);
+    } else if (b.current.duo) {
+      // Mostra il recupero in attesa durante l'impatto, poi apre un solo turno.
+      later(() => { beginPlayerTurn(); render(); }, 650);
     } else beginPlayerTurn();
     render();
   }
@@ -289,12 +307,18 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry, transformati
     render();
   }
 
+  function recordTasks(action: 'attack' | 'skill') {
+    const wasCompleted = b.current.duo?.completed;
+    b.current.duo = recordDuoAction(b.current.duo, action);
+    if (!wasCompleted && b.current.duo?.completed) addLog('Compiti da svolgere completati: attacco +20%, difesa +20% fino alla fine dello scontro.');
+  }
+
   function attack() {
     if (b.current.transforming || !actionReady(b.current.playerTurn, b.current.over, b.current.playerHp, b.current.enemyHp)) return;
     transformationAudio.current?.unlock();
     combatAudio.current?.unlock();
     b.current.playerTurn = false;
-    const hitResult = calcDamage(passiveStats(player, b.current.passives).attack, enemy.stats.defense, Math.random, b.current.guaranteedCrit, player.critChance);
+    const hitResult = calcDamage(duoStats(passiveStats(player, b.current.passives), b.current.duo).attack, enemy.stats.defense, Math.random, b.current.guaranteedCrit, player.critChance);
     const direct = resolveMicheleAttack(b.current.passives, hitResult.dmg);
     b.current.passives = direct.state;
     const { damage: dmg } = direct;
@@ -307,6 +331,7 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry, transformati
     addLog(`⚔️ ${isCrit ? 'CRITICO! ' : ''}Hai inflitto ${dmg} danni!`);
     if (direct.empowered) addLog('Il Terzo: colpo potenziato, +33% di danni finali!');
     b.current.cooldown = Math.max(0, b.current.cooldown - 1);
+    recordTasks('attack');
     afterPlayerAction();
   }
 
@@ -317,7 +342,7 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry, transformati
     b.current.playerTurn = false;
     combatAudio.current?.play('skill');
     if (skill.multiplier) {
-      const skillDamage = Math.floor(calcDamage(passiveStats(player, b.current.passives).attack, enemy.stats.defense, Math.random, b.current.guaranteedCrit, player.critChance).dmg * skill.multiplier);
+      const skillDamage = Math.floor(calcDamage(duoStats(passiveStats(player, b.current.passives), b.current.duo).attack, enemy.stats.defense, Math.random, b.current.guaranteedCrit, player.critChance).dmg * skill.multiplier);
       const direct = resolveMicheleAttack(b.current.passives, skillDamage);
       b.current.passives = direct.state;
       const total = direct.damage;
@@ -349,6 +374,7 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry, transformati
     }
     b.current.cooldown = skill.cd;
     b.current.skillIdx = (b.current.skillIdx + 1) % skillKeys.length;
+    recordTasks('skill');
     afterPlayerAction();
   }
 
@@ -363,6 +389,7 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry, transformati
       b.current.trap = null;
       addLog('🏃 Sei fuggito!');
       b.current.over = true;
+      b.current.duo = clearDuoPassives(b.current.duo);
       render();
       later(() => router.push('/gacha'), 800);
     } else {
@@ -396,7 +423,7 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry, transformati
   const ep = Math.max(0, (enemyHp / enemy.stats.health) * 100);
   const transforming = b.current.transforming;
   const transformed = b.current.passives?.form === 'ssj3';
-  const combatPlayer = passiveStats(player, b.current.passives);
+  const combatPlayer = duoStats(passiveStats(player, b.current.passives), b.current.duo);
   const canAct = playerTurn && !over && !transforming;
   const allyCard = findCard(name);
 
@@ -453,6 +480,7 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry, transformati
             </div>
             <CombatStats name={name} stats={{ ...combatPlayer, defense }} />
             {b.current.passives && <p className="rs-michele-counter" role="status">Il Terzo · {b.current.passives.attacks === 2 ? 'prossimo colpo +33%' : `${b.current.passives.attacks}/3 attacchi`}</p>}
+            {b.current.duo && <DuoPassivesProgress state={b.current.duo} />}
             {b.current.shield && <p className="rs-shield-status" role="status">🛡️ Scudo +{Math.round(b.current.shield.defenseBonus * 100)}% difesa · {b.current.shield.remainingTurns} {b.current.shield.remainingTurns === 1 ? 'risposta nemica' : 'risposte nemiche'}</p>}
             {b.current.guaranteedCrit && <p className="rs-critical-status" role="status">🎯 Critico garantito · prossimo attacco</p>}
             {b.current.trap !== null && <p className="rs-trap-status" role="status">🪤 Trappola · riflette il {Math.round(b.current.trap * 100)}% della prossima risposta nemica</p>}
@@ -489,7 +517,7 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry, transformati
           <div className="rs-command-retreat"><p>Ogni mossa conta.</p><button type="button" className="rs-flee-action" disabled={!ready} onClick={flee}>Tenta la fuga<Glyph name="arrow" size={16} /></button><span>Se fallisce, il nemico risponde.</span></div>
         </div>
       </div>
-      {b.current.passives && <CharacterPassivesPanel name={name} state={b.current.passives} context="battle" />}
+      {(b.current.passives || b.current.duo) && <CharacterPassivesPanel name={name} state={b.current.passives} duoState={b.current.duo} context="battle" />}
       <fieldset className="rs-transformation-audio">
         <legend>Audio combattimento</legend>
         <button type="button" aria-pressed={transformationMuted} onClick={() => {

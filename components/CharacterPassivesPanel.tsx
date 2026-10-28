@@ -1,27 +1,43 @@
 import React, { useId } from 'react';
 import { characterPassives, type PassiveDescription } from '../lib/data/passives';
+import type { MicheleBrunoPassives } from '../lib/game/michele-bruno-passives';
 import type { MichelePassives } from '../lib/game/michele-passives';
 
-function passiveStatus(passive: PassiveDescription, state?: MichelePassives | null) {
+function duoStatus(id: string, state: MicheleBrunoPassives) {
+  if (id === 'leggera-brezza-amichevole') return state.pendingHeal !== null ? `Recupero al prossimo turno: ${state.pendingHeal} HP` : 'In attesa di un attacco nemico';
+  return state.completed ? 'Completati · ATT +20% · DIF +20%' : `Attacco normale ${state.normalAttacks}/1 · Abilità attive ${state.activeSkills}/2`;
+}
+
+export function DuoPassivesProgress({ state }: { state: MicheleBrunoPassives }) {
+  return <div className="rs-duo-progress" aria-label="Passive di Michele e Bruno nello scontro">
+    {state.pendingHeal !== null && <p className="rs-duo-breeze" role="status"><strong>Leggera Brezza Amichevole</strong><span>{duoStatus('leggera-brezza-amichevole', state)}</span></p>}
+    <p className="rs-duo-tasks" role="status" data-completed={state.completed}><strong>Compiti da svolgere</strong><span>{duoStatus('compiti-da-svolgere', state)}</span></p>
+  </div>;
+}
+
+function passiveStatus(passive: PassiveDescription, state?: MichelePassives | null, duoState?: MicheleBrunoPassives | null) {
+  if (duoState) return duoStatus(passive.id, duoState);
   if (!state) return passive.kind === 'transformation' ? 'Trasformazione' : 'Passiva iniziale';
   if (passive.id === 'il-terzo') return state.attacks === 2 ? 'Prossimo colpo +33%' : `${state.attacks}/3 attacchi`;
   if (passive.id === 'fondatore') return state.founderUsed ? 'Consumata' : 'Disponibile';
   return state.form === 'ssj3' ? 'Attiva' : state.form === 'charging' ? 'Trasformazione…' : 'Da sbloccare nello scontro';
 }
 
-export default function CharacterPassivesPanel({ name, state, context = 'catalog', id }: {
+export default function CharacterPassivesPanel({ name, state, duoState, context = 'catalog', id }: {
   name: string;
   id?: string;
   state?: MichelePassives | null;
+  duoState?: MicheleBrunoPassives | null;
   context?: 'catalog' | 'battle';
 }) {
   const title = useId();
   const passives = characterPassives(name);
   const liveState = context === 'battle' ? state : null;
+  const liveDuo = context === 'battle' ? duoState : null;
   return <section id={id} className="rs-character-passives" aria-label={`Passive di ${name}`} aria-describedby={title}>
     <header className="rs-passives-heading"><h2 id={title}>Passive</h2><p>Effetti automatici e regole di attivazione.</p></header>
-    {passives.length ? <div className="rs-passives-list">{passives.map(passive => <article key={passive.id} className="rs-passive" data-active={liveState?.form === 'ssj3' && passive.kind === 'transformation'}>
-      <header><h3>{passive.name}</h3><span className="rs-passive-status" role={context === 'battle' ? 'status' : undefined}>{passiveStatus(passive, liveState)}</span></header>
+    {passives.length ? <div className="rs-passives-list">{passives.map(passive => <article key={passive.id} className="rs-passive" data-active={(liveState?.form === 'ssj3' && passive.kind === 'transformation') || (passive.id === 'compiti-da-svolgere' && liveDuo?.completed)}>
+      <header><h3>{passive.name}</h3><span className="rs-passive-status" role={context === 'battle' ? 'status' : undefined}>{passiveStatus(passive, liveState, liveDuo)}</span></header>
       <dl>
         <div className="rs-passive-effect"><dt>Effetto</dt><dd>{passive.effect}</dd></div>
         <div><dt>Condizioni</dt><dd>{passive.conditions}</dd></div>

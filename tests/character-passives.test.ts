@@ -5,11 +5,13 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import CharacterPassivesPanel from '../components/CharacterPassivesPanel';
 import { characterPassives } from '../lib/data/passives';
 import { CARDS } from '../lib/data/cards';
+import { createMicheleBrunoPassives } from '../lib/game/michele-bruno-passives';
 import { createMichelePassives } from '../lib/game/michele-passives';
 
-test('tutte le carte hanno una sezione; soltanto Michele ha le tre passive approvate', () => {
+test('catalogo: solo Michele singolo e Michele e Bruno hanno le passive approvate', () => {
   assert.deepEqual(characterPassives('Michele Castaldo').map(p => p.name), ['Il Terzo', 'Fondatore', 'Super Saiyan 3']);
-  for (const card of CARDS.filter(c => c.name !== 'Michele Castaldo')) {
+  assert.deepEqual(characterPassives('Michele e Bruno').map(p => p.name), ['Leggera Brezza Amichevole', 'Compiti da svolgere']);
+  for (const card of CARDS.filter(c => !['Michele Castaldo', 'Michele e Bruno'].includes(c.name))) {
     assert.deepEqual(characterPassives(card.name), []);
     const html = renderToStaticMarkup(createElement(CharacterPassivesPanel, { name: card.name }));
     assert.match(html, /Passive/); assert.match(html, /non sono ancora state definite/);
@@ -30,4 +32,24 @@ test('stato live: il nuovo pannello conserva contatore, Fondatore consumata e fo
   const state = { ...createMichelePassives('Michele Castaldo')!, attacks: 2, founderUsed: true, form: 'ssj3' as const };
   const html = renderToStaticMarkup(createElement(CharacterPassivesPanel, { name: 'Michele Castaldo', state, context: 'battle' }));
   assert.match(html, /Prossimo colpo \+33%/); assert.match(html, /Consumata/); assert.match(html, /Attiva/);
+});
+
+
+test('duo: due regole complete, visibili nella stessa scheda condivisa', () => {
+  const html = renderToStaticMarkup(createElement(CharacterPassivesPanel, { name: 'Michele e Bruno' }));
+  assert.equal((html.match(/<article/g) ?? []).length, 2);
+  for (const rule of ['Leggera Brezza Amichevole', 'Compiti da svolgere', '25%', '8%', '20%', 'due', 'Scudo', 'riflessi', 'ricarica']) assert.ok(html.includes(rule), rule);
+  assert.doesNotMatch(html, /Il Terzo|Fondatore|Super Saiyan|<details|hidden=/);
+});
+
+test('duo live: progressi e cura pendente, poi premio attivo; catalogo senza stato temporaneo', () => {
+  const state = { ...createMicheleBrunoPassives('Michele e Bruno')!, normalAttacks: 1, activeSkills: 1, pendingHeal: 8 };
+  const html = renderToStaticMarkup(createElement(CharacterPassivesPanel, { name: 'Michele e Bruno', duoState: state, context: 'battle' }));
+  assert.match(html, /Recupero al prossimo turno: 8 HP/);
+  assert.match(html, /Attacco normale 1\/1/); assert.match(html, /Abilità attive 1\/2/);
+  const done = renderToStaticMarkup(createElement(CharacterPassivesPanel, { name: 'Michele e Bruno', duoState: { ...state, activeSkills: 2, completed: true }, context: 'battle' }));
+  assert.match(done, /Completati · ATT \+20% · DIF \+20%/);
+  assert.match(done, /data-active="true"/);
+  const catalog = renderToStaticMarkup(createElement(CharacterPassivesPanel, { name: 'Michele e Bruno', duoState: state }));
+  assert.doesNotMatch(catalog, /Recupero al prossimo turno: 8 HP|Abilità attive 1\/2/);
 });

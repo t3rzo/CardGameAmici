@@ -3,9 +3,10 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { createCardAudio, type CardAudioController, type CardAudioState } from '@/lib/card-audio';
 import { soundUrl } from '@/lib/assets';
+import { CARD_REVEAL_MS } from '@/lib/game-sounds';
 
 /** Mounted only for the focused result: leaving it always releases its song. */
-export default function SummonCardAudio({ name }: { name: string }) {
+export default function SummonCardAudio({ name, duckIntro = false }: { name: string; duckIntro?: boolean }) {
   const media = useRef<HTMLAudioElement>(null);
   const controller = useRef<CardAudioController | null>(null);
   const [state, setState] = useState<CardAudioState>('idle');
@@ -15,13 +16,21 @@ export default function SummonCardAudio({ name }: { name: string }) {
     if (!element) return;
     const audio = createCardAudio(soundUrl(name), setState, source => {
       element.src = source;
-      element.volume = .7;
+      element.volume = duckIntro ? .22 : .7;
       return element;
     });
     controller.current = audio;
     audio.play();
-    return () => { audio.dispose(); if (controller.current === audio) controller.current = null; };
-  }, [name]);
+    const started = performance.now();
+    let frame = 0;
+    const restoreVolume = (time: number) => {
+      const progress = Math.min(1, (time - started) / CARD_REVEAL_MS);
+      element.volume = .22 + .48 * progress;
+      if (progress < 1) frame = requestAnimationFrame(restoreVolume);
+    };
+    if (duckIntro) frame = requestAnimationFrame(restoreVolume);
+    return () => { cancelAnimationFrame(frame); audio.dispose(); if (controller.current === audio) controller.current = null; };
+  }, [name, duckIntro]);
   return <div className="rs-reveal-audio" role="group" aria-label={`Canzone di ${name}`}>
     <audio ref={media} hidden preload="none" />
     <button type="button" aria-describedby={statusId} disabled={state === 'loading'} onClick={() => {

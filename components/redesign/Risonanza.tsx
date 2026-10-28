@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from 'react';
 import './risonanza.css';
 import './banner-characters.css';
 import { Glyph, RollingNumber } from './RisonanzaUI';
@@ -10,6 +10,8 @@ import SummonCharge from './SummonCharge';
 import FeaturedPortrait from './FeaturedPortrait';
 import { rarityPresentation } from '@/lib/rarity-presentation';
 import BannerCharacters from './BannerCharacters';
+import { createSceneAudio } from '@/lib/scene-audio';
+import { SUMMON_SOUNDS, SUMMON_CHARGE_MS } from '@/lib/game-sounds';
 
 export interface Portrait { name: string; description: string; rarity: string; image: string; srcSet?: string; sizes?: string }
 export type SummonResponse = { ok: true; cards: Portrait[] } | { ok: false; message: string };
@@ -54,11 +56,20 @@ export default function Risonanza(props: RisonanzaProps) {
   const [message, setMessage] = useState('');
   const [results, setResults] = useState<Portrait[] | null>(null);
   const [pullCount, setPullCount] = useState<1 | 10>(1);
+  const [soundMuted, setSoundMuted] = useState(false);
+  const summonAudio = useRef<ReturnType<typeof createSceneAudio<keyof typeof SUMMON_SOUNDS>> | null>(null);
+  const playRevealCue = useCallback((cue: 'reveal' | 'summary') => summonAudio.current?.play(cue), []);
   const lock = useRef(false);
   const mounted = useRef(true);
   const pending = useRef<Portrait[]>([]);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const summonOrigin = useRef<HTMLButtonElement | null>(null);
+  useEffect(() => {
+    if (screen !== 'summon') return;
+    const audio = createSceneAudio(SUMMON_SOUNDS); audio.setMuted(soundMuted);
+    summonAudio.current = audio; audio.preload();
+    return () => { audio.dispose(); summonAudio.current = null; };
+  }, [screen]);
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; if (timer.current) clearTimeout(timer.current); }; }, []);
   useEffect(() => {
     if (phase === 'idle') { summonOrigin.current?.focus({ preventScroll: true }); summonOrigin.current = null; }
@@ -68,10 +79,12 @@ export default function Risonanza(props: RisonanzaProps) {
     if (!mounted.current || !pending.current.length) return;
     if (timer.current) clearTimeout(timer.current);
     timer.current = null;
+    summonAudio.current?.stop();
     setResults(pending.current);
     setPhase('results');
   }
   function dismiss() {
+    summonAudio.current?.stop();
     setResults(null);
     pending.current = [];
     setPhase('idle');
@@ -79,6 +92,7 @@ export default function Risonanza(props: RisonanzaProps) {
   }
   async function summon(count: 1 | 10, trigger: HTMLButtonElement) {
     if (lock.current) return;
+    summonAudio.current?.unlock();
     summonOrigin.current = trigger;
     lock.current = true;
     setPullCount(count);
@@ -93,7 +107,9 @@ export default function Risonanza(props: RisonanzaProps) {
       }
       pending.current = response.cards;
       setPhase('charging');
-      timer.current = setTimeout(reveal, window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 1450);
+      const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (!reducedMotion) summonAudio.current?.play(count === 1 ? 'single' : 'ten');
+      timer.current = setTimeout(reveal, reducedMotion ? 0 : SUMMON_CHARGE_MS);
     } catch {
       if (mounted.current) { setMessage('Evocazione non riuscita. Controlla il saldo prima di riprovare.'); setPhase('idle'); lock.current = false; }
     }
@@ -142,6 +158,9 @@ export default function Risonanza(props: RisonanzaProps) {
             <div className="rs-pull-buttons"><MagneticButton secondary disabled={busy || !props.canSummon || fragments < props.singleCost} onClick={button => summon(1, button)}><span>Evoca ×1<small><Glyph name="gem" size={14} /> {props.singleCost} Fragment</small></span></MagneticButton><MagneticButton disabled={busy || !props.canSummon || fragments < props.tenCost} onClick={button => summon(10, button)}><Glyph name="star" size={25} /><span>Evoca ×10<small><Glyph name="gem" size={14} /> {props.tenCost} Fragment</small></span></MagneticButton></div>
           </section>
           <div className="rs-summon-foot"><p>{!props.canSummon ? 'Il salvataggio non è disponibile. Ricarica per riprovare.' : fragments < props.singleCost ? 'Fragment insufficienti per un’evocazione.' : `Saldo disponibile: ${new Intl.NumberFormat('it-IT').format(fragments)} Fragment.`}</p><details><summary>Probabilità e garanzie</summary><div className="rs-rates">{props.rates.map((rate) => <div key={rate.name}><span>{rate.name.replace('-', ' ')}</span><strong>{rate.percentage.toLocaleString('it-IT', { maximumFractionDigits: 2 })}%</strong></div>)}<p>Pesi normalizzati per le singole pescate e le prime nove di x10. L’ultima di x10 estrae una rarità da Raro a Segreto in modo uniforme. Le carte presenti in ciascuna rarità condividono la probabilità della loro categoria.</p></div></details></div>
+          <button type="button" className="rs-summon-sound" aria-pressed={soundMuted} onClick={() => {
+            const muted = !soundMuted; setSoundMuted(muted); summonAudio.current?.setMuted(muted);
+          }}>{soundMuted ? 'Riattiva effetti delle evocazioni' : 'Silenzia effetti delle evocazioni'}</button>
           <BannerCharacters />
           {message && <p className="rs-error" role="alert">{message}</p>}
         </> : <section className="rs-hub-bottom" aria-label="Attività e collezione">
@@ -152,6 +171,6 @@ export default function Risonanza(props: RisonanzaProps) {
       </main>
     </div>
     {(phase === 'requesting' || phase === 'charging') && <SummonCharge count={pullCount} ready={phase === 'charging'} onReveal={reveal} />}
-    {results && <SummonReveal cards={results} onClose={dismiss} demo={demo} />}
+    {results && <SummonReveal cards={results} onClose={dismiss} demo={demo} onCue={playRevealCue} />}
   </div>;
 }

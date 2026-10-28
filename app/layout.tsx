@@ -21,7 +21,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           rel="stylesheet"
         />
       </head>
-      <body className="gallery-theme body-forest">
+      <body className="gallery-theme rs-premium-body">
         <GameProvider>
           <PresentationGate>{children}</PresentationGate>
         </GameProvider>

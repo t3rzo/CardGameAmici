@@ -8,10 +8,14 @@ import { Glyph } from './RisonanzaUI';
 import { rarityPresentation } from '@/lib/rarity-presentation';
 import './summon-reveal.css';
 
-function RevealScene({ card, index }: { card: Portrait; index: number }) {
+function RevealScene({ card, index, onReveal }: { card: Portrait; index: number; onReveal?: () => void }) {
   const image = useRef<HTMLImageElement>(null);
   const [ready, setReady] = useState(false);
   const [failed, setFailed] = useState(false);
+  const sounded = useRef(false);
+  useEffect(() => {
+    if (ready && !sounded.current) { sounded.current = true; onReveal?.(); }
+  }, [ready, onReveal]);
   const presentation = rarityPresentation(card);
   useEffect(() => {
     // Cached images can complete before React attaches the load listener.
@@ -33,16 +37,17 @@ function RevealScene({ card, index }: { card: Portrait; index: number }) {
       </div>
       {!ready && <p className="rs-reveal-image-loading" role="status">Preparazione della carta…</p>}
     </div>
-    <div className="rs-reveal-copy"><span className="rs-reveal-rarity"><Glyph name="star" size={19} />{presentation.label}</span><p className="rs-reveal-headline">{presentation.headline}</p><h3>{card.name}</h3><p className="rs-reveal-description">{card.description}</p>{ready && <SummonCardAudio name={card.name} />}<div className="rs-reveal-divider" aria-hidden="true"><span />✧<span /></div></div>
+    <div className="rs-reveal-copy"><span className="rs-reveal-rarity"><Glyph name="star" size={19} />{presentation.label}</span><p className="rs-reveal-headline">{presentation.headline}</p><h3>{card.name}</h3><p className="rs-reveal-description">{card.description}</p>{ready && <SummonCardAudio name={card.name} duckIntro={!!onReveal} />}<div className="rs-reveal-divider" aria-hidden="true"><span />✧<span /></div></div>
   </section>;
 }
 
-export default function SummonReveal({ cards, onClose, demo }: { cards: Portrait[]; onClose: () => void; demo?: boolean }) {
+export default function SummonReveal({ cards, onClose, demo, onCue }: { cards: Portrait[]; onClose: () => void; demo?: boolean; onCue?: (cue: 'reveal' | 'summary') => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const primary = useRef<HTMLButtonElement>(null);
   const [index, setIndex] = useState(0);
   const [overview, setOverview] = useState(false);
   const card = cards[index];
+  useEffect(() => { if (overview) onCue?.('summary'); }, [overview, onCue]);
   useEffect(() => {
     const element = dialog.current;
     const overflow = document.body.style.overflow;
@@ -59,7 +64,7 @@ export default function SummonReveal({ cards, onClose, demo }: { cards: Portrait
     <p className="rs-reveal-announcement" role="status">{overview ? `${cards.length} carte nel riepilogo.` : `Incontro ${index + 1} di ${cards.length}: ${card.name}, ${presentation.label}.`}</p>
     {overview ? <div className="rs-reveal-album">{cards.map((item, i) => <button className="rs-reveal-thumbnail" type="button" key={`${item.name}-${i}`} aria-label={`Rivedi ${item.name}, incontro ${i + 1}`} onClick={() => { setIndex(i); setOverview(false); }}>
       <span className="rs-reveal-thumb-photo"><img src={item.image} srcSet={item.srcSet} sizes="(max-width: 580px) 38vw, 150px" width={300} height={400} loading="lazy" alt="" /><CardAura card={item} quiet /></span><span>{rarityPresentation(item).label}</span><strong>{item.name}</strong>
-    </button>)}</div> : <RevealScene key={index} card={card} index={index} />}
+    </button>)}</div> : <RevealScene key={index} card={card} index={index} onReveal={onCue ? () => onCue('reveal') : undefined} />}
     <footer className="rs-reveal-footer"><p role="status">{demo ? 'Anteprima: nessun salvataggio modificato.' : 'Carte già salvate nella tua collezione.'}</p><div className="rs-reveal-actions">
       {!overview && cards.length > 1 && <button type="button" className="rs-text-button" onClick={() => setOverview(true)}>Mostra tutte</button>}
       <button ref={primary} type="button" className="rs-action" onClick={() => { if (overview || cards.length === 1) onClose(); else if (index < cards.length - 1) setIndex(index + 1); else setOverview(true); }}><span>{overview || cards.length === 1 ? 'Continua' : index < cards.length - 1 ? 'Prossima carta' : 'Vedi riepilogo'}<Glyph name="arrow" size={18} /></span></button>

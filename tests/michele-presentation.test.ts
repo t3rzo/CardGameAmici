@@ -55,3 +55,50 @@ test('audio non disponibile: nessuna eccezione né dipendenza dal completamento 
   const audio = createTransformationAudio(() => { throw Error('API assente'); });
   assert.doesNotThrow(() => { audio.unlock(); audio.play(); audio.stop(); audio.dispose(); });
 });
+
+
+test('audio ki: precarica il campione senza suonare e lo riproduce una volta sul clock della trasformazione', async () => {
+  const ctx = new Context();
+  const buffer = {} as AudioBuffer;
+  let loads = 0;
+  const audio = createTransformationAudio(() => ctx as unknown as AudioContext, async () => { loads++; return buffer; });
+  audio.unlock(); audio.unlock();
+  await new Promise<void>(resolve => setImmediate(resolve));
+  assert.equal(loads, 1);
+  assert.equal(ctx.nodes.filter(n => n.starts).length, 0);
+  audio.play();
+  const sources = ctx.nodes.filter(n => n.starts);
+  assert.equal(sources.length, 1);
+  assert.equal(sources[0].buffer, buffer);
+  assert.equal(sources[0].startTimes[0], 10);
+  assert.equal(sources[0].stopTimes[0], 15);
+  audio.setMuted(true); assert.equal(ctx.nodes[0].gain.value, 0);
+  audio.stop(); assert.equal(sources[0].stops, 2);
+  audio.dispose();
+});
+
+test('audio ki: caricamento tardivo non riavvia il suono dopo stop o dispose', async () => {
+  const ctx = new Context();
+  let finish!: (buffer: AudioBuffer) => void;
+  const audio = createTransformationAudio(() => ctx as unknown as AudioContext, () => new Promise(resolve => { finish = resolve; }));
+  audio.unlock();
+  await Promise.resolve();
+  audio.play(); // fallback subito, senza attendere la rete né spostare il combattimento.
+  assert.equal(ctx.nodes.filter(n => n.starts).length, 3);
+  audio.stop(); audio.dispose();
+  const count = ctx.nodes.length;
+  finish({} as AudioBuffer);
+  await new Promise<void>(resolve => setImmediate(resolve));
+  assert.equal(ctx.nodes.length, count);
+  audio.play(); assert.equal(ctx.nodes.length, count);
+});
+
+test('audio ki: asset non disponibile conserva il fallback e non produce rejection non gestite', async () => {
+  const ctx = new Context();
+  const audio = createTransformationAudio(() => ctx as unknown as AudioContext, async () => { throw Error('offline'); });
+  audio.unlock();
+  await new Promise<void>(resolve => setImmediate(resolve));
+  assert.doesNotThrow(() => audio.play());
+  assert.equal(ctx.nodes.filter(n => n.starts).length, 3);
+  audio.dispose();
+});

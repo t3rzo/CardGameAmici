@@ -21,7 +21,8 @@ import type { Enemy } from '@/lib/data/enemies';
 import { CARD_SKILLS, SKILLS, type SkillDef } from '@/lib/data/skills';
 import { BOSS_CHANCE, ZONES, type Zone } from '@/lib/data/zones';
 import { encounterRewards } from '@/lib/game/battle-rewards';
-import { playSfx } from '@/lib/fx';
+import { createSceneAudio } from '@/lib/scene-audio';
+import { COMBAT_SOUNDS } from '@/lib/game-sounds';
 import type { Stats } from '@/lib/game/stats';
 import { resolveShieldedHit, shieldDefense, type ShieldEffect } from '@/lib/game/shield';
 import { resolvePlayerAction } from '@/lib/game/player-actions';
@@ -147,7 +148,15 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry, transformati
   const timers = useRef<number[]>([]);
   const seq = useRef(0);
   const transformationAudio = useRef<TransformationAudio | null>(null);
+  const combatAudio = useRef<ReturnType<typeof createSceneAudio<keyof typeof COMBAT_SOUNDS>> | null>(null);
   const { volume: transformationVolume, muted: transformationMuted } = transformationSound;
+
+  useEffect(() => {
+    const audio = createSceneAudio(COMBAT_SOUNDS);
+    audio.setVolume(transformationSound.volume); audio.setMuted(transformationSound.muted);
+    combatAudio.current = audio; audio.preload();
+    return () => { audio.dispose(); combatAudio.current = null; };
+  }, []);
 
   useEffect(() => {
     if (!b.current.passives) return;
@@ -183,7 +192,7 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry, transformati
     b.current.actionsRemaining = 0;
     render();
     if (victory) {
-      playSfx('victory');
+      combatAudio.current?.play('victory');
       const r = resolveVictory(game.snapshot().save, enemy, zone);
       game.updateSave(() => r.save);
       game.earn(r.ffGain);
@@ -193,11 +202,10 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry, transformati
         game.updateItems((i) => ({ ...i, inventory: [...(i.inventory ?? []), drop] }));
       }
       game.recordBattleWin();
-      if (r.levelUp) playSfx('levelup');
       addLog(`🏆 VITTORIA! +${r.xpGain} XP, +${r.ffGain} Fragment${r.potion ? ' 🧪 +1 Pozione' : ''}${r.drop ? ` 🎁 ${r.drop.nome}` : ''}`);
       setOutcome({ victory: true, result: r, next: nextZone(r.save.level, zone.id) });
     } else {
-      playSfx('hit');
+      combatAudio.current?.play('defeat');
       const d = resolveDefeat(game.snapshot().save);
       game.updateSave(() => d.save);
       addLog(`💀 SCONFITTO! Perdi ${d.lostXp} XP.`);
@@ -222,7 +230,7 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry, transformati
     b.current.enemyHp = response.enemyHp;
     b.current.trap = response.trap;
     b.current.passives = response.state;
-    playSfx('hit');
+    combatAudio.current?.play('hit');
     hit('player');
     popup('player', `-${dmg}`, 'normal');
     addLog(`👾 ${enemy.nome} ti infligge ${dmg} danni!`);
@@ -241,6 +249,7 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry, transformati
     } else if (b.current.passives?.form === 'charging') {
       b.current.transforming = true;
       b.current.playerTurn = false;
+      combatAudio.current?.stop();
       transformationAudio.current?.play();
       addLog('Il ki si risveglia… trasformazione in Super Saiyan 3!');
       later(() => {
@@ -283,6 +292,7 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry, transformati
   function attack() {
     if (b.current.transforming || !actionReady(b.current.playerTurn, b.current.over, b.current.playerHp, b.current.enemyHp)) return;
     transformationAudio.current?.unlock();
+    combatAudio.current?.unlock();
     b.current.playerTurn = false;
     const hitResult = calcDamage(passiveStats(player, b.current.passives).attack, enemy.stats.defense, Math.random, b.current.guaranteedCrit, player.critChance);
     const direct = resolveMicheleAttack(b.current.passives, hitResult.dmg);
@@ -291,7 +301,7 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry, transformati
     const { isCrit } = hitResult;
     b.current.guaranteedCrit = false;
     b.current.enemyHp -= dmg;
-    playSfx('attack');
+    combatAudio.current?.play('attack');
     hit('enemy');
     popup('enemy', `-${dmg}${isCrit ? '!' : ''}`, isCrit ? 'crit' : 'normal');
     addLog(`⚔️ ${isCrit ? 'CRITICO! ' : ''}Hai inflitto ${dmg} danni!`);
@@ -303,8 +313,9 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry, transformati
   function useSkill() {
     if (b.current.transforming || !actionReady(b.current.playerTurn, b.current.over, b.current.playerHp, b.current.enemyHp) || b.current.cooldown > 0 || !skill) return;
     transformationAudio.current?.unlock();
+    combatAudio.current?.unlock();
     b.current.playerTurn = false;
-    playSfx('attack');
+    combatAudio.current?.play('skill');
     if (skill.multiplier) {
       const skillDamage = Math.floor(calcDamage(passiveStats(player, b.current.passives).attack, enemy.stats.defense, Math.random, b.current.guaranteedCrit, player.critChance).dmg * skill.multiplier);
       const direct = resolveMicheleAttack(b.current.passives, skillDamage);
@@ -344,6 +355,7 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry, transformati
   function flee() {
     if (b.current.transforming || !actionReady(b.current.playerTurn, b.current.over, b.current.playerHp, b.current.enemyHp)) return;
     transformationAudio.current?.unlock();
+    combatAudio.current?.unlock();
     b.current.playerTurn = false;
     b.current.actionsRemaining = resolvePlayerAction(b.current.actionsRemaining, b.current.enemyHp, true).actionsRemaining;
     b.current.rapidity = null;
@@ -478,15 +490,15 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry, transformati
         </div>
       </div>
       {b.current.passives && <CharacterPassivesPanel name={name} state={b.current.passives} context="battle" />}
-      {b.current.passives && <fieldset className="rs-transformation-audio">
-        <legend>Audio trasformazione</legend>
+      <fieldset className="rs-transformation-audio">
+        <legend>Audio combattimento</legend>
         <button type="button" aria-pressed={transformationMuted} onClick={() => {
-          const muted = !transformationMuted; onTransformationSound({ ...transformationSound, muted }); transformationAudio.current?.setMuted(muted);
-        }}>{transformationMuted ? 'Riattiva audio trasformazione' : 'Silenzia audio trasformazione'}</button>
-        <label>Volume <input aria-label="Volume trasformazione" type="range" min="0" max="1" step="0.05" value={transformationVolume} onChange={e => {
-          const volume = Number(e.target.value); onTransformationSound({ ...transformationSound, volume }); transformationAudio.current?.setVolume(volume);
+          const muted = !transformationMuted; onTransformationSound({ ...transformationSound, muted }); transformationAudio.current?.setMuted(muted); combatAudio.current?.setMuted(muted);
+        }}>{transformationMuted ? 'Riattiva audio combattimento' : 'Silenzia audio combattimento'}</button>
+        <label>Volume <input aria-label="Volume combattimento" type="range" min="0" max="1" step="0.05" value={transformationVolume} onChange={e => {
+          const volume = Number(e.target.value); onTransformationSound({ ...transformationSound, volume }); transformationAudio.current?.setVolume(volume); combatAudio.current?.setVolume(volume);
         }} /></label>
-      </fieldset>}
+      </fieldset>
       <div className="rs-combat-notes">
         <details className="rs-tactical-notes"><summary>Leggi lo scontro<span>Statistiche e abilità</span></summary><div className="rs-tactical-content"><p><strong>{skill?.nome ?? 'Abilità'}.</strong> {ability.detail}</p><p><strong>Iniziativa.</strong> {player.speed >= enemy.stats.speed ? 'La prima mossa spetta a te' : 'La prima mossa spetta al nemico'}: velocità {player.speed} contro {enemy.stats.speed}.</p><p><strong>Risposta avversaria.</strong> {reply.min}–{reply.max} danni stimati sulla tua difesa, incluso il possibile critico.</p><p><strong>Rotazione abilità.</strong> {skill?.nome ?? 'Nessuna abilità'}{nextSkill ? `, poi ${nextSkill.nome}` : ''}. Le abilità ruotano dopo l’uso; la ricarica scende dopo un attacco base o un attacco nemico.</p><p>Le stime sono indicative: gli HP possono fermarsi a zero e la cura non supera la vita massima.</p></div></details>
         <details className="rs-combat-journal"><summary>Cronaca dello scontro<span>{log.length === 1 ? '1 evento' : `${log.length} eventi`}</span></summary><ol>{log.map((l) => <li key={l.id}>{l.text}</li>)}</ol></details>

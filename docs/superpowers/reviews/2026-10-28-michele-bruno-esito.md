@@ -23,3 +23,7 @@ Prove salvate in `/Users/afppar017/.codex/visualizations/2026/10/27/01a17ecc-48d
 
 ## Revisione e pubblicazione
 Revisione diretta rispetto alla specifica approvata: nessun rilievo bloccante. Non eseguito un ribilanciamento globale, fuori ambito. Il lotto rimane locale per la revisione grafica richiesta dal metodo; nessun merge, push o deploy. I deploy Git automatici restano disabilitati.
+
+
+## Approvazione del rilascio
+Grafica approvata esplicitamente dall’utente2026-10-28, con richiesta di merge su main e push GitHub. Codice applicativo invariato rispetto alle verifiche346/346/typecheck/build/browser; riutilizzata la prova già eseguita secondo Metodo. Vercel non richiesto per questo lotto: git.deploymentEnabled=false preservato. Esito remoto nella risposta finale, senza secondo push di sole note. Prossimo passo autorizzato: intervista sulle passive di Stepan e Cesarini.

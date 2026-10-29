@@ -1,7 +1,7 @@
 # Ugo e Cesarini — esito locale 2026-10-29
 
 ## Ambito e autorizzazione
-Riepilogo completo approvato dall’utente in chat; autorizzati piano tecnico e implementazione integrale di regole, HUD, VFX e audio. Ramo `work/ugo-cesarini-passive`, base main `2d4ac4f`, worktree esistente riutilizzato. Nessun merge, push o deploy in questo lotto: serve revisione visiva e sonora dell’utente.
+Riepilogo completo approvato dall’utente in chat; autorizzati piano tecnico e implementazione integrale di regole, HUD, VFX e audio. Ramo `work/ugo-cesarini-passive`, base main `2d4ac4f`, worktree esistente riutilizzato. Implementazione verificata localmente; successivamente l’utente ha approvato grafica/audio e autorizzato merge main, push GitHub e deploy completo Vercel. [Manifesto del rilascio](2026-10-29-ugo-rilascio-completo.md).
 
 ## Implementazione
 - `lib/game/ugo-cesarini-passives.ts`: stato esclusivo per incontro, cinque sistemi (Fortuna, Volontà, dado, dominio/slot/jackpot/riposo, Ultima). Funzioni pure con RNG iniettato; nessuno schema di salvataggio nuovo.
@@ -33,4 +33,4 @@ Riepilogo completo approvato dall’utente in chat; autorizzati piano tecnico e 
 L’ascolto fisico su Safari/iPhone rimane da approvare: non dichiarato risolto il vecchio problema globale SFX Safari degli altri personaggi. Qui verificati decodifica/avvio24buffer in IAB e comportamento WebAudio mediante17test dedicati. Performance su hardware mobile reale non ancora misurata; evitare promesse di assenza assoluta di GC. Alcune prove interattive successive sono state lasciate alle schede demo già utilizzate dall’utente; nessun reset di salvataggi reali.
 
 ## Prossimo passo
-Revisione grafica e sonora dell’utente sul lotto locale completo, poi eventuale integrazione/pubblicazione soltanto con relativa autorizzazione.
+Approvazione grafica e sonora acquisita: integrazione e pubblicazione completa autorizzate; esiti remoti nel rapporto di rilascio e nella risposta dopo le verifiche.

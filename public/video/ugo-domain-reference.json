@@ -4,5 +4,11 @@
   "poster": "Image supplied by user, unchanged",
   "use": "Domain opening reference requested by user",
   "audio": "Silent video; original locally generated impact effects",
-  "processing": "Hand-sign excerpt only (0–0.95s), slowed to 2500ms; silent H264 Main/yuv420p,30fps,faststart. Later montage excluded."
+  "processing": "Same hand-sign excerpt (0–0.95s), slowed to 2500ms. Motion-compensated interpolation to60fps with scene-cut protection, Lanczos upscale1280x724 and restrained sharpening0.30. Silent H264 High4.1/yuv420p,150frames,faststart. Later montage excluded.",
+  "quality": "Upscaled from the498x282 reference; not native HD. Original hand contours and transitions compared against interpolated frames.",
+  "hdSearch": {
+    "originalCandidate": "https://www.youtube.com/watch?v=eoJEn7MDht0",
+    "publicCopiesInspected": ["https://www.bilibili.com/video/BV1hp4y1Z7Fh/", "https://www.bilibili.com/video/BV1Bu411J731/"],
+    "result": "1920x960 and1920x1080 copies fetched from public player backup servers and inspected. They do not contain the exact blue hand-sign excerpt, so neither was substituted. Roy Animeshon candidate also differs."
+  }
 }

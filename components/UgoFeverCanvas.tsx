@@ -270,7 +270,8 @@ export default function UgoFeverCanvas(props: Props) {
       ctx!.save();ctx!.globalAlpha=1;ctx!.fillStyle='#000';ctx!.fillRect(0,0,width,height);
       const footage=(!media.matches&&hands.readyState>=2)?hands:handsPoster;
       if(footage===hands||handsPoster.complete&&handsPoster.naturalWidth>0){
-        const fw=wide?width:width*1.5,fh=fw/(498/282);
+        const aspect=footage===hands?hands.videoWidth/hands.videoHeight:handsPoster.naturalWidth/handsPoster.naturalHeight;
+        const fw=wide?width:width*1.5,fh=fw/aspect;
         const x=(width-fw)/2,y=height*.39-fh/2;
         ctx!.globalAlpha=fade*.88;ctx!.drawImage(footage,x,y,fw,fh);
       }
@@ -435,7 +436,9 @@ export default function UgoFeverCanvas(props: Props) {
     function tick(time:number){
       frame=0;
       if(disposed||document.hidden)return;
-      if(time-lastFrame<1000/30){frame=requestAnimationFrame(tick);return;}
+      // Follow the display RAF during the 60fps film; a second timer drops frames through jitter.
+      const domainOpening=ugoCinematicEvent(live.current.events,live.current.getTime())?.kind==='domain';
+      if(!domainOpening&&time-lastFrame<1000/30){frame=requestAnimationFrame(tick);return;}
       const moving=draw();lastFrame=time;setMotion(moving);
       if(moving)frame=requestAnimationFrame(tick);
     }

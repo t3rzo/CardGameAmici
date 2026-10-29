@@ -2,16 +2,16 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import CharacterPassivesPanel from '../components/CharacterPassivesPanel';
+import CharacterPassivesPanel, { StepanPassivesProgress } from '../components/CharacterPassivesPanel';
 import { characterPassives } from '../lib/data/passives';
 import { CARDS } from '../lib/data/cards';
 import { createMicheleBrunoPassives } from '../lib/game/michele-bruno-passives';
 import { createMichelePassives } from '../lib/game/michele-passives';
 
-test('catalogo: solo Michele singolo e Michele e Bruno hanno le passive approvate', () => {
+test('catalogo: solo i tre comuni definiti hanno le passive approvate', () => {
   assert.deepEqual(characterPassives('Michele Castaldo').map(p => p.name), ['Il Terzo', 'Fondatore', 'Super Saiyan 3']);
   assert.deepEqual(characterPassives('Michele e Bruno').map(p => p.name), ['Leggera Brezza Amichevole', 'Compiti da svolgere']);
-  for (const card of CARDS.filter(c => !['Michele Castaldo', 'Michele e Bruno'].includes(c.name))) {
+  for (const card of CARDS.filter(c => !['Michele Castaldo', 'Michele e Bruno', 'Stepan e Cesarini'].includes(c.name))) {
     assert.deepEqual(characterPassives(card.name), []);
     const html = renderToStaticMarkup(createElement(CharacterPassivesPanel, { name: card.name }));
     assert.match(html, /Passive/); assert.match(html, /non sono ancora state definite/);
@@ -52,4 +52,30 @@ test('duo live: progressi e cura pendente, poi premio attivo; catalogo senza sta
   assert.match(done, /data-active="true"/);
   const catalog = renderToStaticMarkup(createElement(CharacterPassivesPanel, { name: 'Michele e Bruno', duoState: state }));
   assert.doesNotMatch(catalog, /Recupero al prossimo turno: 8 HP|Abilità attive 1\/2/);
+});
+
+
+test('Stepan e Cesarini: due passive complete e nessuna eredità dai Michele', () => {
+  assert.deepEqual(characterPassives('Stepan e Cesarini').map(p => p.name), ['Rimpatriata', 'Combinazione inaspettata']);
+  const html = renderToStaticMarkup(createElement(CharacterPassivesPanel, { name: 'Stepan e Cesarini' }));
+  assert.equal((html.match(/<article/g) ?? []).length, 2);
+  for (const rule of ['20%', '50%', '30%', '15%', 'Furia', 'critici', 'Scudo', 'riflessi', 'doppio KO']) assert.ok(html.includes(rule), rule);
+  assert.doesNotMatch(html, /<details|hidden=|Fondatore|Super Saiyan|Compiti da svolgere/);
+});
+
+test('Stepan live: confusione 0/3…3/3, Rimpatriata disponibile/usata e catalogo senza stato live', () => {
+  const state = { attacks: 2, reunionUsed: false };
+  const live = renderToStaticMarkup(createElement(CharacterPassivesPanel, { name: 'Stepan e Cesarini', stepanState: state, context: 'battle' }));
+  assert.match(live, /Attacchi confusi: 2\/3/); assert.match(live, /Disponibile/);
+  const done = renderToStaticMarkup(createElement(CharacterPassivesPanel, { name: 'Stepan e Cesarini', stepanState: { attacks: 3, reunionUsed: true }, context: 'battle' }));
+  assert.match(done, /Conclusa/); assert.match(done, /Usata/);
+  const catalog = renderToStaticMarkup(createElement(CharacterPassivesPanel, { name: 'Stepan e Cesarini', stepanState: state }));
+  assert.doesNotMatch(catalog, /Attacchi confusi: 2\/3|Disponibile/);
+  for (const attacks of [0, 1, 2, 3]) {
+    const hud = renderToStaticMarkup(createElement(StepanPassivesProgress, { state: { attacks, reunionUsed: attacks === 3 } }));
+    assert.match(hud, new RegExp(`Attacchi confusi: ${attacks}/3`));
+    assert.match(hud, attacks < 3 ? /\+30% danni · 15% autodanno/ : /Conclusa/);
+    assert.match(hud, attacks < 3 ? /Disponibile/ : /Usata/);
+    assert.match(hud, /role="status"/);
+  }
 });

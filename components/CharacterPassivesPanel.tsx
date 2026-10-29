@@ -1,6 +1,7 @@
 import React, { useId } from 'react';
 import { characterPassives, type PassiveDescription } from '../lib/data/passives';
 import type { MicheleBrunoPassives } from '../lib/game/michele-bruno-passives';
+import type { StepanCesariniPassives } from '../lib/game/stepan-cesarini-passives';
 import type { MichelePassives } from '../lib/game/michele-passives';
 
 function duoStatus(id: string, state: MicheleBrunoPassives) {
@@ -15,7 +16,29 @@ export function DuoPassivesProgress({ state }: { state: MicheleBrunoPassives }) 
   </div>;
 }
 
-function passiveStatus(passive: PassiveDescription, state?: MichelePassives | null, duoState?: MicheleBrunoPassives | null) {
+function stepanStatus(id: string, state: StepanCesariniPassives) {
+  if (id === 'rimpatriata') return state.reunionUsed ? 'Usata' : 'Disponibile';
+  return `Attacchi confusi: ${state.attacks}/3${state.attacks >= 3 ? ' · Conclusa' : ''}`;
+}
+
+export function StepanPassivesProgress({ state }: { state: StepanCesariniPassives }) {
+  const active = state.attacks < 3;
+  return <div className="rs-stepan-progress" aria-label="Passive di Stepan e Cesarini nello scontro">
+    <div className="rs-stepan-confusion" role="status" data-completed={!active}>
+      <strong>Combinazione inaspettata</strong>
+      <span>{stepanStatus('combinazione-inaspettata', state)}</span>
+      {active && <span className="rs-stepan-tradeoff">+30% danni · 15% autodanno</span>}
+      <div className="rs-stepan-count" aria-hidden="true">{[1, 2, 3].map(n => <i key={n} data-filled={state.attacks >= n} />)}</div>
+    </div>
+    <div className="rs-stepan-reunion" role="status" data-used={state.reunionUsed}>
+      <strong>Rimpatriata <span>{stepanStatus('rimpatriata', state)}</span></strong>
+      <span>{state.reunionUsed ? 'Recupero già utilizzato' : '+20% HP massimi sotto il 50%'}</span>
+    </div>
+  </div>;
+}
+
+function passiveStatus(passive: PassiveDescription, state?: MichelePassives | null, duoState?: MicheleBrunoPassives | null, stepanState?: StepanCesariniPassives | null) {
+  if (stepanState) return stepanStatus(passive.id, stepanState);
   if (duoState) return duoStatus(passive.id, duoState);
   if (!state) return passive.kind === 'transformation' ? 'Trasformazione' : 'Passiva iniziale';
   if (passive.id === 'il-terzo') return state.attacks === 2 ? 'Prossimo colpo +33%' : `${state.attacks}/3 attacchi`;
@@ -23,21 +46,23 @@ function passiveStatus(passive: PassiveDescription, state?: MichelePassives | nu
   return state.form === 'ssj3' ? 'Attiva' : state.form === 'charging' ? 'Trasformazione…' : 'Da sbloccare nello scontro';
 }
 
-export default function CharacterPassivesPanel({ name, state, duoState, context = 'catalog', id }: {
+export default function CharacterPassivesPanel({ name, state, duoState, stepanState, context = 'catalog', id }: {
   name: string;
   id?: string;
   state?: MichelePassives | null;
   duoState?: MicheleBrunoPassives | null;
+  stepanState?: StepanCesariniPassives | null;
   context?: 'catalog' | 'battle';
 }) {
   const title = useId();
   const passives = characterPassives(name);
   const liveState = context === 'battle' ? state : null;
   const liveDuo = context === 'battle' ? duoState : null;
+  const liveStepan = context === 'battle' ? stepanState : null;
   return <section id={id} className="rs-character-passives" aria-label={`Passive di ${name}`} aria-describedby={title}>
     <header className="rs-passives-heading"><h2 id={title}>Passive</h2><p>Effetti automatici e regole di attivazione.</p></header>
-    {passives.length ? <div className="rs-passives-list">{passives.map(passive => <article key={passive.id} className="rs-passive" data-active={(liveState?.form === 'ssj3' && passive.kind === 'transformation') || (passive.id === 'compiti-da-svolgere' && liveDuo?.completed)}>
-      <header><h3>{passive.name}</h3><span className="rs-passive-status" role={context === 'battle' ? 'status' : undefined}>{passiveStatus(passive, liveState, liveDuo)}</span></header>
+    {passives.length ? <div className="rs-passives-list">{passives.map(passive => <article key={passive.id} className="rs-passive" data-active={(liveState?.form === 'ssj3' && passive.kind === 'transformation') || (passive.id === 'compiti-da-svolgere' && liveDuo?.completed) || (passive.id === 'combinazione-inaspettata' && !!liveStepan && liveStepan.attacks < 3)}>
+      <header><h3>{passive.name}</h3><span className="rs-passive-status" role={context === 'battle' ? 'status' : undefined}>{passiveStatus(passive, liveState, liveDuo, liveStepan)}</span></header>
       <dl>
         <div className="rs-passive-effect"><dt>Effetto</dt><dd>{passive.effect}</dd></div>
         <div><dt>Condizioni</dt><dd>{passive.conditions}</dd></div>

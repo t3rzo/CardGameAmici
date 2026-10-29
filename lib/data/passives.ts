@@ -62,8 +62,33 @@ const MICHELE_BRUNO_PASSIVES: readonly PassiveDescription[] = [
   },
 ];
 
+const STEPAN_CESARINI_PASSIVES: readonly PassiveDescription[] = [
+  {
+    id: 'rimpatriata', name: 'Rimpatriata', kind: 'initial',
+    effect: 'Recupera il 20% degli HP massimi quando gli HP scendono strettamente sotto il 50%.',
+    conditions: 'Si verifica una sola volta alla fine di ogni azione che causa danno al duo, dopo tutti i danni: attacchi nemici, autodanno della confusione e danni riflessi. Si attiva solo se entrambi i combattenti sono ancora vivi.',
+    limits: [
+      'Una sola attivazione per scontro. Il recupero usa gli HP massimi di inizio scontro, equipaggiamento incluso, si arrotonda per difetto e non supera il massimo.',
+      'Esattamente al 50% non si attiva. Non cura fra due danni della stessa azione, non salva da danni letali e non resuscita. Vittoria e sconfitta hanno precedenza.',
+      'A ogni nuovo scontro torna disponibile. Nessun turno, azione o avanzamento delle ricariche aggiuntivo.',
+    ],
+  },
+  {
+    id: 'combinazione-inaspettata', name: 'Combinazione inaspettata', kind: 'initial',
+    effect: 'I primi tre attacchi infliggono +30% di danni finali, ma il duo subisce il 15% degli HP effettivamente sottratti al nemico come autodanno da confusione.',
+    conditions: 'Contano attacchi normali e abilità offensive, anche non consecutivi e durante Rapidità. Il +30% si applica dopo Furia e critici. Prima si danneggia il nemico, poi si applica l’autodanno, anche sul colpo decisivo.',
+    limits: [
+      'Bonus e autodanno si arrotondano per difetto, anche a 0 HP. L’autodanno usa solo gli HP realmente sottratti: il danno oltre gli HP rimasti al nemico non conta.',
+      'Difesa e Scudo non riducono l’autodanno. Non può essere critico, riflesso o generare attacchi aggiuntivi. Può attivare Rimpatriata soltanto alla fine dell’azione.',
+      'Cure, potenziamenti e danni riflessi non avanzano il contatore. Dopo il terzo attacco terminano sia bonus sia confusione; il quarto attacco è normale.',
+      'Il contatore riparte da 0/3 a ogni scontro. In caso di doppio KO è una sconfitta, prima di qualsiasi recupero.',
+    ],
+  },
+];
+
 /** Descrizioni condivise fra banner, collezione e combattimento. Nessuna eredità tra singoli e duo. */
 export function characterPassives(name: string): readonly PassiveDescription[] {
   if (name === 'Michele Castaldo') return MICHELE_PASSIVES;
-  return name === 'Michele e Bruno' ? MICHELE_BRUNO_PASSIVES : [];
+  if (name === 'Michele e Bruno') return MICHELE_BRUNO_PASSIVES;
+  return name === 'Stepan e Cesarini' ? STEPAN_CESARINI_PASSIVES : [];
 }

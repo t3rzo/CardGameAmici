@@ -1,6 +1,7 @@
 import type { SoundCue } from './scene-audio';
 
 export const COMBAT_SOUNDS = {
+  canine: { src: '/audio/antonio-rinforzi.mp3', duration: 3 },
   attack: { src: '/audio/combat-attack.m4a', duration: .5 },
   hit: { src: '/audio/combat-hit.m4a', duration: .5 },
   skill: { src: '/audio/combat-skill.m4a', duration: .7 },

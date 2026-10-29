@@ -1,0 +1,15 @@
+@font-face {
+  font-family:'Black Ops One';
+  src:url('/fonts/BlackOpsOne-Regular.ttf') format('truetype');
+  font-style:normal;
+  font-weight:400;
+  font-display:swap;
+}
+.rs-ugo-canvas { position:absolute; inset:0; width:100%; height:100%; z-index:12; pointer-events:none; contain:strict; }
+.rs-combat-stage[data-ugo-phase='domain'],.rs-combat-stage[data-ugo-phase='jackpot'] { border-color:#8c9df0; }
+.rs-combat-stage[data-ugo-phase='domain'] .rs-fighter-player .rs-fighter-card { border-color:#9aefff; box-shadow:0 22px 34px #0007,0 8px 38px #667aff45; }
+.rs-combat-stage[data-ugo-phase='jackpot'] .rs-fighter-player .rs-fighter-card { border-color:#ffdf91; box-shadow:0 22px 34px #0007,0 8px 38px #d386fb55; }
+.rs-combat-stage[data-ugo-phase='rest'] .rs-fighter-player .rs-fighter-card { border-color:#a9a3c6; }
+@media(prefers-reduced-motion:reduce) {
+  .rs-combat-stage[data-ugo-phase] .rs-fighter-player .rs-fighter-card { transition:none; }
+}

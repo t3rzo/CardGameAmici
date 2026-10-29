@@ -1,0 +1,326 @@
+{
+  "provider": "ElevenLabs",
+  "original": true,
+  "generatedDate": "2026-10-29",
+  "sfx": {
+    "dice-positive": {
+      "prompt": "Single positive die slam: crisp obsidian die on felt, tiny metallic chip chime, bright cyan neon sparkle. Immediate, clean, uplifting, no music. No speech, no vocals, no background ambience.",
+      "requestedDuration": 0.5,
+      "duration": 0.45,
+      "file": "dice-positive.mp3"
+    },
+    "critical": {
+      "prompt": "Single emphatic critical casino impact: bright brass casino bell and fast scattering coins with a tight sub bass punch. Crisp immediate attack, controlled short tail, no music. No speech, no vocals, no background ambience.",
+      "requestedDuration": 0.7,
+      "duration": 0.6,
+      "file": "critical.mp3"
+    },
+    "normal": {
+      "prompt": "Single dry premium casino action hit: crisp chip striking felt, short electric neon swish and tiny slot lever click. Immediate transient, no reverb, no music. No speech, no vocals, no background ambience.",
+      "requestedDuration": 0.5,
+      "duration": 0.35,
+      "file": "normal.mp3"
+    },
+    "dice-negative": {
+      "prompt": "Single negative die slam: muffled low felt thud with a very short pixel glitch stutter, dry deflated electronic decay. No music. No speech, no vocals, no background ambience.",
+      "requestedDuration": 0.5,
+      "duration": 0.45,
+      "file": "dice-negative.mp3"
+    },
+    "rapidity": {
+      "prompt": "Very soft quick neon pulse, airy electric cyan whoosh, subtle premium game UI, no music. No speech, no vocals, no background ambience.",
+      "requestedDuration": 0.5,
+      "duration": 0.22,
+      "file": "rapidity.mp3"
+    },
+    "dice-six": {
+      "prompt": "Single powerful six die slam: heavy felt metal impact, bright Vegas ding, rapid tiny coin cascade and a blue neon electric flare. Fast triumphant punch, no music. No speech, no vocals, no background ambience.",
+      "requestedDuration": 0.5,
+      "duration": 0.45,
+      "file": "dice-six.mp3"
+    },
+    "domain": {
+      "prompt": "Original cinematic pachinko domain activation: expanding electric energy sphere, deep controlled pulse, rising blue violet shimmer, metallic casino neon atmosphere. Starts immediately, evolves into expansive clean energy, no voices and no music. No speech, no vocals, no background ambience.",
+      "requestedDuration": 2.5,
+      "duration": 2.5,
+      "file": "domain.mp3"
+    },
+    "slot-stop": {
+      "prompt": "One single sharp mechanical slot reel stop clack, heavy precise lever tooth click, dry short clean transient. No music. No speech, no vocals, no background ambience.",
+      "requestedDuration": 0.5,
+      "duration": 0.2,
+      "file": "slot-stop.mp3"
+    },
+    "slot-spin": {
+      "prompt": "Seamlessly looping premium mechanical slot machine reels spinning at constant speed, smooth clicking rotating cylinders and soft motor texture, dry close detail, no payout sounds, no bells, no music. No speech, no vocals, no background ambience.",
+      "requestedDuration": 3,
+      "duration": 3,
+      "file": "slot-spin.mp3"
+    },
+    "slot-pair": {
+      "prompt": "Short bright double casino chime for a winning pair, two clear sparkling metal notes in rapid succession, cyan neon glow, no music. No speech, no vocals, no background ambience.",
+      "requestedDuration": 0.5,
+      "duration": 0.3,
+      "file": "slot-pair.mp3"
+    },
+    "slot-miss": {
+      "prompt": "Very short descending mechanical casino failure clunk with low electronic downward bend, restrained dry sound, no music. No speech, no vocals, no background ambience.",
+      "requestedDuration": 0.5,
+      "duration": 0.3,
+      "file": "slot-miss.mp3"
+    },
+    "jackpot": {
+      "prompt": "Original spectacular casino jackpot award sting, bright bell fanfare with fast gold coin shower, violet electric power burst and strong controlled sub bass impact. Energetic clean instrumental sound effect, no voice, no recognizable melody. No speech, no vocals, no background ambience.",
+      "requestedDuration": 2,
+      "duration": 2,
+      "file": "jackpot.mp3"
+    },
+    "regen": {
+      "prompt": "Short crystalline healing inhale, glass particles gathering inward, delicate upward shimmering suction with a soft resolved sparkle. Immediate, gentle, no music. No speech, no vocals, no background ambience.",
+      "requestedDuration": 0.5,
+      "duration": 0.25,
+      "file": "regen.mp3"
+    },
+    "coin": {
+      "prompt": "Single metallic coin flip spinning through air, rising science fiction tension, bright rotating metal flutter then one decisive resonant slam. Compact 450 millisecond action, no music. No speech, no vocals, no background ambience.",
+      "requestedDuration": 0.5,
+      "duration": 0.45,
+      "file": "coin.mp3"
+    },
+    "heads": {
+      "prompt": "Single victorious golden coin heads result: rich gold chime with controlled sub bass impact and immediate violet electric power surge. Short confident premium game effect, no music. No speech, no vocals, no background ambience.",
+      "requestedDuration": 0.7,
+      "duration": 0.65,
+      "file": "heads.mp3"
+    },
+    "tails": {
+      "prompt": "Single losing coin tails result: very short electronic glitch and coin shattering into thin metallic shards, dry restrained downward decay. No music. No speech, no vocals, no background ambience.",
+      "requestedDuration": 0.6,
+      "duration": 0.55,
+      "file": "tails.mp3"
+    },
+    "death": {
+      "prompt": "Irrecoverable casino domain death: shattering glass pane, short electronic flatline, deep void thud fading to silence. One decisive impact, no voices, no music. No speech, no vocals, no background ambience.",
+      "requestedDuration": 1.5,
+      "duration": 1.4,
+      "file": "death.mp3"
+    },
+    "opening-failed": {
+      "prompt": "Very short dry electric sputter and muted mechanical click, failed neon activation, restrained tiny glitch, no music. No speech, no vocals, no background ambience.",
+      "requestedDuration": 0.5,
+      "duration": 0.3,
+      "file": "opening-failed.mp3"
+    }
+  },
+  "music": {
+    "domain-music": {
+      "providerEndpoint": "text-to-sound-effects.convert",
+      "model": "eleven_text_to_sound_v2",
+      "prompt": "Original instrumental J-pop synthwave game loop, exactly 150 BPM, 4/4, 16 bars, 25.6 seconds. mysterious blue violet pachinko domain arena, neon arpeggios and spacious driving pulse. Glossy retro synths, tight electronic kick/snare, warm bass, catchy original melody. Immediate downbeat, constant tempo and groove. Seamless loop, no intro or outro, no fade, no voice, no lyrics, no existing song imitation.",
+      "instrumentalRequested": true,
+      "targetBPM": 150,
+      "bars": 16,
+      "loopSeconds": 25.6,
+      "loopRequested": true,
+      "file": "domain-music.mp3",
+      "musicComposeUnavailable": "HTTP402 paid_plan_required"
+    },
+    "jackpot-music": {
+      "providerEndpoint": "text-to-sound-effects.convert",
+      "model": "eleven_text_to_sound_v2",
+      "prompt": "Original instrumental J-pop synthwave game loop, exactly 150 BPM, 4/4, 16 bars, 25.6 seconds. triumphant gold violet casino jackpot, bright joyous lead hook with energetic pumping drums. Glossy retro synths, tight electronic kick/snare, warm bass, catchy original melody. Immediate downbeat, constant tempo and groove. Seamless loop, no intro or outro, no fade, no voice, no lyrics, no existing song imitation.",
+      "instrumentalRequested": true,
+      "targetBPM": 150,
+      "bars": 16,
+      "loopSeconds": 25.6,
+      "loopRequested": true,
+      "file": "jackpot-music.mp3",
+      "musicComposeUnavailable": "HTTP402 paid_plan_required"
+    }
+  },
+  "processing": {
+    "codec": "MP3 44.1kHz stereo 160kbps",
+    "musicLoopSeconds": 25.6,
+    "musicBoundaryFadeMs": 8,
+    "sfxFadeInMs": 3,
+    "sfxFadeOutMs": 12,
+    "normalization": "per-asset peak targets, decoded MP3 checked below -1 dBFS",
+    "runtimeDependenciesAdded": false
+  },
+  "verification": {
+    "dice-positive": {
+      "decodedSeconds": 0.45,
+      "decodedPeakDBFS": -4.66,
+      "rmsDBFS": -26.42,
+      "bytes": 10493,
+      "sha256": "a75e635ca4a5bc0e5c02c3a4f5d816be061d4ee790ff019eedc7622b52974f53",
+      "leadingTrimMs": 0.0
+    },
+    "critical": {
+      "decodedSeconds": 0.6,
+      "decodedPeakDBFS": -5.25,
+      "rmsDBFS": -21.78,
+      "bytes": 13105,
+      "sha256": "5ee99885c257fb12c49cd0778cd74c597e4537f81e0649eb99de18aad6893f6b",
+      "leadingTrimMs": 0.0
+    },
+    "normal": {
+      "decodedSeconds": 0.35,
+      "decodedPeakDBFS": -4.3,
+      "rmsDBFS": -23.64,
+      "bytes": 8403,
+      "sha256": "d28b3d8b9331b42a88392a5df5613e6e1c704164df061b40c240ed11dc61fb0c",
+      "leadingTrimMs": 0.0
+    },
+    "dice-negative": {
+      "decodedSeconds": 0.45,
+      "decodedPeakDBFS": -4.39,
+      "rmsDBFS": -16.29,
+      "bytes": 10493,
+      "sha256": "467b25f5dd5fe92852ccbb59b5ed06f13264b9b8649cbc2efb4582b8ea0b2964",
+      "leadingTrimMs": 0.0
+    },
+    "rapidity": {
+      "decodedSeconds": 0.22,
+      "decodedPeakDBFS": -10.02,
+      "rmsDBFS": -26.3,
+      "bytes": 5791,
+      "sha256": "708c40ac639d77137619d7367ae466e7367b4a3bb488b8542f50baa84d4540e7",
+      "leadingTrimMs": 0.0
+    },
+    "dice-six": {
+      "decodedSeconds": 0.45,
+      "decodedPeakDBFS": -3.81,
+      "rmsDBFS": -18.17,
+      "bytes": 10493,
+      "sha256": "33e0c43d4802dbd881a9129321901ff8f6c3cc71a24c1889a54ee8d3c2e37d34",
+      "leadingTrimMs": 0.0
+    },
+    "domain": {
+      "decodedSeconds": 2.5,
+      "decodedPeakDBFS": -3.97,
+      "rmsDBFS": -18.11,
+      "bytes": 51244,
+      "sha256": "fdff11cd65b19ed571d72a01acf46500e5b44f0d6cf64be555efd58981c79bc8",
+      "leadingTrimMs": 74.56
+    },
+    "slot-stop": {
+      "decodedSeconds": 0.2,
+      "decodedPeakDBFS": -4.44,
+      "rmsDBFS": -24.94,
+      "bytes": 5268,
+      "sha256": "cc8b0195a68620cfd0ccbfdc5c8a679975c0975d617643ea81559632d2f30dea",
+      "leadingTrimMs": 0.0
+    },
+    "slot-spin": {
+      "decodedSeconds": 3.0,
+      "decodedPeakDBFS": -6.45,
+      "rmsDBFS": -29.13,
+      "bytes": 61170,
+      "sha256": "597829ec0cfc4ae9f6df512c3bcb250ba2664a43dffab7a30de8296e286d64a9",
+      "leadingTrimMs": 0.0
+    },
+    "slot-pair": {
+      "decodedSeconds": 0.3,
+      "decodedPeakDBFS": -4.42,
+      "rmsDBFS": -15.18,
+      "bytes": 7358,
+      "sha256": "e73f6f74aa0f8f32a9d2ab0cba96f688ce1fe0f0d479f3b97eeffa99cbec7294",
+      "leadingTrimMs": 0.0
+    },
+    "slot-miss": {
+      "decodedSeconds": 0.3,
+      "decodedPeakDBFS": -4.45,
+      "rmsDBFS": -13.22,
+      "bytes": 7358,
+      "sha256": "2a93b26c46edbf834c287ce3d8d55b4b512087f78b03e7cc5deafe50ca80e055",
+      "leadingTrimMs": 0.0
+    },
+    "jackpot": {
+      "decodedSeconds": 2.0,
+      "decodedPeakDBFS": -4.27,
+      "rmsDBFS": -23.43,
+      "bytes": 41317,
+      "sha256": "ea1053588e9465772f2d1cd0bba6012b0884db125a9194c89ea449611866f230",
+      "leadingTrimMs": 0.0
+    },
+    "regen": {
+      "decodedSeconds": 0.25,
+      "decodedPeakDBFS": -8.17,
+      "rmsDBFS": -22.64,
+      "bytes": 6313,
+      "sha256": "e2324893d37dc0b8ff0927c216bd5f37065b9a06d159c3f7037f821c4cb83462",
+      "leadingTrimMs": 0.0
+    },
+    "coin": {
+      "decodedSeconds": 0.45,
+      "decodedPeakDBFS": -4.52,
+      "rmsDBFS": -14.32,
+      "bytes": 10493,
+      "sha256": "fc5a67e12ce04a0f6e4501aeafd77c11d994cfc66f14479658a33a3946cf2033",
+      "leadingTrimMs": 0.0
+    },
+    "heads": {
+      "decodedSeconds": 0.65,
+      "decodedPeakDBFS": -4.53,
+      "rmsDBFS": -17.29,
+      "bytes": 14150,
+      "sha256": "ec25e3e9cd05f24bbd4daa805d81d5560d0b494705ec64f8a63dfb494a606c34",
+      "leadingTrimMs": 0.0
+    },
+    "tails": {
+      "decodedSeconds": 0.55,
+      "decodedPeakDBFS": -4.47,
+      "rmsDBFS": -25.02,
+      "bytes": 12582,
+      "sha256": "58bad67cc511bffc11a9a647f30aade479d1895c40e8bfadca4cb124b291ffd2",
+      "leadingTrimMs": 0.0
+    },
+    "death": {
+      "decodedSeconds": 1.4,
+      "decodedPeakDBFS": -4.42,
+      "rmsDBFS": -29.7,
+      "bytes": 29301,
+      "sha256": "cd7ccea5bf3977a0c359573744015c398f14afc4472c49de32495b8d650616e7",
+      "leadingTrimMs": 0.0
+    },
+    "opening-failed": {
+      "decodedSeconds": 0.3,
+      "decodedPeakDBFS": -5.17,
+      "rmsDBFS": -27.25,
+      "bytes": 7358,
+      "sha256": "7fb5e2945db542ea3f1cbbe038ff41a97ef79ef445f35f1d5ad44e7d6bbc4919",
+      "leadingTrimMs": 0.79
+    },
+    "domain-music": {
+      "decodedSeconds": 25.6,
+      "decodedPeakDBFS": -4.4,
+      "rmsDBFS": -19.06,
+      "bytes": 513088,
+      "sha256": "e5685cd9e03f1d9016171a7c477427bd640cba6733e118c474170f27d7329539",
+      "leadingTrimMs": 0.0,
+      "estimatedBPM": 149.9977,
+      "bpmMethod": "spectral-flux autocorrelation refined over 4..32 beats, prior search120..180BPM",
+      "sampleFrames": 1128960,
+      "boundaryJump": 0.00013012457930017263
+    },
+    "jackpot-music": {
+      "decodedSeconds": 25.6,
+      "decodedPeakDBFS": -4.4,
+      "rmsDBFS": -17.5,
+      "bytes": 513088,
+      "sha256": "4bc80021c766919b3f5d60ae863d423fcb2f3a1f71db626393e897f1928f863b",
+      "leadingTrimMs": 0.0,
+      "estimatedBPM": 149.9926,
+      "bpmMethod": "spectral-flux autocorrelation refined over 4..32 beats, prior search120..180BPM",
+      "sampleFrames": 1128960,
+      "boundaryJump": 0.0015192050486803055
+    }
+  },
+  "verificationNotes": [
+    "All 20 final MP3 files decoded with FFmpeg; decoded duration and peaks validated.",
+    "Music tempo estimated from spectral flux autocorrelation, not assumed from prompts.",
+    "Music API compose rejected with HTTP402 paid_plan_required; alternative official sound-effects endpoint used without plan changes.",
+    "No real-device speaker/headphone listening performed by this subsystem task; final browser integration/listening remains for root QA."
+  ]
+}

@@ -25,6 +25,9 @@ import { createSceneAudio } from '@/lib/scene-audio';
 import { COMBAT_SOUNDS } from '@/lib/game-sounds';
 import type { Stats } from '@/lib/game/stats';
 import { resolveShieldedHit, shieldDefense, type ShieldEffect } from '@/lib/game/shield';
+import { createAntonioPassives, antonioStats, consumePopolano, checkCanineActivation, completeCanineActivation, beginAntonioTurn, endAntonioTurn, applyCanineBleed, resolveCanineBleed, canineEnemyAttack, clearAntonioEffects, ANTONIO_IMAGE, CANINE_TRANSFORMATION_MS } from '@/lib/game/antonio-passives';
+import { CanineActivation, CanineAura, AntonioPassivesProgress, CanineBleedStatus } from './AntonioReinforcements';
+import './redesign/antonio.css';
 import { createStepanCesariniPassives, resolveStepanAttack, resolveRimpatriata } from '@/lib/game/stepan-cesarini-passives';
 import { resolvePlayerAction } from '@/lib/game/player-actions';
 import { createMicheleBrunoPassives, recordDuoAction, duoStats, queueBreeze, consumeBreeze, clearDuoPassives } from '@/lib/game/michele-bruno-passives';
@@ -112,7 +115,7 @@ interface FightProps {
 }
 
 interface LogEntry { id: number; text: string }
-interface Popup { id: number; side: 'player' | 'enemy'; text: string; tone: 'normal' | 'crit' | 'heal' | 'confusion' }
+interface Popup { id: number; side: 'player' | 'enemy'; text: string; tone: 'normal' | 'crit' | 'heal' | 'confusion' | 'bleed' }
 interface Outcome { victory: boolean; result?: VictoryResult; next: Zone | null }
 
 function randomSkillKeys(): string[] {
@@ -141,6 +144,7 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry, transformati
     passives: createMichelePassives(name),
     duo: createMicheleBrunoPassives(name),
     stepan: createStepanCesariniPassives(name),
+    antonio: createAntonioPassives(name),
     transforming: false,
   });
   const [, render] = useReducer((n: number) => n + 1, 0);
@@ -185,10 +189,41 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry, transformati
 
   const skill: SkillDef | null = skillKeys.length ? SKILLS[skillKeys[b.current.skillIdx % skillKeys.length]] ?? null : null;
 
+  function combatStats(offensive = false) {
+    return antonioStats(duoStats(passiveStats(player, b.current.passives), b.current.duo), b.current.antonio, offensive);
+  }
+
+  function startCanineSequence(damageTaken: number, resume: () => void) {
+    const activation = checkCanineActivation(b.current.antonio, b.current.playerHp, b.current.enemyHp, player.health, damageTaken);
+    if (!activation.activated) return false;
+    b.current.antonio = activation.state;
+    b.current.transforming = true;
+    b.current.playerTurn = false;
+    combatAudio.current?.stop();
+    combatAudio.current?.play('canine');
+    addLog('Rinforzi canini! Il combattimento è in pausa per 3 secondi.');
+    later(() => {
+      if (b.current.over || !b.current.transforming) return;
+      b.current.antonio = completeCanineActivation(b.current.antonio);
+      b.current.transforming = false;
+      addLog('Rinforzi attivi: ATK +30% per due tuoi turni, due azioni nel primo. Il prossimo colpo applica sanguinamento.');
+      resume();
+      render();
+    }, CANINE_TRANSFORMATION_MS);
+    return true;
+  }
+
+  function closeAntonioTurn() {
+    const active = b.current.antonio?.reinforcements === 'active';
+    b.current.antonio = endAntonioTurn(b.current.antonio);
+    if (active && b.current.antonio?.reinforcements === 'spent') addLog('Rinforzi canini terminati: foto e ATK normali. Il sanguinamento già applicato continua.');
+  }
+
   function finish(victory: boolean) {
     if (b.current.over) return;
     b.current.over = true;
     b.current.duo = clearDuoPassives(b.current.duo);
+    b.current.antonio = clearAntonioEffects(b.current.antonio);
     b.current.transforming = false;
     transformationAudio.current?.stop();
     b.current.trap = null;
@@ -227,7 +262,9 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry, transformati
       popup('player', `+${recovery.healed}`, 'heal');
       addLog(`Leggera Brezza Amichevole: recuperi ${recovery.healed} HP.`);
     }
-    const rapidity = b.current.rapidity === 'pending';
+    const canine = beginAntonioTurn(b.current.antonio);
+    b.current.antonio = canine.state;
+    const rapidity = b.current.rapidity === 'pending' || canine.rapidity;
     b.current.actionsRemaining = rapidity ? 2 : 1;
     b.current.rapidity = rapidity ? 'active' : null;
     b.current.playerTurn = true;
@@ -237,14 +274,18 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry, transformati
     if (b.current.over || b.current.transforming || b.current.playerHp <= 0 || b.current.enemyHp <= 0) return;
     const hpBeforeHit = b.current.playerHp;
     const shield = b.current.shield;
-    const { dmg, shield: remainingShield } = resolveShieldedHit(enemy.stats.attack, duoStats(passiveStats(player, b.current.passives), b.current.duo).defense, shield);
+    const { dmg, shield: remainingShield } = resolveShieldedHit(canineEnemyAttack(enemy.stats.attack, b.current.antonio), combatStats().defense, shield);
     const response = resolveMicheleResponse(b.current.passives, dmg, b.current.playerHp, b.current.enemyHp, player.health, b.current.trap);
     b.current.shield = remainingShield;
     b.current.playerHp = response.playerHp;
     b.current.enemyHp = response.enemyHp;
     b.current.trap = response.trap;
     b.current.passives = response.state;
-    b.current.duo = response.outcome
+    const bleeding = resolveCanineBleed(b.current.antonio, b.current.enemyHp, enemy.stats.health);
+    b.current.antonio = bleeding.state;
+    b.current.enemyHp = bleeding.enemyHp;
+    const enemyOutcome = b.current.playerHp <= 0 ? 'defeat' : b.current.enemyHp <= 0 ? 'victory' : null;
+    b.current.duo = enemyOutcome
       ? clearDuoPassives(b.current.duo)
       : queueBreeze(b.current.duo, Math.max(0, hpBeforeHit - b.current.playerHp), player.health);
     combatAudio.current?.play('hit');
@@ -257,13 +298,17 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry, transformati
       popup('enemy', `-${response.reflected}`, 'normal');
       addLog(`🪤 Trappola riflette ${response.reflected} ${response.reflected === 1 ? 'danno' : 'danni'}!`);
     }
+    if (bleeding.damage > 0) {
+      popup('enemy', `-${bleeding.damage}`, 'bleed');
+      addLog(`Sanguinamento: ${bleeding.damage} HP persi · ${bleeding.state!.bleedTurns} turni rimasti.${bleeding.state!.bleedTurns === 0 ? ' ATK nemico ripristinato.' : ''}`);
+    }
     settleStepanAction(Math.max(0, hpBeforeHit - b.current.playerHp));
     b.current.cooldown = Math.max(0, b.current.cooldown - 1);
-    if (response.outcome) {
+    if (enemyOutcome) {
       b.current.playerTurn = false;
       b.current.rapidity = null;
       b.current.actionsRemaining = 0;
-      later(() => finish(response.outcome === 'victory'), response.outcome === 'victory' ? 400 : 600);
+      later(() => finish(enemyOutcome === 'victory'), enemyOutcome === 'victory' ? 400 : 600);
     } else if (b.current.passives?.form === 'charging') {
       b.current.transforming = true;
       b.current.playerTurn = false;
@@ -282,6 +327,8 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry, transformati
         beginPlayerTurn();
         render();
       }, TRANSFORMATION_MS);
+    } else if (startCanineSequence(Math.max(0, hpBeforeHit - b.current.playerHp), beginPlayerTurn)) {
+      // La continuazione apre il turno una sola volta, dopo la sequenza.
     } else if (b.current.duo) {
       // Mostra il recupero in attesa durante l'impatto, poi apre un solo turno.
       later(() => { beginPlayerTurn(); render(); }, 650);
@@ -310,6 +357,9 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry, transformati
       if (direct.selfDamage > 0) popup('player', `-${direct.selfDamage}`, 'confusion');
       addLog(`Combinazione inaspettata: +30% danni, ${direct.selfDamage} HP di autodanno · ${direct.state!.attacks}/3 attacchi confusi.${direct.state!.attacks === 3 ? ' Bonus e confusione conclusi.' : ''}`);
     }
+    const waiting = b.current.antonio?.bleedReady;
+    b.current.antonio = applyCanineBleed(b.current.antonio, b.current.playerHp, b.current.enemyHp);
+    if (waiting && b.current.antonio?.bleedTurns === 3) addLog('Rinforzi canini: sanguinamento applicato per tre turni nemici, ATK avversario −10%.');
     return direct.damage;
   }
 
@@ -324,7 +374,16 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry, transformati
       render();
       return;
     }
+    if (startCanineSequence(Math.max(0, hpBefore - b.current.playerHp), continuePlayerAction)) {
+      render();
+      return;
+    }
+    continuePlayerAction();
+  }
+
+  function continuePlayerAction() {
     const next = resolvePlayerAction(b.current.actionsRemaining, b.current.enemyHp);
+    if (next.next !== 'player') closeAntonioTurn();
     b.current.actionsRemaining = next.actionsRemaining;
     b.current.playerTurn = false;
     if (next.next === 'victory') {
@@ -356,7 +415,7 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry, transformati
     combatAudio.current?.unlock();
     b.current.playerTurn = false;
     const hpBefore = b.current.playerHp;
-    const hitResult = calcDamage(duoStats(passiveStats(player, b.current.passives), b.current.duo).attack, enemy.stats.defense, Math.random, b.current.guaranteedCrit, player.critChance);
+    const hitResult = calcDamage(combatStats().attack, enemy.stats.defense, Math.random, b.current.guaranteedCrit, player.critChance);
     const direct = resolveMicheleAttack(b.current.passives, hitResult.dmg);
     b.current.passives = direct.state;
     const dmg = applyStepanAttack(direct.damage);
@@ -380,7 +439,8 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry, transformati
     const hpBefore = b.current.playerHp;
     combatAudio.current?.play('skill');
     if (skill.multiplier) {
-      const skillDamage = Math.floor(calcDamage(duoStats(passiveStats(player, b.current.passives), b.current.duo).attack, enemy.stats.defense, Math.random, b.current.guaranteedCrit, player.critChance).dmg * skill.multiplier);
+      const skillDamage = Math.floor(calcDamage(combatStats(true).attack, enemy.stats.defense, Math.random, b.current.guaranteedCrit, player.critChance).dmg * skill.multiplier);
+      b.current.antonio = consumePopolano(b.current.antonio);
       const direct = resolveMicheleAttack(b.current.passives, skillDamage);
       b.current.passives = direct.state;
       const total = applyStepanAttack(direct.damage);
@@ -427,9 +487,12 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry, transformati
       addLog('🏃 Sei fuggito!');
       b.current.over = true;
       b.current.duo = clearDuoPassives(b.current.duo);
+      b.current.antonio = clearAntonioEffects(b.current.antonio);
+      combatAudio.current?.stop();
       render();
       later(() => router.push('/gacha'), 800);
     } else {
+      closeAntonioTurn();
       addLog('❌ Fuga fallita!');
       b.current.playerTurn = false;
       later(enemyTurn, 600);
@@ -460,7 +523,8 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry, transformati
   const ep = Math.max(0, (enemyHp / enemy.stats.health) * 100);
   const transforming = b.current.transforming;
   const transformed = b.current.passives?.form === 'ssj3';
-  const combatPlayer = duoStats(passiveStats(player, b.current.passives), b.current.duo);
+  const canineForm = b.current.antonio?.reinforcements === 'active';
+  const combatPlayer = combatStats();
   const canAct = playerTurn && !over && !transforming;
   const allyCard = findCard(name);
 
@@ -468,14 +532,15 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry, transformati
   const defense = shieldDefense(combatPlayer.defense, b.current.shield);
   const thirdPercent = b.current.stepan && b.current.stepan.attacks < 3 ? 130 : b.current.passives?.attacks === 2 ? 133 : 100;
   const estimate = damageRange(combatPlayer.attack, enemy.stats.defense, 1, b.current.guaranteedCrit, thirdPercent);
-  const ability = skillPreview(skill, combatPlayer, enemy.stats, playerHp, b.current.guaranteedCrit, thirdPercent);
-  const reply = damageRange(enemy.stats.attack, defense);
+  const ability = skillPreview(skill, combatStats(!!skill?.multiplier), enemy.stats, playerHp, b.current.guaranteedCrit, thirdPercent);
+  const reply = damageRange(canineEnemyAttack(enemy.stats.attack, b.current.antonio), defense);
   const nextSkill = skillKeys.length ? SKILLS[skillKeys[(b.current.skillIdx + 1) % skillKeys.length]] : null;
   const cooldownLabel = `${cooldown} ${cooldown === 1 ? 'turno' : 'turni'}`;
   const turnText = transforming ? 'Trasformazione · combattimento in pausa' : !canAct && !over && log.length <= 1 ? 'Prendi posizione' : over ? 'Scontro concluso' : playerHp <= 0 ? 'Scontro in risoluzione' : enemyHp <= 0 ? 'Colpo decisivo' : ready ? 'A te la mossa.' : b.current.rapidity === 'active' && b.current.actionsRemaining > 0 ? 'Risoluzione della tua azione…' : 'Il nemico sta agendo';
 
   return (
     <section className="rs-combat-scene" aria-labelledby="rs-combat-title" data-zone={zone.id} data-boss={rewards.isBoss}>
+      {b.current.antonio && <link rel="preload" as="image" href={ANTONIO_IMAGE} />}
       {b.current.passives && <link rel="preload" as="image" href={SSJ3_IMAGE} />}
       <header className="rs-combat-intro">
         <div><h1 id="rs-combat-title">{zone.nome}</h1><p>{zone.descrizione}</p></div>
@@ -499,19 +564,20 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry, transformati
         <Glyph name="sword" size={24} />
         <div><strong>È apparso il boss della zona!</strong><p>Vittoria: bonus garantito +{rewards.bossXpBonus} XP e +{rewards.bossFfBonus} Fragment</p></div>
       </div>}
-      <div className="rs-combat-stage" data-impact={shaking ?? 'none'} data-ssj3={transformed} aria-busy={transforming}>
-        {transforming && <MicheleTransformation />}
+      <div className="rs-combat-stage" data-impact={shaking ?? 'none'} data-ssj3={transformed} data-canine={canineForm} aria-busy={transforming}>
+        {transforming && (b.current.antonio?.reinforcements === 'charging' ? <CanineActivation /> : <MicheleTransformation />)}
         <ArenaScenery zone={zone.id} />
         <div className="rs-arena-heading"><span className="rs-arena-rule"><Glyph name="sword" size={16} />Duello a turni</span><div className="rs-turn-status" role="status" data-ready={ready}><span />{turnText}</div><span className="rs-arena-rule">{player.speed >= enemy.stats.speed ? 'Prima mossa: tua' : 'Prima mossa: nemico'}</span></div>
         <div className="rs-duel">
           <article className={`rs-fighter rs-fighter-player${shaking === 'player' ? ' is-hit' : ''}${shaking === 'enemy' ? ' is-attacking' : ''}`} data-confusion={popups.some(p => p.side === 'player' && p.tone === 'confusion')} data-healing={popups.some(p => p.side === 'player' && p.tone === 'heal')}>
             <div className="rs-michele-card-envelope">
               {transformed && <MicheleKiAura />}
+              {canineForm && <CanineAura />}
             <div className="rs-fighter-card">
-              <div className="rs-fighter-portrait"><SafeImg src={transformed ? SSJ3_IMAGE : imageUrl(name)} alt={transformed ? `${name} — Super Saiyan 3` : name} fetchPriority="high" /></div>
-              {allyCard && <CardAura card={allyCard} />}
+              <div className="rs-fighter-portrait"><SafeImg src={canineForm ? ANTONIO_IMAGE : transformed ? SSJ3_IMAGE : imageUrl(name)} alt={canineForm ? `${name} — Rinforzi canini` : transformed ? `${name} — Super Saiyan 3` : name} fetchPriority="high" /></div>
+              {allyCard && !canineForm && <CardAura card={allyCard} />}
               <div className="rs-fighter-edition"><Glyph name="star" size={14} /><span>{allyCard ? rarityPresentation(allyCard).label : 'Il tuo alleato'}</span></div>
-              <div className="rs-fighter-copy"><h2>{name}{transformed && <small className="rs-ssj3-form">Super Saiyan 3</small>}</h2><HealthBar name={name} current={playerHp} max={player.health} percent={pp} /></div>
+              <div className="rs-fighter-copy"><h2>{name}{canineForm && <small className="rs-canine-form">Rinforzi canini</small>}{transformed && <small className="rs-ssj3-form">Super Saiyan 3</small>}</h2><HealthBar name={name} current={playerHp} max={player.health} percent={pp} /></div>
               <span className="rs-hit-spark" aria-hidden="true" />
             </div>
             </div>
@@ -522,7 +588,7 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry, transformati
             {b.current.guaranteedCrit && <p className="rs-critical-status" role="status">🎯 Critico garantito · prossimo attacco</p>}
             {b.current.trap !== null && <p className="rs-trap-status" role="status">🪤 Trappola · riflette il {Math.round(b.current.trap * 100)}% della prossima risposta nemica</p>}
             {b.current.rapidity && <p className="rs-rapidity-status" role="status">⚡ Rapidità · {b.current.rapidity === 'pending' ? '2 azioni nel prossimo turno' : `${b.current.actionsRemaining} ${b.current.actionsRemaining === 1 ? 'azione rimasta' : 'azioni rimaste'}`}</p>}
-            {popups.filter((p) => p.side === 'player').map((p) => <div key={p.id} className={`rs-damage tone-${p.tone}`} aria-hidden="true"><small>{p.tone === 'heal' ? 'Cura' : p.tone === 'crit' ? 'Colpo potente' : p.tone === 'confusion' ? 'Confusione' : 'Danno'}</small>{p.text}</div>)}
+            {popups.filter((p) => p.side === 'player').map((p) => <div key={p.id} className={`rs-damage tone-${p.tone}`} aria-hidden="true"><small>{p.tone === 'heal' ? 'Cura' : p.tone === 'crit' ? 'Colpo potente' : p.tone === 'confusion' ? 'Confusione' : p.tone === 'bleed' ? 'Sanguinamento' : 'Danno'}</small>{p.text}</div>)}
           </article>
           <div className="rs-duel-center" aria-hidden="true"><span className="rs-duel-orbit" /><span className="rs-duel-seal"><Glyph name="sword" size={36} /></span></div>
           <article className={`rs-fighter rs-fighter-enemy${shaking === 'enemy' ? ' is-hit' : ''}${shaking === 'player' ? ' is-attacking' : ''}`}>
@@ -537,10 +603,12 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry, transformati
               <div className="rs-fighter-copy"><h2>{enemy.nome}</h2><HealthBar name={enemy.nome} current={enemyHp} max={enemy.stats.health} percent={ep} /></div>
               <span className="rs-hit-spark" aria-hidden="true" />
             </div>
-            <CombatStats name={enemy.nome} stats={enemy.stats} />
-            {popups.filter((p) => p.side === 'enemy').map((p) => <div key={p.id} className={`rs-damage tone-${p.tone}`} aria-hidden="true"><small>{p.tone === 'crit' ? 'Colpo potente' : p.tone === 'confusion' ? 'Confusione' : 'Danno'}</small>{p.text}</div>)}
+            <CombatStats name={enemy.nome} stats={{ ...enemy.stats, attack: canineEnemyAttack(enemy.stats.attack, b.current.antonio) }} />
+            {popups.filter((p) => p.side === 'enemy').map((p) => <div key={p.id} className={`rs-damage tone-${p.tone}`} aria-hidden="true"><small>{p.tone === 'crit' ? 'Colpo potente' : p.tone === 'confusion' ? 'Confusione' : p.tone === 'bleed' ? 'Sanguinamento' : 'Danno'}</small>{p.text}</div>)}
           </article>
           {b.current.stepan && <StepanPassivesProgress state={b.current.stepan} />}
+          {b.current.antonio && <CanineBleedStatus state={b.current.antonio} maxHp={enemy.stats.health} />}
+          {b.current.antonio && <AntonioPassivesProgress state={b.current.antonio} />}
         </div>
         <div className="rs-battle-moment" role="status"><span aria-hidden="true">✦</span><p key={log[0]?.id}>{log[0]?.text ?? 'I combattenti prendono posizione.'}</p></div>
         <div className="rs-command-deck" aria-label="Azioni di combattimento">
@@ -555,7 +623,7 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry, transformati
           <div className="rs-command-retreat"><p>Ogni mossa conta.</p><button type="button" className="rs-flee-action" disabled={!ready} onClick={flee}>Tenta la fuga<Glyph name="arrow" size={16} /></button><span>Se fallisce, il nemico risponde.</span></div>
         </div>
       </div>
-      {(b.current.passives || b.current.duo || b.current.stepan) && <CharacterPassivesPanel name={name} state={b.current.passives} duoState={b.current.duo} stepanState={b.current.stepan} context="battle" />}
+      {(b.current.passives || b.current.duo || b.current.stepan || b.current.antonio) && <CharacterPassivesPanel name={name} state={b.current.passives} duoState={b.current.duo} stepanState={b.current.stepan} antonioState={b.current.antonio} context="battle" />}
       <fieldset className="rs-transformation-audio">
         <legend>Audio combattimento</legend>
         <button type="button" aria-pressed={transformationMuted} onClick={() => {

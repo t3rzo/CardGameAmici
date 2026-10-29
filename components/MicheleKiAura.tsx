@@ -3,7 +3,8 @@
 import { useEffect, useRef } from 'react';
 
 /** Ki procedurale: nessun asset remoto e nessun consumo del RNG del combattimento. */
-function paintKi(ctx: CanvasRenderingContext2D, width: number, height: number, time: number) {
+function paintKi(ctx: CanvasRenderingContext2D, width: number, height: number, time: number, tone: 'gold' | 'red') {
+  const red = tone === 'red';
   ctx.clearRect(0, 0, width, height);
   const cx = width / 2, cy = height * .51;
   const rx = width * .36, ry = height * .36;
@@ -18,12 +19,12 @@ function paintKi(ctx: CanvasRenderingContext2D, width: number, height: number, t
       return [cx + Math.cos(angle) * (rx * scale + flame), cy + Math.sin(angle) * (ry * scale + flame * 1.4)];
     });
     const glow = ctx.createRadialGradient(cx, cy, rx * .3, cx, cy, height * .56);
-    glow.addColorStop(0, '#fff9bf44'); glow.addColorStop(.55, '#ffda4d38');
-    glow.addColorStop(.8, '#ff950024'); glow.addColorStop(1, '#ff6a0000');
+    glow.addColorStop(0, red ? '#ffb8a344' : '#fff9bf44'); glow.addColorStop(.55, red ? '#ff353560' : '#ffda4d38');
+    glow.addColorStop(.8, red ? '#df172e45' : '#ff950024'); glow.addColorStop(1, red ? '#b50a2300' : '#ff6a0000');
     ctx.fillStyle = glow;
-    ctx.strokeStyle = layer === 0 ? '#fff4a5dc' : '#ffd34c75';
+    ctx.strokeStyle = layer === 0 ? (red ? '#ffd5c7dc' : '#fff4a5dc') : (red ? '#ff4d508c' : '#ffd34c75');
     ctx.lineWidth = layer === 0 ? 2 : 1;
-    ctx.shadowColor = '#ffbf32'; ctx.shadowBlur = layer === 0 ? 12 : 0;
+    ctx.shadowColor = red ? '#ff333d' : '#ffbf32'; ctx.shadowBlur = layer === 0 ? 12 : 0;
     ctx.beginPath();
     const last = points[points.length - 1];
     ctx.moveTo((last[0] + points[0][0]) / 2, (last[1] + points[0][1]) / 2);
@@ -39,7 +40,7 @@ function paintKi(ctx: CanvasRenderingContext2D, width: number, height: number, t
     const sway = Math.sin(time * 2.5 + i * 1.4) * 9;
     const bottom = height * (.85 - i * .04), top = height * (.07 + i * .045);
     const plume = ctx.createLinearGradient(x, bottom, x, top);
-    plume.addColorStop(0, '#ff870000'); plume.addColorStop(.4, '#ffc52c60'); plume.addColorStop(1, '#fff4adcc');
+    plume.addColorStop(0, red ? '#d3132e00' : '#ff870000'); plume.addColorStop(.4, red ? '#ef263f9c' : '#ffc52c60'); plume.addColorStop(1, red ? '#ffb8a3cc' : '#fff4adcc');
     ctx.fillStyle = plume; ctx.beginPath(); ctx.moveTo(x, bottom);
     ctx.bezierCurveTo(x + side * 35, bottom - height * .25, x + side * 23 + sway, top + height * .18, x + side * 9 + sway, top);
     ctx.bezierCurveTo(x + sway, top + height * .25, x + side * 10, bottom - height * .2, x, bottom);
@@ -50,7 +51,7 @@ function paintKi(ctx: CanvasRenderingContext2D, width: number, height: number, t
     const side = i % 2 ? 1 : -1;
     const x = cx + side * (rx + 10 + Math.sin(time + i) * 15);
     const y = height * (1 - rise);
-    ctx.strokeStyle = `rgba(255,236,142,${Math.sin(rise * Math.PI) * .75})`;
+    ctx.strokeStyle = `rgba(${red ? '255,105,100' : '255,236,142'},${Math.sin(rise * Math.PI) * .75})`;
     ctx.lineWidth = i % 3 ? 1 : 2;
     ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + side * 2, y - 5 - i % 7); ctx.stroke();
   }
@@ -63,14 +64,14 @@ function paintKi(ctx: CanvasRenderingContext2D, width: number, height: number, t
       const x = edge + side * Math.sin(n * 2.3 + Math.floor(time * 4)) * (n % 2 ? 19 : 7);
       ctx.lineTo(x, height * (.18 + n * .058));
     }
-    ctx.shadowColor = '#83dfff'; ctx.shadowBlur = 8;
-    ctx.strokeStyle = `rgba(109,210,255,${intensity})`; ctx.lineWidth = 3; ctx.stroke();
-    ctx.shadowBlur = 0; ctx.strokeStyle = `rgba(239,252,255,${intensity})`; ctx.lineWidth = 1; ctx.stroke();
+    ctx.shadowColor = red ? '#ff4654' : '#83dfff'; ctx.shadowBlur = 8;
+    ctx.strokeStyle = `rgba(${red ? '255,87,89' : '109,210,255'},${intensity})`; ctx.lineWidth = 3; ctx.stroke();
+    ctx.shadowBlur = 0; ctx.strokeStyle = `rgba(${red ? '255,218,204' : '239,252,255'},${intensity})`; ctx.lineWidth = 1; ctx.stroke();
   }
   ctx.globalCompositeOperation = 'source-over';
 }
 
-export default function MicheleKiAura() {
+export default function MicheleKiAura({ tone = 'gold' }: { tone?: 'gold' | 'red' }) {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     const canvas = ref.current;
@@ -79,7 +80,7 @@ export default function MicheleKiAura() {
     const media = window.matchMedia('(prefers-reduced-motion: reduce)');
     let frame = 0, visible = true, disposed = false, lastFrame = 0;
     let width = 0, height = 0;
-    const draw = (time: number) => paintKi(ctx, width, height, time / 1000);
+    const draw = (time: number) => paintKi(ctx, width, height, time / 1000, tone);
     const tick = (time: number) => {
       if (disposed || !visible || document.hidden || media.matches) return;
       if (time - lastFrame >= 1000 / 30) { draw(time); lastFrame = time; }
@@ -112,6 +113,6 @@ export default function MicheleKiAura() {
       disposed = true; cancelAnimationFrame(frame); observer?.disconnect(); size?.disconnect();
       window.removeEventListener('resize', resize); document.removeEventListener('visibilitychange', sync); media.removeEventListener('change', sync);
     };
-  }, []);
-  return <canvas ref={ref} className="rs-ssj3-ki" aria-hidden="true" />;
+  }, [tone]);
+  return <canvas ref={ref} className={tone === 'red' ? 'rs-ssj3-ki rs-canine-aura' : 'rs-ssj3-ki'} aria-hidden="true" />;
 }

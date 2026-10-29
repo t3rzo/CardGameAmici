@@ -8,10 +8,10 @@ import { CARDS } from '../lib/data/cards';
 import { createMicheleBrunoPassives } from '../lib/game/michele-bruno-passives';
 import { createMichelePassives } from '../lib/game/michele-passives';
 
-test('catalogo: solo i tre comuni definiti hanno le passive approvate', () => {
+test('catalogo: solo i personaggi definiti hanno le passive approvate', () => {
   assert.deepEqual(characterPassives('Michele Castaldo').map(p => p.name), ['Il Terzo', 'Fondatore', 'Super Saiyan 3']);
   assert.deepEqual(characterPassives('Michele e Bruno').map(p => p.name), ['Leggera Brezza Amichevole', 'Compiti da svolgere']);
-  for (const card of CARDS.filter(c => !['Michele Castaldo', 'Michele e Bruno', 'Stepan e Cesarini'].includes(c.name))) {
+  for (const card of CARDS.filter(c => !['Michele Castaldo', 'Michele e Bruno', 'Stepan e Cesarini', 'Antonio Marino'].includes(c.name))) {
     assert.deepEqual(characterPassives(card.name), []);
     const html = renderToStaticMarkup(createElement(CharacterPassivesPanel, { name: card.name }));
     assert.match(html, /Passive/); assert.match(html, /non sono ancora state definite/);
@@ -78,4 +78,17 @@ test('Stepan live: confusione 0/3…3/3, Rimpatriata disponibile/usata e catalog
     assert.match(hud, attacks < 3 ? /Disponibile/ : /Usata/);
     assert.match(hud, /role="status"/);
   }
+});
+
+test('Antonio: due passive complete nel pannello condiviso e stati live esclusi dal catalogo', () => {
+  assert.deepEqual(characterPassives('Antonio Marino').map(p=>p.name), ['Popolano di Casoria', 'Rinforzi canini']);
+  const state = { skillStep: 1 as const, reinforcements: 'active' as const, turnsRemaining: 1, reinforcedTurn: true, rapidityPending: false, bleedReady: false, bleedTurns: 2 };
+  const html = renderToStaticMarkup(createElement(CharacterPassivesPanel, { name: 'Antonio Marino' }));
+  for (const text of ['15%', '30%', '45%', '60%', '10%', '5%', '15 HP', 'tre turni', 'Rapidità', '3 secondi', 'doppio KO']) assert.ok(html.includes(text), text);
+  assert.equal((html.match(/<article/g) ?? []).length, 2);
+  assert.doesNotMatch(html, /<details|hidden=|Fondatore|Super Saiyan/);
+  const live = renderToStaticMarkup(createElement(CharacterPassivesPanel, { name: 'Antonio Marino', antonioState: state, context: 'battle' }));
+  assert.match(live, /Prossima abilità offensiva: ATK \+30%/); assert.match(live, /1 turno/);
+  const catalog = renderToStaticMarkup(createElement(CharacterPassivesPanel, { name: 'Antonio Marino', antonioState: state }));
+  assert.doesNotMatch(catalog, /Prossima abilità offensiva: ATK/);
 });

@@ -2,6 +2,8 @@ import React, { useId } from 'react';
 import { characterPassives, type PassiveDescription } from '../lib/data/passives';
 import type { MicheleBrunoPassives } from '../lib/game/michele-bruno-passives';
 import type { StepanCesariniPassives } from '../lib/game/stepan-cesarini-passives';
+import type { AntonioPassives } from '../lib/game/antonio-passives';
+import { antonioPassiveStatus } from './AntonioReinforcements';
 import type { MichelePassives } from '../lib/game/michele-passives';
 
 function duoStatus(id: string, state: MicheleBrunoPassives) {
@@ -37,7 +39,8 @@ export function StepanPassivesProgress({ state }: { state: StepanCesariniPassive
   </div>;
 }
 
-function passiveStatus(passive: PassiveDescription, state?: MichelePassives | null, duoState?: MicheleBrunoPassives | null, stepanState?: StepanCesariniPassives | null) {
+function passiveStatus(passive: PassiveDescription, state?: MichelePassives | null, duoState?: MicheleBrunoPassives | null, stepanState?: StepanCesariniPassives | null, antonioState?: AntonioPassives | null) {
+  if (antonioState) return antonioPassiveStatus(passive.id, antonioState);
   if (stepanState) return stepanStatus(passive.id, stepanState);
   if (duoState) return duoStatus(passive.id, duoState);
   if (!state) return passive.kind === 'transformation' ? 'Trasformazione' : 'Passiva iniziale';
@@ -46,12 +49,13 @@ function passiveStatus(passive: PassiveDescription, state?: MichelePassives | nu
   return state.form === 'ssj3' ? 'Attiva' : state.form === 'charging' ? 'Trasformazione…' : 'Da sbloccare nello scontro';
 }
 
-export default function CharacterPassivesPanel({ name, state, duoState, stepanState, context = 'catalog', id }: {
+export default function CharacterPassivesPanel({ name, state, duoState, stepanState, antonioState, context = 'catalog', id }: {
   name: string;
   id?: string;
   state?: MichelePassives | null;
   duoState?: MicheleBrunoPassives | null;
   stepanState?: StepanCesariniPassives | null;
+  antonioState?: AntonioPassives | null;
   context?: 'catalog' | 'battle';
 }) {
   const title = useId();
@@ -59,10 +63,11 @@ export default function CharacterPassivesPanel({ name, state, duoState, stepanSt
   const liveState = context === 'battle' ? state : null;
   const liveDuo = context === 'battle' ? duoState : null;
   const liveStepan = context === 'battle' ? stepanState : null;
+  const liveAntonio = context === 'battle' ? antonioState : null;
   return <section id={id} className="rs-character-passives" aria-label={`Passive di ${name}`} aria-describedby={title}>
     <header className="rs-passives-heading"><h2 id={title}>Passive</h2><p>Effetti automatici e regole di attivazione.</p></header>
-    {passives.length ? <div className="rs-passives-list">{passives.map(passive => <article key={passive.id} className="rs-passive" data-active={(liveState?.form === 'ssj3' && passive.kind === 'transformation') || (passive.id === 'compiti-da-svolgere' && liveDuo?.completed) || (passive.id === 'combinazione-inaspettata' && !!liveStepan && liveStepan.attacks < 3)}>
-      <header><h3>{passive.name}</h3><span className="rs-passive-status" role={context === 'battle' ? 'status' : undefined}>{passiveStatus(passive, liveState, liveDuo, liveStepan)}</span></header>
+    {passives.length ? <div className="rs-passives-list">{passives.map(passive => <article key={passive.id} className="rs-passive" data-active={(liveState?.form === 'ssj3' && passive.kind === 'transformation') || (passive.id === 'compiti-da-svolgere' && liveDuo?.completed) || (passive.id === 'combinazione-inaspettata' && !!liveStepan && liveStepan.attacks < 3) || (passive.id === 'rinforzi-canini' && liveAntonio?.reinforcements === 'active')}>
+      <header><h3>{passive.name}</h3><span className="rs-passive-status" role={context === 'battle' ? 'status' : undefined}>{passiveStatus(passive, liveState, liveDuo, liveStepan, liveAntonio)}</span></header>
       <dl>
         <div className="rs-passive-effect"><dt>Effetto</dt><dd>{passive.effect}</dd></div>
         <div><dt>Condizioni</dt><dd>{passive.conditions}</dd></div>

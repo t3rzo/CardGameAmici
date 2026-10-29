@@ -86,8 +86,34 @@ const STEPAN_CESARINI_PASSIVES: readonly PassiveDescription[] = [
   },
 ];
 
+const ANTONIO_PASSIVES: readonly PassiveDescription[] = [
+  {
+    id: 'popolano-di-casoria', name: 'Popolano di Casoria', kind: 'initial',
+    effect: 'Le abilità offensive alternano ATK +15% e ATK +30%, applicati subito al colpo che li genera. Dopo il colpo al +30% il ciclo riparte dal +15%.',
+    conditions: 'Contano solo abilità offensive effettivamente eseguite, come Furia, rispettando le ricariche. Il bonus aumenta l’ATK con equipaggiamento incluso prima di difesa nemica, critico ed effetto dell’abilità.',
+    limits: [
+      'Attacchi normali, cure, potenziamenti, danni riflessi e sanguinamento non avanzano né consumano il ciclo. Nessun bonus conservato sugli attacchi normali.',
+      'Con Rinforzi canini i bonus si sommano: ATK +45% sulla prima abilità offensiva, +60% sulla seconda. Decimali delle statistiche conservati; danno arrotondato come nel combattimento.',
+      'Il ciclo resta invariato durante attivazione e fine dei Rinforzi. A ogni nuovo scontro la prima abilità riparte dal +15%.',
+    ],
+  },
+  {
+    id: 'rinforzi-canini', name: 'Rinforzi canini', kind: 'initial',
+    effect: 'Sotto il 30% degli HP massimi ottiene ATK +30% per due suoi turni e Rapidità nel primo. Il primo colpo diretto applica sanguinamento per tre turni nemici: ATK avversario −10% e perdita del 5% dei suoi HP massimi dopo ogni attacco, massimo 15 HP.',
+    conditions: 'Una sola volta per scontro, alla fine di un’azione che causa danno ad Antonio, dopo tutti i danni anche riflessi, soltanto se entrambi sono vivi. La soglia è strettamente sotto il 30%, equipaggiamento incluso. Il primo attacco normale o abilità offensiva durante i due turni applica sanguinamento una volta, senza rinnovi.',
+    limits: [
+      'Sequenza di 3 secondi con foto temporanea, aura rossa e suono canino: combattimento in pausa senza consumare azioni, turni o ricariche. Il cambio foto non recupera HP e non resuscita.',
+      'Rapidità concede due azioni nel prossimo turno, massimo due anche con l’abilità attiva. I Rinforzi durano i due turni successivi di Antonio anche se curato, e terminano dopo l’ultima azione del secondo, prima della risposta nemica. Foto e ATK tornano normali.',
+      'Se Antonio non attacca durante i Rinforzi, la possibilità di applicare sanguinamento scade. Il sanguinamento già applicato continua anche dopo il ritorno alla forma normale.',
+      'Il sanguinamento dura tre turni del nemico: ATK −10% senza accumulo; danno HP per difetto anche a zero, senza difesa, Scudo, critici o riflessi. Dopo il terzo danno l’ATK torna normale.',
+      'Ordine: attacco nemico, riflessi, sanguinamento, esito e poi eventuale attivazione. In caso di doppio KO è sconfitta. Vittoria, sconfitta e fuga cancellano gli effetti; nuovo scontro ripristina tutto.',
+    ],
+  },
+];
+
 /** Descrizioni condivise fra banner, collezione e combattimento. Nessuna eredità tra singoli e duo. */
 export function characterPassives(name: string): readonly PassiveDescription[] {
+  if (name === 'Antonio Marino') return ANTONIO_PASSIVES;
   if (name === 'Michele Castaldo') return MICHELE_PASSIVES;
   if (name === 'Michele e Bruno') return MICHELE_BRUNO_PASSIVES;
   return name === 'Stepan e Cesarini' ? STEPAN_CESARINI_PASSIVES : [];

@@ -37,7 +37,7 @@ export function ugoPassiveStatus(id: string, s: UgoState) {
 export function UgoCardBadges({ state: s }: { state: UgoState }) {
   const blocked = isUgoDomain(s) || isUgoJackpot(s) || isUgoRest(s);
   return (
-    <div className="rs-ugo-card-badges">
+    <div className="rs-ugo-card-badges" role="group" aria-label="Dado e carica del dominio">
       <div className="rs-ugo-die-banner" role="status">
         {s.die ? (
           <>

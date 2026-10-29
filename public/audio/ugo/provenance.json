@@ -110,6 +110,23 @@
       "requestedDuration": 0.5,
       "duration": 0.3,
       "file": "opening-failed.mp3"
+    },
+    "domain-impact": {
+      "providerEndpoint": "text-to-sound-effects.convert",
+      "model": "eleven_text_to_sound_v2",
+      "prompt": "One single immense cinematic TUN impact, immediate rounded deep taiko thunder strike with chest-filling warm low-mid body and powerful controlled sub bass. Premium imposing supernatural domain expansion slam, high presence, dense and weighty, short dark rolling rumble fading smoothly. Exactly one impact at the very start. No sharp high piercing crack, no extra hits, no voice, no music, no melody, no background noise.",
+      "requestedDuration": 1.1,
+      "duration": 1.1,
+      "file": "domain-impact.mp3",
+      "loop": false,
+      "processing": {
+        "highpassHz": 25,
+        "lowpassHz": 3500,
+        "fadeInMs": 1,
+        "fadeOutMs": 20,
+        "targetDecodedPeakDBFS": -1.5,
+        "codec": "MP3 44.1kHz stereo 160kbps"
+      }
     }
   },
   "music": {
@@ -315,6 +332,19 @@
       "bpmMethod": "spectral-flux autocorrelation refined over 4..32 beats, prior search120..180BPM",
       "sampleFrames": 1128960,
       "boundaryJump": 0.0015192050486803055
+    },
+    "domain-impact": {
+      "decodedSeconds": 1.1,
+      "sampleFrames": 48510,
+      "decodedPeakDBFS": -1.499,
+      "rmsDBFS": -17.565,
+      "oversampled4xPeakDBFS": -1.499,
+      "peakTimeMs": 26.71,
+      "energy25To350HzPercent": 99.4,
+      "bytes": 23554,
+      "sha256": "6ecfad5faa84a459c54370f5d8ce062b218bb44aba1a80de97be15f6aaf69df3",
+      "leadingTrimMs": 0.0,
+      "auditoryInspection": "No physical device listening performed; decoded waveform, levels and spectrum measured."
     }
   },
   "verificationNotes": [

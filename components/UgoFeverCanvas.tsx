@@ -1,12 +1,12 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
-import { createUgoCosmeticRandom, createUgoFxPool, projectUgoPoint, ugoEventProgress, ugoReelDigit, UGO_REEL_STOPS, type UgoVisualEvent, type UgoVector } from '../lib/ugo-fx';
+import { createUgoCosmeticRandom, createUgoFxPool, projectUgoPoint, ugoEventProgress, ugoReelDigit, UGO_REEL_STOPS, UGO_DOMAIN_MS, ugoDomainAlpha, ugoDiceOpacity, ugoLatestDiceEvent, type UgoVisualEvent, type UgoVector } from '../lib/ugo-fx';
 
 interface Props {
   events: readonly UgoVisualEvent[];
   phase: 'normal' | 'domain' | 'jackpot' | 'rest';
-  charge: number; luck: number; turns: number; getTime: () => number; over: boolean;
+  charge: number; luck: number; turns: number; turn?: number; getTime: () => number; over: boolean;
 }
 const TAU = Math.PI * 2;
 const COLORS = ['#8af5ff', '#bd8bff', '#ffdc82', '#ff9bb7', '#efffff'] as const;
@@ -61,14 +61,21 @@ export default function UgoFeverCanvas(props: Props) {
     cinematicCanvas.setAttribute('aria-hidden', 'true');
     cinematicCanvas.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;z-index:120;pointer-events:none;display:none;contain:strict';
     document.body.appendChild(cinematicCanvas);
+    const hands = document.createElement('video');
+    hands.className='rs-ugo-hands-video';hands.setAttribute('aria-hidden','true');hands.setAttribute('playsinline','');hands.setAttribute('muted','');
+    hands.muted=true;hands.defaultMuted=true;hands.playsInline=true;hands.preload='auto';
+    hands.style.cssText='position:fixed;width:1px;height:1px;left:0;bottom:0;opacity:.001;pointer-events:none';
+    hands.src='/video/ugo-domain-hands.mp4';document.body.appendChild(hands);
+    const handsPoster = new Image();handsPoster.src='/images/ugo-domain-hands.png';
+    let handsEvent=-1,handsTried=false,handsPlayPending=false;
     const arenaContext = ctx;
     let cinematic = false;
     interface Surface {
       node: HTMLCanvasElement; context: CanvasRenderingContext2D; width: number; height: number; dpr: number;
       x: number; y: number; pw: number; ph: number; scene: CanvasGradient | null; gold: CanvasGradient | null; reel: CanvasGradient | null;
-      title: string; subtitle: string; big: string; digits: string; label: string;
+      title: string; subtitle: string; big: string; digits: string; label: string; domainFont:string; domainSubFont:string; domainSize:number; domainLeft:number; domainRight:number;
     }
-    const makeSurface = (node: HTMLCanvasElement, context: CanvasRenderingContext2D): Surface => ({node, context, width:0,height:0,dpr:0,x:0,y:0,pw:0,ph:0,scene:null,gold:null,reel:null,title:'',subtitle:'',big:'',digits:'',label:''});
+    const makeSurface = (node: HTMLCanvasElement, context: CanvasRenderingContext2D): Surface => ({node, context, width:0,height:0,dpr:0,x:0,y:0,pw:0,ph:0,scene:null,gold:null,reel:null,title:'',subtitle:'',big:'',digits:'',label:'',domainFont:'',domainSubFont:'',domainSize:0,domainLeft:0,domainRight:0});
     const arena = makeSurface(canvas, arenaContext), screen = makeSurface(cinematicCanvas, cinematicContext);
     const media = window.matchMedia('(prefers-reduced-motion: reduce)');
     const pool = createUgoFxPool();
@@ -83,6 +90,22 @@ export default function UgoFeverCanvas(props: Props) {
     let titleFont = '', subtitleFont = '', bigFont = '', reelFont = '', labelFont = '';
     let wide = false;
 
+    function pauseHands(){hands.pause();handsEvent=-1;handsTried=false;}
+    function startHands(event:UgoVisualEvent,elapsed:number){
+      if(media.matches||document.hidden||disposed)return;
+      if(handsEvent!==event.id){handsEvent=event.id;handsTried=false;}
+      if(handsTried||handsPlayPending)return;
+      handsTried=true;
+      if(Number.isFinite(hands.duration)&&hands.duration>0){
+        const desired=Math.min(hands.duration-.03,Math.max(0,elapsed/UGO_DOMAIN_MS*hands.duration));
+        hands.playbackRate=hands.duration/(UGO_DOMAIN_MS/1000);
+        if(Math.abs(hands.currentTime-desired)>.12)hands.currentTime=desired;
+      }
+      handsPlayPending=true;
+      void hands.play().then(()=>{
+        if(disposed||document.hidden||media.matches||handsEvent!==event.id)hands.pause();
+      }).catch(()=>undefined).finally(()=>{handsPlayPending=false;if(!disposed)sync();});
+    }
     function text(value: string, x: number, y: number, font: string, color = '#edfcff', outline = 5) {
       ctx!.font = font; ctx!.textAlign = 'center'; ctx!.textBaseline = 'middle'; ctx!.lineJoin = 'round';
       ctx!.lineWidth = outline; ctx!.strokeStyle = '#08091b'; ctx!.strokeText(value, x, y);
@@ -96,9 +119,10 @@ export default function UgoFeverCanvas(props: Props) {
       ctx!.beginPath(); ctx!.ellipse(x, y, Math.max(1,radius), Math.max(1,radius * squash), 0, 0, TAU); ctx!.stroke();
     }
     function emit(event: UgoVisualEvent) {
+      if(event.kind==='domain'){for(const p of pool.particles)p.active=false;for(const t of pool.texts)t.active=false;return;}
       const crit = event.kind === 'crit', hit = event.kind === 'hit';
       const death = event.kind === 'death', regen = event.kind === 'regen';
-      const count = media.matches ? 0 : death ? 100 : crit ? 76 : event.kind === 'jackpot' ? 150 : regen ? 26 : hit ? 18 : event.kind === 'domain' ? 56 : 0;
+      const count = media.matches ? 0 : death ? 100 : crit ? 76 : event.kind === 'jackpot' ? 150 : regen ? 26 : hit ? 18 : 0;
       for (let i = 0; i < count; i++) {
         const p = pool.particle(event.at, death ? Math.min(1100,event.duration) : crit ? 600 : regen ? 250 : hit ? 350 : 1800);
         const angle = random() * TAU;
@@ -173,8 +197,9 @@ export default function UgoFeverCanvas(props: Props) {
     function die(event: UgoVisualEvent, elapsed: number, reduced: boolean) {
       const p = ugoEventProgress(event, live.current.getTime());
       const face = clamp(event.face ?? 1, 1, 6), positive = face % 2 === 0;
-      const color = positive ? '#88f5ff' : '#ff9ab3';
-      const fade = p > .89 ? (1 - p) / .11 : 1;
+      const stale=event.turn!==undefined&&live.current.turn!==undefined&&event.turn!==live.current.turn;
+      const color = stale?'#c6cad4':positive ? '#88f5ff' : '#ff9ab3';
+      const fade = ugoDiceOpacity(elapsed);
       const slam = clamp((elapsed - 150) / 130);
       const settle = ease(slam);
       const rx = reduced ? -.27 : elapsed < 150 ? elapsed / 150 * Math.PI * 3.2 - .27 : -.27 + (1 - settle) * Math.PI * 1.6;
@@ -223,7 +248,7 @@ export default function UgoFeverCanvas(props: Props) {
       if (elapsed >= 230 || reduced) {
         ring(cx,height * .36 + size * .7,size * (1 + slam * .6),color,fade * (1-slam) * .6,.35);
         ctx!.globalAlpha = fade;
-        text(face === 6 ? 'CRITICAL ROLL' : positive ? 'TIRO POSITIVO' : 'TIRO NEGATIVO',cx,height * .36 + size * 1.25 + 25,titleFont,color);
+        text(stale?'ULTIMO TIRO':face === 6 ? 'CRITICAL ROLL' : positive ? 'TIRO POSITIVO' : 'TIRO NEGATIVO',cx,height * .36 + size * 1.25 + 25,titleFont,color);
         text(event.opened ? 'DOMINIO IN APERTURA' : event.failedOpening ? 'APERTURA MANCATA · CARICA 0/2' : face === 6 ? 'Il dado ha ottenuto 6' : positive ? 'La fortuna cresce' : 'La volontà non si spezza',cx,height * .36 + size * 1.25 + 53,labelFont,'#f0eaff',3);
         if (!positive && !reduced) {
           ctx!.globalAlpha = fade * .6; ctx!.fillStyle = color;
@@ -237,31 +262,27 @@ export default function UgoFeverCanvas(props: Props) {
       ctx!.restore();
     }
     function domain(event: UgoVisualEvent, elapsed: number) {
-      const p = ugoEventProgress(event, live.current.getTime());
-      const reveal = media.matches ? 1 : ease(clamp(elapsed / 800));
-      const fade = p > .8 ? (1-p)/.2 : 1;
-      const cx = width/2, cy = height*.4;
-      ctx!.save(); ctx!.globalAlpha = fade * .93; ctx!.fillStyle = '#07091e'; ctx!.fillRect(0,0,width,height);
-      ctx!.globalAlpha = fade; ctx!.fillStyle = sceneGlow; ctx!.fillRect(0,0,width,height);
-      // The gate opens from a narrow seam into the entire arena.
-      for (let side = -1; side <= 1; side += 2) {
-        const x = cx + side * width * .42 * reveal;
-        ctx!.globalAlpha = fade * .7;
-        line(x,0,x,height,'#739cff',3); line(x+side*8,0,x+side*8,height,'#be89ff');
-        for (let n = 0; n < 10; n++) {
-          const y = height * n / 9;
-          ctx!.fillStyle = '#a7f5ff'; ctx!.beginPath(); ctx!.arc(x,y,3,0,TAU); ctx!.fill();
-          line(x,y,cx+side*width*.5,y+side*30,'#6d77da',1);
-        }
+      startHands(event,elapsed);
+      const surface=cinematic?screen:arena;
+      const fade=clamp((UGO_DOMAIN_MS-elapsed)/250);
+      const stage=elapsed<600?'hands':elapsed<1250?'domain':elapsed<1750?'expansion':'complete';
+      if(cinematicCanvas.dataset.domainStage!==stage)cinematicCanvas.dataset.domainStage=stage;
+      ctx!.save();ctx!.globalAlpha=1;ctx!.fillStyle='#000';ctx!.fillRect(0,0,width,height);
+      const footage=(!media.matches&&hands.readyState>=2)?hands:handsPoster;
+      if(footage===hands||handsPoster.complete&&handsPoster.naturalWidth>0){
+        const fw=wide?width:width*1.5,fh=fw/(498/282);
+        const x=(width-fw)/2,y=height*.39-fh/2;
+        ctx!.globalAlpha=fade*.88;ctx!.drawImage(footage,x,y,fw,fh);
       }
-      ctx!.globalAlpha = fade;
-      ring(cx,cy,Math.min(width*.35,190)*reveal,'#7589ff',fade*.65,.72);
-      ring(cx,cy,Math.min(width*.39,215)*reveal,'#a2f4ff',fade*.5,.72);
-      ctx!.globalAlpha = fade * reveal;
-      text('ESPANSIONE DEL DOMINIO',cx,cy-80,subtitleFont,'#c4b1ff');
-      text('SINDROME',cx,cy-15,bigFont,'#b9f7ff',8);
-      text('DEL GIOCATORE SFRENATO',cx,cy+45,subtitleFont,'#d6f8ff');
-      text('Benefici positivi ×2',cx,cy+84,subtitleFont,'#f4e6ff');
+      // Only the two requested words and subtitle occupy the cinematic foreground.
+      const baseline=height*.62;
+      const domainAlpha=ugoDomainAlpha('domain',elapsed),expansionAlpha=ugoDomainAlpha('expansion',elapsed);
+      ctx!.globalAlpha=domainAlpha;
+      text('DOMAIN',surface.domainLeft,baseline,surface.domainFont,'#fff',2);
+      ctx!.globalAlpha=expansionAlpha;
+      text('EXPANSION',surface.domainRight,baseline,surface.domainFont,'#fff',2);
+      ctx!.globalAlpha=ugoDomainAlpha('subtitle',elapsed);
+      text('sindrome del giocatore sfrenato',width/2,baseline+surface.domainSize*.63+24,surface.domainSubFont,'#e2e7ee',2);
       ctx!.restore();
     }
     function slots(event: UgoVisualEvent, elapsed: number) {
@@ -378,6 +399,8 @@ export default function UgoFeverCanvas(props: Props) {
     function draw() {
       const state=live.current, now=state.getTime();
       const blocking = ugoCinematicEvent(state.events, now), wasCinematic = cinematic;
+      const latestDice=ugoLatestDiceEvent(state.events,now);
+      if(blocking?.kind!=='domain'){if(handsEvent!==-1)pauseHands();if(cinematicCanvas.dataset.domainStage)delete cinematicCanvas.dataset.domainStage;}
       selectSurface(blocking !== null);
       if (blocking || wasCinematic) cinematicContext!.clearRect(0,0,screen.width,screen.height);
       if (!blocking || !wasCinematic) arenaContext.clearRect(0,0,arena.width,arena.height);
@@ -394,7 +417,7 @@ export default function UgoFeverCanvas(props: Props) {
         const event=state.events[i],elapsed=now-event.at;
         if(elapsed<0||elapsed>=event.duration)continue;
         switch(event.kind){
-          case 'dice':die(event,elapsed,media.matches);break;
+          case 'dice':if(event===latestDice)die(event,elapsed,media.matches);break;
           case 'domain':domain(event,elapsed);break;
           case 'slot':slots(event,elapsed);break;
           case 'jackpot':jackpot(event,elapsed);break;
@@ -419,7 +442,8 @@ export default function UgoFeverCanvas(props: Props) {
     function sync(){
       cancelAnimationFrame(frame);frame=0;
       if(disposed)return;
-      if(document.hidden){setMotion(false);return;}
+      if(document.hidden){pauseHands();setMotion(false);return;}
+      if(media.matches&&handsEvent!==-1)pauseHands();
       const moving=draw();lastFrame=performance.now();setMotion(moving);
       if(moving)frame=requestAnimationFrame(tick);
     }
@@ -440,6 +464,18 @@ export default function UgoFeverCanvas(props: Props) {
       surface.big='400 '+Math.max(30,Math.min(82,w*.115))+'px "Black Ops One", Figtree, sans-serif';
       surface.digits='400 '+Math.max(42,Math.min(104,w*.19))+'px "Black Ops One", Figtree, sans-serif';
       surface.label='600 '+(w>580?18:16)+'px Figtree, sans-serif';
+      let size=Math.min(150,w*.13);
+      const gap=Math.max(10,w*.025);
+      c.font='400 '+size+'px Anton, sans-serif';
+      let domainWidth=c.measureText('DOMAIN').width,expansionWidth=c.measureText('EXPANSION').width;
+      const ratio=Math.min(1,(w*.9-gap)/(domainWidth+expansionWidth));size*=ratio;
+      c.font='400 '+size+'px Anton, sans-serif';
+      domainWidth=c.measureText('DOMAIN').width;expansionWidth=c.measureText('EXPANSION').width;
+      const left=(w-domainWidth-gap-expansionWidth)/2;
+      surface.domainFont='400 '+size+'px Anton, sans-serif';surface.domainSize=size;
+      surface.domainLeft=left+domainWidth/2;surface.domainRight=left+domainWidth+gap+expansionWidth/2;
+      surface.domainSubFont='600 '+Math.max(16,Math.min(24,w*.032))+'px Figtree, sans-serif';
+
     }
     function selectSurface(useScreen: boolean) {
       if (cinematic !== useScreen) {
@@ -474,9 +510,11 @@ export default function UgoFeverCanvas(props: Props) {
     const size=typeof ResizeObserver==='undefined'?null:new ResizeObserver(resize);
     observer?.observe(canvas);size?.observe(canvas);window.addEventListener('resize',resize);window.addEventListener('scroll',resize,{passive:true,capture:true});window.visualViewport?.addEventListener('resize',resize);document.addEventListener('visibilitychange',sync);media.addEventListener('change',sync);
     // Preload the local display face before the first authored transition.
-    void document.fonts?.load('24px "Black Ops One"').then(()=>{if(!disposed)sync();});
+    hands.onloadeddata=()=>{if(!disposed){handsTried=false;sync();}};
+    handsPoster.onload=()=>{if(!disposed)sync();};
+    void Promise.all([document.fonts?.load('24px "Black Ops One"'),document.fonts?.load('24px Anton')]).then(()=>{if(!disposed){arena.dpr=0;screen.dpr=0;resize();}});
     resize();
-    return()=>{disposed=true;wake.current=null;cancelAnimationFrame(frame);observer?.disconnect();size?.disconnect();window.removeEventListener('resize',resize);window.removeEventListener('scroll',resize,true);window.visualViewport?.removeEventListener('resize',resize);cinematicCanvas.remove();document.removeEventListener('visibilitychange',sync);media.removeEventListener('change',sync);};
+    return()=>{disposed=true;hands.onloadeddata=null;handsPoster.onload=null;hands.pause();hands.removeAttribute('src');hands.load();hands.remove();wake.current=null;cancelAnimationFrame(frame);observer?.disconnect();size?.disconnect();window.removeEventListener('resize',resize);window.removeEventListener('scroll',resize,true);window.visualViewport?.removeEventListener('resize',resize);cinematicCanvas.remove();document.removeEventListener('visibilitychange',sync);media.removeEventListener('change',sync);};
   }, []);
 
   return <canvas ref={canvasRef} className="rs-ugo-canvas" aria-hidden="true" />;

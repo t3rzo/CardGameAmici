@@ -7,7 +7,7 @@ const sharedBattleCues = {
   'battle-defeat': COMBAT_SOUNDS.defeat,
 } as const;
 
-export type UgoCue = 'normal' | 'critical' | 'dice-positive' | 'dice-negative' | 'dice-six' | 'rapidity' | 'domain' | 'slot-spin' | 'slot-stop' | 'slot-pair' | 'slot-miss' | 'jackpot' | 'regen' | 'coin' | 'heads' | 'tails' | 'death' | 'opening-failed' | keyof typeof sharedBattleCues;
+export type UgoCue = 'normal' | 'critical' | 'dice-positive' | 'dice-negative' | 'dice-six' | 'rapidity' | 'domain' | 'domain-impact' | 'slot-spin' | 'slot-stop' | 'slot-pair' | 'slot-miss' | 'jackpot' | 'regen' | 'coin' | 'heads' | 'tails' | 'death' | 'opening-failed' | keyof typeof sharedBattleCues;
 type MusicMode = 'domain' | 'jackpot';
 interface UgoAudioOptions {
   createContext?: () => AudioContext | null;
@@ -17,7 +17,7 @@ interface UgoAudioOptions {
 }
 const durations: Readonly<Record<UgoCue, number>> = {
   normal: .35, critical: .6, 'dice-positive': .45, 'dice-negative': .45, 'dice-six': .45,
-  rapidity: .22, domain: 2.5, 'slot-spin': 3, 'slot-stop': .2, 'slot-pair': .3,
+  rapidity: .22, domain: 2.5, 'domain-impact': 1.1, 'slot-spin': 3, 'slot-stop': .2, 'slot-pair': .3,
   'slot-miss': .3, jackpot: 2, regen: .25, coin: .45, heads: .65, tails: .55,
   death: 1.4, 'opening-failed': .3,
   'battle-hit': sharedBattleCues['battle-hit'].duration,
@@ -158,11 +158,12 @@ export function createUgoAudio(options: UgoAudioOptions = {}) {
     let depth = -6, attack = 0, holdSeconds = 0, release = .1;
     if (cue.startsWith('dice-')) { attack = .05; holdSeconds = .45; release = .3; }
     else if (cue === 'coin') { depth = -10; attack = .04; holdSeconds = .45; release = .4; }
+    else if (cue === 'domain-impact') { depth = -12; attack = .015; holdSeconds = .28; release = .45; }
     else if (cue !== 'normal' && cue !== 'critical') return;
     const previous = duckEnvelope && duckEnvelope.end > start ? duckEnvelope : null;
     const requestedLevel = gainDb(depth);
     const level = Math.min(requestedLevel, previous?.level ?? 1);
-    const attackEnd = previous && previous.level <= requestedLevel
+    const attackEnd = previous && previous.level <= requestedLevel && start <= previous.holdUntil
       ? Math.max(start, previous.attackEnd) : start + attack;
     const holdUntil = Math.max(start + Math.max(attack, holdSeconds), previous?.holdUntil ?? start);
     release = Math.max(release, previous?.release ?? 0);
@@ -196,7 +197,7 @@ export function createUgoAudio(options: UgoAudioOptions = {}) {
       const start = () => {
         if (disposed || muted || volume === 0 || !visible() || version !== generation || audio.state !== 'running' || clock() - requested > 180) return;
         const at = audio.currentTime + (Number.isFinite(delayMs) ? Math.max(0, delayMs) / 1000 : 0);
-        const priority = cue === 'death' ? 3 : ['heads', 'tails', 'jackpot', 'battle-victory', 'battle-defeat'].includes(cue) ? 2 : 1;
+        const priority = cue === 'death' ? 3 : ['heads', 'tails', 'jackpot', 'domain-impact', 'battle-victory', 'battle-defeat'].includes(cue) ? 2 : 1;
         if (foreground && foreground.end > audio.currentTime && foreground.priority > priority) return;
         if (cue === 'slot-spin') {
           fade(reels);

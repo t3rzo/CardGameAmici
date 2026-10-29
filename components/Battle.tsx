@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { BattleTimeline } from '@/lib/battle-timeline';
 import { createUgoPassives, ugoStats, ugoCritChance, beginUgoTurn, rollUgoDie, recordUgoHit, recoverUgoDamage, useUltima, canUseUltima, markUgoAction, ugoPhase, ugoTurns, isUgoDomain, isUgoJackpot, isUgoRest } from '@/lib/game/ugo-cesarini-passives';
 import { createUgoAudio } from '@/lib/ugo-audio';
-import type { UgoVisualEvent, UgoVisualKind } from '@/lib/ugo-fx';
+import { UGO_DICE_MS, UGO_DOMAIN_MS, UGO_DOMAIN_WORDS, type UgoVisualEvent, type UgoVisualKind } from '@/lib/ugo-fx';
 import UgoFeverCanvas from './UgoFeverCanvas';
 import UgoPassivesHUD, { UgoCardBadges } from './UgoPassivesHUD';
 import './redesign/ugo.css';
@@ -282,7 +282,8 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry, transformati
     b.current.ugo = roll.state;
     b.current.playerHp = roll.playerHp;
     const die = roll.state.die!;
-    visual("dice", 450, {
+    visual("dice", UGO_DICE_MS, {
+      turn: roll.state.turn,
       face: die.face,
       opened: roll.opened,
       failedOpening: roll.failedOpening,
@@ -308,11 +309,13 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry, transformati
     );
     later(() => {
       if (b.current.over) return;
-      visual("domain", 2500);
-      ugoAudio.current?.play("domain");
+      visual("domain", UGO_DOMAIN_MS);
+      for(const entrance of [UGO_DOMAIN_WORDS.domain,UGO_DOMAIN_WORDS.expansion]){
+        later(()=>{if(!b.current.over)ugoAudio.current?.play('domain-impact');},entrance);
+      }
       ugoAudio.current?.setMusic("domain");
       render();
-    }, 450);
+    }, UGO_DICE_MS);
     later(() => {
       if (b.current.over) return;
       b.current.transforming = false;
@@ -320,7 +323,7 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry, transformati
       b.current.playerTurn = true;
       execute();
       render();
-    }, 2950);
+    }, UGO_DICE_MS + UGO_DOMAIN_MS);
     render();
     return true;
   }
@@ -876,13 +879,12 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry, transformati
       <div className="rs-combat-stage" data-impact={shaking ?? 'none'} data-ssj3={transformed} data-canine={canineForm} data-ugo-phase={b.current.ugo && !over ? ugoPhase(b.current.ugo) : undefined} aria-busy={transforming}>
         {transforming && !b.current.ugo && (b.current.antonio?.reinforcements === 'charging' ? <CanineActivation /> : <MicheleTransformation />)}
         <ArenaScenery zone={zone.id} />
-        {b.current.ugo && <UgoFeverCanvas events={ugoEvents.current} phase={ugoPhase(b.current.ugo)} charge={b.current.ugo.charge} luck={b.current.ugo.luck} turns={ugoTurns(b.current.ugo)} getTime={() => ugoClock.current?.now() ?? 0} over={over} />}
+        {b.current.ugo && <UgoFeverCanvas events={ugoEvents.current} phase={ugoPhase(b.current.ugo)} charge={b.current.ugo.charge} luck={b.current.ugo.luck} turns={ugoTurns(b.current.ugo)} turn={b.current.ugo.turn} getTime={() => ugoClock.current?.now() ?? 0} over={over} />}
         <div className="rs-arena-heading"><span className="rs-arena-rule"><Glyph name="sword" size={16} />Duello a turni</span><div className="rs-turn-status" role="status" data-ready={ready}><span />{turnText}</div><span className="rs-arena-rule">{player.speed >= enemy.stats.speed ? 'Prima mossa: tua' : 'Prima mossa: nemico'}</span></div>
         <div className="rs-duel">
           <article className={`rs-fighter rs-fighter-player${shaking === 'player' ? ' is-hit' : ''}${shaking === 'enemy' ? ' is-attacking' : ''}`} data-confusion={popups.some(p => p.side === 'player' && p.tone === 'confusion')} data-healing={popups.some(p => p.side === 'player' && p.tone === 'heal')}>
             <div className="rs-michele-card-envelope">
               {transformed && <MicheleKiAura />}
-              {b.current.ugo && <UgoCardBadges state={b.current.ugo} />}
               {canineForm && <CanineAura />}
             <div className="rs-fighter-card">
               <div className="rs-fighter-portrait"><SafeImg src={canineForm ? ANTONIO_IMAGE : transformed ? SSJ3_IMAGE : imageUrl(name)} alt={canineForm ? `${name} — Rinforzi canini` : transformed ? `${name} — Super Saiyan 3` : name} fetchPriority="high" /></div>
@@ -921,6 +923,7 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry, transformati
           {b.current.antonio && <CanineBleedStatus state={b.current.antonio} maxHp={enemy.stats.health} />}
           {b.current.antonio && <AntonioPassivesProgress state={b.current.antonio} />}
         </div>
+        {b.current.ugo && <UgoCardBadges state={b.current.ugo} />}
         <div className="rs-battle-moment" role="status"><span aria-hidden="true">✦</span><p key={log[0]?.id}>{log[0]?.text ?? 'I combattenti prendono posizione.'}</p></div>
         <div className="rs-command-deck" aria-label="Azioni di combattimento">
           <button type="button" className="rs-command rs-command-attack" disabled={!ready} onClick={attack}>

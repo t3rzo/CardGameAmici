@@ -885,7 +885,6 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry, transformati
           <article className={`rs-fighter rs-fighter-player${shaking === 'player' ? ' is-hit' : ''}${shaking === 'enemy' ? ' is-attacking' : ''}`} data-confusion={popups.some(p => p.side === 'player' && p.tone === 'confusion')} data-healing={popups.some(p => p.side === 'player' && p.tone === 'heal')}>
             <div className="rs-michele-card-envelope">
               {transformed && <MicheleKiAura />}
-              {b.current.ugo && <UgoCardBadges state={b.current.ugo} />}
               {canineForm && <CanineAura />}
             <div className="rs-fighter-card">
               <div className="rs-fighter-portrait"><SafeImg src={canineForm ? ANTONIO_IMAGE : transformed ? SSJ3_IMAGE : imageUrl(name)} alt={canineForm ? `${name} — Rinforzi canini` : transformed ? `${name} — Super Saiyan 3` : name} fetchPriority="high" /></div>
@@ -924,6 +923,7 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry, transformati
           {b.current.antonio && <CanineBleedStatus state={b.current.antonio} maxHp={enemy.stats.health} />}
           {b.current.antonio && <AntonioPassivesProgress state={b.current.antonio} />}
         </div>
+        {b.current.ugo && <UgoCardBadges state={b.current.ugo} />}
         <div className="rs-battle-moment" role="status"><span aria-hidden="true">✦</span><p key={log[0]?.id}>{log[0]?.text ?? 'I combattenti prendono posizione.'}</p></div>
         <div className="rs-command-deck" aria-label="Azioni di combattimento">
           <button type="button" className="rs-command rs-command-attack" disabled={!ready} onClick={attack}>

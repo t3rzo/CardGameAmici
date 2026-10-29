@@ -1,0 +1,275 @@
+.rs-ugo-hud {
+  margin: 24px 0 8px;
+  padding: 24px;
+  background: #0e1125;
+  border: 1px solid #6e61a5;
+  border-radius: 14px;
+  color: #f6f1ff;
+  position: relative;
+  z-index: 14;
+  font-size: 16px;
+}
+.rs-ugo-live {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+}
+.rs-ugo-live strong {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+.rs-ugo-live b {
+  font-family: "Black Ops One", var(--font-display, sans-serif);
+  font-size: 27px;
+  font-weight: 400;
+  color: #dfed76;
+}
+.rs-ugo-live p {
+  margin: 6px 0 0;
+  color: #d6ccf9;
+}
+.rs-ugo-luck {
+  height: 7px;
+  background: #272442;
+  margin-top: 12px;
+  overflow: hidden;
+  border-radius: 4px;
+}
+.rs-ugo-luck span {
+  display: block;
+  width: 100%;
+  height: 100%;
+  transform-origin: left;
+  background: linear-gradient(90deg, #a7eb6a, #e8d77f);
+  transition: transform 0.18s ease-out;
+}
+.rs-ugo-ultima {
+  margin-top: 24px;
+  padding-top: 24px;
+  border-top: 1px solid #4a4169;
+}
+.rs-ugo-ultima h3 {
+  font-size: 24px;
+  margin: 0;
+}
+.rs-ugo-ultima-copy p {
+  color: #d6ccf9;
+  margin: 6px 0 18px;
+}
+.rs-ugo-requirements {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 24px;
+  list-style: none;
+  padding: 0;
+  margin: 0 0 20px;
+}
+.rs-ugo-requirements li {
+  color: #d6ccf9;
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.rs-ugo-requirements li[data-met="true"] {
+  color: #c8f5a4;
+}
+.rs-ugo-wager {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+  margin-bottom: 20px;
+}
+.rs-ugo-wager p {
+  margin: 0;
+  line-height: 1.55;
+}
+.rs-ugo-wager b {
+  display: block;
+  color: #ffe69c;
+  margin-bottom: 5px;
+}
+.rs-ugo-wager p + p b {
+  color: #d5b4ff;
+}
+.rs-ugo-wager span {
+  display: block;
+  color: #eee5ff;
+}
+.rs-ugo-ultima-button {
+  position: relative;
+  width: 100%;
+  min-height: 72px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 14px 18px;
+  border: 1px solid #b8a0df;
+  border-radius: 12px;
+  background: linear-gradient(105deg, #36204f, #3a2736, #584020);
+  color: #fff0bc;
+  font: 700 20px var(--font-body, "Figtree", sans-serif);
+  cursor: pointer;
+  overflow: hidden;
+}
+.rs-ugo-ultima-button small {
+  display: block;
+  font: 500 16px var(--font-body, "Figtree", sans-serif);
+  margin-top: 4px;
+  color: #f0ddff;
+}
+.rs-ugo-ultima-button:disabled {
+  opacity: 0.65;
+  cursor: default;
+  filter: saturate(0.3);
+}
+.rs-ugo-ultima-button[data-ready="true"] {
+  animation: ugo-wager-pulse 1.6s ease-in-out infinite;
+}
+.rs-ugo-ultima-button[data-used="true"] {
+  background: #1e1a27;
+  color: #ccbdcd;
+}
+.rs-ugo-ultima-button:focus-visible {
+  outline: 3px solid #e3ff9e;
+  outline-offset: 4px;
+}
+.rs-ugo-deadline,
+.rs-ugo-curse {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  margin: 20px 0 0;
+  color: #ffb6b1;
+}
+.rs-ugo-curse {
+  color: #d8b7ff;
+}
+.rs-ugo-card-badges {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 9;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+.rs-ugo-die-banner {
+  margin: 10px;
+  padding: 8px 10px;
+  background: #111323ed;
+  color: #f5eeff;
+  border: 1px solid #9f83d3;
+  border-radius: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 16px;
+  line-height: 1.3;
+}
+.rs-ugo-die-banner b {
+  font-family: "Black Ops One", sans-serif;
+  font-weight: 400;
+  color: #e7f5a9;
+}
+.rs-ugo-charge {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 12px 80px;
+  width: max-content;
+  max-width: calc(100% - 24px);
+  background: #121124ed;
+  color: #e6dcff;
+  padding: 7px 10px;
+  border-radius: 8px;
+  font-size: 16px;
+  flex-wrap: wrap;
+}
+.rs-ugo-charge > span {
+  width: 17px;
+  height: 17px;
+  border-radius: 50%;
+  border: 1px solid #7b6c97;
+  background: #26203d;
+}
+.rs-ugo-charge > span[data-filled="true"] {
+  background: #ddf48b;
+  border-color: #f2ffd8;
+}
+.rs-ugo-charge small {
+  font-size: 16px;
+  letter-spacing: 0.02em;
+}
+.rs-ugo-charge[data-blocked="true"] {
+  color: #c6b8dd;
+}
+.rs-combat-stage[data-ugo-phase="jackpot"] .rs-fighter-player .rs-fighter-card {
+  border-color: #f4d983;
+}
+.rs-combat-stage[data-ugo-phase="domain"] .rs-fighter-player .rs-fighter-card {
+  border-color: #ae91ed;
+}
+@keyframes ugo-wager-pulse {
+  0%,
+  100% {
+    border-color: #a68ad2;
+    box-shadow: 0 5px 20px #8063bd24;
+  }
+  50% {
+    border-color: #ffe49a;
+    box-shadow: 0 5px 24px #dcc36b40;
+  }
+}
+@media (max-width: 600px) {
+  .rs-ugo-hud {
+    padding: 18px 14px;
+    margin: 18px 0 6px;
+  }
+  .rs-ugo-live,
+  .rs-ugo-wager {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+  .rs-ugo-live b {
+    font-size: 25px;
+  }
+  .rs-ugo-ultima {
+    margin-top: 20px;
+    padding-top: 20px;
+  }
+  .rs-ugo-ultima h3 {
+    font-size: 22px;
+  }
+  .rs-ugo-requirements {
+    display: grid;
+    gap: 9px;
+  }
+  .rs-ugo-requirements li {
+    justify-content: space-between;
+  }
+  .rs-ugo-die-banner {
+    margin: 5px;
+    padding: 5px;
+    font-size: 16px;
+  }
+  .rs-ugo-charge {
+    margin: 0 5px 72px;
+    padding: 5px;
+    gap: 4px;
+  }
+  .rs-ugo-charge small {
+    font-size: 16px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rs-ugo-ultima-button[data-ready="true"] {
+    animation: none;
+  }
+  .rs-ugo-luck span {
+    transition: none;
+  }
+}

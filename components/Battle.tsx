@@ -2,6 +2,14 @@
 
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
+import { BattleTimeline } from '@/lib/battle-timeline';
+import { createUgoPassives, ugoStats, ugoCritChance, beginUgoTurn, rollUgoDie, recordUgoHit, recoverUgoDamage, useUltima, canUseUltima, markUgoAction, ugoPhase, ugoTurns, isUgoDomain, isUgoJackpot, isUgoRest } from '@/lib/game/ugo-cesarini-passives';
+import { createUgoAudio } from '@/lib/ugo-audio';
+import type { UgoVisualEvent, UgoVisualKind } from '@/lib/ugo-fx';
+import UgoFeverCanvas from './UgoFeverCanvas';
+import UgoPassivesHUD, { UgoCardBadges } from './UgoPassivesHUD';
+import './redesign/ugo.css';
+import './redesign/ugo-hud.css';
 import { useEffect, useReducer, useRef, useState } from 'react';
 import { useGame } from './GameProvider';
 import BattleRewards from './BattleRewards';
@@ -145,6 +153,8 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry, transformati
     duo: createMicheleBrunoPassives(name),
     stepan: createStepanCesariniPassives(name),
     antonio: createAntonioPassives(name),
+    ugo: createUgoPassives(name),
+    ugoScene: null as string | null,
     transforming: false,
   });
   const [, render] = useReducer((n: number) => n + 1, 0);
@@ -157,9 +167,14 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry, transformati
   const seq = useRef(0);
   const transformationAudio = useRef<TransformationAudio | null>(null);
   const combatAudio = useRef<ReturnType<typeof createSceneAudio<keyof typeof COMBAT_SOUNDS>> | null>(null);
+  const ugoClock = useRef<BattleTimeline | null>(null);
+  const ugoAudio = useRef<ReturnType<typeof createUgoAudio> | null>(null);
+  const ugoEvents = useRef<UgoVisualEvent[]>([]);
+  const ugoDeath = useRef(false);
   const { volume: transformationVolume, muted: transformationMuted } = transformationSound;
 
   useEffect(() => {
+    if (b.current.ugo) return;
     const audio = createSceneAudio(COMBAT_SOUNDS);
     audio.setVolume(transformationSound.volume); audio.setMuted(transformationSound.muted);
     combatAudio.current = audio; audio.preload();
@@ -175,7 +190,34 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry, transformati
     return () => { audio.dispose(); transformationAudio.current = null; };
   }, []);
 
-  const later = (fn: () => void, ms: number) => timers.current.push(window.setTimeout(fn, ms));
+  useEffect(() => {
+    if (!b.current.ugo) return;
+    const clock = new BattleTimeline();
+    const audio = createUgoAudio();
+    ugoClock.current = clock; ugoAudio.current = audio;
+    audio.setVolume(transformationSound.volume); audio.setMuted(transformationSound.muted); audio.preload();
+    const visibility = () => { if (document.hidden) clock.pause(); else clock.resume(); render(); };
+    document.addEventListener('visibilitychange', visibility); visibility();
+    return () => { clock.dispose(); audio.dispose(); document.removeEventListener('visibilitychange', visibility); ugoClock.current = null; ugoAudio.current = null; };
+  }, []);
+
+  const later = (fn: () => void, ms: number) => {
+    if (ugoClock.current) ugoClock.current.schedule(fn, ms);
+    else timers.current.push(window.setTimeout(fn, ms));
+  };
+  const visual = (kind: UgoVisualKind, duration: number, data: Partial<UgoVisualEvent> = {}) => {
+    if (!b.current.ugo || !ugoClock.current) return;
+    ugoEvents.current.push({ ...data, id: ++seq.current, kind, duration, at: ugoClock.current.now() });
+    if (ugoEvents.current.length > 18) ugoEvents.current.shift();
+  };
+  const playBattleSound = (cue: keyof typeof COMBAT_SOUNDS) => {
+    if (b.current.ugo) {
+      if (cue==='hit') ugoAudio.current?.play('battle-hit');
+      if (cue==='skill') ugoAudio.current?.play('battle-skill');
+      if (cue==='victory') ugoAudio.current?.play('battle-victory');
+      if (cue==='defeat') ugoAudio.current?.play('battle-defeat');
+    } else combatAudio.current?.play(cue);
+  };
   const addLog = (text: string) => setLog((l) => [{ id: ++seq.current, text }, ...l].slice(0, 10));
   const popup = (side: Popup['side'], text: string, tone: Popup['tone']) => {
     const id = ++seq.current;
@@ -190,7 +232,7 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry, transformati
   const skill: SkillDef | null = skillKeys.length ? SKILLS[skillKeys[b.current.skillIdx % skillKeys.length]] ?? null : null;
 
   function combatStats(offensive = false) {
-    return antonioStats(duoStats(passiveStats(player, b.current.passives), b.current.duo), b.current.antonio, offensive);
+    return ugoStats(antonioStats(duoStats(passiveStats(player, b.current.passives), b.current.duo), b.current.antonio, offensive), b.current.ugo);
   }
 
   function startCanineSequence(damageTaken: number, resume: () => void) {
@@ -219,9 +261,154 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry, transformati
     if (active && b.current.antonio?.reinforcements === 'spent') addLog('Rinforzi canini terminati: foto e ATK normali. Il sanguinamento già applicato continua.');
   }
 
+  function focusUgoArena() {
+    document
+      .querySelector(".rs-combat-stage")
+      ?.scrollIntoView({ block: "start", behavior: "instant" });
+  }
+
+  function prepareUgoAttack(execute: () => void) {
+    const state = b.current.ugo;
+    if (!state) return false;
+    focusUgoArena();
+    ugoAudio.current?.unlock();
+    ugoAudio.current?.cutTail();
+    if (state.die) {
+      visual("pulse", 180, { face: state.die.face });
+      ugoAudio.current?.play("rapidity");
+      return false;
+    }
+    const roll = rollUgoDie(state, b.current.playerHp, player.health);
+    b.current.ugo = roll.state;
+    b.current.playerHp = roll.playerHp;
+    const die = roll.state.die!;
+    visual("dice", 450, {
+      face: die.face,
+      opened: roll.opened,
+      failedOpening: roll.failedOpening,
+      blocked: isUgoDomain(state) || isUgoJackpot(state) || isUgoRest(state),
+    });
+    ugoAudio.current?.play(
+      die.face === 6
+        ? "dice-six"
+        : die.positive
+          ? "dice-positive"
+          : "dice-negative",
+    );
+    addLog(
+      `Scommettitore nato · ${die.face}: ATK ${die.attack > 0 ? "+" : ""}${die.attack}%, DEF ${die.defense > 0 ? "+" : ""}${die.defense}%, Fortuna +${die.luckGain}%.`,
+    );
+    if (roll.failedOpening) addLog("Apertura fallita al 50%: carica a 0/2.");
+    if (!roll.opened) return false;
+    b.current.transforming = true;
+    b.current.playerTurn = false;
+    b.current.ugoScene = "Apertura del dominio";
+    addLog(
+      `Dominio aperto! Cura ${roll.healed} HP, ATK +15%, DEF +20%; benefici positivi del dado raddoppiati.`,
+    );
+    later(() => {
+      if (b.current.over) return;
+      visual("domain", 2500);
+      ugoAudio.current?.play("domain");
+      ugoAudio.current?.setMusic("domain");
+      render();
+    }, 450);
+    later(() => {
+      if (b.current.over) return;
+      b.current.transforming = false;
+      b.current.ugoScene = null;
+      b.current.playerTurn = true;
+      execute();
+      render();
+    }, 2950);
+    render();
+    return true;
+  }
+
+  function settleUgoHit(critical: boolean) {
+    if (!b.current.ugo) return;
+    const gain = recordUgoHit(
+      b.current.ugo,
+      critical,
+      b.current.playerHp,
+      player.health,
+      b.current.enemyHp,
+    );
+    b.current.ugo = gain.state;
+    b.current.playerHp = gain.playerHp;
+    visual(critical ? "crit" : "hit", critical ? 600 : 350, {
+      heal: gain.healed,
+      atkGain: gain.attackGain,
+      luckGain: gain.luckGain,
+    });
+    ugoAudio.current?.play(critical ? "critical" : "normal", 120);
+    addLog(
+      `Volontà Ludopatica: ATK +${gain.attackGain}%, Fortuna +${gain.luckGain}%${gain.healed ? `, recupero ${gain.healed} HP` : ""}.`,
+    );
+  }
+
+  function ultimaPuntata() {
+    const state = b.current.ugo;
+    if (
+      !state ||
+      document.hidden ||
+      b.current.transforming ||
+      !actionReady(
+        b.current.playerTurn,
+        b.current.over,
+        b.current.playerHp,
+        b.current.enemyHp,
+      ) ||
+      !canUseUltima(state)
+    )
+      return;
+    ugoAudio.current?.unlock();
+    ugoAudio.current?.cutTail();
+    const result = useUltima(state, b.current.playerHp, player.health);
+    if (!result.activated) return;
+    b.current.ugo = { ...state, used: true };
+    b.current.transforming = true;
+    b.current.playerTurn = false;
+    b.current.ugoScene = "Ultima puntata";
+    focusUgoArena();
+    visual("coin", 450, { heads: result.heads, heal: result.healed });
+    ugoAudio.current?.play("coin");
+    addLog(
+      result.heads
+        ? `Ultima puntata · Testa: costo ${result.cost} HP.${result.lethal ? " Il costo è letale." : ` Cura ${result.healed} HP, jackpot e due turni per vincere.`}`
+        : "Ultima puntata · Croce: Fortuna −40%, DEF −15% fino a fine scontro, carica a 0/2.",
+    );
+    later(() => {
+      if (b.current.over) return;
+      b.current.ugo = result.state;
+      b.current.playerHp = result.playerHp;
+      if (result.heads) ugoAudio.current?.setMusic(null);
+      if (result.lethal) {
+        ugoDeath.current = true;
+        visual("death", 450);
+        ugoAudio.current?.play("death");
+      } else {
+        ugoAudio.current?.play(result.heads ? "heads" : "tails");
+        if (result.heads) ugoAudio.current?.setMusic("jackpot");
+      }
+      render();
+    }, 300);
+    later(() => {
+      if (b.current.over) return;
+      b.current.transforming = false;
+      b.current.ugoScene = null;
+      if (result.lethal) finish(false);
+      else b.current.playerTurn = true;
+      render();
+    }, 450);
+    render();
+  }
+
   function finish(victory: boolean) {
     if (b.current.over) return;
     b.current.over = true;
+    ugoAudio.current?.setMusic(null); if (!ugoDeath.current) ugoAudio.current?.cutTail();
+    b.current.ugoScene = null;
     b.current.duo = clearDuoPassives(b.current.duo);
     b.current.antonio = clearAntonioEffects(b.current.antonio);
     b.current.transforming = false;
@@ -232,7 +419,7 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry, transformati
     b.current.actionsRemaining = 0;
     render();
     if (victory) {
-      combatAudio.current?.play('victory');
+      playBattleSound('victory');
       const r = resolveVictory(game.snapshot().save, enemy, zone);
       game.updateSave(() => r.save);
       game.earn(r.ffGain);
@@ -245,7 +432,7 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry, transformati
       addLog(`🏆 VITTORIA! +${r.xpGain} XP, +${r.ffGain} Fragment${r.potion ? ' 🧪 +1 Pozione' : ''}${r.drop ? ` 🎁 ${r.drop.nome}` : ''}`);
       setOutcome({ victory: true, result: r, next: nextZone(r.save.level, zone.id) });
     } else {
-      combatAudio.current?.play('defeat');
+      if (!ugoDeath.current) playBattleSound('defeat');
       const d = resolveDefeat(game.snapshot().save);
       game.updateSave(() => d.save);
       addLog(`💀 SCONFITTO! Perdi ${d.lostXp} XP.`);
@@ -254,7 +441,104 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry, transformati
   }
 
   function beginPlayerTurn() {
-    if (b.current.over || b.current.playerHp <= 0 || b.current.enemyHp <= 0) return;
+    if (b.current.over || b.current.playerHp <= 0 || b.current.enemyHp <= 0)
+      return;
+    if (b.current.ugo) {
+      const before = b.current.ugo;
+      const turn = beginUgoTurn(
+        before,
+        b.current.playerHp,
+        player.health,
+        b.current.enemyHp,
+      );
+      if (turn.lethal) {
+        b.current.ugo = turn.state;
+        b.current.playerHp = 0;
+        b.current.playerTurn = false;
+        b.current.transforming = true;
+        b.current.ugoScene = "Scadenza mortale";
+        ugoDeath.current = true;
+        visual("death", 450);
+        ugoAudio.current?.setMusic(null);
+        ugoAudio.current?.play("death");
+        addLog(
+          "Ultima puntata: tempo scaduto. Il nemico è ancora vivo, HP azzerati.",
+        );
+        later(() => finish(false), 450);
+        render();
+        return;
+      }
+      if (turn.slot) {
+        const slot = turn.slot;
+        // L'esito è già estratto una volta, ma HUD/statistiche lo rivelano solo all'ultimo arresto.
+        b.current.ugo = {
+          ...turn.state,
+          luck: before.luck,
+          failedSlots: before.failedSlots,
+          jackpotUntil: 0,
+          pairUntil: before.pairUntil >= turn.state.turn ? before.pairUntil : 0,
+        };
+        b.current.transforming = true;
+        b.current.playerTurn = false;
+        b.current.ugoScene = "Slot del dominio";
+        focusUgoArena();
+        visual("slot", 3000, { reels: slot.reels, result: slot.kind });
+        ugoAudio.current?.setMusic(null);
+        ugoAudio.current?.play("slot-spin");
+        for (const stop of [1500, 2100, 2700])
+          later(() => ugoAudio.current?.play("slot-stop"), stop);
+        later(() => {
+          if (b.current.over) return;
+          b.current.ugo = turn.state;
+          b.current.playerHp = turn.playerHp;
+          if (slot.kind !== "jackpot")
+            ugoAudio.current?.play(
+              slot.kind === "pair" ? "slot-pair" : "slot-miss",
+            );
+          addLog(
+            `Slot ${slot.reels.join("–")} · ${slot.kind === "jackpot" ? "JACKPOT" : slot.kind === "pair" ? "COPPIA VINCENTE" : "nessuna corrispondenza"}${turn.healed ? ` · +${turn.healed} HP` : ""}.`,
+          );
+          render();
+        }, 2700);
+        later(() => {
+          if (b.current.over) return;
+          if (slot.kind === "jackpot") {
+            b.current.ugoScene = "Jackpot";
+            visual("jackpot", 2000, { reels: slot.reels, heal: turn.healed });
+            ugoAudio.current?.play("jackpot");
+            ugoAudio.current?.setMusic("jackpot");
+            render();
+            later(() => {
+              if (b.current.over) return;
+              b.current.transforming = false;
+              b.current.ugoScene = null;
+              openPlayerTurn();
+              render();
+            }, 2000);
+          } else {
+            b.current.transforming = false;
+            b.current.ugoScene = null;
+            openPlayerTurn();
+            render();
+          }
+        }, 3000);
+        render();
+        return;
+      }
+      b.current.ugo = turn.state;
+      b.current.playerHp = turn.playerHp;
+      ugoAudio.current?.setMusic(
+        isUgoJackpot(turn.state)
+          ? "jackpot"
+          : isUgoDomain(turn.state)
+            ? "domain"
+            : null,
+      );
+    }
+    openPlayerTurn();
+  }
+
+  function openPlayerTurn() {
     const recovery = consumeBreeze(b.current.duo, b.current.playerHp, player.health, b.current.enemyHp);
     b.current.duo = recovery.state;
     b.current.playerHp = recovery.playerHp;
@@ -288,7 +572,12 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry, transformati
     b.current.duo = enemyOutcome
       ? clearDuoPassives(b.current.duo)
       : queueBreeze(b.current.duo, Math.max(0, hpBeforeHit - b.current.playerHp), player.health);
-    combatAudio.current?.play('hit');
+    if (b.current.ugo && !enemyOutcome) {
+      const regen=recoverUgoDamage(b.current.ugo,hpBeforeHit,b.current.playerHp,player.health,b.current.enemyHp,'enemy');
+      b.current.playerHp=regen.playerHp;
+      if(regen.healed>0){visual('regen',250,{heal:regen.healed});ugoAudio.current?.play('regen',70);addLog(`REGEN: +${regen.healed} HP, 90% della perdita effettiva.`);}
+    }
+    playBattleSound('hit');
     hit('player');
     popup('player', `-${dmg}`, 'normal');
     addLog(`👾 ${enemy.nome} ti infligge ${dmg} danni!`);
@@ -410,18 +699,26 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry, transformati
   }
 
   function attack() {
+    if (b.current.ugo && document.hidden) return;
     if (b.current.transforming || !actionReady(b.current.playerTurn, b.current.over, b.current.playerHp, b.current.enemyHp)) return;
     transformationAudio.current?.unlock();
     combatAudio.current?.unlock();
+    if (prepareUgoAttack(performAttack)) return;
+    performAttack();
+  }
+
+  function performAttack() {
+    if (b.current.ugo) b.current.ugo=markUgoAction(b.current.ugo);
     b.current.playerTurn = false;
     const hpBefore = b.current.playerHp;
-    const hitResult = calcDamage(combatStats().attack, enemy.stats.defense, Math.random, b.current.guaranteedCrit, player.critChance);
+    const hitResult = calcDamage(combatStats().attack, enemy.stats.defense, Math.random, b.current.guaranteedCrit, ugoCritChance(player.critChance,b.current.ugo));
     const direct = resolveMicheleAttack(b.current.passives, hitResult.dmg);
     b.current.passives = direct.state;
     const dmg = applyStepanAttack(direct.damage);
     const { isCrit } = hitResult;
     b.current.guaranteedCrit = false;
-    combatAudio.current?.play('attack');
+    if (!b.current.ugo) combatAudio.current?.play('attack');
+    settleUgoHit(isCrit);
     hit('enemy');
     popup('enemy', `-${dmg}${isCrit ? '!' : ''}`, isCrit ? 'crit' : 'normal');
     addLog(`⚔️ ${isCrit ? 'CRITICO! ' : ''}Hai inflitto ${dmg} danni!`);
@@ -432,18 +729,28 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry, transformati
   }
 
   function useSkill() {
+    if (b.current.ugo && document.hidden) return;
     if (b.current.transforming || !actionReady(b.current.playerTurn, b.current.over, b.current.playerHp, b.current.enemyHp) || b.current.cooldown > 0 || !skill) return;
     transformationAudio.current?.unlock();
     combatAudio.current?.unlock();
+    if (skill.multiplier && prepareUgoAttack(performSkill)) return;
+    performSkill();
+  }
+
+  function performSkill() {
+    if (!skill) return;
+    if (b.current.ugo) {b.current.ugo=markUgoAction(b.current.ugo);ugoAudio.current?.unlock();if(!skill.multiplier)ugoAudio.current?.cutTail();}
     b.current.playerTurn = false;
     const hpBefore = b.current.playerHp;
-    combatAudio.current?.play('skill');
+    if (!b.current.ugo || !skill.multiplier) playBattleSound('skill');
     if (skill.multiplier) {
-      const skillDamage = Math.floor(calcDamage(combatStats(true).attack, enemy.stats.defense, Math.random, b.current.guaranteedCrit, player.critChance).dmg * skill.multiplier);
+      const hitResult=calcDamage(combatStats(true).attack, enemy.stats.defense, Math.random, b.current.guaranteedCrit, ugoCritChance(player.critChance,b.current.ugo));
+      const skillDamage = Math.floor(hitResult.dmg * skill.multiplier);
       b.current.antonio = consumePopolano(b.current.antonio);
       const direct = resolveMicheleAttack(b.current.passives, skillDamage);
       b.current.passives = direct.state;
       const total = applyStepanAttack(direct.damage);
+      settleUgoHit(hitResult.isCrit);
       b.current.guaranteedCrit = false;
       hit('enemy');
       popup('enemy', `-${total}!`, 'crit');
@@ -476,10 +783,12 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry, transformati
   }
 
   function flee() {
+    if (b.current.ugo && document.hidden) return;
     if (b.current.transforming || !actionReady(b.current.playerTurn, b.current.over, b.current.playerHp, b.current.enemyHp)) return;
     transformationAudio.current?.unlock();
     combatAudio.current?.unlock();
     b.current.playerTurn = false;
+    if(b.current.ugo){b.current.ugo=markUgoAction(b.current.ugo);ugoAudio.current?.unlock();ugoAudio.current?.cutTail();}
     b.current.actionsRemaining = resolvePlayerAction(b.current.actionsRemaining, b.current.enemyHp, true).actionsRemaining;
     b.current.rapidity = null;
     if (Math.random() > 0.4) {
@@ -488,7 +797,7 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry, transformati
       b.current.over = true;
       b.current.duo = clearDuoPassives(b.current.duo);
       b.current.antonio = clearAntonioEffects(b.current.antonio);
-      combatAudio.current?.stop();
+      combatAudio.current?.stop();ugoAudio.current?.setMusic(null);ugoAudio.current?.cutTail();
       render();
       later(() => router.push('/gacha'), 800);
     } else {
@@ -536,7 +845,7 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry, transformati
   const reply = damageRange(canineEnemyAttack(enemy.stats.attack, b.current.antonio), defense);
   const nextSkill = skillKeys.length ? SKILLS[skillKeys[(b.current.skillIdx + 1) % skillKeys.length]] : null;
   const cooldownLabel = `${cooldown} ${cooldown === 1 ? 'turno' : 'turni'}`;
-  const turnText = transforming ? 'Trasformazione · combattimento in pausa' : !canAct && !over && log.length <= 1 ? 'Prendi posizione' : over ? 'Scontro concluso' : playerHp <= 0 ? 'Scontro in risoluzione' : enemyHp <= 0 ? 'Colpo decisivo' : ready ? 'A te la mossa.' : b.current.rapidity === 'active' && b.current.actionsRemaining > 0 ? 'Risoluzione della tua azione…' : 'Il nemico sta agendo';
+  const turnText = transforming ? `${b.current.ugoScene ?? 'Trasformazione'} · combattimento in pausa` : !canAct && !over && log.length <= 1 ? 'Prendi posizione' : over ? 'Scontro concluso' : playerHp <= 0 ? 'Scontro in risoluzione' : enemyHp <= 0 ? 'Colpo decisivo' : ready ? 'A te la mossa.' : b.current.rapidity === 'active' && b.current.actionsRemaining > 0 ? 'Risoluzione della tua azione…' : 'Il nemico sta agendo';
 
   return (
     <section className="rs-combat-scene" aria-labelledby="rs-combat-title" data-zone={zone.id} data-boss={rewards.isBoss}>
@@ -564,14 +873,16 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry, transformati
         <Glyph name="sword" size={24} />
         <div><strong>È apparso il boss della zona!</strong><p>Vittoria: bonus garantito +{rewards.bossXpBonus} XP e +{rewards.bossFfBonus} Fragment</p></div>
       </div>}
-      <div className="rs-combat-stage" data-impact={shaking ?? 'none'} data-ssj3={transformed} data-canine={canineForm} aria-busy={transforming}>
-        {transforming && (b.current.antonio?.reinforcements === 'charging' ? <CanineActivation /> : <MicheleTransformation />)}
+      <div className="rs-combat-stage" data-impact={shaking ?? 'none'} data-ssj3={transformed} data-canine={canineForm} data-ugo-phase={b.current.ugo && !over ? ugoPhase(b.current.ugo) : undefined} aria-busy={transforming}>
+        {transforming && !b.current.ugo && (b.current.antonio?.reinforcements === 'charging' ? <CanineActivation /> : <MicheleTransformation />)}
         <ArenaScenery zone={zone.id} />
+        {b.current.ugo && <UgoFeverCanvas events={ugoEvents.current} phase={ugoPhase(b.current.ugo)} charge={b.current.ugo.charge} luck={b.current.ugo.luck} turns={ugoTurns(b.current.ugo)} getTime={() => ugoClock.current?.now() ?? 0} over={over} />}
         <div className="rs-arena-heading"><span className="rs-arena-rule"><Glyph name="sword" size={16} />Duello a turni</span><div className="rs-turn-status" role="status" data-ready={ready}><span />{turnText}</div><span className="rs-arena-rule">{player.speed >= enemy.stats.speed ? 'Prima mossa: tua' : 'Prima mossa: nemico'}</span></div>
         <div className="rs-duel">
           <article className={`rs-fighter rs-fighter-player${shaking === 'player' ? ' is-hit' : ''}${shaking === 'enemy' ? ' is-attacking' : ''}`} data-confusion={popups.some(p => p.side === 'player' && p.tone === 'confusion')} data-healing={popups.some(p => p.side === 'player' && p.tone === 'heal')}>
             <div className="rs-michele-card-envelope">
               {transformed && <MicheleKiAura />}
+              {b.current.ugo && <UgoCardBadges state={b.current.ugo} />}
               {canineForm && <CanineAura />}
             <div className="rs-fighter-card">
               <div className="rs-fighter-portrait"><SafeImg src={canineForm ? ANTONIO_IMAGE : transformed ? SSJ3_IMAGE : imageUrl(name)} alt={canineForm ? `${name} — Rinforzi canini` : transformed ? `${name} — Super Saiyan 3` : name} fetchPriority="high" /></div>
@@ -623,14 +934,15 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry, transformati
           <div className="rs-command-retreat"><p>Ogni mossa conta.</p><button type="button" className="rs-flee-action" disabled={!ready} onClick={flee}>Tenta la fuga<Glyph name="arrow" size={16} /></button><span>Se fallisce, il nemico risponde.</span></div>
         </div>
       </div>
-      {(b.current.passives || b.current.duo || b.current.stepan || b.current.antonio) && <CharacterPassivesPanel name={name} state={b.current.passives} duoState={b.current.duo} stepanState={b.current.stepan} antonioState={b.current.antonio} context="battle" />}
+{b.current.ugo && <UgoPassivesHUD state={b.current.ugo} maxHp={player.health} hp={playerHp} disabled={!ready} onUltima={ultimaPuntata} />}
+      {(b.current.passives || b.current.duo || b.current.stepan || b.current.antonio || b.current.ugo) && <CharacterPassivesPanel name={name} state={b.current.passives} duoState={b.current.duo} stepanState={b.current.stepan} antonioState={b.current.antonio} ugoState={b.current.ugo} context="battle" />}
       <fieldset className="rs-transformation-audio">
         <legend>Audio combattimento</legend>
         <button type="button" aria-pressed={transformationMuted} onClick={() => {
-          const muted = !transformationMuted; onTransformationSound({ ...transformationSound, muted }); transformationAudio.current?.setMuted(muted); combatAudio.current?.setMuted(muted);
+          const muted = !transformationMuted; onTransformationSound({ ...transformationSound, muted }); transformationAudio.current?.setMuted(muted); combatAudio.current?.setMuted(muted); ugoAudio.current?.setMuted(muted);
         }}>{transformationMuted ? 'Riattiva audio combattimento' : 'Silenzia audio combattimento'}</button>
         <label>Volume <input aria-label="Volume combattimento" type="range" min="0" max="1" step="0.05" value={transformationVolume} onChange={e => {
-          const volume = Number(e.target.value); onTransformationSound({ ...transformationSound, volume }); transformationAudio.current?.setVolume(volume); combatAudio.current?.setVolume(volume);
+          const volume = Number(e.target.value); onTransformationSound({ ...transformationSound, volume }); transformationAudio.current?.setVolume(volume); combatAudio.current?.setVolume(volume); ugoAudio.current?.setVolume(volume);
         }} /></label>
       </fieldset>
       <div className="rs-combat-notes">

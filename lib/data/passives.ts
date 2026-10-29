@@ -1,7 +1,7 @@
 export interface PassiveDescription {
   id: string;
   name: string;
-  kind: 'initial' | 'transformation';
+  kind: 'initial' | 'transformation' | 'manual' | 'stat' | 'automatic';
   effect: string;
   conditions: string;
   limits: readonly string[];
@@ -111,8 +111,80 @@ const ANTONIO_PASSIVES: readonly PassiveDescription[] = [
   },
 ];
 
+
+const UGO_PASSIVES: readonly PassiveDescription[] = [
+  {
+    id: "fortuna",
+    name: "Fortuna",
+    kind: "stat",
+    effect:
+      "Statistica unica cumulabile da 0% a 100%. Influenza la slot e, soltanto durante il jackpot, le probabilità del dado.",
+    conditions:
+      "Parte da 0% a ogni scontro. Non aumenta i critici e non modifica né la moneta né la verifica al 50% del dominio.",
+    limits: [
+      "Dado in jackpot: probabilità positiva 50% + metà della Fortuna; 100% con Fortuna 100%. Le tre facce positive restano equiprobabili. Si usa la Fortuna prima del lancio.",
+      "Slot: jackpot 1 + 0,49 × Fortuna %, coppia 27 + 0,23 × Fortuna %, nessuna corrispondenza 72 − 0,72 × Fortuna %. A Fortuna 100%: 50% coppia, 50% jackpot.",
+    ],
+  },
+  {
+    id: "volonta-ludopatica",
+    name: "Volontà Ludopatica",
+    kind: "initial",
+    effect:
+      "Ogni colpo diretto valido aggiunge ATK +3% cumulabile senza limite e Fortuna +3%. Se critico: Fortuna +6% e cura del 5% degli HP massimi.",
+    conditions:
+      "Attacchi normali e abilità offensive dirette. I guadagni arrivano dopo il colpo; l’ATK si calcola sul valore iniziale con equipaggiamento.",
+    limits: [
+      "Durante il jackpot: ogni colpo ATK +12% e Fortuna +6%; se critico, Fortuna +24% e cura del 10% degli HP massimi. Gli accumuli ottenuti restano fino a fine scontro.",
+      "Cure, potenziamenti, riflessi e danni nel tempo non attivano Volontà. Cure per difetto, senza superare il massimo, soltanto se entrambi sono vivi dopo tutti i danni.",
+    ],
+  },
+  {
+    id: "scommettitore-nato",
+    name: "Scommettitore nato",
+    kind: "initial",
+    effect:
+      "Prima del primo attacco del turno tira un dado. 1: ATK −10%, DEF −5%; 2: ATK +10%, DEF +5%, Fortuna +10%; 3: ATK −20%, DEF −15%; 4: ATK +20%, DEF +15%, Fortuna +15%; 5: ATK −40%, DEF −25%; 6: ATK +40%, DEF +25%, Fortuna +20%.",
+    conditions:
+      "Un solo lancio per turno, condiviso dalle due azioni di Rapidità. Cure e potenziamenti non fanno tirare. Ogni faccia ha probabilità 1 su 6 fuori dal jackpot, anche nel dominio.",
+    limits: [
+      "Il dado moltiplica ATK e DEF già modificati da equipaggiamento e altri bonus. ATK/DEF scadono all’inizio del prossimo turno; Fortuna resta accumulata. Il 6 non garantisce un colpo critico.",
+      "Due positivi anche non consecutivi concedono una verifica al 50%: fallimento torna a 0/2; successo apre automaticamente il dominio prima dell’attacco. Non si carica durante dominio, jackpot o riposo; durante coppia sì.",
+    ],
+  },
+  {
+    id: "sindrome-giocatore",
+    name: "Espansione del dominio: Sindrome del giocatore sfrenato",
+    kind: "automatic",
+    effect:
+      "All’apertura cura il 20% degli HP massimi, ATK +15%, DEF +20%. Dura il turno corrente e il successivo. Raddoppia i benefici positivi del dado, incluso quello che apre il dominio; probabilità e penalità restano invariate.",
+    conditions:
+      "Apertura automatica dopo la verifica riuscita al 50%. All’inizio del terzo turno termina il dominio e compare una slot a tre rulli 0–9, prima delle azioni e del dado.",
+    limits: [
+      "Slot senza corrispondenze: Fortuna −20% e ricarica subito da 0/2. Coppia in qualsiasi posizione: Fortuna +15%, cura 30%, ATK/DEF +20% per il turno della slot e quello successivo. Coppia e dominio possono sommarsi senza prolungare le scadenze.",
+      "Qualsiasi tris è jackpot: cura 80%, ATK +80%, DEF +40%, CRIT +10% additivo; REGEN immediata del 90% degli HP persi per danni nemici diretti, riflessi o nel tempo. Esclusi costi e autodanni; nessuna cura dopo danno letale.",
+      "Jackpot dura il turno della slot e il successivo. Volontà potenziata e dado influenzato dalla Fortuna. Poi un turno di riposo senza carica, quindi ripartenza da 0/2. Cure e variazioni di Fortuna della slot avvengono una sola volta.",
+    ],
+  },
+  {
+    id: "ultima-puntata",
+    name: "Ultima puntata · Jolly Mitica",
+    kind: "manual",
+    effect:
+      "Moneta equilibrata 50% Testa / 50% Croce, indipendente dalla Fortuna. Testa: costo 40% degli HP massimi prima dei benefici; se sopravvivi, cura 80% e jackpot speciale per due turni. All’inizio del terzo tuo turno, se il nemico vive, HP a zero e sconfitta irrecuperabile.",
+    conditions:
+      "Una volta per scontro, prima della prima azione propria, in qualsiasi fase: Fortuna attuale ≥60%, almeno due dadi negativi e almeno una slot senza corrispondenze. Una verifica di apertura fallita non conta. Pulsante aggiuntivo: conserva le due abilità attive.",
+    limits: [
+      "Testa sostituisce gli effetti temporanei, annulla la slot pendente e azzera la carica; conserva ATK e Fortuna accumulati. Il costo può essere letale e non viene ridotto da Scudo/difesa o recuperato dalla REGEN.",
+      "Croce: Fortuna −40%, DEF −15% iniziale fino a fine scontro, carica a 0/2. Nessun danno HP; gli effetti attivi continuano. L’uso è consumato anche con Croce.",
+      "La moneta mette in pausa per 450 ms senza consumare azioni, turni o ricariche. Tutte le durate avanzano anche usando solo supporto; due azioni Rapidità valgono un turno. Doppio KO è sconfitta. Nuovo scontro ripristina tutto, anche dopo fuga.",
+    ],
+  },
+];
+
 /** Descrizioni condivise fra banner, collezione e combattimento. Nessuna eredità tra singoli e duo. */
 export function characterPassives(name: string): readonly PassiveDescription[] {
+  if (name === 'Ugo e Cesarini') return UGO_PASSIVES;
   if (name === 'Antonio Marino') return ANTONIO_PASSIVES;
   if (name === 'Michele Castaldo') return MICHELE_PASSIVES;
   if (name === 'Michele e Bruno') return MICHELE_BRUNO_PASSIVES;

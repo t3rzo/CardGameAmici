@@ -11,7 +11,7 @@ import { createMichelePassives } from '../lib/game/michele-passives';
 test('catalogo: solo i personaggi definiti hanno le passive approvate', () => {
   assert.deepEqual(characterPassives('Michele Castaldo').map(p => p.name), ['Il Terzo', 'Fondatore', 'Super Saiyan 3']);
   assert.deepEqual(characterPassives('Michele e Bruno').map(p => p.name), ['Leggera Brezza Amichevole', 'Compiti da svolgere']);
-  for (const card of CARDS.filter(c => !['Michele Castaldo', 'Michele e Bruno', 'Stepan e Cesarini', 'Antonio Marino'].includes(c.name))) {
+  for (const card of CARDS.filter(c => !['Michele Castaldo', 'Michele e Bruno', 'Stepan e Cesarini', 'Antonio Marino', 'Ugo e Cesarini'].includes(c.name))) {
     assert.deepEqual(characterPassives(card.name), []);
     const html = renderToStaticMarkup(createElement(CharacterPassivesPanel, { name: card.name }));
     assert.match(html, /Passive/); assert.match(html, /non sono ancora state definite/);

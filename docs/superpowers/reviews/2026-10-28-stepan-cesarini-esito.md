@@ -1,6 +1,6 @@
 # Stepan e Cesarini — esito locale
 
-Implementazione autorizzata in chat dopo la definizione completa delle regole. Ramo work/stepan-cesarini-passive, base89b2969; indice Graphify sulla stessa base. Nessun merge/push/deploy in questo lotto: prima revisione grafica dell'utente.
+Implementazione autorizzata in chat dopo la definizione completa delle regole. Ramo work/stepan-cesarini-passive, base89b2969; indice Graphify sulla stessa base. Grafica approvata2026-10-29 e merge/push/deploy completo autorizzati; esiti remoti da verificare nel rilascio successivo.
 
 ## Risultato
 Helper dedicati con stato esclusivo dello scontro; collegamento ad attacco, Furia, risposta nemica, esiti e stime. Rimpatriata20% sotto50% una volta, dopo tutti i danni e con entrambi vivi; Combinazione+30% su primi tre colpi e autodanno15% degli HP effettivi. Doppio KO=sconfitta. Cure e supporto non contano; nessuna reazione a catena dall'autodanno.
@@ -22,4 +22,4 @@ HUD con progressi0/3…3/3, Disponibile/Usata e Conclusa; indicatori a tutta lar
 - Screenshot /private/tmp/stepan-combat-mobile.png, stepan-combat-desktop.png, stepan-detail-mobile.png, stepan-detail-desktop.png.
 
 ## Limiti e seguito
-La fixture controlla statistiche e abilità per riprodurre i casi; non è una simulazione di bilanciamento né una prova su Safari fisico/iPhone. L'audio carta non viene servito dalla fixture preesistente: nessuna conclusione sull'audio online. La precedente segnalazione degli SFX muti su Safari resta separata e aperta; non è corretta da questo lotto. Prima di integrare, revisione visiva del nuovo HUD; poi primo personaggio non comune da scegliere con l'utente. Deploy automatici disabilitati.
+La fixture controlla statistiche e abilità per riprodurre i casi; non è una simulazione di bilanciamento né una prova su Safari fisico/iPhone. L'audio carta non viene servito dalla fixture preesistente: nessuna conclusione sull'audio online. La precedente segnalazione degli SFX muti su Safari resta separata e aperta; non è corretta da questo lotto. Revisione visiva del nuovo HUD approvata2026-10-29; dopo il rilascio, primo personaggio non comune da scegliere con l'utente. Deploy automatici disabilitati.

@@ -4,7 +4,7 @@ export interface UgoVisualEvent {
   id: number; kind: UgoVisualKind; at: number; duration: number;
   face?: number; heads?: boolean; reels?: readonly number[];
   result?: 'miss' | 'pair' | 'jackpot'; heal?: number; atkGain?: number; luckGain?: number;
-  opened?: boolean; failedOpening?: boolean; blocked?: boolean;
+  opened?: boolean; failedOpening?: boolean; blocked?: boolean; turn?: number;
 }
 export const UGO_REEL_STOPS = [1500, 2100, 2700] as const;
 export const ugoEventProgress = (event: { at: number; duration: number }, now: number) =>
@@ -43,4 +43,19 @@ export function createUgoFxPool(particleCount = 180, textCount = 18) {
     text(at: number, duration: number, value: string) { const t = texts[ti++ % texts.length]; t.active = true; t.at = at; t.duration = duration; t.value = value; t.rolling.length = 0; return t; },
     expire(now: number) { for (const p of particles) if (now >= p.at + p.duration) p.active = false; for (const t of texts) if (now >= t.at + t.duration) t.active = false; },
   };
+}
+
+/** Presentation times; never change combat turn counters or skill cooldowns. */
+export const UGO_DICE_MS = 1600;
+export const UGO_DOMAIN_MS = 2500;
+export const UGO_DOMAIN_WORDS = {domain:600,expansion:1250,subtitle:1550} as const;
+export function ugoDomainAlpha(part:keyof typeof UGO_DOMAIN_WORDS,elapsed:number){
+  const enter=Math.max(0,Math.min(1,(elapsed-UGO_DOMAIN_WORDS[part])/200));
+  const exit=Math.max(0,Math.min(1,(UGO_DOMAIN_MS-elapsed)/250));
+  return enter*exit;
+}
+export function ugoDiceOpacity(elapsed:number){return Math.max(0,Math.min(1,(UGO_DICE_MS-elapsed)/150));}
+export function ugoLatestDiceEvent(events:readonly UgoVisualEvent[],now:number):UgoVisualEvent|null{
+  for(let i=events.length-1;i>=0;i--){const event=events[i];if(event.kind==='dice'&&now>=event.at&&now<event.at+event.duration)return event;}
+  return null;
 }

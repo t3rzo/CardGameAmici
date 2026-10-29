@@ -194,3 +194,37 @@ test('shared victory and defeat override scheduled normal effects and reject lat
     audio.play('normal'); assert.equal(context.sources.length, 2, cue); audio.dispose();
   }
 });
+test('domain impact preloads its own asset, lasts1.1s and honors master volume and mute', async () => {
+  const context = new Context(), paths: string[] = [];
+  const audio = createUgoAudio({ createContext: () => context as unknown as AudioContext,
+    load: async (_ctx, src) => { paths.push(src); return { duration: 25.6 } as AudioBuffer; } });
+  audio.preload(); audio.unlock(); await flush();
+  assert.ok(paths.includes('/audio/ugo/domain-impact.mp3'));
+  audio.setVolume(.35); assert.equal(context.gains[0].gain.value, .35);
+  audio.setMuted(true); audio.play('domain-impact' as Parameters<typeof audio.play>[0]);
+  assert.equal(context.sources.length, 0); assert.equal(context.gains[0].gain.value, 0);
+  audio.setMuted(false); audio.play('domain-impact' as Parameters<typeof audio.play>[0]);
+  assert.equal(context.sources.length, 1); assert.equal(context.sources[0].stops[0], 11.1);
+  assert.equal(context.gains[0].gain.value, .35); audio.dispose();
+});
+test('domain impact overrides normal tails with outcome priority while death remains higher', async () => {
+  const { audio, context } = await ready();
+  audio.play('normal', 120); audio.play('domain-impact' as Parameters<typeof audio.play>[0]);
+  assert.equal(context.sources.length, 2); assert.equal(context.sources[0].stops.at(-1), 10);
+  audio.play('normal'); assert.equal(context.sources.length, 2);
+  audio.play('death'); assert.equal(context.sources.length, 3);
+  audio.play('domain-impact' as Parameters<typeof audio.play>[0]); assert.equal(context.sources.length, 3);
+  audio.dispose();
+});
+test('domain impact ducks music12dB in15ms holds280ms and releases450ms', async () => {
+  const { audio, context } = await ready(); audio.setMusic('domain');
+  audio.play('domain-impact' as Parameters<typeof audio.play>[0]);
+  const events = context.gains[1].gain.events, level = 10 ** (-12 / 20);
+  assert.ok(events.some(([kind, value, time]) => kind === 'exp' && Math.abs(value - level) < 1e-9 && time === 10.015));
+  assert.ok(events.some(([kind, value, time]) => kind === 'set' && Math.abs(value - level) < 1e-9 && time === 10.28));
+  assert.ok(Math.abs(events.at(-1)![2] - 10.73) < 1e-9); assert.equal(events.at(-1)![1], 1);
+  context.currentTime = 10.65; audio.play('domain-impact' as Parameters<typeof audio.play>[0]);
+  assert.ok(context.gains[1].gain.events.some(([kind, value, time]) => kind === 'exp' && Math.abs(value - level) < 1e-9 && Math.abs(time - 10.665) < 1e-9));
+  assert.ok(Math.abs(context.gains[1].gain.events.at(-1)![2] - 11.38) < 1e-9);
+  audio.dispose();
+});

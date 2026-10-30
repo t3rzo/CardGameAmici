@@ -228,3 +228,37 @@ test('domain impact ducks music12dB in15ms holds280ms and releases450ms', async 
   assert.ok(Math.abs(context.gains[1].gain.events.at(-1)![2] - 11.38) < 1e-9);
   audio.dispose();
 });
+test('jackpot plays the complete three second payout without bypassing mute or master volume', async () => {
+  const context = new Context(), paths: string[] = [];
+  const audio = createUgoAudio({ createContext: () => context as unknown as AudioContext,
+    load: async (_ctx, src) => { paths.push(src); return { duration: 3 } as AudioBuffer; } });
+  audio.preload(); audio.unlock(); await flush();
+  assert.ok(paths.includes('/audio/ugo/jackpot.mp3'));
+  audio.setVolume(.25); audio.setMuted(true); audio.play('jackpot');
+  assert.equal(context.sources.length, 0); assert.equal(context.gains[0].gain.value, 0);
+  audio.setMuted(false); audio.play('jackpot');
+  assert.equal(context.sources.length, 1); assert.equal(context.sources[0].stops[0], 13);
+  assert.equal(context.gains[0].gain.value, .25);
+  audio.setMuted(true); assert.equal(context.sources[0].stops.at(-1), 10);
+  audio.setMuted(false); audio.setVolume(0); audio.play('jackpot');
+  assert.equal(context.sources.length, 1); audio.dispose();
+});
+test('jackpot ducks music for the whole payout and weaker overlapping hits cannot release it early', async () => {
+  const { audio, context } = await ready(); audio.setMusic('jackpot'); audio.play('jackpot');
+  const events = context.gains[1].gain.events, level = 10 ** (-18 / 20);
+  assert.ok(events.some(([kind, value, time]) => kind === 'exp' && Math.abs(value - level) < 1e-9 && time === 10.01));
+  assert.ok(events.some(([kind, value, time]) => kind === 'set' && Math.abs(value - level) < 1e-9 && time === 13));
+  assert.deepEqual(events.at(-1), ['exp', 1, 13.5]);
+  context.currentTime = 13.01; audio.play('normal');
+  assert.ok(events.slice(-4).some(([kind, value]) => kind === 'exp' && Math.abs(value - level) < 1e-9));
+  assert.deepEqual(events.at(-1), ['exp', 1, 13.51]); audio.dispose();
+});
+test('jackpot freezes with the hidden page and retains its source on return', async () => {
+  const { audio, context, visibility } = await ready(); audio.play('jackpot');
+  const source = context.sources[0]; visibility.set('hidden'); await flush();
+  assert.equal(context.state, 'suspended'); assert.deepEqual(source.stops, [13]);
+  audio.play('jackpot'); assert.equal(context.sources.length, 1);
+  visibility.set('visible'); await flush();
+  assert.equal(context.state, 'running'); assert.equal(context.sources.length, 1);
+  assert.deepEqual(source.stops, [13]); audio.dispose();
+});

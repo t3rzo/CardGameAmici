@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
-import { createUgoCosmeticRandom, createUgoFxPool, projectUgoPoint, ugoEventProgress, ugoReelDigit, UGO_REEL_STOPS, UGO_DOMAIN_MS, ugoDomainAlpha, ugoDiceOpacity, ugoLatestDiceEvent, type UgoVisualEvent, type UgoVector } from '../lib/ugo-fx';
+import { createUgoCosmeticRandom, createUgoFxPool, projectUgoPoint, ugoEventProgress, ugoReelDigit, UGO_REEL_STOPS, UGO_DOMAIN_MS, ugoDomainAlpha, ugoDiceOpacity, ugoLatestDiceEvent, ugoBanknotePose, type UgoVisualEvent, type UgoVector } from '../lib/ugo-fx';
 
 interface Props {
   events: readonly UgoVisualEvent[];
@@ -10,6 +10,7 @@ interface Props {
 }
 const TAU = Math.PI * 2;
 const COLORS = ['#8af5ff', '#bd8bff', '#ffdc82', '#ff9bb7', '#efffff'] as const;
+const GREEN = ['#8effa8', '#25e59c', '#ddff8d', '#baffcf', '#f1fff3'] as const;
 const DIGITS = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'] as const;
 const CUBE = [[-1,-1,-1],[1,-1,-1],[1,1,-1],[-1,1,-1],[-1,-1,1],[1,-1,1],[1,1,1],[-1,1,1]] as const;
 const FACES = [[4,5,6,7],[1,0,3,2],[0,4,7,3],[5,1,2,6],[0,1,5,4],[7,6,2,3]] as const;
@@ -67,6 +68,7 @@ export default function UgoFeverCanvas(props: Props) {
     hands.style.cssText='position:fixed;width:1px;height:1px;left:0;bottom:0;opacity:.001;pointer-events:none';
     hands.src='/video/ugo-domain-hands.mp4';document.body.appendChild(hands);
     const handsPoster = new Image();handsPoster.src='/images/ugo-domain-hands.png';
+    const banknote = new Image(); banknote.src='/images/ugo-jackpot-banknote.svg';
     let handsEvent=-1,handsTried=false,handsPlayPending=false;
     const arenaContext = ctx;
     let cinematic = false;
@@ -122,7 +124,7 @@ export default function UgoFeverCanvas(props: Props) {
       if(event.kind==='domain'){for(const p of pool.particles)p.active=false;for(const t of pool.texts)t.active=false;return;}
       const crit = event.kind === 'crit', hit = event.kind === 'hit';
       const death = event.kind === 'death', regen = event.kind === 'regen';
-      const count = media.matches ? 0 : death ? 100 : crit ? 76 : event.kind === 'jackpot' ? 150 : regen ? 26 : hit ? 18 : 0;
+      const count = media.matches ? 0 : death ? 100 : crit ? 76 : event.kind === 'jackpot' ? 0 : regen ? 26 : hit ? 18 : 0;
       for (let i = 0; i < count; i++) {
         const p = pool.particle(event.at, death ? Math.min(1100,event.duration) : crit ? 600 : regen ? 250 : hit ? 350 : 1800);
         const angle = random() * TAU;
@@ -157,35 +159,19 @@ export default function UgoFeverCanvas(props: Props) {
       ctx!.save();
       const t = media.matches ? 0 : time / 1000;
       if (domain || jackpot) {
-        ctx!.globalAlpha = jackpot ? .34 : .24; ctx!.fillStyle = jackpot ? goldGlow : sceneGlow; ctx!.fillRect(0,0,width,height);
+        ctx!.globalAlpha = jackpot ? .22 : .16; ctx!.fillStyle = jackpot ? goldGlow : sceneGlow; ctx!.fillRect(0,0,width,height);
         // Pachinko rails: perspective, staggered pins and inset luminous gates.
         for (let side = -1; side <= 1; side += 2) {
           const edge = width / 2 + side * width * .46;
           ctx!.globalAlpha = .5;
-          line(edge, 0, edge - side * width * .11, height, jackpot ? '#d49aff' : '#5e75ff', 3);
-          line(edge - side * 9, 0, edge - side * (width * .11 + 9), height, jackpot ? '#ffdd8c' : '#79eeff');
+          line(edge, 0, edge - side * width * .11, height, jackpot ? '#95ff62' : '#16d67d', 3);
+          line(edge - side * 9, 0, edge - side * (width * .11 + 9), height, jackpot ? '#e6ffb2' : '#81ffb5');
           for (let n = 0; n < 18; n++) {
             const y = (n / 18 * height + t * 24) % height;
             const x = edge - side * (y / height * width * .11 + 7 + n % 2 * 11);
             ctx!.globalAlpha = .18 + .38 * Math.pow((Math.sin(n * .8 + t * 1.5) + 1) * .5, 3);
-            ctx!.fillStyle = jackpot ? '#ffe19a' : '#97eaff'; ctx!.beginPath(); ctx!.arc(x,y,2.5,0,TAU); ctx!.fill();
+            ctx!.fillStyle = jackpot ? '#deff9e' : '#81ffa1'; ctx!.beginPath(); ctx!.arc(x,y,2.5,0,TAU); ctx!.fill();
           }
-        }
-        // A halo follows the portrait, never screen-centred when the layout changes.
-        const rx = playerW * .57, ry = playerH * .58;
-        ctx!.strokeStyle = jackpot ? '#ffcf74' : '#74e5ff'; ctx!.lineWidth = 2; ctx!.globalAlpha = .5;
-        ctx!.beginPath();
-        for (let i = 0; i <= 80; i++) {
-          const a = i / 80 * TAU, tongue = media.matches ? 0 : Math.pow((Math.sin(a * 13 - t * 7) + 1) / 2, 5) * 18;
-          const x = playerX + Math.cos(a) * (rx + tongue), y = playerY + Math.sin(a) * (ry + tongue);
-          if (!i) ctx!.moveTo(x,y); else ctx!.lineTo(x,y);
-        }
-        ctx!.closePath(); ctx!.stroke();
-        ctx!.globalAlpha = .32;
-        for (let n = 0; n < 24; n++) {
-          const u = (n * .618 + t * .12) % 1;
-          const x = playerX + Math.sin(n * 12.41) * rx, y = playerY + ry - u * ry * 2;
-          ctx!.fillStyle = COLORS[jackpot ? 2 : 0]; ctx!.fillRect(x,y,2,5);
         }
       }
       if (charge > 0 && !domain && !jackpot) {
@@ -287,57 +273,72 @@ export default function UgoFeverCanvas(props: Props) {
       ctx!.restore();
     }
     function slots(event: UgoVisualEvent, elapsed: number) {
-      const cx = width/2, cy = height*.39, cell = Math.min(width*.245,125), gap = Math.max(7,cell*.08);
-      const left = cx - (cell*3+gap*2)/2, top = cy-cell*.66;
-      ctx!.save(); ctx!.fillStyle = '#06091aef'; ctx!.fillRect(0,0,width,height);
-      ctx!.globalAlpha = .8; ctx!.fillStyle = sceneGlow; ctx!.fillRect(0,0,width,height); ctx!.globalAlpha = 1;
-      // Art deco cabinet fascia, authored geometry rather than a generic modal.
-      ctx!.fillStyle = '#13152d'; ctx!.beginPath(); ctx!.roundRect(left-12,top-14,cell*3+gap*2+24,cell*1.32+28,12); ctx!.fill();
-      line(left-8,top-9,left+cell*3+gap*2+8,top-9,'#b9a5ff',2);
-      line(left-8,top+cell*1.32+9,left+cell*3+gap*2+8,top+cell*1.32+9,'#758bff',2);
-      for (let reel = 0; reel < 3; reel++) {
-        const x = left + reel*(cell+gap), actual = event.reels?.[reel] ?? 0;
-        const digit = ugoReelDigit(actual,reel,elapsed), stopped = elapsed >= UGO_REEL_STOPS[reel];
-        ctx!.fillStyle = reelSurface; ctx!.beginPath(); ctx!.roundRect(x,top,cell,cell*1.32,5); ctx!.fill();
-        ctx!.save(); ctx!.beginPath(); ctx!.rect(x+2,top+2,cell-4,cell*1.32-4); ctx!.clip();
-        const slide = stopped || media.matches ? 0 : ((elapsed/(42+reel*5))%1)*cell;
-        if (!stopped && !media.matches) {
-          ctx!.globalAlpha = .28;
-          text(DIGITS[(digit+9)%10],x+cell/2,cy+slide-cell,reelFont,'#b6a6ff',4);
-          text(DIGITS[(digit+1)%10],x+cell/2,cy+slide+cell,reelFont,'#c3c9ee',4);
-          ctx!.globalAlpha = .9;
-        }
-        text(media.matches&&!stopped?'—':DIGITS[digit],x+cell/2,cy+slide,reelFont,stopped ? '#fff2bc' : '#e4eaff',5);
-        ctx!.restore();
-        ctx!.fillStyle = '#07091b'; ctx!.globalAlpha = .55; ctx!.fillRect(x,top,cell,cell*.1); ctx!.fillRect(x,top+cell*1.22,cell,cell*.1); ctx!.globalAlpha = 1;
-        ctx!.fillStyle = stopped ? '#9cffff' : '#6b719f'; ctx!.beginPath(); ctx!.arc(x+cell/2,top+cell*1.32+24,3,0,TAU); ctx!.fill();
-        if (stopped && elapsed < UGO_REEL_STOPS[reel]+150 && !media.matches) {
-          ctx!.globalAlpha = (1-(elapsed-UGO_REEL_STOPS[reel])/150)*.5; ctx!.fillStyle = '#b6f8ff'; ctx!.fillRect(x,top,cell,cell*1.32); ctx!.globalAlpha = 1;
-        }
+      const cx = width / 2, cy = height * .4, cell = Math.min(width * .205, 132), gap = Math.max(7, cell * .09);
+      const total = cell * 3 + gap * 2, left = cx - total / 2, top = cy - cell * .66;
+      ctx!.save(); ctx!.fillStyle = '#02150fef'; ctx!.fillRect(0, 0, width, height);
+      ctx!.globalAlpha = .9; ctx!.fillStyle = goldGlow; ctx!.fillRect(0, 0, width, height); ctx!.globalAlpha = 1;
+      // Lacquered pachislot cabinet, lit marquee, metal rails and a mechanical side lever.
+      ctx!.fillStyle = '#052a1c'; ctx!.strokeStyle = '#7eea89'; ctx!.lineWidth = 2;
+      ctx!.beginPath(); ctx!.roundRect(left - 19, top - 24, total + 38, cell * 1.32 + 55, 15); ctx!.fill(); ctx!.stroke();
+      ctx!.fillStyle = '#0f5737'; ctx!.fillRect(left - 12, top - 15, total + 24, 7);
+      ctx!.fillStyle = '#93e995'; ctx!.fillRect(left - 12, top + cell * 1.32 + 13, total + 24, 4);
+      for (let n = 0; n < 16; n++) {
+        const on = media.matches || (n + Math.floor(elapsed / 180)) % 4 !== 0;
+        ctx!.fillStyle = on ? '#ddffb1' : '#2a7649'; ctx!.beginPath(); ctx!.arc(left + n / 15 * total, top - 26, 2.4, 0, TAU); ctx!.fill();
       }
-      text('IL DESTINO GIRA',cx,top-55,titleFont,'#d9c4ff');
-      if (elapsed >= 2700) {
-        const result = event.result === 'jackpot' ? 'JACKPOT' : event.result === 'pair' ? 'COPPIA VINCENTE' : 'NESSUNA COMBINAZIONE';
-        text(result,cx,top+cell*1.32+67,titleFont,event.result === 'miss' ? '#e4c4ef' : '#ffdf8f');
-      } else text('Tre rulli. Una possibilità.',cx,top+cell*1.32+67,labelFont,'#d1d4fb',3);
+      const lever = left + total + 28;
+      line(lever, cy + 17, lever + 7, cy - 23, '#a8d9b6', 5);
+      ctx!.fillStyle = '#b8ff85'; ctx!.beginPath(); ctx!.arc(lever + 7, cy - 25, wide ? 9 : 6, 0, TAU); ctx!.fill();
+      for (let reel = 0; reel < 3; reel++) {
+        const x = left + reel * (cell + gap), actual = event.reels?.[reel] ?? 0;
+        const digit = ugoReelDigit(actual, reel, elapsed), stopped = elapsed >= UGO_REEL_STOPS[reel];
+        ctx!.fillStyle = reelSurface; ctx!.beginPath(); ctx!.roundRect(x, top, cell, cell * 1.32, 5); ctx!.fill();
+        ctx!.save(); ctx!.beginPath(); ctx!.rect(x + 2, top + 2, cell - 4, cell * 1.32 - 4); ctx!.clip();
+        const slide = stopped || media.matches ? 0 : ((elapsed / (42 + reel * 5)) % 1) * cell;
+        if (!stopped && !media.matches) {
+          ctx!.globalAlpha = .2;
+          text(DIGITS[(digit + 9) % 10], x + cell / 2, cy + slide - cell, reelFont, '#377c45', 1);
+          text(DIGITS[(digit + 1) % 10], x + cell / 2, cy + slide + cell, reelFont, '#377c45', 1);
+          ctx!.globalAlpha = .95;
+        }
+        text(media.matches && !stopped ? '—' : DIGITS[digit], x + cell / 2, cy + slide, reelFont, stopped ? '#082c1b' : '#1f5e38', 1);
+        ctx!.restore();
+        ctx!.globalAlpha = .12; ctx!.fillStyle = '#032017'; ctx!.fillRect(x, top, cell, cell * .12); ctx!.fillRect(x, top + cell * 1.2, cell, cell * .12); ctx!.globalAlpha = 1;
+        ctx!.fillStyle = stopped ? '#c6ff8a' : '#315d43'; ctx!.beginPath(); ctx!.arc(x + cell / 2, top + cell * 1.32 + 25, 3, 0, TAU); ctx!.fill();
+      }
+      text('IL DESTINO GIRA', cx, top - 68, titleFont, '#caffad', 5);
+      const result = elapsed >= 2700 ? event.result === 'jackpot' ? 'JACKPOT!' : event.result === 'pair' ? 'COPPIA VINCENTE' : 'NESSUNA COMBINAZIONE' : 'Tre rulli. Una possibilità.';
+      text(result, cx, top + cell * 1.32 + 72, elapsed >= 2700 ? titleFont : labelFont, event.result === 'miss' ? '#cae4d4' : '#d9ffa0', 4);
       ctx!.restore();
     }
     function jackpot(event: UgoVisualEvent, elapsed: number) {
-      const p = ugoEventProgress(event,live.current.getTime()), fade = p > .8 ? (1-p)/.2 : 1;
-      const cx = width/2, cy = height*.38, pulse = media.matches ? 1 : ease(clamp(elapsed/350));
-      ctx!.save(); ctx!.globalAlpha = fade*.92; ctx!.fillStyle = '#10091fe8'; ctx!.fillRect(0,0,width,height);
-      ctx!.globalAlpha = fade; ctx!.fillStyle = goldGlow; ctx!.fillRect(0,0,width,height);
-      // Radiating streaks carry the winning burst without full-screen flashes.
-      if (!media.matches) for (let n=0;n<34;n++) {
-        const a=n/34*TAU + Math.sin(n*2)*.07, r=Math.min(width,height)*(.2+p*.1);
-        const length=30+n%5*13;
-        ctx!.globalAlpha=fade*(.16+n%3*.1); line(cx+Math.cos(a)*r,cy+Math.sin(a)*r,cx+Math.cos(a)*(r+length),cy+Math.sin(a)*(r+length),COLORS[n%2?2:1],n%3+1);
+      const p = ugoEventProgress(event, live.current.getTime()), fade = p > .84 ? (1 - p) / .16 : 1;
+      const cx = width / 2, cy = height * .41, pulse = media.matches ? 1 : .88 + ease(clamp(elapsed / 320)) * .12;
+      ctx!.save(); ctx!.globalAlpha = fade; ctx!.fillStyle = '#021b12f2'; ctx!.fillRect(0, 0, width, height);
+      ctx!.fillStyle = goldGlow; ctx!.fillRect(0, 0, width, height);
+      // Big physical notes, not generic confetti. Keep the type's centre clear.
+      for (let n = 0; n < (media.matches ? 16 : wide ? 100 : 56); n++) {
+        const bill = ugoBanknotePose(n, media.matches ? 1800 : elapsed + 1700, width, height);
+        if (Math.abs(bill.x - cx) < width * .34 && Math.abs(bill.y - cy) < height * .13) continue;
+        ctx!.save(); ctx!.translate(bill.x, bill.y); ctx!.rotate(bill.rotation); ctx!.scale(1, media.matches ? 1 : bill.squash); ctx!.globalAlpha = fade * Math.min(.9, bill.opacity + .15);
+        const bw = bill.width * (wide ? 1.7 : 1.1);
+        if (banknote.complete && banknote.naturalWidth) ctx!.drawImage(banknote, -bw / 2, -bw * .227, bw, bw * .455);
+        ctx!.restore();
       }
-      ctx!.globalAlpha=fade;
-      ctx!.save(); ctx!.translate(cx,cy); ctx!.scale(pulse,pulse);
-      text('JACKPOT',0,0,bigFont,'#ffe4a0',9); ctx!.restore();
-      text('LA FORTUNA È INFINITA',cx,cy+56,subtitleFont,'#f2dcff');
-      text('Potenza · Recupero · Febbre',cx,cy+88,labelFont,'#f9e8c7',3);
+      // Controlled radial manga strokes: no flashing blanket over the screen.
+      for (let n = 0; n < 42; n++) {
+        const a = n / 42 * TAU, r = Math.min(width, height) * (.3 + n % 3 * .015);
+        const motion = media.matches ? 0 : p * 26;
+        ctx!.globalAlpha = fade * (.16 + n % 3 * .07);
+        line(cx + Math.cos(a) * r, cy + Math.sin(a) * r * .7, cx + Math.cos(a) * (r + 36 + motion), cy + Math.sin(a) * (r + 36 + motion) * .7, GREEN[n % GREEN.length], n % 3 + 1);
+      }
+      ctx!.globalAlpha = fade; ctx!.save(); ctx!.translate(cx, cy); ctx!.rotate(-.065); ctx!.scale(pulse, pulse);
+      for (let depth = 7; depth > 0; depth--) text('JACKPOT!', depth * .7, depth * 1.6, bigFont, '#105632', 7);
+      text('JACKPOT!', 0, 0, bigFont, '#d6ff82', 8);
+      ctx!.restore();
+      const titleSize = Math.min(180, width * .2);
+      text('LA FEBBRE È VERDE', cx, cy + titleSize * .65 + 16, titleFont, '#d6ffdc', 4);
+      text('POTENZA · REGEN · FORTUNA', cx, cy + titleSize * .65 + 54, labelFont, '#a5efb8', 3);
       ctx!.restore();
     }
     function coin(event: UgoVisualEvent, elapsed: number) {
@@ -457,15 +458,15 @@ export default function UgoFeverCanvas(props: Props) {
       surface.node.width = Math.round(w*dpr); surface.node.height = Math.round(h*dpr);
       const c=surface.context; c.setTransform(dpr,0,0,dpr,0,0);
       surface.scene=c.createRadialGradient(w/2,h*.36,0,w/2,h*.36,Math.max(w,h)*.7);
-      surface.scene.addColorStop(0,'#5832b8aa');surface.scene.addColorStop(.45,'#253b7e70');surface.scene.addColorStop(1,'#08102200');
+      surface.scene.addColorStop(0,'#18b96a88');surface.scene.addColorStop(.45,'#086d4b55');surface.scene.addColorStop(1,'#031b1300');
       surface.gold=c.createRadialGradient(w/2,h*.38,0,w/2,h*.38,Math.max(w,h)*.6);
-      surface.gold.addColorStop(0,'#9d5b6766');surface.gold.addColorStop(.45,'#6b329099');surface.gold.addColorStop(1,'#0c091900');
+      surface.gold.addColorStop(0,'#a0ff6580');surface.gold.addColorStop(.45,'#08b76566');surface.gold.addColorStop(1,'#03170d00');
       surface.reel=c.createLinearGradient(0,h*.2,0,h*.6);
-      surface.reel.addColorStop(0,'#191631');surface.reel.addColorStop(.5,'#343254');surface.reel.addColorStop(1,'#171528');
-      surface.title='400 '+Math.max(18,Math.min(30,w*.056))+'px "Black Ops One", Figtree, sans-serif';
+      surface.reel.addColorStop(0,'#86bb8e');surface.reel.addColorStop(.5,'#e7ffce');surface.reel.addColorStop(1,'#87be93');
+      surface.title='400 '+Math.max(18,Math.min(30,w*.056))+'px Bangers, Figtree, sans-serif';
       surface.subtitle='700 '+Math.max(16,Math.min(22,w*.04))+'px Figtree, sans-serif';
-      surface.big='400 '+Math.max(30,Math.min(82,w*.115))+'px "Black Ops One", Figtree, sans-serif';
-      surface.digits='400 '+Math.max(42,Math.min(104,w*.19))+'px "Black Ops One", Figtree, sans-serif';
+      surface.big='400 '+Math.max(54,Math.min(180,w*.2))+'px Bangers, sans-serif';
+      surface.digits='400 '+Math.max(42,Math.min(104,w*.19))+'px Anton, sans-serif';
       surface.label='600 '+(w>580?18:16)+'px Figtree, sans-serif';
       let size=Math.min(150,w*.13);
       const gap=Math.max(10,w*.025);
@@ -515,7 +516,7 @@ export default function UgoFeverCanvas(props: Props) {
     // Preload the local display face before the first authored transition.
     hands.onloadeddata=()=>{if(!disposed){handsTried=false;sync();}};
     handsPoster.onload=()=>{if(!disposed)sync();};
-    void Promise.all([document.fonts?.load('24px "Black Ops One"'),document.fonts?.load('24px Anton')]).then(()=>{if(!disposed){arena.dpr=0;screen.dpr=0;resize();}});
+    void Promise.all([document.fonts?.load('24px "Black Ops One"'),document.fonts?.load('24px Anton'),document.fonts?.load('24px Bangers')]).then(()=>{if(!disposed){arena.dpr=0;screen.dpr=0;resize();}});
     resize();
     return()=>{disposed=true;hands.onloadeddata=null;handsPoster.onload=null;hands.pause();hands.removeAttribute('src');hands.load();hands.remove();wake.current=null;cancelAnimationFrame(frame);observer?.disconnect();size?.disconnect();window.removeEventListener('resize',resize);window.removeEventListener('scroll',resize,true);window.visualViewport?.removeEventListener('resize',resize);cinematicCanvas.remove();document.removeEventListener('visibilitychange',sync);media.removeEventListener('change',sync);};
   }, []);

@@ -19,7 +19,14 @@ File: lib/data/{enemies,zones}.ts, scripts/balance-report.ts, tests/{advanced-zo
 
 ## Task2 — Prova100000HP
 File: lib/data/zones.ts, lib/game/battle.ts, components/Battle.tsx, tests/training-battle.test.ts, memoria gameplay.
-- [ ] Test RED accesso prova e separazione da nextZone; esiti senza ricompense né penalità.
-- [ ] Zona prova separata dalla progressione; avversario dedicato e opzione dal selettore. Guardia di finish prima di tutte le mutazioni. Pulsante termina e cambio carta.
-- [ ] Test GREEN, suite unica sul codice finale, typecheck/build, browser desktop/mobile e nessuna scrittura con fixture in memoria.
-- [ ] Revisione finale, aggiornamento memoria e commit. Conservare sul ramo locale, nessun merge/push/deploy.
+- [x] Test RED accesso prova e separazione da nextZone; esiti senza ricompense né penalità.
+- [x] Zona prova separata dalla progressione; avversario dedicato e opzione dal selettore. Guardia di finish prima di tutte le mutazioni. Pulsante termina e cambio carta.
+- [x] Test GREEN, suite unica sul codice finale, typecheck/build, browser desktop/mobile e nessuna scrittura con fixture in memoria.
+- [x] Revisione finale, aggiornamento memoria e commit. Conservare sul ramo locale, nessun merge/push/deploy.
+
+## Registro esecuzione
+Task1: complete — e967b9a,39test mirati/typecheck, mutazioneHP rilevata.
+Task2: complete — prova separata da ZONES, BATTLE_ZONES per opzioni UI, applyBattleOutcome come confine persistente.
+Ruling: funzione esiti centralizzata e5test su store reale in memoria — serve a proteggere premi/giornaliere/XP e preserva l’ordine precedente delle mutazioni normali.
+Final review: revisione indipendente, nessun problema importante;447test+typecheck/build/browser finali PASS.
+Ruling: lavoro conservato locale nel ramo di lotto — nessuna pubblicazione richiesta in questa sessione e revisione visiva prima dell’integrazione.

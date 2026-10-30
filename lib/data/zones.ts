@@ -79,3 +79,15 @@ export const ZONES: readonly Zone[] = [
       rarities: [{ rarity: 'mitico', weight: 90 }, { rarity: 'segreto', weight: 10 }] },
   },
 ];
+
+/** Separata dalla progressione: nessun premio, boss o sblocco successivo. */
+export const TRAINING_ZONE: Zone = {
+  id: 'prova',
+  nome: 'Combattimento di prova',
+  livelloMin: 1,
+  descrizione: 'Prova le tue carte contro un avversario da 100.000 HP. Nessuna ricompensa, nessuna perdita di XP e nessun progresso nelle giornaliere.',
+  enemyPool: [],
+  ffRewardMultiplier: 0,
+};
+
+export const BATTLE_ZONES: readonly Zone[] = [...ZONES, TRAINING_ZONE];

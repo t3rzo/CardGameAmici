@@ -102,7 +102,7 @@ Ordine suggerito, un task per volta:
 
 ## Fase 3 — Combattimento giocabile
 - [x] Due aree avanzate approvate2026-10-30: LungomareLv12 (Stepan Il Parthenopeo2500HP), TronoLv16 (Pinguino (Posa Akainu)5000HP), foto originali e aree iniziali invariate;39test mirati e typecheck PASS, locale.
-- [ ] Combattimento di prova100000HP richiesto2026-10-30: opzione accessibile, sole carte possedute, nessun premio o penalità.
+- [x] Combattimento di prova100000HP richiesto2026-10-30: opzione in Cambia zona daLv1, cambio carta posseduta, nessun premio/penalità/giornaliera;447test/typecheck/build e browser1280/320 PASS, locale.
 - [x] Nomi/foto nemici richiesti il 2026-10-24: Mario Postongino sostituisce Francesco Orciuoli; Matteo Iazzetta e Cesarini Shadow con foto dedicate. Pool Foresta aggiornato, statistiche/ricompense invariate; 191 test, typecheck/build e browser. Elenco in docs/NEMICI-COMBATTIMENTO.md; B7 separato.
 - [ ] Statistiche effettive di giocatore, carte, nemici ed equipaggiamento.
 - [ ] Turni e ordine di azione.

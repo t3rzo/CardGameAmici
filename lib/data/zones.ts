@@ -56,4 +56,38 @@ export const ZONES: readonly Zone[] = [
     rewards: { bossXpBonus: 180, bossFfBonus: 60, equipmentChance: .25, bossEquipmentChance: .60,
       rarities: [{ rarity: 'mitico', weight: 90 }, { rarity: 'segreto', weight: 10 }] },
   },
+  {
+    id: 'lungomare',
+    nome: 'Lungomare del Parthenopeo',
+    livelloMin: 12,
+    descrizione: 'Sul lungomare azzurro, veterani da 800–1.200 HP difendono Stepan Il Parthenopeo: 2.500 HP e nessuna resa.',
+    enemyPool: ['Cesarini Shadow', 'Stepan il Guerriero'],
+    boss: 'Stepan Il Parthenopeo',
+    ffRewardMultiplier: 2.0,
+    rewards: { bossXpBonus: 180, bossFfBonus: 60, equipmentChance: .25, bossEquipmentChance: .60,
+      rarities: [{ rarity: 'mitico', weight: 90 }, { rarity: 'segreto', weight: 10 }] },
+  },
+  {
+    id: 'trono',
+    nome: 'Trono dell’Ammiraglio',
+    livelloMin: 16,
+    descrizione: 'Una sfida di resistenza: guardie da 1.800–2.400 HP e Pinguino (Posa Akainu), immobile sul suo trono con 5.000 HP.',
+    enemyPool: ['Bruno il Pinguino', 'Umberto il Dio'],
+    boss: 'Pinguino (Posa Akainu)',
+    ffRewardMultiplier: 2.0,
+    rewards: { bossXpBonus: 180, bossFfBonus: 60, equipmentChance: .25, bossEquipmentChance: .60,
+      rarities: [{ rarity: 'mitico', weight: 90 }, { rarity: 'segreto', weight: 10 }] },
+  },
 ];
+
+/** Separata dalla progressione: nessun premio, boss o sblocco successivo. */
+export const TRAINING_ZONE: Zone = {
+  id: 'prova',
+  nome: 'Combattimento di prova',
+  livelloMin: 1,
+  descrizione: 'Prova le tue carte contro un avversario da 100.000 HP. Nessuna ricompensa, nessuna perdita di XP e nessun progresso nelle giornaliere.',
+  enemyPool: [],
+  ffRewardMultiplier: 0,
+};
+
+export const BATTLE_ZONES: readonly Zone[] = [...ZONES, TRAINING_ZONE];

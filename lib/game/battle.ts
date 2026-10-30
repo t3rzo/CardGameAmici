@@ -1,8 +1,9 @@
-import { ENEMIES, ENEMY_ZONE_STATS, type Enemy } from '../data/enemies';
+import { ENEMIES, ENEMY_ZONE_STATS, TRAINING_ENEMY, type Enemy } from '../data/enemies';
 import type { EquipmentItem } from '../data/equipment';
-import { BOSS_CHANCE, ZONES, type Zone } from '../data/zones';
+import { BOSS_CHANCE, BATTLE_ZONES, TRAINING_ZONE, ZONES, type Zone } from '../data/zones';
 import type { Card } from '../data/cards';
 import type { SaveData } from '../types';
+import type { GameStore } from './store';
 import type { Rng } from './gacha';
 import type { Stats } from './stats';
 import { equipmentBonuses } from './equipment';
@@ -41,6 +42,7 @@ export function calcDamage(attack: number, defense: number, rng: Rng = Math.rand
 }
 
 export function pickEnemy(zone: Zone, rng: Rng = Math.random): Enemy {
+  if (zone.id === TRAINING_ZONE.id) return { ...TRAINING_ENEMY, stats: { ...TRAINING_ENEMY.stats } };
   const boss = ENEMIES.find((e) => e.nome === zone.boss);
   const normals = ENEMIES.filter((e) => e.nome !== boss?.nome);
   const inZone = normals.filter((e) => zone.enemyPool.includes(e.nome));
@@ -60,11 +62,12 @@ export function availableZones(playerLevel: number): Zone[] {
 }
 
 export function resolveBattleZone(zoneId: string | undefined, playerLevel: number): { zone: Zone; allowed: boolean } {
-  const zone = ZONES.find((z) => z.id === zoneId) ?? ZONES[0];
-  return { zone, allowed: availableZones(playerLevel).includes(zone) };
+  const zone = BATTLE_ZONES.find((z) => z.id === zoneId) ?? ZONES[0];
+  return { zone, allowed: zone.id === TRAINING_ZONE.id || availableZones(playerLevel).includes(zone) };
 }
 
 export function nextZone(playerLevel: number, currentId: string): Zone | null {
+  if (currentId === TRAINING_ZONE.id) return null;
   const available = availableZones(playerLevel);
   const idx = available.findIndex((z) => z.id === currentId);
   return available[idx + 1] ?? null;
@@ -118,4 +121,35 @@ export function resolveVictory(
 export function resolveDefeat(save: SaveData): { save: SaveData; lostXp: number } {
   const lostXp = Math.floor(save.xp * DEFEAT_XP_LOSS);
   return { save: { ...save, xp: Math.max(0, save.xp - lostXp) }, lostXp };
+}
+
+type BattleProgress = Pick<GameStore, 'updateSave' | 'earn' | 'updateItems' | 'recordBattleWin'> & {
+  snapshot(): { save: SaveData };
+};
+
+type BattleSettlement =
+  | { training: true; victory: boolean }
+  | { victory: true; result: VictoryResult }
+  | { victory: false; lostXp: number };
+
+/** Unico confine degli effetti persistenti: la prova esce prima di qualsiasi premio o penalità. */
+export function applyBattleOutcome(
+  game: BattleProgress, enemy: Enemy, zone: Zone, victory: boolean, rng: Rng = Math.random,
+): BattleSettlement {
+  if (zone.id === TRAINING_ZONE.id) return { training: true, victory };
+  if (victory) {
+    const result = resolveVictory(game.snapshot().save, enemy, zone, rng);
+    game.updateSave(() => result.save);
+    game.earn(result.ffGain);
+    if (result.potion) game.updateItems(i => ({ ...i, potions: (i.potions ?? 0) + 1 }));
+    if (result.drop) {
+      const drop = result.drop;
+      game.updateItems(i => ({ ...i, inventory: [...(i.inventory ?? []), drop] }));
+    }
+    game.recordBattleWin();
+    return { victory: true, result };
+  }
+  const defeat = resolveDefeat(game.snapshot().save);
+  game.updateSave(() => defeat.save);
+  return { victory: false, lostXp: defeat.lostXp };
 }

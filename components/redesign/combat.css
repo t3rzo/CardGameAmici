@@ -5,6 +5,7 @@
 .rs-combat-intro h1 { font:500 clamp(23px,2.8vw,35px)/1.35 var(--rs-display); letter-spacing:-1.2px; }
 .rs-combat-intro p { color:var(--rs-silver); font-size:13px; margin-top:10px; max-width:61ch; }
 .rs-zone-control { flex-shrink:0; }
+.rs-training-card-control { margin-top:12px; }
 .rs-zone-control label { display:block; color:var(--rs-silver); font-size:11px; margin-bottom:6px; }
 .rs-zone-control select { font:inherit; font-size:12px; color:var(--rs-ivory); background:#151c3b; border:1px solid #abb4d24d; border-radius:8px; padding:10px; max-width:100%; }
 .rs-combat-stage { position:relative; isolation:isolate; min-width:0; border:1px solid #abb4d233; border-radius:24px 24px 44px 24px; background:#10162d; overflow:hidden; box-shadow:0 25px 70px #0003,inset 0 1px #ffffff09; }

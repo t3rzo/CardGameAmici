@@ -121,7 +121,7 @@ test('B9: accesso alle zone ai livelli di confine', () => {
     assert.equal(access.zone, ZONES.find(zone => zone.id === id));
     assert.equal(access.allowed, expected, `${id}, livello${level}`);
   }
-  for (const zone of ZONES) assert.equal(resolveBattleZone(zone.id, 8).allowed, true);
+  for (const zone of ZONES) assert.equal(resolveBattleZone(zone.id, zone.livelloMin).allowed, true);
 });
 
 test('B9: ID assente o ignoto mantiene la Foresta canonica', () => {
@@ -159,6 +159,7 @@ const bossCases = [
 test('B10 boss: identità per zona e catalogo canonico', () => {
   assert.deepEqual(ZONES.map(z => [z.id, z.boss]), [
     ['foresta', 'Matteo Iazzetta'], ['città', 'Cesarini Shadow'], ['torre', 'Stepan il Guerriero'],
+    ['lungomare', 'Stepan Il Parthenopeo'], ['trono', 'Pinguino (Posa Akainu)'],
   ]);
   for (const zone of ZONES) assert.ok(ENEMIES.some(enemy => enemy.nome === zone.boss));
 });
@@ -206,7 +207,7 @@ test('B10 boss: fallback normale esclude il boss e conserva il livello minimo', 
   const last = pickEnemy(zone, sequence(.5, .999999999));
   const boss = pickEnemy(zone, sequence(0));
   assert.deepEqual(first, { ...ENEMIES[0], lvl: 20 });
-  assert.deepEqual(last, { ...ENEMIES[5], lvl: 20 });
+  assert.deepEqual(last, { ...ENEMIES.at(-1)!, lvl: 20 });
   assert.deepEqual(boss, { ...ENEMIES[1], lvl: 20 });
   // Anche la porzione del fallback dove si trovava Matteo deve restare normale.
   assert.equal(pickEnemy(zone, sequence(.5, .2)).nome, 'Cesarini Shadow');

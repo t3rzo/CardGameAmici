@@ -5,6 +5,8 @@ import { STAT_KEYS } from '../lib/game/stats';
 
 // Il bilanciamento cambia le statistiche, non identità, livelli o ricompense.
 const REWARDS: Record<string, [lvl: number, xp: number, ffMin: number, ffMax: number]> = {
+  'Stepan Il Parthenopeo': [12, 110, 18, 35],
+  'Pinguino (Posa Akainu)': [16, 110, 18, 35],
   'Mario Postongino': [3, 20, 5, 12],
   'Matteo Iazzetta': [5, 35, 8, 16],
   'Cesarini Shadow': [8, 55, 12, 22],

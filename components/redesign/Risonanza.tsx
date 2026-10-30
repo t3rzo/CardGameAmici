@@ -51,6 +51,11 @@ function MagneticButton({ children, onClick, disabled, secondary, label }: { chi
 export default function Risonanza(props: RisonanzaProps) {
   const { screen, onScreen, fragments, featured, onNavigate, demo } = props;
   const [selected, setSelected] = useState(0);
+  const [rotationPaused, setRotationPaused] = useState(false);
+  const [reducedMotion, setReducedMotion] = useState(true);
+  const [stageVisible, setStageVisible] = useState(true);
+  const [pageVisible, setPageVisible] = useState(true);
+  const stage = useRef<HTMLElement>(null);
   const portrait = featured[selected] ?? featured[0];
   const [phase, setPhase] = useState<'idle' | 'requesting' | 'charging' | 'results'>('idle');
   const [message, setMessage] = useState('');
@@ -74,6 +79,27 @@ export default function Risonanza(props: RisonanzaProps) {
   useEffect(() => {
     if (phase === 'idle') { summonOrigin.current?.focus({ preventScroll: true }); summonOrigin.current = null; }
   }, [phase]);
+
+  useEffect(() => {
+    const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const syncMotion = () => setReducedMotion(motion.matches);
+    const syncVisibility = () => setPageVisible(!document.hidden);
+    syncMotion(); syncVisibility();
+    motion.addEventListener('change', syncMotion);
+    document.addEventListener('visibilitychange', syncVisibility);
+    const observer = new IntersectionObserver(([entry]) => setStageVisible(entry.isIntersecting));
+    if (stage.current) observer.observe(stage.current);
+    return () => {
+      motion.removeEventListener('change', syncMotion);
+      document.removeEventListener('visibilitychange', syncVisibility);
+      observer.disconnect();
+    };
+  }, []);
+  useEffect(() => {
+    if (featured.length < 2 || rotationPaused || reducedMotion || !stageVisible || !pageVisible || phase !== 'idle') return;
+    const rotation = window.setTimeout(() => setSelected(index => (index + 1) % featured.length), 6000);
+    return () => window.clearTimeout(rotation);
+  }, [selected, featured.length, rotationPaused, reducedMotion, stageVisible, pageVisible, phase, screen]);
 
   function reveal() {
     if (!mounted.current || !pending.current.length) return;
@@ -138,18 +164,21 @@ export default function Risonanza(props: RisonanzaProps) {
       <main className="rs-main">
         {props.saveWarning && <p className="rs-save-warning" role="alert">{props.saveWarning}</p>}
         <div className="rs-intro"><div><p className="rs-subtle">{screen === 'hub' ? 'Il tuo mondo, una carta alla volta.' : 'Un incontro può cambiare tutto.'}</p><h1>{screen === 'hub' ? 'Bentornato, evocatore.' : 'Camera delle risonanze'}</h1></div><span className="rs-location"><i />{screen === 'hub' ? 'Il rifugio degli Amici' : 'Catalogo permanente'}</span></div>
-        <section className="rs-stage" aria-label={screen === 'hub' ? 'Personaggio in vetrina' : 'Vetrina delle evocazioni'}>
+        <section ref={stage} className="rs-stage" aria-roledescription="carosello" aria-label={screen === 'hub' ? 'Personaggio in vetrina' : 'Vetrina delle evocazioni'}>
           <CardAura card={portrait} /><div className="rs-stage-grid" aria-hidden="true" />
           <div className="rs-portal" aria-hidden="true"><span /><span /><i /></div>
           <FeaturedPortrait portrait={portrait} />
           <div className="rs-photo-tag"><Glyph name="star" size={16} /><span>{rarityPresentation(portrait).label}</span><span className="rs-photo-tag-rule" /></div>
           <div className="rs-stage-copy">
             <span className="rs-story"><span className="rs-story-mark">✧</span> Eroi di tutti i giorni.</span>
-            <h2>{portrait.name}</h2>
-            <p className="rs-description">{portrait.description}</p>
+            <div key={portrait.name} className="rs-featured-story"><h2>{portrait.name}</h2>
+            <p className="rs-description">{portrait.description}</p></div>
             {screen === 'hub' ? <><MagneticButton onClick={() => onScreen('summon')}><Glyph name="star" /> Entra nelle evocazioni <Glyph name="arrow" size={18} /></MagneticButton><button type="button" className="rs-text-button" onClick={() => onNavigate('gallery')}>Esplora tutti i personaggi <Glyph name="arrow" size={15} /></button></> : <div className="rs-banner-note">Personaggio in vetrina.<br />Le probabilità del catalogo rimangono invariate.</div>}
           </div>
-          <div className="rs-stage-bottom"><span>Legami straordinari. Persone reali.</span><div className="rs-featured" aria-label="Personaggi in vetrina">{featured.map((card, i) => <button type="button" key={card.name} aria-label={`Mostra ${card.name}`} aria-pressed={selected === i} onClick={() => setSelected(i)} disabled={busy}><img src={card.image} srcSet={card.srcSet} sizes="48px" loading="lazy" alt="" /><CardAura card={card} quiet /><span>{card.name}</span></button>)}</div></div>
+          <div className="rs-stage-bottom"><span>Legami straordinari. Persone reali.</span><div className="rs-showcase-controls">
+            {featured.length > 1 && !reducedMotion && <button type="button" className="rs-rotation-toggle" onClick={() => setRotationPaused(paused => !paused)} aria-label={rotationPaused ? 'Riprendi rotazione personaggi' : 'Pausa rotazione personaggi'} aria-pressed={rotationPaused}><svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">{rotationPaused ? <path d="M4 2 13 8 4 14Z" /> : <path d="M3 2h3v12H3zM10 2h3v12h-3z" />}</svg>{rotationPaused ? 'Riprendi' : 'Pausa'}</button>}
+            <div className="rs-featured" aria-label="Personaggi in vetrina">{featured.map((card, i) => <button type="button" key={card.name} aria-label={`Mostra ${card.name}`} aria-pressed={selected === i} onFocus={() => setRotationPaused(true)} onClick={() => { setSelected(i); setRotationPaused(true); }} disabled={busy}><img src={card.image} srcSet={card.srcSet} sizes="48px" loading="lazy" alt="" /><CardAura card={card} quiet /><span>{card.name}</span></button>)}</div>
+          </div></div>
         </section>
 
         {screen === 'summon' ? <>

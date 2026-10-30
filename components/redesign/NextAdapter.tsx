@@ -15,11 +15,10 @@ const toPortrait = (card: Card): Portrait => {
   const {props}=getImageProps({src:image,width:1200,height:1600,alt:card.name,sizes:'(max-width: 580px) 100vw, 60vw'});
   return {name:card.name,description:card.desc,rarity:card.rarity,image,srcSet:props.srcSet,sizes:props.sizes};
 };
-const names = ['Michele e Stepan','Umberto Cesarini','Bruno Silvati'];
-const featured = names.flatMap((name) => {
-  const card=CARDS.find((item)=>item.name===name);
-  const introduction=card?.desc.match(/^.*?[.!?](?:\s|$)/)?.[0].trim();
-  return card ? [{...toPortrait(card),description:introduction ?? card.desc}] : [];
+const mythics = CARDS.filter((card) => card.rarity === 'mitico');
+const featured = [...mythics.filter((card) => card.name === 'Michele e Stepan'), ...mythics.filter((card) => card.name !== 'Michele e Stepan')].map((card) => {
+  const introduction=card.desc.match(/^.*?[.!?](?:\s|$)/)?.[0].trim();
+  return {...toPortrait(card),description:introduction ?? card.desc};
 });
 const total = RARITIES.reduce((sum,rarity)=>sum+RARITY_WEIGHTS[rarity],0);
 const rates = RARITIES.map((name)=>({name,percentage:RARITY_WEIGHTS[name]/total*100}));

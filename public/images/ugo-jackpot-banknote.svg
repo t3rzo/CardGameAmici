@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 100">
+<defs><linearGradient id="paper" x2=".8" y2="1"><stop stop-color="#e0ffd2"/><stop offset=".5" stop-color="#85e997"/><stop offset="1" stop-color="#bdf5a2"/></linearGradient><pattern id="engrave" width="7" height="7" patternUnits="userSpaceOnUse"><path d="M-3 7 7-3M0 10 10 0" stroke="#186a44" stroke-width=".5" opacity=".3"/></pattern></defs>
+<path d="M2 4Q52-2 110 3T218 4L216 96Q160 102 110 97T3 96Z" fill="url(#paper)" stroke="#184e35" stroke-width="2"/>
+<path d="M9 10H211V90H9Z" fill="url(#engrave)" stroke="#205d38" stroke-width="1.2"/>
+<path d="M16 16H204V84H16Z" fill="none" stroke="#286d45" stroke-width=".7"/>
+<g fill="none" stroke="#247349" stroke-width=".7"><ellipse cx="110" cy="50" rx="42" ry="35"/><ellipse cx="110" cy="50" rx="37" ry="31"/><ellipse cx="110" cy="50" rx="33" ry="28"/><path d="M24 35Q52 15 71 36T70 64Q52 85 24 65M196 35Q168 15 149 36T150 64Q168 85 196 65"/></g>
+<path d="m106 24 5 16 17 1-13 11 4 17-15-9-14 10 4-18-13-10 18-2Z" fill="#276f47"/>
+<g fill="#184e35" font-family="Georgia,serif" font-weight="bold"><text x="18" y="29" font-size="16">10000</text><text x="155" y="84" font-size="16">10000</text><text x="169" y="29" font-size="17">$</text><text x="21" y="81" font-size="17">$</text><text x="110" y="14" text-anchor="middle" font-size="6" letter-spacing="2">LUCK RESERVE</text><text x="110" y="93" text-anchor="middle" font-size="5" letter-spacing="1.4">JACKPOT • FEVER • FORTUNE</text></g>
+</svg>

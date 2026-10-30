@@ -12,9 +12,10 @@ export default function FeaturedPortrait({ portrait }: { portrait: Portrait }) {
   const [previous, setPrevious] = useState<Portrait | null>(null);
   const [readyImage, setReadyImage] = useState<string | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const frame = useRef<number | null>(null);
   const ready = readyImage === portrait.image;
 
-  function loaded() {
+  function showLoaded() {
     if (latest.current.image !== portrait.image) return;
     const next = latest.current;
     setReadyImage(next.image);
@@ -24,12 +25,22 @@ export default function FeaturedPortrait({ portrait }: { portrait: Portrait }) {
     } else {
       timer.current = setTimeout(() => {
         if (latest.current.image === next.image) setPrevious(next);
-      }, 240);
+      }, 650);
     }
+  }
+  function loaded() {
+    if (frame.current !== null) cancelAnimationFrame(frame.current);
+    // Paint the incoming layer at opacity zero, including cached images.
+    frame.current = requestAnimationFrame(() => {
+      frame.current = requestAnimationFrame(() => { frame.current = null; showLoaded(); });
+    });
   }
   useEffect(() => {
     if (image.current?.complete && image.current.naturalWidth > 0) loaded();
-    return () => { if (timer.current) clearTimeout(timer.current); };
+    return () => {
+      if (timer.current) clearTimeout(timer.current);
+      if (frame.current !== null) cancelAnimationFrame(frame.current);
+    };
   }, [portrait.image]);
 
   return <div className="rs-photo rs-featured-photo" data-loading={!ready}>

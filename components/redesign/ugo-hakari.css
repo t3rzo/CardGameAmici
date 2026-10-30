@@ -1,0 +1,59 @@
+@font-face {
+  font-family:'Bangers';
+  src:url('/fonts/Bangers-Regular.ttf') format('truetype');
+  font-style:normal;
+  font-weight:400;
+  font-display:swap;
+}
+/* The aura belongs behind the fighter, never over the portrait or controls. */
+.rs-fighter-player > .rs-fighter-card,.rs-fighter-player > .rs-combat-stats { z-index:2; }
+.rs-fighter-player > .rs-combat-stats { position:relative; }
+.rs-hakari-aura { position:absolute; left:-48%; top:-34%; width:196%; height:145%; z-index:0; pointer-events:none; }
+.rs-hakari-plasma { position:absolute; inset:0; width:100%; height:100%; }
+.rs-hakari-reference { position:absolute; inset:6% 2% 2%; opacity:.65; mix-blend-mode:screen; mask-image:radial-gradient(ellipse 48% 49% at 50% 48%,#000 22%,#000b 45%,transparent 79%); }
+.rs-hakari-reference video { width:100%; height:100%; object-fit:contain; filter:saturate(1.35) contrast(1.12); }
+.rs-hakari-aura[data-phase='jackpot'] .rs-hakari-reference { opacity:.8; }
+.rs-combat-stage[data-ugo-phase='domain'],.rs-combat-stage[data-ugo-phase='jackpot'] { border-color:#4de890; }
+.rs-combat-stage[data-ugo-phase='domain'] .rs-fighter-player .rs-fighter-card { border-color:#7affa7; box-shadow:0 22px 34px #0007,0 12px 42px #19dc7445; }
+.rs-combat-stage[data-ugo-phase='jackpot'] .rs-fighter-player .rs-fighter-card { border-color:#d3ff88; box-shadow:0 22px 34px #0008,0 12px 48px #75fb5c70; }
+.rs-ugo-money-canvas { position:fixed; inset:0; width:100%; height:100%; z-index:101; pointer-events:none; contain:strict; }
+html[data-ugo-jackpot='active'],html[data-ugo-jackpot='active'] body { background:#031b13; }
+html[data-ugo-jackpot='active'] .rs { --rs-abyss:#031b13; --rs-glass:#0b3326; --rs-ivory:#f1ffec; --rs-silver:#b6dfc9; --rs-amethyst:#91ffb1; --rs-gold:#d6ff82; --rs-line:#8cffb43b; background-color:#031b13; background-image:radial-gradient(ellipse at 73% 24%,#136946 0,transparent 64%); }
+html[data-ugo-jackpot='active'] .rs-header { background:#04271dec; border-color:#79e6a93b; }
+html[data-ugo-jackpot='active'] .rs-rail,html[data-ugo-jackpot='active'] .rs-bottom-nav { background-color:#041f17; border-color:#76d99140; }
+html[data-ugo-jackpot='active'] .rs-avatar,html[data-ugo-jackpot='active'] .rs-zone-control select { background:#0b3828; border-color:#8fe9a95e; }
+html[data-ugo-jackpot='active'] .rs-combat-scene .rs-arena-scenery { background:radial-gradient(ellipse at 24% 55%,#48d66a45,transparent 52%),linear-gradient(#04251b,#0a3a25 60%,#052017 84%); }
+html[data-ugo-jackpot='active'] .rs-command-deck,html[data-ugo-jackpot='active'] .rs-ugo-support,html[data-ugo-jackpot='active'] .rs-passives-panel { background-color:#082f22; border-color:#91ecaa4f; }
+html[data-ugo-jackpot='active'] .rs-command-attack { background:linear-gradient(120deg,#ddff9c,#8fe980); color:#082618; }
+html[data-ugo-jackpot='active'] .rs-command-skill { background:#0e3b29; border-color:#86e6a251; }
+html[data-ugo-jackpot='active'] .rs-ugo-meter>span { background:#abff87; }
+html[data-ugo-jackpot='active'] .rs-ugo-jolly,html[data-ugo-jackpot='active'] .rs-ugo-progress { background-color:#0d3827; border-color:#7cd59b48; }
+html[data-ugo-jackpot='active'] .rs-hp-current { background:linear-gradient(90deg,#18cb79,#c6ff88); }
+html[data-ugo-jackpot='active'] ::selection { color:#062016; background:#c4ff8b; }
+.rs-ugo-jackpot-banner { display:flex; align-items:center; gap:22px; margin:18px 0 0; padding:18px 26px; border:1px solid #86ef9c70; border-radius:12px; background:#0b3e29; color:#d9ff95; overflow:hidden; }
+.rs-ugo-jackpot-banner>strong { font:400 clamp(38px,5vw,64px)/1 Bangers,sans-serif; transform:rotate(-4deg); text-shadow:2px 3px 0 #073421; }
+.rs-ugo-jackpot-banner>span { font:400 25px/1.1 Bangers,sans-serif; }
+.rs-ugo-jackpot-banner small { display:block; margin-top:7px; font:600 16px/1.4 Figtree,sans-serif; color:#baffcf; }
+.rs-ugo-jackpot-banner .rs-ugo-jackpot-seal { margin-left:auto; font:400 70px/.9 Bangers,sans-serif; color:#a8f16d; transform:rotate(12deg); }
+@media(max-width:580px) {
+  .rs-hakari-aura { left:-55%; width:210%; top:-26%; height:140%; }
+  .rs-ugo-jackpot-banner { padding:16px; gap:16px; flex-wrap:wrap; }
+  .rs-ugo-jackpot-banner>strong { font-size:45px; }
+  .rs-ugo-jackpot-banner>span { font-size:22px; }
+  .rs-ugo-jackpot-banner .rs-ugo-jackpot-seal { display:none; }
+}
+@media(prefers-reduced-motion:reduce) {
+  .rs-hakari-reference video { opacity:.75; }
+  .rs-ugo-jackpot-banner>strong { transform:none; }
+}
+
+html[data-ugo-jackpot='active'] .rs-ugo-hud { background:#082f22; border-color:#65db95; color:#efffe9; }
+html[data-ugo-jackpot='active'] .rs-ugo-luck { background:#154c34; }
+html[data-ugo-jackpot='active'] .rs-ugo-luck span { background:linear-gradient(90deg,#4beb86,#ccff8d); }
+html[data-ugo-jackpot='active'] .rs-ugo-live b { font-family:Bangers,sans-serif; color:#d8ff99; }
+html[data-ugo-jackpot='active'] .rs-ugo-live p,html[data-ugo-jackpot='active'] .rs-ugo-ultima-copy p,html[data-ugo-jackpot='active'] .rs-ugo-requirements li,html[data-ugo-jackpot='active'] .rs-ugo-wager span,html[data-ugo-jackpot='active'] .rs-ugo-ultima-button small { color:#c0e9cd; }
+html[data-ugo-jackpot='active'] .rs-ugo-wager b,html[data-ugo-jackpot='active'] .rs-ugo-wager p+p b { color:#d9ff9e; }
+html[data-ugo-jackpot='active'] .rs-ugo-ultima-button { background:linear-gradient(110deg,#195c37,#0c3829); border-color:#84da9b; color:#e5ffb3; }
+html[data-ugo-jackpot='active'] .rs-ugo-ultima { border-color:#4a9469; }
+html[data-ugo-jackpot='active'] .rs-ugo-charge { color:#c4f2d0; }
+html[data-ugo-jackpot='active'] .rs-ugo-charge>span { background:#134e31; border-color:#76c38f; }

@@ -18,7 +18,7 @@ interface UgoAudioOptions {
 const durations: Readonly<Record<UgoCue, number>> = {
   normal: .35, critical: .6, 'dice-positive': .45, 'dice-negative': .45, 'dice-six': .45,
   rapidity: .22, domain: 2.5, 'domain-impact': 1.1, 'slot-spin': 3, 'slot-stop': .2, 'slot-pair': .3,
-  'slot-miss': .3, jackpot: 2, regen: .25, coin: .45, heads: .65, tails: .55,
+  'slot-miss': .3, jackpot: 3, regen: .25, coin: .45, heads: .65, tails: .55,
   death: 1.4, 'opening-failed': .3,
   'battle-hit': sharedBattleCues['battle-hit'].duration,
   'battle-skill': sharedBattleCues['battle-skill'].duration,
@@ -159,6 +159,7 @@ export function createUgoAudio(options: UgoAudioOptions = {}) {
     if (cue.startsWith('dice-')) { attack = .05; holdSeconds = .45; release = .3; }
     else if (cue === 'coin') { depth = -10; attack = .04; holdSeconds = .45; release = .4; }
     else if (cue === 'domain-impact') { depth = -12; attack = .015; holdSeconds = .28; release = .45; }
+    else if (cue === 'jackpot') { depth = -18; attack = .01; holdSeconds = durations.jackpot; release = .5; }
     else if (cue !== 'normal' && cue !== 'critical') return;
     const previous = duckEnvelope && duckEnvelope.end > start ? duckEnvelope : null;
     const requestedLevel = gainDb(depth);

@@ -1,0 +1,8 @@
+{
+  "sourcePage": "https://steamcommunity.com/sharedfiles/filedetails/?id=3309385308",
+  "sourceMedia": "https://images.steamusercontent.com/ugc/2389808784738596073/3BA42913E05F9E067A8AA056B760220B4CB3ADCB/",
+  "sourceSha256": "6ab178d2e25f9dfef185737eb982337594a324efb1152a51d06b63a105340722",
+  "purpose": "User-requested Hakari reference behind Ugo e Cesarini card",
+  "processing": "Original animation converted to silent H26430fps for visibility/reduced-motion pause. Transparency is in browser compositing; the source GIF background was not claimed to be removed.",
+  "font": "Bangers from official google/fonts repository, SIL OFL license in public/fonts/Bangers-OFL.txt"
+}

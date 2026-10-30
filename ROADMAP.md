@@ -101,6 +101,7 @@ Ordine suggerito, un task per volta:
 - [ ] Feedback chiaro al giocatore.
 
 ## Fase 3 — Combattimento giocabile
+- **2026-10-30 — rilascio completo richiesto:** banner5mitici/rotazione6s approvato; richiesti merge main, GitHub e Vercel anche per tutte le modifiche delle chat precedenti, incluso Ugo/Hakari verde a8df6dd.453test/typecheck/build integrati PASS; esiti remoti nel rilascio, Git automatici false.
 - [x] Ugo/Hakari verde — richiesta2026-10-30: intro preservata, aura+animazione di riferimento dietro carta, Jackpot/slot/Bangers, tema verde temporaneo e pioggia soldi, vincita originale3s;453test/typecheck/build/browser PASS. Locale, revisione visiva/audio prima dell’integrazione.
 - **2026-10-30:** aree avanzate e prova approvate dall’utente, autorizzati merge main, unico push GitHub e deploy manuale completo;447test/typecheck/build e QA1280/320 PASS. Esiti remoti nel manifesto e risposta di rilascio, nessun deploy Git automatico.
 - [x] Due aree avanzate approvate2026-10-30: LungomareLv12 (Stepan Il Parthenopeo2500HP), TronoLv16 (Pinguino (Posa Akainu)5000HP), foto originali e aree iniziali invariate;39test mirati e typecheck PASS, locale.

@@ -5,6 +5,7 @@
 Gameplay/economia/progressione (B4/B8/B10/B11/B16) restano nell’altra strada (memoria Gameplay nel checkout comune, non copiata in questo worktree). B16 è un caso XP, quindi escluso da questa strada. B6/B9 restano conclusi.
 
 ## Stato attuale
+- **2026-10-30 — banner approvato, rilascio completo richiesto:** autorizzati merge main, unico push GitHub e deploy manuale Vercel anche di tutte le chat precedenti; incluso Ugo/Hakari a8df6dd.453test/typecheck/build integrati PASS; revisione indipendente del banner senza blocchi. Inventario56rami/12worktree; note locali preservate. [Manifesto](superpowers/reviews/2026-10-30-banner-rilascio-completo.md). Esiti remoti dopo pubblicazione, nessun secondo push documentale.
 - **2026-10-30 — vetrina mitici animata, locale:** richiesta diretta per Hub ed Evocazioni; rotazione ogni6s di tutti i5mitici, Michele e Stepan iniziale, aggiunti Antonio e Stepan/Ugo e Cesarini.
 - Ritratto in dissolvenza600ms anche in cache, testo con ingresso leggero; selezione manuale mette in pausa, comando Pausa/Riprendi. Stop automatico con riduzione movimento, documento nascosto, vetrina fuori schermo ed evocazione in corso.
 - File: NextAdapter.tsx, Risonanza.tsx, FeaturedPortrait.tsx, risonanza.css. Controlli mobili44×48px; overflow:clip evita lo scorrimento interno del banner quando cambia viewport/focus. Rate, regole e salvataggi invariati.

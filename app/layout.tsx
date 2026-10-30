@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
+import { Analytics } from '@vercel/analytics/next';
 import GameProvider from '@/components/GameProvider';
 import PresentationGate from '@/components/redesign/PresentationGate';
 import './styles/main.css';
@@ -25,6 +26,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <GameProvider>
           <PresentationGate>{children}</PresentationGate>
         </GameProvider>
+        <Analytics />
       </body>
     </html>
   );

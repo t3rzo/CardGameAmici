@@ -10,6 +10,7 @@ import { resolvePlayerAction } from '../lib/game/player-actions';
 import { resolveShieldedHit, type ShieldEffect } from '../lib/game/shield';
 import { resolveTrap } from '../lib/game/trap';
 import { crc32, type Stats } from '../lib/game/stats';
+import { createUgoPassives, beginUgoTurn, rollUgoDie, ugoStats, ugoCritChance, markUgoAction, recordUgoHit, recoverUgoDamage } from '../lib/game/ugo-cesarini-passives';
 import type { Rng } from '../lib/game/gacha';
 
 export function seededRng(seed: number): Rng {
@@ -17,7 +18,9 @@ export function seededRng(seed: number): Rng {
 }
 
 /** Stessa alternanza di Battle; usa i suoi helper per danno, difesa e risposte. */
-export function simulateDuel(player: PlayerBattleStats, enemy: Stats, skillKeys: readonly string[] = [], rng: Rng = Math.random) {
+export function simulateDuel(player: PlayerBattleStats, enemy: Stats, skillKeys: readonly string[] = [], rng: Rng = Math.random, cardName = '') {
+  let ugo = createUgoPassives(cardName);
+  let startPlayerTurn = true;
   let hp = player.health, enemyHp = enemy.health, playerTurn = player.speed >= enemy.speed;
   let cooldown = 0, skillIdx = 0, remaining = 1, rapidityPending = false, guaranteedCrit = false;
   let shield: ShieldEffect | null = null, trap: number | null = null;
@@ -26,17 +29,39 @@ export function simulateDuel(player: PlayerBattleStats, enemy: Stats, skillKeys:
   while (hp > 0 && enemyHp > 0 && actions < 400) {
     actions++;
     if (!playerTurn) {
-      const hit = resolveShieldedHit(enemy.attack, player.defense, shield, rng);
+      const hit = resolveShieldedHit(enemy.attack, ugoStats(player, ugo).defense, shield, rng);
       shield = hit.shield;
       const response = resolveTrap(hit.dmg, hp, enemyHp, trap);
+      const before = hp;
       hp = response.playerHp; enemyHp = response.enemyHp; trap = response.trap;
+      if (ugo) hp = recoverUgoDamage(ugo, before, hp, player.health, enemyHp, 'enemy').playerHp;
       cooldown = Math.max(0, cooldown - 1);
       remaining = rapidityPending ? 2 : 1;
       rapidityPending = false;
       playerTurn = true;
+      startPlayerTurn = true;
       continue;
     }
+    if (ugo && startPlayerTurn) {
+      const turn = beginUgoTurn(ugo, hp, player.health, enemyHp, rng);
+      ugo = turn.state; hp = turn.playerHp;
+      if (hp <= 0) break;
+    }
+    startPlayerTurn = false;
     playerActions++;
+    const strike = (multiplier = 1) => {
+      if (ugo) {
+        const die = rollUgoDie(ugo, hp, player.health, rng);
+        ugo = markUgoAction(die.state); hp = die.playerHp;
+      }
+      const hit = calcDamage(ugoStats(player, ugo).attack, enemy.defense, rng, guaranteedCrit, ugoCritChance(player.critChance, ugo));
+      enemyHp -= Math.floor(hit.dmg * multiplier);
+      if (ugo) {
+        const gain = recordUgoHit(ugo, hit.isCrit, hp, player.health, enemyHp);
+        ugo = gain.state; hp = gain.playerHp;
+      }
+      guaranteedCrit = false;
+    };
     const key = skillKeys.length ? skillKeys[skillIdx % skillKeys.length] : undefined;
     const skill = key ? SKILLS[key] : undefined;
     // La cura viene scelta solo quando recupera almeno una risposta normale.
@@ -44,18 +69,17 @@ export function simulateDuel(player: PlayerBattleStats, enemy: Stats, skillKeys:
     if (skill && cooldown === 0 && healUseful) {
       skillUses[key!] = (skillUses[key!] ?? 0) + 1;
       if (skill.multiplier) {
-        enemyHp -= Math.floor(calcDamage(player.attack, enemy.defense, rng, guaranteedCrit, player.critChance).dmg * skill.multiplier);
-        guaranteedCrit = false;
+        strike(skill.multiplier);
       } else if (skill.healPct) hp = Math.min(player.health, hp + Math.floor(player.health * skill.healPct));
       else if (skill.buff) shield = { defenseBonus: skill.buff.defense, remainingTurns: skill.buff.duration };
       else if (skill.guaranteedCrit) guaranteedCrit = true;
       else if (skill.doubleAttack) rapidityPending = true;
       else if (skill.reflect) trap = skill.reflect;
+      if (ugo) ugo = markUgoAction(ugo);
       cooldown = skill.cd;
       skillIdx = (skillIdx + 1) % skillKeys.length;
     } else {
-      enemyHp -= calcDamage(player.attack, enemy.defense, rng, guaranteedCrit, player.critChance).dmg;
-      guaranteedCrit = false;
+      strike();
       cooldown = Math.max(0, cooldown - 1);
     }
     const next = resolvePlayerAction(remaining, enemyHp);
@@ -69,6 +93,8 @@ export const LOADOUTS = {
   foresta: ['Pugnale da Cucina', 'Maglia di Lana', 'Anello del Ritardo'],
   città: ['Fucile da Caccia', 'Corazza da Combattimento', 'Occhiali da Soothsayer'],
   torre: ['Macheta Termica', 'Piastre del Giudice', 'Polsino di Ferro'],
+  lungomare: ['Kanabo Energetico', 'Sudario del Vuoto', 'Amuleto della Stella Morente'],
+  trono: ['Glitch Blade', 'Sudario del Vuoto', "CD-ROM dell'Arcobaleno"],
   max: ['Glitch Blade', 'Sudario del Vuoto', "CD-ROM dell'Arcobaleno"],
 } as const;
 
@@ -90,7 +116,7 @@ export function matchup(player: PlayerBattleStats, enemy: Stats, cardName: strin
   for (let run = 0; run < runs; run++) {
     const rng = seededRng(seed + Math.imul(run + 1, 2654435761));
     const keys = policy === 'skills' ? skillKeysFor(cardName, rng) : [];
-    const result = simulateDuel(player, enemy, keys, rng);
+    const result = simulateDuel(player, enemy, keys, rng, cardName);
     wins += +result.win; actions += result.playerActions; timedOut += +result.timedOut;
     if (result.win) { hp += result.hpRatio; winActions += result.playerActions; }
   }

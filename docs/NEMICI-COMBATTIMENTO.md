@@ -14,3 +14,12 @@ Aggiornato il 24 ottobre 2026. Mario, Matteo e Cesarini Shadow usano le immagini
 Francesco Orciuoli è stato sostituito da **Mario Postongino**, anche nel pool della Foresta e nel riferimento narrativo di Antonio e Stepan. Statistiche, livelli, ricompense e salvataggi invariati. Cesarini Shadow è inquadrato dall’alto per conservare il volto nell’arena.
 
 B7 corretto il 25 ottobre 2026: il pool della Torre usa ora i nomi canonici **Bruno il Pinguino** e **Umberto il Dio**. Immagini, statistiche, livelli e ricompense dei nemici invariati. Fonti: `lib/data/enemies.ts`, `lib/data/zones.ts`, `components/Battle.tsx`.
+
+## Nuove aree avanzate — 30 ottobre 2026
+
+| Area | Sblocco | Boss | HP | Foto originale locale |
+|---|---|---|---|---|
+| Lungomare del Parthenopeo | Livello12 | Stepan Il Parthenopeo | 2500 | [Foto](../public/images/Stepan%20Il%20Parthenopeo.png) |
+| Trono dell’Ammiraglio | Livello16 | Pinguino (Posa Akainu) | 5000 | [Foto](../public/images/Pinguino%20%28Posa%20Akainu%29.png) |
+
+Foto fornite dall’utente, copiate senza ritocco. I normali riutilizzano le identità precedenti con statistiche fissate per le nuove zone:800/1200HP e1800/2400HP. Boss al5%, politica premi della Torre; tre aree iniziali invariate. Nessun cambiamento alle carte evocabili o al salvataggio.

@@ -70,10 +70,28 @@
       "file": "slot-miss.mp3"
     },
     "jackpot": {
-      "prompt": "Original spectacular casino jackpot award sting, bright bell fanfare with fast gold coin shower, violet electric power burst and strong controlled sub bass impact. Energetic clean instrumental sound effect, no voice, no recognizable melody. No speech, no vocals, no background ambience.",
-      "requestedDuration": 2,
-      "duration": 2,
-      "file": "jackpot.mp3"
+      "providerEndpoint": "text-to-sound-effects.convert",
+      "model": "eleven_text_to_sound_v2",
+      "generatedDate": "2026-10-30",
+      "prompt": "Spectacular casino slot machine MEGA JACKPOT, three seconds. Immediate gigantic brass winner bells, rapid ascending celebratory chimes and a dense avalanche of gold coins rattling into a tray. Rich bass punch and electric green power surge. Layered continuous exciting bell rhythms and coin cascade, huge adrenaline, upfront powerful polished game effect. Clean sparkling finish. No speech, vocals, ambience, distortion or recognizable melody.",
+      "promptInfluence": 0.7,
+      "requestedDuration": 3,
+      "duration": 3,
+      "file": "jackpot.mp3",
+      "loop": false,
+      "processing": {
+        "highpassHz": 35,
+        "lowpassHz": 12000,
+        "fadeInMs": 3,
+        "fadeOutMs": 60,
+        "loudnessTargetLUFS": -12,
+        "truePeakTargetDBTP": -2.5,
+        "codec": "MP3 44.1kHz stereo 160kbps",
+        "musicDuckDB": -18,
+        "musicDuckAttackMs": 10,
+        "musicDuckHoldMs": 3000,
+        "musicDuckReleaseMs": 500
+      }
     },
     "regen": {
       "prompt": "Short crystalline healing inhale, glass particles gathering inward, delicate upward shimmering suction with a soft resolved sparkle. Immediate, gentle, no music. No speech, no vocals, no background ambience.",
@@ -254,12 +272,21 @@
       "leadingTrimMs": 0.0
     },
     "jackpot": {
-      "decodedSeconds": 2.0,
-      "decodedPeakDBFS": -4.27,
-      "rmsDBFS": -23.43,
-      "bytes": 41317,
-      "sha256": "ea1053588e9465772f2d1cd0bba6012b0884db125a9194c89ea449611866f230",
-      "leadingTrimMs": 0.0
+      "decodedSeconds": 3.0,
+      "sampleFrames": 132300,
+      "decodedPeakDBFS": -2.722,
+      "truePeakDBTP": -2.51,
+      "integratedLoudnessLUFS": -11.45,
+      "loudnessRangeLU": 0.3,
+      "rmsDBFS": -17.841,
+      "bytes": 61170,
+      "sha256": "5017e0a5114406adb90b4000f761afdc5b2c78cad2e5c52fc7632fad8209f7df",
+      "baselineIntegratedLoudnessLUFS": -22.14,
+      "loudnessIncreaseLU": 10.69,
+      "measurement": "FFmpeg loudnorm true-peak/integrated loudness and astats decoded waveform",
+      "auditoryInspection": "No physical-device listening performed; decoded waveform and levels measured.",
+      "mixedWithMusicSamplePeakDBFS": -2.716,
+      "mixedWithMusicScenario": "100% master; new jackpot music at38% bus gain;10ms attack into -18dB duck; zero clipped samples"
     },
     "regen": {
       "decodedSeconds": 0.25,

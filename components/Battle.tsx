@@ -7,9 +7,11 @@ import { createUgoPassives, ugoStats, ugoCritChance, beginUgoTurn, rollUgoDie, r
 import { createUgoAudio } from '@/lib/ugo-audio';
 import { UGO_DICE_MS, UGO_DOMAIN_MS, UGO_DOMAIN_WORDS, type UgoVisualEvent, type UgoVisualKind } from '@/lib/ugo-fx';
 import UgoFeverCanvas from './UgoFeverCanvas';
+import { UgoHakariAura, UgoJackpotAtmosphere, UgoJackpotBanner } from './UgoHakariPresentation';
 import UgoPassivesHUD, { UgoCardBadges } from './UgoPassivesHUD';
 import './redesign/ugo.css';
 import './redesign/ugo-hud.css';
+import './redesign/ugo-hakari.css';
 import { useEffect, useReducer, useRef, useState } from 'react';
 import { useGame } from './GameProvider';
 import BattleRewards from './BattleRewards';
@@ -842,10 +844,12 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry, transformati
   const reply = damageRange(canineEnemyAttack(enemy.stats.attack, b.current.antonio), defense);
   const nextSkill = skillKeys.length ? SKILLS[skillKeys[(b.current.skillIdx + 1) % skillKeys.length]] : null;
   const cooldownLabel = `${cooldown} ${cooldown === 1 ? 'turno' : 'turni'}`;
+  const ugoPresentationPhase = b.current.ugo && !over ? ugoPhase(b.current.ugo) : 'normal';
   const turnText = transforming ? `${b.current.ugoScene ?? 'Trasformazione'} · combattimento in pausa` : !canAct && !over && log.length <= 1 ? 'Prendi posizione' : over ? 'Scontro concluso' : playerHp <= 0 ? 'Scontro in risoluzione' : enemyHp <= 0 ? 'Colpo decisivo' : ready ? 'A te la mossa.' : b.current.rapidity === 'active' && b.current.actionsRemaining > 0 ? 'Risoluzione della tua azione…' : 'Il nemico sta agendo';
 
   return (
     <section className="rs-combat-scene" aria-labelledby="rs-combat-title" data-zone={zone.id} data-boss={rewards.isBoss}>
+      {b.current.ugo && <UgoJackpotAtmosphere phase={ugoPresentationPhase} over={over} getTime={() => ugoClock.current?.now() ?? 0} />}
       {b.current.antonio && <link rel="preload" as="image" href={ANTONIO_IMAGE} />}
       {b.current.passives && <link rel="preload" as="image" href={SSJ3_IMAGE} />}
       <header className="rs-combat-intro">
@@ -883,6 +887,7 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry, transformati
         <div className="rs-arena-heading"><span className="rs-arena-rule"><Glyph name="sword" size={16} />Duello a turni</span><div className="rs-turn-status" role="status" data-ready={ready}><span />{turnText}</div><span className="rs-arena-rule">{player.speed >= enemy.stats.speed ? 'Prima mossa: tua' : 'Prima mossa: nemico'}</span></div>
         <div className="rs-duel">
           <article className={`rs-fighter rs-fighter-player${shaking === 'player' ? ' is-hit' : ''}${shaking === 'enemy' ? ' is-attacking' : ''}`} data-confusion={popups.some(p => p.side === 'player' && p.tone === 'confusion')} data-healing={popups.some(p => p.side === 'player' && p.tone === 'heal')}>
+            {b.current.ugo && <UgoHakariAura phase={ugoPresentationPhase} over={over} getTime={() => ugoClock.current?.now() ?? 0} />}
             <div className="rs-michele-card-envelope">
               {transformed && <MicheleKiAura />}
               {canineForm && <CanineAura />}
@@ -937,6 +942,7 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry, transformati
           <div className="rs-command-retreat">{training ? <><p>Prova senza penalità.</p><button type="button" className="rs-flee-action" disabled={over || transforming} onClick={() => finish(false)}>Termina la prova<Glyph name="arrow" size={16} /></button><span>Puoi ricominciare con un’altra carta.</span></> : <><p>Ogni mossa conta.</p><button type="button" className="rs-flee-action" disabled={!ready} onClick={flee}>Tenta la fuga<Glyph name="arrow" size={16} /></button><span>Se fallisce, il nemico risponde.</span></>}</div>
         </div>
       </div>
+{ugoPresentationPhase === 'jackpot' && b.current.ugo && <UgoJackpotBanner turns={ugoTurns(b.current.ugo)} />}
 {b.current.ugo && <UgoPassivesHUD state={b.current.ugo} maxHp={player.health} hp={playerHp} disabled={!ready} onUltima={ultimaPuntata} />}
       {(b.current.passives || b.current.duo || b.current.stepan || b.current.antonio || b.current.ugo) && <CharacterPassivesPanel name={name} state={b.current.passives} duoState={b.current.duo} stepanState={b.current.stepan} antonioState={b.current.antonio} ugoState={b.current.ugo} context="battle" />}
       <fieldset className="rs-transformation-audio">

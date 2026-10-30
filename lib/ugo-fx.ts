@@ -59,3 +59,19 @@ export function ugoLatestDiceEvent(events:readonly UgoVisualEvent[],now:number):
   for(let i=events.length-1;i>=0;i--){const event=events[i];if(event.kind==='dice'&&now>=event.at&&now<event.at+event.duration)return event;}
   return null;
 }
+
+/** Casino presentation is deterministic and never consumes combat randomness. */
+export const ugoGlobalJackpot = (phase: 'normal' | 'domain' | 'jackpot' | 'rest', over: boolean) => phase === 'jackpot' && !over;
+export const ugoMoneyBudget = (width: number, reducedMotion: boolean) => reducedMotion ? 0 : width < 580 ? 48 : 96;
+export function ugoBanknotePose(index: number, elapsed: number, width: number, height: number) {
+  const seed = (n: number) => { const v = Math.sin((index + 1) * n) * 43758.5453; return v - Math.floor(v); };
+  const t = elapsed / 1000, speed = 52 + seed(19.17) * 78;
+  return {
+    x: seed(12.9898) * width + Math.sin(t * .7 + index) * 28,
+    y: ((seed(78.233) * (height + 180) + t * speed) % (height + 180)) - 90,
+    width: 24 + seed(39.425) * 48,
+    rotation: seed(43.133) * Math.PI * 2 + Math.sin(t * .8 + index) * .75,
+    squash: .25 + Math.abs(Math.cos(t * (1 + seed(14.12)) + index)) * .75,
+    opacity: .2 + seed(26.71) * .55,
+  };
+}

@@ -6,6 +6,7 @@ import { ENEMIES } from '../../lib/data/enemies';
 import { ZONES } from '../../lib/data/zones';
 import { SKILLS } from '../../lib/data/skills';
 import { playerBattleStats } from '../../lib/game/battle';
+import { exportRuleVectors, exportBattleVectors } from './reference_battle';
 
 export const BASELINE = '4f7b06eb6a4a1ab7b32ad0cf643d68a8f49e424f';
 
@@ -38,5 +39,10 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   if (!output) throw new Error('--output requires a directory');
   mkdirSync(output, { recursive: true });
   writeJSON(join(output, 'prototype_encounter.json'), exportEncounter());
+	const fixtureOutput = index >= 0 ? output : 'godot/tests/fixtures';
+	mkdirSync(fixtureOutput, { recursive: true });
+	const vectors = [...exportRuleVectors(), ...exportBattleVectors(exportEncounter())];
+	// One generated vector per line keeps review diffs bounded; values stay unchanged.
+	writeFileSync(join(fixtureOutput, 'reference.json'), `{"baseline_sha":${JSON.stringify(BASELINE)},"vectors":[\n${vectors.map(vector => JSON.stringify(vector)).join(',\n')}\n]}\n`);
   console.log(`Exported source encounter (${BASELINE.slice(0, 7)}) to ${output}`);
 }

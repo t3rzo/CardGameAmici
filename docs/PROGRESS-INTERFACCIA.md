@@ -5,6 +5,7 @@
 Gameplay/economia/progressione (B4/B8/B10/B11/B16) restano nell’altra strada (memoria Gameplay nel checkout comune, non copiata in questo worktree). B16 è un caso XP, quindi escluso da questa strada. B6/B9 restano conclusi.
 
 ## Stato attuale
+- **2026-10-31 — Godot, design approvato:** utente approva specifica/prima milestone e richiede il piano, scritto in `docs/superpowers/plans/2026-10-31-godot-first-battle.md`. Quattro task: shell/media web, parità regole, pixel/cinematiche con revisione stile, prove browser/dispositivi. Solo documentazione; Godot non installato da questa chat e assente dai percorsi standard controllati. Prossimo passo: revisione piano e scelta metodo esecuzione, nessun codice/push/deploy.
 - **2026-10-31 — Godot web, design in revisione:** utente sceglie migrazione dell'intero gioco in Godot, combattimento a turni landscape, un fighter pixel per carta anche duo, carte cinematiche e arena modificabile; nemici attuali senza domini.
 - File: `PRODUCT.md`, `docs/superpowers/specs/2026-10-31-godot-migration-design.md`. Prima milestone proposta: Ugo e Cesarini contro Matteo Iazzetta, dati sintetici e nessuna scrittura di salvataggi/economia.
 - Fonte verificata: checkout/Graphify `4f7b06e`, schema JSONv1 e backup esistenti, documentazione ufficiale web/video Godot. MP4 da valutare/convertire: supporto core Theora.

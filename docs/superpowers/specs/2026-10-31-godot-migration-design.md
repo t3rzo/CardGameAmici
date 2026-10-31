@@ -1,7 +1,9 @@
 # CardGameAmici — full Godot web migration
 
-Status: design draft for user review; no port implementation approved or started.
+Status: approved by the user on 2026-10-31; planning of milestone 1 authorized. No port implementation started.
 Date: 2026-10-31. Inspected source baseline: `4f7b06eb6a4a1ab7b32ad0cf643d68a8f49e424f`.
+
+Milestone 1 implementation plan: [first Godot browser battle](../plans/2026-10-31-godot-first-battle.md), awaiting plan review and execution-method selection.
 
 ## Intent and confirmed decisions
 
@@ -19,7 +21,7 @@ Current enemies have no domains. Only specifically defined arena-changing abilit
 | Godot battles with existing React menus | Preserves menus and progression UI, but splits the game between two application systems | Explicitly declined in favour of the whole game in Godot |
 | Whole game in Godot | Consistent scene/editor workflow; requires porting rules and rebuilding screens, with early mobile browser validation | User-selected destination |
 
-Within the selected destination, staged replacement is the author's recommendation. Keep the current app intact during development, prove one complete battle, then port persistence and the remaining game systems. Choosing the destination does not mean the stages below are approved yet.
+Within the selected destination, staged replacement was proposed by the author and the design/first milestone were approved by the user on 2026-10-31. Keep the current app intact during development, prove one complete battle, then port persistence and the remaining game systems through their own plans. Current authorization is to plan milestone 1.
 
 ## Proposed technical direction
 

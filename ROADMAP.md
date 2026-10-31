@@ -2,6 +2,11 @@
 
 Ogni task va verificato sul codice corrente prima di implementarlo: le note potrebbero non riflettere più lo stato del repository.
 
+## Strada Godot web — richiesta del 2026-10-31, checkout dedicato
+- [x] Design migrazione dell'intero gioco approvato; combattimento a turni, landscape mobile, un fighter pixel per carta anche duo, carte cinematiche e arena modificabile, nemici attuali senza domini.
+- [ ] Prima milestone: Ugo e Cesarini contro Matteo Iazzetta in browser, dati sintetici, parità regole e prove fisiche Safari/Android. [Piano](docs/superpowers/plans/2026-10-31-godot-first-battle.md) pronto per revisione/metodo esecuzione; nessuna implementazione o pubblicazione.
+- Migrazione salvataggi/schermate e nuovi sistemi restano milestone separate; questo percorso non autorizza nuovi rilasci o modifiche alle regole.
+
 ## Revisione dei bug segnalati — ordine richiesto il 2026-10-23
 - [x] B4/possesso equipaggiamento2026-10-26: copie e assegnazioni validate nello store, preesistente conservato/rimovibile, UI quantità.96 mirati, suite238/typecheck/build e browser superati. B4/carte gratuite resta aperto; prove docs/superpowers/reviews/2026-10-26-b4-possesso-esito.md.
 Fonte: [AUDIT-BUG.md](docs/AUDIT-BUG.md), segnalazioni da verificare una per volta sul codice attuale; non sono istruzioni operative né prova di bug ancora presenti. La nuova richiesta anticipa questa revisione al reset.

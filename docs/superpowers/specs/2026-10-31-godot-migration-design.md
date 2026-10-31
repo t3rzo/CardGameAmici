@@ -1,9 +1,9 @@
 # CardGameAmici — full Godot web migration
 
-Status: approved by the user on 2026-10-31; planning of milestone 1 authorized. No port implementation started.
+Status: design and milestone-1 plan approved by the user on 2026-10-31; Native implementation in progress. Pixel-art target frame/representative duo fighter also approved; device validation pending.
 Date: 2026-10-31. Inspected source baseline: `4f7b06eb6a4a1ab7b32ad0cf643d68a8f49e424f`.
 
-Milestone 1 implementation plan: [first Godot browser battle](../plans/2026-10-31-godot-first-battle.md), awaiting plan review and execution-method selection.
+Milestone 1 implementation plan: [first Godot browser battle](../plans/2026-10-31-godot-first-battle.md), approved for Native execution.
 
 ## Intent and confirmed decisions
 

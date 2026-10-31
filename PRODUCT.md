@@ -40,6 +40,6 @@ The existing game is a Next.js/React/TypeScript web app. On 2026-10-31 the user 
 
 ## Open Decisions
 
-- The migration design and first milestone were approved on 2026-10-31; implementation-plan review and execution-method selection are next.
+- The migration design/first milestone/implementation plan and Native execution were approved on 2026-10-31. The user also approved the pixel-art target frame and its single light-jacket representative for Ugo e Cesarini; animation integration and device validation are still in progress.
 - Pixel-art fidelity, the representative fighter design for each duo, final UI styling and performance budgets need visual/device validation.
 - PWA installation/offline behaviour, online accounts, cloud saves and multiplayer are not agreed requirements.

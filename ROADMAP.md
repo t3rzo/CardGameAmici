@@ -4,7 +4,8 @@ Ogni task va verificato sul codice corrente prima di implementarlo: le note potr
 
 ## Strada Godot web — richiesta del 2026-10-31, checkout dedicato
 - [x] Design migrazione dell'intero gioco approvato; combattimento a turni, landscape mobile, un fighter pixel per carta anche duo, carte cinematiche e arena modificabile, nemici attuali senza domini.
-- [ ] Prima milestone: Ugo e Cesarini contro Matteo Iazzetta in browser, dati sintetici, parità regole e prove fisiche Safari/Android. [Piano](docs/superpowers/plans/2026-10-31-godot-first-battle.md) pronto per revisione/metodo esecuzione; nessuna implementazione o pubblicazione.
+- [ ] Prima milestone: prototipo Ugo/Matteo implementato localmente, regole1043vettori e scene8frame verificate; prove fisiche e accettazione ancora pendenti. [Piano originale](docs/superpowers/plans/2026-10-31-godot-first-battle.md).
+- [ ] Priorità2026-11-03: collegare Godot alla progressione reale prima dell’integrazione nel sito attivo; design approvato, [piano live-progression](docs/superpowers/plans/2026-11-03-godot-live-progression.md) in revisione, Native preservato. Sospendere rifiniture animazioni; primo supporto Ugo/Matteo con fonte unica delle regole nel sito.
 - Migrazione salvataggi/schermate e nuovi sistemi restano milestone separate; questo percorso non autorizza nuovi rilasci o modifiche alle regole.
 
 ## Revisione dei bug segnalati — ordine richiesto il 2026-10-23

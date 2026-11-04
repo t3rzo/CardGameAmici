@@ -1,0 +1,1826 @@
+[
+  {
+    "id": "domain",
+    "label": "Prova: Dominio",
+    "initial_state": {
+      "player_hp": 395,
+      "enemy_hp": 160,
+      "max_player_hp": 395,
+      "player_stats": {
+        "attack": 75,
+        "health": 395,
+        "defense": 77,
+        "speed": 81,
+        "crit_chance": 0.1
+      },
+      "enemy_stats": {
+        "attack": 44,
+        "health": 160,
+        "defense": 12,
+        "speed": 30
+      },
+      "ugo": {
+        "turn": 1,
+        "luck": 40,
+        "attack_bonus": 0,
+        "charge": 0,
+        "negatives": 0,
+        "failed_slots": 0,
+        "domain_until": 2,
+        "pair_until": 0,
+        "jackpot_until": 0,
+        "rest_until": 0,
+        "death_at": 0,
+        "used": false,
+        "curse": false,
+        "acted": false,
+        "die": {
+          "face": 6,
+          "attack": 80,
+          "defense": 50,
+          "luck_gain": 40,
+          "positive": true
+        }
+      },
+      "skill_keys": [
+        "scudo_duramento",
+        "rigenerazione"
+      ],
+      "skill_defs": {
+        "potere_furia": {
+          "nome": "Furia",
+          "descrizione": "Attacco potenziato del 50%. CD: 3 turni.",
+          "icon": "🔥",
+          "cd": 3,
+          "multiplier": 1.5
+        },
+        "scudo_duramento": {
+          "nome": "Scudo",
+          "descrizione": "Difesa aumentata del 30% per 2 turni. CD: 4 turni.",
+          "icon": "🛡️",
+          "cd": 4,
+          "buff": {
+            "defense": 0.3,
+            "duration": 2
+          }
+        },
+        "velocita_istantanea": {
+          "nome": "Rapidità",
+          "descrizione": "Agisci due volte nel prossimo turno. CD: 5 turni.",
+          "icon": "⚡",
+          "cd": 5,
+          "double_attack": true
+        },
+        "colpo_critico": {
+          "nome": "Colpo Critico",
+          "descrizione": "Garantisce un critico nel prossimo attacco. CD: 4 turni.",
+          "icon": "🎯",
+          "cd": 4,
+          "guaranteed_crit": true
+        },
+        "rigenerazione": {
+          "nome": "Rigenerazione",
+          "descrizione": "Recupera 20% HP massimi. CD: 5 turni.",
+          "icon": "💚",
+          "cd": 5,
+          "heal_pct": 0.2
+        },
+        "trappola": {
+          "nome": "Trappola",
+          "descrizione": "Riflette 50% danni subiti al prossimo attacco nemico. CD: 4 turni.",
+          "icon": "🪤",
+          "cd": 4,
+          "reflect": 0.5
+        }
+      },
+      "skill_index": 0,
+      "cooldown": 0,
+      "shield": null,
+      "trap": null,
+      "guaranteed_crit": false,
+      "rapidity": null,
+      "actions_remaining": 1,
+      "phase": "player",
+      "outcome": "",
+      "event_id": 6
+    },
+    "initial_events": [
+      {
+        "id": 3,
+        "kind": "die",
+        "payload": {
+          "face": 6,
+          "attack": 80,
+          "defense": 50,
+          "luck_gain": 40,
+          "positive": true,
+          "display_ms": 1600
+        },
+        "duration_ms": 1600,
+        "visible_state": {
+          "player_hp": 395,
+          "enemy_hp": 160,
+          "max_player_hp": 395,
+          "player_stats": {
+            "attack": 75,
+            "health": 395,
+            "defense": 77,
+            "speed": 81,
+            "crit_chance": 0.1
+          },
+          "enemy_stats": {
+            "attack": 44,
+            "health": 160,
+            "defense": 12,
+            "speed": 30
+          },
+          "ugo": {
+            "turn": 1,
+            "luck": 40,
+            "attack_bonus": 0,
+            "charge": 0,
+            "negatives": 0,
+            "failed_slots": 0,
+            "domain_until": 2,
+            "pair_until": 0,
+            "jackpot_until": 0,
+            "rest_until": 0,
+            "death_at": 0,
+            "used": false,
+            "curse": false,
+            "acted": false,
+            "die": {
+              "face": 6,
+              "attack": 80,
+              "defense": 50,
+              "luck_gain": 40,
+              "positive": true
+            }
+          },
+          "skill_keys": [
+            "scudo_duramento",
+            "rigenerazione"
+          ],
+          "skill_defs": {
+            "potere_furia": {
+              "nome": "Furia",
+              "descrizione": "Attacco potenziato del 50%. CD: 3 turni.",
+              "icon": "🔥",
+              "cd": 3,
+              "multiplier": 1.5
+            },
+            "scudo_duramento": {
+              "nome": "Scudo",
+              "descrizione": "Difesa aumentata del 30% per 2 turni. CD: 4 turni.",
+              "icon": "🛡️",
+              "cd": 4,
+              "buff": {
+                "defense": 0.3,
+                "duration": 2
+              }
+            },
+            "velocita_istantanea": {
+              "nome": "Rapidità",
+              "descrizione": "Agisci due volte nel prossimo turno. CD: 5 turni.",
+              "icon": "⚡",
+              "cd": 5,
+              "double_attack": true
+            },
+            "colpo_critico": {
+              "nome": "Colpo Critico",
+              "descrizione": "Garantisce un critico nel prossimo attacco. CD: 4 turni.",
+              "icon": "🎯",
+              "cd": 4,
+              "guaranteed_crit": true
+            },
+            "rigenerazione": {
+              "nome": "Rigenerazione",
+              "descrizione": "Recupera 20% HP massimi. CD: 5 turni.",
+              "icon": "💚",
+              "cd": 5,
+              "heal_pct": 0.2
+            },
+            "trappola": {
+              "nome": "Trappola",
+              "descrizione": "Riflette 50% danni subiti al prossimo attacco nemico. CD: 4 turni.",
+              "icon": "🪤",
+              "cd": 4,
+              "reflect": 0.5
+            }
+          },
+          "skill_index": 0,
+          "cooldown": 0,
+          "shield": null,
+          "trap": null,
+          "guaranteed_crit": false,
+          "rapidity": null,
+          "actions_remaining": 1,
+          "phase": "player",
+          "outcome": "",
+          "event_id": 3
+        }
+      },
+      {
+        "id": 4,
+        "kind": "domain",
+        "payload": {
+          "healed": 0
+        },
+        "duration_ms": 2500,
+        "visible_state": {
+          "player_hp": 395,
+          "enemy_hp": 160,
+          "max_player_hp": 395,
+          "player_stats": {
+            "attack": 75,
+            "health": 395,
+            "defense": 77,
+            "speed": 81,
+            "crit_chance": 0.1
+          },
+          "enemy_stats": {
+            "attack": 44,
+            "health": 160,
+            "defense": 12,
+            "speed": 30
+          },
+          "ugo": {
+            "turn": 1,
+            "luck": 40,
+            "attack_bonus": 0,
+            "charge": 0,
+            "negatives": 0,
+            "failed_slots": 0,
+            "domain_until": 2,
+            "pair_until": 0,
+            "jackpot_until": 0,
+            "rest_until": 0,
+            "death_at": 0,
+            "used": false,
+            "curse": false,
+            "acted": false,
+            "die": {
+              "face": 6,
+              "attack": 80,
+              "defense": 50,
+              "luck_gain": 40,
+              "positive": true
+            }
+          },
+          "skill_keys": [
+            "scudo_duramento",
+            "rigenerazione"
+          ],
+          "skill_defs": {
+            "potere_furia": {
+              "nome": "Furia",
+              "descrizione": "Attacco potenziato del 50%. CD: 3 turni.",
+              "icon": "🔥",
+              "cd": 3,
+              "multiplier": 1.5
+            },
+            "scudo_duramento": {
+              "nome": "Scudo",
+              "descrizione": "Difesa aumentata del 30% per 2 turni. CD: 4 turni.",
+              "icon": "🛡️",
+              "cd": 4,
+              "buff": {
+                "defense": 0.3,
+                "duration": 2
+              }
+            },
+            "velocita_istantanea": {
+              "nome": "Rapidità",
+              "descrizione": "Agisci due volte nel prossimo turno. CD: 5 turni.",
+              "icon": "⚡",
+              "cd": 5,
+              "double_attack": true
+            },
+            "colpo_critico": {
+              "nome": "Colpo Critico",
+              "descrizione": "Garantisce un critico nel prossimo attacco. CD: 4 turni.",
+              "icon": "🎯",
+              "cd": 4,
+              "guaranteed_crit": true
+            },
+            "rigenerazione": {
+              "nome": "Rigenerazione",
+              "descrizione": "Recupera 20% HP massimi. CD: 5 turni.",
+              "icon": "💚",
+              "cd": 5,
+              "heal_pct": 0.2
+            },
+            "trappola": {
+              "nome": "Trappola",
+              "descrizione": "Riflette 50% danni subiti al prossimo attacco nemico. CD: 4 turni.",
+              "icon": "🪤",
+              "cd": 4,
+              "reflect": 0.5
+            }
+          },
+          "skill_index": 0,
+          "cooldown": 0,
+          "shield": null,
+          "trap": null,
+          "guaranteed_crit": false,
+          "rapidity": null,
+          "actions_remaining": 1,
+          "phase": "player",
+          "outcome": "",
+          "event_id": 4
+        }
+      },
+      {
+        "id": 5,
+        "kind": "arena_phase",
+        "payload": {
+          "phase": "domain"
+        },
+        "duration_ms": 0,
+        "visible_state": {
+          "player_hp": 395,
+          "enemy_hp": 160,
+          "max_player_hp": 395,
+          "player_stats": {
+            "attack": 75,
+            "health": 395,
+            "defense": 77,
+            "speed": 81,
+            "crit_chance": 0.1
+          },
+          "enemy_stats": {
+            "attack": 44,
+            "health": 160,
+            "defense": 12,
+            "speed": 30
+          },
+          "ugo": {
+            "turn": 1,
+            "luck": 40,
+            "attack_bonus": 0,
+            "charge": 0,
+            "negatives": 0,
+            "failed_slots": 0,
+            "domain_until": 2,
+            "pair_until": 0,
+            "jackpot_until": 0,
+            "rest_until": 0,
+            "death_at": 0,
+            "used": false,
+            "curse": false,
+            "acted": false,
+            "die": {
+              "face": 6,
+              "attack": 80,
+              "defense": 50,
+              "luck_gain": 40,
+              "positive": true
+            }
+          },
+          "skill_keys": [
+            "scudo_duramento",
+            "rigenerazione"
+          ],
+          "skill_defs": {
+            "potere_furia": {
+              "nome": "Furia",
+              "descrizione": "Attacco potenziato del 50%. CD: 3 turni.",
+              "icon": "🔥",
+              "cd": 3,
+              "multiplier": 1.5
+            },
+            "scudo_duramento": {
+              "nome": "Scudo",
+              "descrizione": "Difesa aumentata del 30% per 2 turni. CD: 4 turni.",
+              "icon": "🛡️",
+              "cd": 4,
+              "buff": {
+                "defense": 0.3,
+                "duration": 2
+              }
+            },
+            "velocita_istantanea": {
+              "nome": "Rapidità",
+              "descrizione": "Agisci due volte nel prossimo turno. CD: 5 turni.",
+              "icon": "⚡",
+              "cd": 5,
+              "double_attack": true
+            },
+            "colpo_critico": {
+              "nome": "Colpo Critico",
+              "descrizione": "Garantisce un critico nel prossimo attacco. CD: 4 turni.",
+              "icon": "🎯",
+              "cd": 4,
+              "guaranteed_crit": true
+            },
+            "rigenerazione": {
+              "nome": "Rigenerazione",
+              "descrizione": "Recupera 20% HP massimi. CD: 5 turni.",
+              "icon": "💚",
+              "cd": 5,
+              "heal_pct": 0.2
+            },
+            "trappola": {
+              "nome": "Trappola",
+              "descrizione": "Riflette 50% danni subiti al prossimo attacco nemico. CD: 4 turni.",
+              "icon": "🪤",
+              "cd": 4,
+              "reflect": 0.5
+            }
+          },
+          "skill_index": 0,
+          "cooldown": 0,
+          "shield": null,
+          "trap": null,
+          "guaranteed_crit": false,
+          "rapidity": null,
+          "actions_remaining": 1,
+          "phase": "player",
+          "outcome": "",
+          "event_id": 5
+        }
+      },
+      {
+        "id": 6,
+        "kind": "action_ready",
+        "payload": {},
+        "duration_ms": 0,
+        "visible_state": {
+          "player_hp": 395,
+          "enemy_hp": 160,
+          "max_player_hp": 395,
+          "player_stats": {
+            "attack": 75,
+            "health": 395,
+            "defense": 77,
+            "speed": 81,
+            "crit_chance": 0.1
+          },
+          "enemy_stats": {
+            "attack": 44,
+            "health": 160,
+            "defense": 12,
+            "speed": 30
+          },
+          "ugo": {
+            "turn": 1,
+            "luck": 40,
+            "attack_bonus": 0,
+            "charge": 0,
+            "negatives": 0,
+            "failed_slots": 0,
+            "domain_until": 2,
+            "pair_until": 0,
+            "jackpot_until": 0,
+            "rest_until": 0,
+            "death_at": 0,
+            "used": false,
+            "curse": false,
+            "acted": false,
+            "die": {
+              "face": 6,
+              "attack": 80,
+              "defense": 50,
+              "luck_gain": 40,
+              "positive": true
+            }
+          },
+          "skill_keys": [
+            "scudo_duramento",
+            "rigenerazione"
+          ],
+          "skill_defs": {
+            "potere_furia": {
+              "nome": "Furia",
+              "descrizione": "Attacco potenziato del 50%. CD: 3 turni.",
+              "icon": "🔥",
+              "cd": 3,
+              "multiplier": 1.5
+            },
+            "scudo_duramento": {
+              "nome": "Scudo",
+              "descrizione": "Difesa aumentata del 30% per 2 turni. CD: 4 turni.",
+              "icon": "🛡️",
+              "cd": 4,
+              "buff": {
+                "defense": 0.3,
+                "duration": 2
+              }
+            },
+            "velocita_istantanea": {
+              "nome": "Rapidità",
+              "descrizione": "Agisci due volte nel prossimo turno. CD: 5 turni.",
+              "icon": "⚡",
+              "cd": 5,
+              "double_attack": true
+            },
+            "colpo_critico": {
+              "nome": "Colpo Critico",
+              "descrizione": "Garantisce un critico nel prossimo attacco. CD: 4 turni.",
+              "icon": "🎯",
+              "cd": 4,
+              "guaranteed_crit": true
+            },
+            "rigenerazione": {
+              "nome": "Rigenerazione",
+              "descrizione": "Recupera 20% HP massimi. CD: 5 turni.",
+              "icon": "💚",
+              "cd": 5,
+              "heal_pct": 0.2
+            },
+            "trappola": {
+              "nome": "Trappola",
+              "descrizione": "Riflette 50% danni subiti al prossimo attacco nemico. CD: 4 turni.",
+              "icon": "🪤",
+              "cd": 4,
+              "reflect": 0.5
+            }
+          },
+          "skill_index": 0,
+          "cooldown": 0,
+          "shield": null,
+          "trap": null,
+          "guaranteed_crit": false,
+          "rapidity": null,
+          "actions_remaining": 1,
+          "phase": "player",
+          "outcome": "",
+          "event_id": 6
+        }
+      }
+    ],
+    "random_values": [
+      0.9,
+      0.9,
+      0.9
+    ]
+  },
+  {
+    "id": "slot",
+    "label": "Prova: Slot e Jackpot",
+    "initial_state": {
+      "player_hp": 395,
+      "enemy_hp": 160,
+      "max_player_hp": 395,
+      "player_stats": {
+        "attack": 75,
+        "health": 395,
+        "defense": 77,
+        "speed": 81,
+        "crit_chance": 0.1
+      },
+      "enemy_stats": {
+        "attack": 44,
+        "health": 160,
+        "defense": 12,
+        "speed": 30
+      },
+      "ugo": {
+        "turn": 2,
+        "luck": 50,
+        "attack_bonus": 0,
+        "charge": 0,
+        "negatives": 0,
+        "failed_slots": 0,
+        "domain_until": 2,
+        "pair_until": 0,
+        "jackpot_until": 0,
+        "rest_until": 0,
+        "death_at": 0,
+        "used": false,
+        "curse": false,
+        "acted": false,
+        "die": null
+      },
+      "skill_keys": [
+        "scudo_duramento",
+        "rigenerazione"
+      ],
+      "skill_defs": {
+        "potere_furia": {
+          "nome": "Furia",
+          "descrizione": "Attacco potenziato del 50%. CD: 3 turni.",
+          "icon": "🔥",
+          "cd": 3,
+          "multiplier": 1.5
+        },
+        "scudo_duramento": {
+          "nome": "Scudo",
+          "descrizione": "Difesa aumentata del 30% per 2 turni. CD: 4 turni.",
+          "icon": "🛡️",
+          "cd": 4,
+          "buff": {
+            "defense": 0.3,
+            "duration": 2
+          }
+        },
+        "velocita_istantanea": {
+          "nome": "Rapidità",
+          "descrizione": "Agisci due volte nel prossimo turno. CD: 5 turni.",
+          "icon": "⚡",
+          "cd": 5,
+          "double_attack": true
+        },
+        "colpo_critico": {
+          "nome": "Colpo Critico",
+          "descrizione": "Garantisce un critico nel prossimo attacco. CD: 4 turni.",
+          "icon": "🎯",
+          "cd": 4,
+          "guaranteed_crit": true
+        },
+        "rigenerazione": {
+          "nome": "Rigenerazione",
+          "descrizione": "Recupera 20% HP massimi. CD: 5 turni.",
+          "icon": "💚",
+          "cd": 5,
+          "heal_pct": 0.2
+        },
+        "trappola": {
+          "nome": "Trappola",
+          "descrizione": "Riflette 50% danni subiti al prossimo attacco nemico. CD: 4 turni.",
+          "icon": "🪤",
+          "cd": 4,
+          "reflect": 0.5
+        }
+      },
+      "skill_index": 0,
+      "cooldown": 0,
+      "shield": null,
+      "trap": null,
+      "guaranteed_crit": false,
+      "rapidity": null,
+      "actions_remaining": 1,
+      "phase": "player",
+      "outcome": "",
+      "event_id": 5
+    },
+    "initial_events": [
+      {
+        "id": 3,
+        "kind": "arena_phase",
+        "payload": {
+          "phase": "domain"
+        },
+        "duration_ms": 0,
+        "visible_state": {
+          "player_hp": 395,
+          "enemy_hp": 160,
+          "max_player_hp": 395,
+          "player_stats": {
+            "attack": 75,
+            "health": 395,
+            "defense": 77,
+            "speed": 81,
+            "crit_chance": 0.1
+          },
+          "enemy_stats": {
+            "attack": 44,
+            "health": 160,
+            "defense": 12,
+            "speed": 30
+          },
+          "ugo": {
+            "turn": 2,
+            "luck": 50,
+            "attack_bonus": 0,
+            "charge": 0,
+            "negatives": 0,
+            "failed_slots": 0,
+            "domain_until": 2,
+            "pair_until": 0,
+            "jackpot_until": 0,
+            "rest_until": 0,
+            "death_at": 0,
+            "used": false,
+            "curse": false,
+            "acted": false,
+            "die": null
+          },
+          "skill_keys": [
+            "scudo_duramento",
+            "rigenerazione"
+          ],
+          "skill_defs": {
+            "potere_furia": {
+              "nome": "Furia",
+              "descrizione": "Attacco potenziato del 50%. CD: 3 turni.",
+              "icon": "🔥",
+              "cd": 3,
+              "multiplier": 1.5
+            },
+            "scudo_duramento": {
+              "nome": "Scudo",
+              "descrizione": "Difesa aumentata del 30% per 2 turni. CD: 4 turni.",
+              "icon": "🛡️",
+              "cd": 4,
+              "buff": {
+                "defense": 0.3,
+                "duration": 2
+              }
+            },
+            "velocita_istantanea": {
+              "nome": "Rapidità",
+              "descrizione": "Agisci due volte nel prossimo turno. CD: 5 turni.",
+              "icon": "⚡",
+              "cd": 5,
+              "double_attack": true
+            },
+            "colpo_critico": {
+              "nome": "Colpo Critico",
+              "descrizione": "Garantisce un critico nel prossimo attacco. CD: 4 turni.",
+              "icon": "🎯",
+              "cd": 4,
+              "guaranteed_crit": true
+            },
+            "rigenerazione": {
+              "nome": "Rigenerazione",
+              "descrizione": "Recupera 20% HP massimi. CD: 5 turni.",
+              "icon": "💚",
+              "cd": 5,
+              "heal_pct": 0.2
+            },
+            "trappola": {
+              "nome": "Trappola",
+              "descrizione": "Riflette 50% danni subiti al prossimo attacco nemico. CD: 4 turni.",
+              "icon": "🪤",
+              "cd": 4,
+              "reflect": 0.5
+            }
+          },
+          "skill_index": 0,
+          "cooldown": 0,
+          "shield": null,
+          "trap": null,
+          "guaranteed_crit": false,
+          "rapidity": null,
+          "actions_remaining": 1,
+          "phase": "player",
+          "outcome": "",
+          "event_id": 3
+        }
+      },
+      {
+        "id": 4,
+        "kind": "status",
+        "payload": {
+          "text": "Usa Scudo per arrivare alla slot."
+        },
+        "duration_ms": 0,
+        "visible_state": {
+          "player_hp": 395,
+          "enemy_hp": 160,
+          "max_player_hp": 395,
+          "player_stats": {
+            "attack": 75,
+            "health": 395,
+            "defense": 77,
+            "speed": 81,
+            "crit_chance": 0.1
+          },
+          "enemy_stats": {
+            "attack": 44,
+            "health": 160,
+            "defense": 12,
+            "speed": 30
+          },
+          "ugo": {
+            "turn": 2,
+            "luck": 50,
+            "attack_bonus": 0,
+            "charge": 0,
+            "negatives": 0,
+            "failed_slots": 0,
+            "domain_until": 2,
+            "pair_until": 0,
+            "jackpot_until": 0,
+            "rest_until": 0,
+            "death_at": 0,
+            "used": false,
+            "curse": false,
+            "acted": false,
+            "die": null
+          },
+          "skill_keys": [
+            "scudo_duramento",
+            "rigenerazione"
+          ],
+          "skill_defs": {
+            "potere_furia": {
+              "nome": "Furia",
+              "descrizione": "Attacco potenziato del 50%. CD: 3 turni.",
+              "icon": "🔥",
+              "cd": 3,
+              "multiplier": 1.5
+            },
+            "scudo_duramento": {
+              "nome": "Scudo",
+              "descrizione": "Difesa aumentata del 30% per 2 turni. CD: 4 turni.",
+              "icon": "🛡️",
+              "cd": 4,
+              "buff": {
+                "defense": 0.3,
+                "duration": 2
+              }
+            },
+            "velocita_istantanea": {
+              "nome": "Rapidità",
+              "descrizione": "Agisci due volte nel prossimo turno. CD: 5 turni.",
+              "icon": "⚡",
+              "cd": 5,
+              "double_attack": true
+            },
+            "colpo_critico": {
+              "nome": "Colpo Critico",
+              "descrizione": "Garantisce un critico nel prossimo attacco. CD: 4 turni.",
+              "icon": "🎯",
+              "cd": 4,
+              "guaranteed_crit": true
+            },
+            "rigenerazione": {
+              "nome": "Rigenerazione",
+              "descrizione": "Recupera 20% HP massimi. CD: 5 turni.",
+              "icon": "💚",
+              "cd": 5,
+              "heal_pct": 0.2
+            },
+            "trappola": {
+              "nome": "Trappola",
+              "descrizione": "Riflette 50% danni subiti al prossimo attacco nemico. CD: 4 turni.",
+              "icon": "🪤",
+              "cd": 4,
+              "reflect": 0.5
+            }
+          },
+          "skill_index": 0,
+          "cooldown": 0,
+          "shield": null,
+          "trap": null,
+          "guaranteed_crit": false,
+          "rapidity": null,
+          "actions_remaining": 1,
+          "phase": "player",
+          "outcome": "",
+          "event_id": 4
+        }
+      },
+      {
+        "id": 5,
+        "kind": "action_ready",
+        "payload": {},
+        "duration_ms": 0,
+        "visible_state": {
+          "player_hp": 395,
+          "enemy_hp": 160,
+          "max_player_hp": 395,
+          "player_stats": {
+            "attack": 75,
+            "health": 395,
+            "defense": 77,
+            "speed": 81,
+            "crit_chance": 0.1
+          },
+          "enemy_stats": {
+            "attack": 44,
+            "health": 160,
+            "defense": 12,
+            "speed": 30
+          },
+          "ugo": {
+            "turn": 2,
+            "luck": 50,
+            "attack_bonus": 0,
+            "charge": 0,
+            "negatives": 0,
+            "failed_slots": 0,
+            "domain_until": 2,
+            "pair_until": 0,
+            "jackpot_until": 0,
+            "rest_until": 0,
+            "death_at": 0,
+            "used": false,
+            "curse": false,
+            "acted": false,
+            "die": null
+          },
+          "skill_keys": [
+            "scudo_duramento",
+            "rigenerazione"
+          ],
+          "skill_defs": {
+            "potere_furia": {
+              "nome": "Furia",
+              "descrizione": "Attacco potenziato del 50%. CD: 3 turni.",
+              "icon": "🔥",
+              "cd": 3,
+              "multiplier": 1.5
+            },
+            "scudo_duramento": {
+              "nome": "Scudo",
+              "descrizione": "Difesa aumentata del 30% per 2 turni. CD: 4 turni.",
+              "icon": "🛡️",
+              "cd": 4,
+              "buff": {
+                "defense": 0.3,
+                "duration": 2
+              }
+            },
+            "velocita_istantanea": {
+              "nome": "Rapidità",
+              "descrizione": "Agisci due volte nel prossimo turno. CD: 5 turni.",
+              "icon": "⚡",
+              "cd": 5,
+              "double_attack": true
+            },
+            "colpo_critico": {
+              "nome": "Colpo Critico",
+              "descrizione": "Garantisce un critico nel prossimo attacco. CD: 4 turni.",
+              "icon": "🎯",
+              "cd": 4,
+              "guaranteed_crit": true
+            },
+            "rigenerazione": {
+              "nome": "Rigenerazione",
+              "descrizione": "Recupera 20% HP massimi. CD: 5 turni.",
+              "icon": "💚",
+              "cd": 5,
+              "heal_pct": 0.2
+            },
+            "trappola": {
+              "nome": "Trappola",
+              "descrizione": "Riflette 50% danni subiti al prossimo attacco nemico. CD: 4 turni.",
+              "icon": "🪤",
+              "cd": 4,
+              "reflect": 0.5
+            }
+          },
+          "skill_index": 0,
+          "cooldown": 0,
+          "shield": null,
+          "trap": null,
+          "guaranteed_crit": false,
+          "rapidity": null,
+          "actions_remaining": 1,
+          "phase": "player",
+          "outcome": "",
+          "event_id": 5
+        }
+      }
+    ],
+    "random_values": [
+      0.9,
+      0,
+      0.5,
+      0.9,
+      0.9,
+      0.9,
+      0.9,
+      0.9,
+      0.9,
+      0.9
+    ]
+  },
+  {
+    "id": "jackpot",
+    "label": "Prova: Jackpot / Riposo",
+    "initial_state": {
+      "player_hp": 326,
+      "enemy_hp": 160,
+      "max_player_hp": 395,
+      "player_stats": {
+        "attack": 75,
+        "health": 395,
+        "defense": 77,
+        "speed": 81,
+        "crit_chance": 0.1
+      },
+      "enemy_stats": {
+        "attack": 44,
+        "health": 160,
+        "defense": 12,
+        "speed": 30
+      },
+      "ugo": {
+        "turn": 3,
+        "luck": 50,
+        "attack_bonus": 0,
+        "charge": 0,
+        "negatives": 0,
+        "failed_slots": 0,
+        "domain_until": 0,
+        "pair_until": 0,
+        "jackpot_until": 4,
+        "rest_until": 0,
+        "death_at": 0,
+        "used": false,
+        "curse": false,
+        "acted": false,
+        "die": null
+      },
+      "skill_keys": [
+        "scudo_duramento",
+        "rigenerazione"
+      ],
+      "skill_defs": {
+        "potere_furia": {
+          "nome": "Furia",
+          "descrizione": "Attacco potenziato del 50%. CD: 3 turni.",
+          "icon": "🔥",
+          "cd": 3,
+          "multiplier": 1.5
+        },
+        "scudo_duramento": {
+          "nome": "Scudo",
+          "descrizione": "Difesa aumentata del 30% per 2 turni. CD: 4 turni.",
+          "icon": "🛡️",
+          "cd": 4,
+          "buff": {
+            "defense": 0.3,
+            "duration": 2
+          }
+        },
+        "velocita_istantanea": {
+          "nome": "Rapidità",
+          "descrizione": "Agisci due volte nel prossimo turno. CD: 5 turni.",
+          "icon": "⚡",
+          "cd": 5,
+          "double_attack": true
+        },
+        "colpo_critico": {
+          "nome": "Colpo Critico",
+          "descrizione": "Garantisce un critico nel prossimo attacco. CD: 4 turni.",
+          "icon": "🎯",
+          "cd": 4,
+          "guaranteed_crit": true
+        },
+        "rigenerazione": {
+          "nome": "Rigenerazione",
+          "descrizione": "Recupera 20% HP massimi. CD: 5 turni.",
+          "icon": "💚",
+          "cd": 5,
+          "heal_pct": 0.2
+        },
+        "trappola": {
+          "nome": "Trappola",
+          "descrizione": "Riflette 50% danni subiti al prossimo attacco nemico. CD: 4 turni.",
+          "icon": "🪤",
+          "cd": 4,
+          "reflect": 0.5
+        }
+      },
+      "skill_index": 0,
+      "cooldown": 0,
+      "shield": null,
+      "trap": null,
+      "guaranteed_crit": false,
+      "rapidity": null,
+      "actions_remaining": 1,
+      "phase": "player",
+      "outcome": "",
+      "event_id": 5
+    },
+    "initial_events": [
+      {
+        "id": 3,
+        "kind": "jackpot",
+        "payload": {
+          "healed": 316
+        },
+        "duration_ms": 2000,
+        "visible_state": {
+          "player_hp": 326,
+          "enemy_hp": 160,
+          "max_player_hp": 395,
+          "player_stats": {
+            "attack": 75,
+            "health": 395,
+            "defense": 77,
+            "speed": 81,
+            "crit_chance": 0.1
+          },
+          "enemy_stats": {
+            "attack": 44,
+            "health": 160,
+            "defense": 12,
+            "speed": 30
+          },
+          "ugo": {
+            "turn": 3,
+            "luck": 50,
+            "attack_bonus": 0,
+            "charge": 0,
+            "negatives": 0,
+            "failed_slots": 0,
+            "domain_until": 0,
+            "pair_until": 0,
+            "jackpot_until": 4,
+            "rest_until": 0,
+            "death_at": 0,
+            "used": false,
+            "curse": false,
+            "acted": false,
+            "die": null
+          },
+          "skill_keys": [
+            "scudo_duramento",
+            "rigenerazione"
+          ],
+          "skill_defs": {
+            "potere_furia": {
+              "nome": "Furia",
+              "descrizione": "Attacco potenziato del 50%. CD: 3 turni.",
+              "icon": "🔥",
+              "cd": 3,
+              "multiplier": 1.5
+            },
+            "scudo_duramento": {
+              "nome": "Scudo",
+              "descrizione": "Difesa aumentata del 30% per 2 turni. CD: 4 turni.",
+              "icon": "🛡️",
+              "cd": 4,
+              "buff": {
+                "defense": 0.3,
+                "duration": 2
+              }
+            },
+            "velocita_istantanea": {
+              "nome": "Rapidità",
+              "descrizione": "Agisci due volte nel prossimo turno. CD: 5 turni.",
+              "icon": "⚡",
+              "cd": 5,
+              "double_attack": true
+            },
+            "colpo_critico": {
+              "nome": "Colpo Critico",
+              "descrizione": "Garantisce un critico nel prossimo attacco. CD: 4 turni.",
+              "icon": "🎯",
+              "cd": 4,
+              "guaranteed_crit": true
+            },
+            "rigenerazione": {
+              "nome": "Rigenerazione",
+              "descrizione": "Recupera 20% HP massimi. CD: 5 turni.",
+              "icon": "💚",
+              "cd": 5,
+              "heal_pct": 0.2
+            },
+            "trappola": {
+              "nome": "Trappola",
+              "descrizione": "Riflette 50% danni subiti al prossimo attacco nemico. CD: 4 turni.",
+              "icon": "🪤",
+              "cd": 4,
+              "reflect": 0.5
+            }
+          },
+          "skill_index": 0,
+          "cooldown": 0,
+          "shield": null,
+          "trap": null,
+          "guaranteed_crit": false,
+          "rapidity": null,
+          "actions_remaining": 1,
+          "phase": "player",
+          "outcome": "",
+          "event_id": 3
+        }
+      },
+      {
+        "id": 4,
+        "kind": "arena_phase",
+        "payload": {
+          "phase": "jackpot"
+        },
+        "duration_ms": 0,
+        "visible_state": {
+          "player_hp": 326,
+          "enemy_hp": 160,
+          "max_player_hp": 395,
+          "player_stats": {
+            "attack": 75,
+            "health": 395,
+            "defense": 77,
+            "speed": 81,
+            "crit_chance": 0.1
+          },
+          "enemy_stats": {
+            "attack": 44,
+            "health": 160,
+            "defense": 12,
+            "speed": 30
+          },
+          "ugo": {
+            "turn": 3,
+            "luck": 50,
+            "attack_bonus": 0,
+            "charge": 0,
+            "negatives": 0,
+            "failed_slots": 0,
+            "domain_until": 0,
+            "pair_until": 0,
+            "jackpot_until": 4,
+            "rest_until": 0,
+            "death_at": 0,
+            "used": false,
+            "curse": false,
+            "acted": false,
+            "die": null
+          },
+          "skill_keys": [
+            "scudo_duramento",
+            "rigenerazione"
+          ],
+          "skill_defs": {
+            "potere_furia": {
+              "nome": "Furia",
+              "descrizione": "Attacco potenziato del 50%. CD: 3 turni.",
+              "icon": "🔥",
+              "cd": 3,
+              "multiplier": 1.5
+            },
+            "scudo_duramento": {
+              "nome": "Scudo",
+              "descrizione": "Difesa aumentata del 30% per 2 turni. CD: 4 turni.",
+              "icon": "🛡️",
+              "cd": 4,
+              "buff": {
+                "defense": 0.3,
+                "duration": 2
+              }
+            },
+            "velocita_istantanea": {
+              "nome": "Rapidità",
+              "descrizione": "Agisci due volte nel prossimo turno. CD: 5 turni.",
+              "icon": "⚡",
+              "cd": 5,
+              "double_attack": true
+            },
+            "colpo_critico": {
+              "nome": "Colpo Critico",
+              "descrizione": "Garantisce un critico nel prossimo attacco. CD: 4 turni.",
+              "icon": "🎯",
+              "cd": 4,
+              "guaranteed_crit": true
+            },
+            "rigenerazione": {
+              "nome": "Rigenerazione",
+              "descrizione": "Recupera 20% HP massimi. CD: 5 turni.",
+              "icon": "💚",
+              "cd": 5,
+              "heal_pct": 0.2
+            },
+            "trappola": {
+              "nome": "Trappola",
+              "descrizione": "Riflette 50% danni subiti al prossimo attacco nemico. CD: 4 turni.",
+              "icon": "🪤",
+              "cd": 4,
+              "reflect": 0.5
+            }
+          },
+          "skill_index": 0,
+          "cooldown": 0,
+          "shield": null,
+          "trap": null,
+          "guaranteed_crit": false,
+          "rapidity": null,
+          "actions_remaining": 1,
+          "phase": "player",
+          "outcome": "",
+          "event_id": 4
+        }
+      },
+      {
+        "id": 5,
+        "kind": "action_ready",
+        "payload": {},
+        "duration_ms": 0,
+        "visible_state": {
+          "player_hp": 326,
+          "enemy_hp": 160,
+          "max_player_hp": 395,
+          "player_stats": {
+            "attack": 75,
+            "health": 395,
+            "defense": 77,
+            "speed": 81,
+            "crit_chance": 0.1
+          },
+          "enemy_stats": {
+            "attack": 44,
+            "health": 160,
+            "defense": 12,
+            "speed": 30
+          },
+          "ugo": {
+            "turn": 3,
+            "luck": 50,
+            "attack_bonus": 0,
+            "charge": 0,
+            "negatives": 0,
+            "failed_slots": 0,
+            "domain_until": 0,
+            "pair_until": 0,
+            "jackpot_until": 4,
+            "rest_until": 0,
+            "death_at": 0,
+            "used": false,
+            "curse": false,
+            "acted": false,
+            "die": null
+          },
+          "skill_keys": [
+            "scudo_duramento",
+            "rigenerazione"
+          ],
+          "skill_defs": {
+            "potere_furia": {
+              "nome": "Furia",
+              "descrizione": "Attacco potenziato del 50%. CD: 3 turni.",
+              "icon": "🔥",
+              "cd": 3,
+              "multiplier": 1.5
+            },
+            "scudo_duramento": {
+              "nome": "Scudo",
+              "descrizione": "Difesa aumentata del 30% per 2 turni. CD: 4 turni.",
+              "icon": "🛡️",
+              "cd": 4,
+              "buff": {
+                "defense": 0.3,
+                "duration": 2
+              }
+            },
+            "velocita_istantanea": {
+              "nome": "Rapidità",
+              "descrizione": "Agisci due volte nel prossimo turno. CD: 5 turni.",
+              "icon": "⚡",
+              "cd": 5,
+              "double_attack": true
+            },
+            "colpo_critico": {
+              "nome": "Colpo Critico",
+              "descrizione": "Garantisce un critico nel prossimo attacco. CD: 4 turni.",
+              "icon": "🎯",
+              "cd": 4,
+              "guaranteed_crit": true
+            },
+            "rigenerazione": {
+              "nome": "Rigenerazione",
+              "descrizione": "Recupera 20% HP massimi. CD: 5 turni.",
+              "icon": "💚",
+              "cd": 5,
+              "heal_pct": 0.2
+            },
+            "trappola": {
+              "nome": "Trappola",
+              "descrizione": "Riflette 50% danni subiti al prossimo attacco nemico. CD: 4 turni.",
+              "icon": "🪤",
+              "cd": 4,
+              "reflect": 0.5
+            }
+          },
+          "skill_index": 0,
+          "cooldown": 0,
+          "shield": null,
+          "trap": null,
+          "guaranteed_crit": false,
+          "rapidity": null,
+          "actions_remaining": 1,
+          "phase": "player",
+          "outcome": "",
+          "event_id": 5
+        }
+      }
+    ],
+    "random_values": [
+      0.9,
+      0.9,
+      0.9,
+      0.9,
+      0.9,
+      0.9,
+      0.9,
+      0.9,
+      0.9
+    ]
+  },
+  {
+    "id": "ultima",
+    "label": "Prova: Ultima puntata",
+    "initial_state": {
+      "player_hp": 383,
+      "enemy_hp": 145,
+      "max_player_hp": 395,
+      "player_stats": {
+        "attack": 75,
+        "health": 395,
+        "defense": 77,
+        "speed": 81,
+        "crit_chance": 0.1
+      },
+      "enemy_stats": {
+        "attack": 44,
+        "health": 160,
+        "defense": 12,
+        "speed": 30
+      },
+      "ugo": {
+        "turn": 6,
+        "luck": 75,
+        "attack_bonus": 15,
+        "charge": 0,
+        "negatives": 2,
+        "failed_slots": 1,
+        "domain_until": 0,
+        "pair_until": 0,
+        "jackpot_until": 0,
+        "rest_until": 0,
+        "death_at": 0,
+        "used": false,
+        "curse": false,
+        "acted": false,
+        "die": null
+      },
+      "skill_keys": [
+        "scudo_duramento",
+        "rigenerazione"
+      ],
+      "skill_defs": {
+        "potere_furia": {
+          "nome": "Furia",
+          "descrizione": "Attacco potenziato del 50%. CD: 3 turni.",
+          "icon": "🔥",
+          "cd": 3,
+          "multiplier": 1.5
+        },
+        "scudo_duramento": {
+          "nome": "Scudo",
+          "descrizione": "Difesa aumentata del 30% per 2 turni. CD: 4 turni.",
+          "icon": "🛡️",
+          "cd": 4,
+          "buff": {
+            "defense": 0.3,
+            "duration": 2
+          }
+        },
+        "velocita_istantanea": {
+          "nome": "Rapidità",
+          "descrizione": "Agisci due volte nel prossimo turno. CD: 5 turni.",
+          "icon": "⚡",
+          "cd": 5,
+          "double_attack": true
+        },
+        "colpo_critico": {
+          "nome": "Colpo Critico",
+          "descrizione": "Garantisce un critico nel prossimo attacco. CD: 4 turni.",
+          "icon": "🎯",
+          "cd": 4,
+          "guaranteed_crit": true
+        },
+        "rigenerazione": {
+          "nome": "Rigenerazione",
+          "descrizione": "Recupera 20% HP massimi. CD: 5 turni.",
+          "icon": "💚",
+          "cd": 5,
+          "heal_pct": 0.2
+        },
+        "trappola": {
+          "nome": "Trappola",
+          "descrizione": "Riflette 50% danni subiti al prossimo attacco nemico. CD: 4 turni.",
+          "icon": "🪤",
+          "cd": 4,
+          "reflect": 0.5
+        }
+      },
+      "skill_index": 0,
+      "cooldown": 0,
+      "shield": null,
+      "trap": null,
+      "guaranteed_crit": false,
+      "rapidity": null,
+      "actions_remaining": 1,
+      "phase": "player",
+      "outcome": "",
+      "event_id": 5
+    },
+    "initial_events": [
+      {
+        "id": 3,
+        "kind": "status",
+        "payload": {
+          "text": "Ultima puntata è disponibile prima di agire."
+        },
+        "duration_ms": 0,
+        "visible_state": {
+          "player_hp": 383,
+          "enemy_hp": 145,
+          "max_player_hp": 395,
+          "player_stats": {
+            "attack": 75,
+            "health": 395,
+            "defense": 77,
+            "speed": 81,
+            "crit_chance": 0.1
+          },
+          "enemy_stats": {
+            "attack": 44,
+            "health": 160,
+            "defense": 12,
+            "speed": 30
+          },
+          "ugo": {
+            "turn": 6,
+            "luck": 75,
+            "attack_bonus": 15,
+            "charge": 0,
+            "negatives": 2,
+            "failed_slots": 1,
+            "domain_until": 0,
+            "pair_until": 0,
+            "jackpot_until": 0,
+            "rest_until": 0,
+            "death_at": 0,
+            "used": false,
+            "curse": false,
+            "acted": false,
+            "die": null
+          },
+          "skill_keys": [
+            "scudo_duramento",
+            "rigenerazione"
+          ],
+          "skill_defs": {
+            "potere_furia": {
+              "nome": "Furia",
+              "descrizione": "Attacco potenziato del 50%. CD: 3 turni.",
+              "icon": "🔥",
+              "cd": 3,
+              "multiplier": 1.5
+            },
+            "scudo_duramento": {
+              "nome": "Scudo",
+              "descrizione": "Difesa aumentata del 30% per 2 turni. CD: 4 turni.",
+              "icon": "🛡️",
+              "cd": 4,
+              "buff": {
+                "defense": 0.3,
+                "duration": 2
+              }
+            },
+            "velocita_istantanea": {
+              "nome": "Rapidità",
+              "descrizione": "Agisci due volte nel prossimo turno. CD: 5 turni.",
+              "icon": "⚡",
+              "cd": 5,
+              "double_attack": true
+            },
+            "colpo_critico": {
+              "nome": "Colpo Critico",
+              "descrizione": "Garantisce un critico nel prossimo attacco. CD: 4 turni.",
+              "icon": "🎯",
+              "cd": 4,
+              "guaranteed_crit": true
+            },
+            "rigenerazione": {
+              "nome": "Rigenerazione",
+              "descrizione": "Recupera 20% HP massimi. CD: 5 turni.",
+              "icon": "💚",
+              "cd": 5,
+              "heal_pct": 0.2
+            },
+            "trappola": {
+              "nome": "Trappola",
+              "descrizione": "Riflette 50% danni subiti al prossimo attacco nemico. CD: 4 turni.",
+              "icon": "🪤",
+              "cd": 4,
+              "reflect": 0.5
+            }
+          },
+          "skill_index": 0,
+          "cooldown": 0,
+          "shield": null,
+          "trap": null,
+          "guaranteed_crit": false,
+          "rapidity": null,
+          "actions_remaining": 1,
+          "phase": "player",
+          "outcome": "",
+          "event_id": 3
+        }
+      },
+      {
+        "id": 4,
+        "kind": "arena_phase",
+        "payload": {
+          "phase": "normal"
+        },
+        "duration_ms": 0,
+        "visible_state": {
+          "player_hp": 383,
+          "enemy_hp": 145,
+          "max_player_hp": 395,
+          "player_stats": {
+            "attack": 75,
+            "health": 395,
+            "defense": 77,
+            "speed": 81,
+            "crit_chance": 0.1
+          },
+          "enemy_stats": {
+            "attack": 44,
+            "health": 160,
+            "defense": 12,
+            "speed": 30
+          },
+          "ugo": {
+            "turn": 6,
+            "luck": 75,
+            "attack_bonus": 15,
+            "charge": 0,
+            "negatives": 2,
+            "failed_slots": 1,
+            "domain_until": 0,
+            "pair_until": 0,
+            "jackpot_until": 0,
+            "rest_until": 0,
+            "death_at": 0,
+            "used": false,
+            "curse": false,
+            "acted": false,
+            "die": null
+          },
+          "skill_keys": [
+            "scudo_duramento",
+            "rigenerazione"
+          ],
+          "skill_defs": {
+            "potere_furia": {
+              "nome": "Furia",
+              "descrizione": "Attacco potenziato del 50%. CD: 3 turni.",
+              "icon": "🔥",
+              "cd": 3,
+              "multiplier": 1.5
+            },
+            "scudo_duramento": {
+              "nome": "Scudo",
+              "descrizione": "Difesa aumentata del 30% per 2 turni. CD: 4 turni.",
+              "icon": "🛡️",
+              "cd": 4,
+              "buff": {
+                "defense": 0.3,
+                "duration": 2
+              }
+            },
+            "velocita_istantanea": {
+              "nome": "Rapidità",
+              "descrizione": "Agisci due volte nel prossimo turno. CD: 5 turni.",
+              "icon": "⚡",
+              "cd": 5,
+              "double_attack": true
+            },
+            "colpo_critico": {
+              "nome": "Colpo Critico",
+              "descrizione": "Garantisce un critico nel prossimo attacco. CD: 4 turni.",
+              "icon": "🎯",
+              "cd": 4,
+              "guaranteed_crit": true
+            },
+            "rigenerazione": {
+              "nome": "Rigenerazione",
+              "descrizione": "Recupera 20% HP massimi. CD: 5 turni.",
+              "icon": "💚",
+              "cd": 5,
+              "heal_pct": 0.2
+            },
+            "trappola": {
+              "nome": "Trappola",
+              "descrizione": "Riflette 50% danni subiti al prossimo attacco nemico. CD: 4 turni.",
+              "icon": "🪤",
+              "cd": 4,
+              "reflect": 0.5
+            }
+          },
+          "skill_index": 0,
+          "cooldown": 0,
+          "shield": null,
+          "trap": null,
+          "guaranteed_crit": false,
+          "rapidity": null,
+          "actions_remaining": 1,
+          "phase": "player",
+          "outcome": "",
+          "event_id": 4
+        }
+      },
+      {
+        "id": 5,
+        "kind": "action_ready",
+        "payload": {},
+        "duration_ms": 0,
+        "visible_state": {
+          "player_hp": 383,
+          "enemy_hp": 145,
+          "max_player_hp": 395,
+          "player_stats": {
+            "attack": 75,
+            "health": 395,
+            "defense": 77,
+            "speed": 81,
+            "crit_chance": 0.1
+          },
+          "enemy_stats": {
+            "attack": 44,
+            "health": 160,
+            "defense": 12,
+            "speed": 30
+          },
+          "ugo": {
+            "turn": 6,
+            "luck": 75,
+            "attack_bonus": 15,
+            "charge": 0,
+            "negatives": 2,
+            "failed_slots": 1,
+            "domain_until": 0,
+            "pair_until": 0,
+            "jackpot_until": 0,
+            "rest_until": 0,
+            "death_at": 0,
+            "used": false,
+            "curse": false,
+            "acted": false,
+            "die": null
+          },
+          "skill_keys": [
+            "scudo_duramento",
+            "rigenerazione"
+          ],
+          "skill_defs": {
+            "potere_furia": {
+              "nome": "Furia",
+              "descrizione": "Attacco potenziato del 50%. CD: 3 turni.",
+              "icon": "🔥",
+              "cd": 3,
+              "multiplier": 1.5
+            },
+            "scudo_duramento": {
+              "nome": "Scudo",
+              "descrizione": "Difesa aumentata del 30% per 2 turni. CD: 4 turni.",
+              "icon": "🛡️",
+              "cd": 4,
+              "buff": {
+                "defense": 0.3,
+                "duration": 2
+              }
+            },
+            "velocita_istantanea": {
+              "nome": "Rapidità",
+              "descrizione": "Agisci due volte nel prossimo turno. CD: 5 turni.",
+              "icon": "⚡",
+              "cd": 5,
+              "double_attack": true
+            },
+            "colpo_critico": {
+              "nome": "Colpo Critico",
+              "descrizione": "Garantisce un critico nel prossimo attacco. CD: 4 turni.",
+              "icon": "🎯",
+              "cd": 4,
+              "guaranteed_crit": true
+            },
+            "rigenerazione": {
+              "nome": "Rigenerazione",
+              "descrizione": "Recupera 20% HP massimi. CD: 5 turni.",
+              "icon": "💚",
+              "cd": 5,
+              "heal_pct": 0.2
+            },
+            "trappola": {
+              "nome": "Trappola",
+              "descrizione": "Riflette 50% danni subiti al prossimo attacco nemico. CD: 4 turni.",
+              "icon": "🪤",
+              "cd": 4,
+              "reflect": 0.5
+            }
+          },
+          "skill_index": 0,
+          "cooldown": 0,
+          "shield": null,
+          "trap": null,
+          "guaranteed_crit": false,
+          "rapidity": null,
+          "actions_remaining": 1,
+          "phase": "player",
+          "outcome": "",
+          "event_id": 5
+        }
+      }
+    ],
+    "random_values": [
+      0,
+      0.9,
+      0.9,
+      0.9,
+      0.9,
+      0.9,
+      0.9
+    ]
+  }
+]

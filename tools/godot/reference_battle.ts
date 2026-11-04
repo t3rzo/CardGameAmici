@@ -202,6 +202,32 @@ export function exportBattleVectors(encounter: any): ReferenceVector[] {
   return vectors;
 }
 
+export function exportDemoCases(encounter: any) {
+  const cases: any[] = [];
+  function add(id: string, label: string, state: any, cues: any[], random_values: number[]) {
+    const initial_events = cues.map(([kind,payload,duration_ms]) => {
+      state.event_id++;
+      return { id: state.event_id, kind, payload, duration_ms, visible_state: structuredClone(state) };
+    });
+    cases.push({id,label,initial_state:state,initial_events,random_values});
+  }
+  const normal = () => referenceBattleCreate(encounter, ['scudo_duramento','rigenerazione']).state;
+  const domain = normal();
+  let i = 0;
+  const roll = ugo.rollUgoDie({...camel(domain.ugo),charge:1},domain.player_hp,domain.max_player_hp,()=>[.99,0][i++]);
+  domain.ugo=snake(roll.state);domain.player_hp=roll.playerHp;
+  add('domain','Prova: Dominio',domain,[['die',{...snake(roll.state.die),display_ms:1600},1600],['domain',{healed:roll.healed},2500],['arena_phase',{phase:'domain'},0],['action_ready',{},0]],[.9,.9,.9]);
+  const slot=normal();slot.ugo.turn=2;slot.ugo.domain_until=2;slot.ugo.luck=50;
+  add('slot','Prova: Slot e Jackpot',slot,[['arena_phase',{phase:'domain'},0],['status',{text:'Usa Scudo per arrivare alla slot.'},0],['action_ready',{},0]],[.9,0,.5,.9,.9,.9,.9,.9,.9,.9]);
+  const jackpot=normal();i=0;
+  const turn=ugo.beginUgoTurn({...camel(jackpot.ugo),turn:2,domainUntil:2,luck:50},10,jackpot.max_player_hp,jackpot.enemy_hp,()=>[0,.5][i++]);
+  jackpot.ugo=snake(turn.state);jackpot.player_hp=turn.playerHp;
+  add('jackpot','Prova: Jackpot / Riposo',jackpot,[['jackpot',{healed:turn.healed},2000],['arena_phase',{phase:'jackpot'},0],['action_ready',{},0]],[.9,.9,.9,.9,.9,.9,.9,.9,.9]);
+  const ultima=normal();ultima.ugo={...ultima.ugo,turn:6,luck:75,negatives:2,failed_slots:1,attack_bonus:15};ultima.player_hp=383;ultima.enemy_hp=145;
+  add('ultima','Prova: Ultima puntata',ultima,[['status',{text:'Ultima puntata è disponibile prima di agire.'},0],['arena_phase',{phase:'normal'},0],['action_ready',{},0]],[0,.9,.9,.9,.9,.9,.9]);
+  return cases;
+}
+
 export function exportRuleVectors(): ReferenceVector[] {
   const vectors: ReferenceVector[] = [];
   function add(name: string, args: unknown[], values: number[] = [], random = false) {

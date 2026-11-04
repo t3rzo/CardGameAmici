@@ -1,18 +1,26 @@
 extends Node
 
 signal visibility_changed(hidden: bool)
+signal viewport_changed
 var _document
 var _visibility_callback
+var _window
+var _resize_callback
 
 func _ready() -> void:
 	if OS.has_feature("web"):
 		_document = JavaScriptBridge.get_interface("document")
 		_visibility_callback = JavaScriptBridge.create_callback(_on_visibility)
 		_document.addEventListener("visibilitychange", _visibility_callback)
+		_window = JavaScriptBridge.get_interface("window")
+		_resize_callback = JavaScriptBridge.create_callback(func(_args: Array): viewport_changed.emit())
+		_window.addEventListener("resize", _resize_callback)
 
 func _exit_tree() -> void:
 	if _document != null:
 		_document.removeEventListener("visibilitychange", _visibility_callback)
+	if _window != null:
+		_window.removeEventListener("resize", _resize_callback)
 
 func _on_visibility(_args: Array) -> void:
 	visibility_changed.emit(bool(_document.hidden))

@@ -6,7 +6,7 @@ import { ENEMIES } from '../../lib/data/enemies';
 import { ZONES } from '../../lib/data/zones';
 import { SKILLS } from '../../lib/data/skills';
 import { playerBattleStats } from '../../lib/game/battle';
-import { exportRuleVectors, exportBattleVectors } from './reference_battle';
+import { exportRuleVectors, exportBattleVectors, exportDemoCases } from './reference_battle';
 
 export const BASELINE = '4f7b06eb6a4a1ab7b32ad0cf643d68a8f49e424f';
 
@@ -39,6 +39,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   if (!output) throw new Error('--output requires a directory');
   mkdirSync(output, { recursive: true });
   writeJSON(join(output, 'prototype_encounter.json'), exportEncounter());
+	writeJSON(join(output, 'demo_cases.json'), exportDemoCases(exportEncounter()));
 	const fixtureOutput = index >= 0 ? output : 'godot/tests/fixtures';
 	mkdirSync(fixtureOutput, { recursive: true });
 	const vectors = [...exportRuleVectors(), ...exportBattleVectors(exportEncounter())];

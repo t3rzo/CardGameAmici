@@ -1,0 +1,155 @@
+extends RefCounted
+
+func run(tree: SceneTree) -> Array[String]:
+	var failures: Array[String] = []
+	var script = load("res://battle/presentation.gd")
+	if script == null: return ["Ordered presentation driver is missing"]
+	var driver = script.new()
+	tree.root.add_child(driver)
+	driver.set_process(false)
+	var seen: Array = []
+	var done := [0]
+	driver.event_started.connect(func(event: Dictionary): seen.append(event))
+	driver.sequence_finished.connect(func(): done[0] += 1)
+	var events: Array[Dictionary] = [
+		{"id": 1, "kind": "domain", "payload": {}, "visible_state": {"luck": 69}, "duration_ms": 2500},
+		{"id": 2, "kind": "status", "payload": {}, "visible_state": {"luck": 49}, "duration_ms": 0},
+	]
+	driver.play_events(events, false)
+	driver.advance(0.6)
+	if absf(driver.event_elapsed_ms - 600) > 0.001: failures.append("Active-time playback must reach 600ms")
+	driver.set_hidden(true)
+	driver.advance(10)
+	if absf(driver.event_elapsed_ms - 600) > 0.001 or seen.size() != 1: failures.append("Hidden time must not advance or reveal queued results")
+	driver.set_hidden(false)
+	driver.advance(1.9)
+	if done[0] != 1 or seen.size() != 2 or seen.back().visible_state.luck != 49: failures.append("Resume must reveal the next result exactly once")
+	driver.advance(10)
+	if done[0] != 1: failures.append("Finished sequences cannot finish twice")
+	driver.play_events(events, false)
+	var count: int = seen.size()
+	driver.cancel()
+	driver.advance(20)
+	if seen.size() != count or done[0] != 1: failures.append("Cancelled sequences cannot emit stale effects")
+	driver.play_events(events, true)
+	driver.advance(2.5)
+	if driver.playing or done[0] != 2: failures.append("Reduced playback must complete the same event list")
+	driver.queue_free()
+	await tree.process_frame
+	if not FileAccess.file_exists("res://assets/battle/manifest.json"):
+		failures.append("Approved animation atlas manifest is missing")
+	else:
+		var manifest = JSON.parse_string(FileAccess.get_file_as_string("res://assets/battle/manifest.json"))
+		for fighter in manifest.fighters.values():
+			var texture = load(fighter.texture)
+			if texture == null:
+				failures.append("Fighter texture must decode")
+				continue
+			for name in ["idle", "attack", "skill", "hit", "defeat"]:
+				var animation: Dictionary = fighter.animations.get(name, {})
+				if animation.get("frames", []).size() != 8:
+					failures.append("Each approved action needs eight distinct frames: " + name)
+				for frame in animation.get("frames", []):
+					var region := Rect2(frame.region[0], frame.region[1], frame.region[2], frame.region[3])
+					if not Rect2(Vector2.ZERO, texture.get_size()).encloses(region):
+						failures.append("Fighter frame must remain inside its texture")
+	var scene_script = load("res://battle/battle_scene.gd")
+	if scene_script == null:
+		failures.append("Playable battle scene is missing")
+		return failures
+	tree.root.size = Vector2i(1280, 720)
+	var scene = scene_script.new()
+	tree.root.add_child(scene)
+	await tree.process_frame
+	scene.driver.set_process(false)
+	var accepted := [0]
+	scene.command_accepted.connect(func(_id: int): accepted[0] += 1)
+	scene.reset_encounter("natural")
+	scene.submit_command({"type": "attack"})
+	var committed: Dictionary = scene.snapshot()
+	scene.submit_command({"type": "attack"})
+	if accepted[0] != 1 or scene.snapshot() != committed: failures.append("Repeated input must not commit a second action during presentation")
+	scene.reset_encounter("domain")
+	scene.driver.advance(0.6)
+	scene.set_hidden(true)
+	var paused: float = scene.driver.event_elapsed_ms
+	scene.driver.advance(20)
+	scene.submit_command({"type": "attack"})
+	if scene.driver.event_elapsed_ms != paused or accepted[0] != 1: failures.append("Hidden battle must reject actions and freeze cinematic time")
+	scene.set_hidden(false)
+	scene.reset_encounter("natural")
+	var fresh: Dictionary = scene.snapshot()
+	scene.driver.advance(100)
+	if scene.snapshot() != fresh or scene.current_arena_phase != "normal": failures.append("Reset must cancel old effects and restore the normal arena")
+	if scene.require_media("res://missing-video.ogv"): failures.append("Missing battle media must produce a recoverable error")
+	scene.submit_command({"type": "attack"})
+	if accepted[0] != 1: failures.append("Media failure must keep commands disabled")
+	scene.retry_media()
+	if not scene.can_act(): failures.append("Retry must restore a playable battle")
+	scene.reset_encounter("ultima")
+	scene.submit_command({"type": "ultima"})
+	scene.driver.advance(0.2)
+	if not scene.player_hp_label.text.begins_with("383"): failures.append("Coin must conceal its HP result before reveal")
+	scene.driver.advance(0.11)
+	if not scene.player_hp_label.text.begins_with("395"): failures.append("Coin must reveal the HP result at the source 300ms beat")
+	scene.driver.advance(100)
+	var full: Dictionary = scene.snapshot()
+	scene.set_reduced_effects(true)
+	scene.reset_encounter("ultima")
+	scene.submit_command({"type": "ultima"})
+	scene.driver.advance(100)
+	if scene.snapshot() != full: failures.append("Reduced playback must not alter combat state or RNG outcomes")
+	for viewport in [Vector2(1280,720), Vector2(844,390), Vector2(740,360)]:
+		scene.layout_for_size(viewport)
+		for button in scene.action_buttons.values():
+			var rect: Rect2 = button.get_rect()
+			if rect.size.y < 44 or rect.size.x < 44 or not Rect2(Vector2.ZERO, viewport).encloses(rect): failures.append("Touch controls must fit at least44 logical pixels inside " + str(viewport))
+	# Run a whole deterministic encounter through both playback settings.
+	var outcomes: Array = []
+	for reduced in [false,true]:
+		seed(771)
+		scene.set_reduced_effects(reduced)
+		scene._fast = reduced
+		scene.reset_encounter("natural")
+		for turn in 12:
+			scene.driver.advance(100)
+			if not scene.snapshot().outcome.is_empty(): break
+			scene.submit_command({"type":"attack"})
+		scene.driver.advance(100)
+		outcomes.append(scene.snapshot())
+	if outcomes[0] != outcomes[1] or outcomes[0].outcome != "victory": failures.append("Complete fast/reduced battle must preserve the natural RNG result")
+	for replay in 10:
+		scene.reset_encounter("domain")
+		scene.driver.advance(2)
+		scene.reset_encounter("ultima")
+		# Keep the enemy alive to exercise the existing two-turn death deadline.
+		scene._state.player_stats.attack = 1
+		scene.submit_command({"type":"ultima"})
+		scene.driver.advance(100)
+		scene.submit_command({"type":"attack"})
+		scene.driver.advance(100)
+		scene.submit_command({"type":"attack"})
+		scene.driver.advance(100)
+		if scene.snapshot().outcome != "defeat": failures.append("Ultima deadline must defeat the player on each replay")
+		scene.reset_encounter("natural")
+		scene._case = "qa-flee"
+		scene._random_values = [0.9]
+		scene._random_index = 0
+		scene.submit_command({"type":"flee"})
+		scene.driver.advance(100)
+		if scene.snapshot().outcome != "fled": failures.append("Flee must terminate without rewards on each replay")
+		await tree.process_frame
+		await tree.create_timer(0.05).timeout
+	scene.safe_insets = Vector4(44,0,34,21)
+	scene.layout_for_size(Vector2(844,390))
+	for button in scene.action_buttons.values():
+		if not Rect2(44,0,844-44-34,390-21).encloses(button.get_rect()): failures.append("Controls must respect landscape safe areas")
+	scene._option_selected(0)
+	scene.reset_encounter("natural")
+	if not scene._muted: failures.append("Reset must retain mute preference")
+	scene._option_selected(0)
+	scene.queue_free()
+	await tree.process_frame
+	# Give the real audio mixer a block to release stopped MP3 playbacks before exit.
+	await tree.create_timer(0.1).timeout
+	return failures

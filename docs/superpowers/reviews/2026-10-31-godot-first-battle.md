@@ -29,3 +29,10 @@ The user approved the generated style frame and the single light-jacket fighter 
 - Production fighter/arena integration, cinematic lifecycle/input tests and browser inspection.
 - Physical iPhone Safari and Android Chrome, performance budgets, repeated battle/reset checks, whole-branch review.
 - No real salvataggi accessed; no merge, push, deployment or production replacement.
+
+## 2026-11-03 — animation density requested by the user
+
+- Added eight distinct source poses per action for both fighters (80total, previously40), preserving approved identity and facing. New transparent sheets1448×1086: Ugo job `exec-fb9cf43c-5a70-46ee-b257-a86a4f30112d`; Matteo job `exec-2f34f9b6-2705-4f74-bef8-b0aaa2218455`. Original four-frame sheets remain available as references.
+- Atlas version2 references the new sheets and records tight alpha bounds/foot offsets. Eight frames play at10fps idle,20fps attack and16fps skill/hit/defeat; durations remain0.8/0.4/0.5seconds respectively. This is sprite animation sampling, not a claim of physical-device render FPS.
+- Updated the existing asset contract first: it failed for all ten four-frame actions, then passed after integration. Godot `--suite all`: shell PASS,1043rule vectors PASS, presentation PASS including ten reset cycles and unchanged battle outcomes. Import/export logs have no engine/script errors. Image prompt provenance scan:7rasters,0missing.
+- Browser: new fighters, attack contact and final defeat pose observed;844×390 landscape checked; warning/error console log empty. Capture: `/Users/afppar017/.codex/visualizations/2026/10/31/01a19200-49a2-7073-9bfe-134e7bb5011f/godot-8frames-844x390.png`. Unused four-frame references are excluded from the web export. Physical-device acceptance and the whole-branch final review remain pending; no merge/push/deployment or save migration.

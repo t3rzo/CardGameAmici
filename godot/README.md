@@ -30,9 +30,18 @@ For physical devices, use a reachable LAN address with `--host` and, if needed, 
 
 ## Media provenance
 
-- `ugo-card.jpg` is the **unchanged JPEG content** of the original misleadingly named `public/images/Ugo e Cesarini.png`.
+- `ugo-card.jpg` is the **unchanged JPEG content** of the original misleadingly named `public/images/Ugo e Cesarini.png` (only provenance metadata was added to the copy).
 - `matteo-card.jpg` is copied from `public/images/Matteo Iazzetta.jpg`.
 - `domain-hands.ogv` is a silent Ogg Theora conversion of `public/video/ugo-domain-hands.mp4`, preserving its 2.5-second sequence. Original files remain unchanged.
-- The build initially exposes a cinematic playback check; the shell's fighter slots are explicitly temporary until approved production assets are integrated.
+- Two approved fighters each contain eight frames for idle, attack, skill, hit and defeat. `manifest.json` records decoded regions, foot pivots, FPS and loop flags; `prompts.json` and `smooth-prompts.json` record generation/edit prompts. Embedded image metadata preserves provenance. The current8-frame sheets are1448×1086, with standing source height recorded per fighter in the manifest. Original4-frame sheets remain as source references. Idle uses10fps, attacks20fps, and other actions16fps; doubling frame counts and rates preserves the previous action durations. The arena is two1182×665 regions.
+- Existing Ugo audio and licensed Anton/Bangers font files were copied into this isolated project. No new runtime dependency or new enemy ability was added.
+
+## Playing and verifying
+
+Choose **Scontro naturale** for normal rule/RNG play. The four labelled **Prova** scenarios use controlled synthetic starting states and RNG to inspect domain, slot, jackpot/rest and Ultima. They are presentation fixtures, not normal odds or balance changes. Tap either summary for details; Options controls mute, volume, reduced effects and double-speed presentation. Rotation/details pause playback; visibility resume requires a tap to resume audio. Reset retains mute within this running session.
+
+Run all Godot suites with `--suite all`. They compare1043 source-derived rule/turn vectors and exercise command locking, hidden-time freeze, reset cancellation, HP reveal timing, normal victory, Ultima defeat, controlled flee, reduced/fast parity, ten reset cycles and safe-area geometry. `--force-error` deliberately fails the runner, guarding against swallowed script errors.
+
+Physical iPhone Safari and Android Chrome remain required for acceptance. Desktop responsive captures prove layout only; they do not establish physical touch, sound or performance.
 
 The phase/status of each implementation task is tracked in the plan and `PROGRESS.md`. A running desktop shell does not constitute mobile milestone acceptance.

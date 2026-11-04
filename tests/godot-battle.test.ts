@@ -1,0 +1,39 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { supportsGodotBattle, selectGodotSnapshot, isGodotReply, PauseReasons, type LiveBattleInput } from '../lib/godot-battle';
+
+const input: LiveBattleInput = {
+  player:{name:'Ugo e Cesarini',hp:410,maxHp:450,attack:91,defense:80,speed:81},
+  enemy:{name:'Matteo Iazzetta',hp:260,maxHp:260,attack:61,defense:30,speed:44},
+  phase:'normal',turn:6,luck:75,skill:{name:'Scudo',cooldown:2},paused:false,outcome:'',
+  cues:[{id:1,kind:'coin',at:100,duration:450,heads:true},{id:2,kind:'slot',at:0,duration:3000,reels:[5,5,5]}],
+};
+test('only existing naturally selected Ugo/Matteo forest/city pairs support2D',()=>{
+  assert.equal(supportsGodotBattle('Ugo e Cesarini','Matteo Iazzetta','foresta'),true);
+  assert.equal(supportsGodotBattle('Ugo e Cesarini','Matteo Iazzetta','città'),true);
+  for(const args of [['Ugo e Cesarini','Mario Postongino','foresta'],['Michele Castaldo','Matteo Iazzetta','foresta'],['Ugo e Cesarini','Matteo Iazzetta','prova']])assert.equal(supportsGodotBattle(...args as [string,string,string]),false);
+});
+test('visible adapter retains real equipment/zone stats and masks future coin/slot payloads',()=>{
+  const before=structuredClone(input);
+  const s=selectGodotSnapshot(input,299);
+  assert.equal(s.player.maxHp,450);assert.equal(s.player.attack,91);assert.equal(s.enemy.maxHp,260);
+  assert.equal(s.cues[0].heads,undefined);assert.deepEqual(s.cues.find(c=>c.kind==='slot')!.reels,[-1,-1,-1]);
+  assert.equal(selectGodotSnapshot(input,400).cues[0].heads,true);
+  assert.deepEqual(selectGodotSnapshot(input,1500).cues.find(c=>c.kind==='slot')!.reels,[5,-1,-1]);
+  assert.deepEqual(selectGodotSnapshot(input,2100).cues.find(c=>c.kind==='slot')!.reels,[5,5,-1]);
+  assert.deepEqual(selectGodotSnapshot(input,2700).cues.find(c=>c.kind==='slot')!.reels,[5,5,5]);
+  assert.deepEqual(input,before);
+  assert.equal('currency' in s,false);assert.equal('save' in s,false);
+});
+test('frame replies cannot submit commands/results and must match window/origin/session',()=>{
+  const frame={};const expected={source:frame,origin:'https://game.example',session:'encounter-1'};
+  const e={source:frame,origin:expected.origin,data:{protocol:1,session:expected.session,type:'ready'}};
+  assert.equal(isGodotReply(e,expected),true);
+  for(const patch of [{source:{}},{origin:'https://other.example'},{data:{...e.data,session:'old'}},{data:{...e.data,protocol:2}},{data:{...e.data,type:'victory'}},{data:{...e.data,type:'command'}},{data:null}])assert.equal(isGodotReply({...e,...patch},expected),false);
+});
+test('loading and document visibility keep independent idempotent pause reasons',()=>{
+  const p=new PauseReasons();p.set('hidden',true);p.set('godot-loading',true);
+  p.set('godot-loading',false);assert.equal(p.paused,true);
+  p.set('hidden',false);assert.equal(p.paused,false);
+  p.set('godot-loading',false);assert.equal(p.paused,false);
+});

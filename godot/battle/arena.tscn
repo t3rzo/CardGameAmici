@@ -1,0 +1,17 @@
+[gd_scene load_steps=2 format=3]
+[ext_resource type="PackedScene" path="res://battle/fighter.tscn" id="1"]
+[node name="Arena" type="Control"]
+clip_contents=true
+mouse_filter=2
+[node name="Backdrop" type="TextureRect" parent="."]
+layout_mode=0
+mouse_filter=2
+expand_mode=1
+stretch_mode=6
+texture_filter=1
+[node name="Tint" type="ColorRect" parent="."]
+layout_mode=0
+mouse_filter=2
+color=Color(1,1,1,0)
+[node name="Player" parent="." instance=ExtResource("1")]
+[node name="Enemy" parent="." instance=ExtResource("1")]

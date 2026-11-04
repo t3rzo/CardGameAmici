@@ -18,10 +18,12 @@ html,body{margin:0;width:100%;height:100%;background:#0b111b;color:#e6e8de;font:
 <script src="index.js"></script>
 <script>
 const started=performance.now(),engine=new Engine({"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":9373096,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4}),status=document.getElementById('status'),message=document.getElementById('message'),retry=document.getElementById('retry');
+const reportFailure=()=>{if(parent!==window&&location.hash)parent.postMessage({protocol:1,type:'error',session:decodeURIComponent(location.hash.slice(1))},location.origin)};
+addEventListener('error',reportFailure);addEventListener('unhandledrejection',reportFailure);
 retry.onclick=()=>location.reload();
 const missing=Engine.getMissingFeatures({threads:false});
-if(missing.length){message.textContent='Questo browser non supporta le funzioni richieste: '+missing.join(', ');retry.hidden=false}
-else engine.startGame({onProgress:(current,total)=>{if(total)message.textContent='Caricamento del prototipo… '+Math.round(current/total*100)+'%'},onExit:()=>{status.hidden=false;message.textContent='Il prototipo è stato chiuso.';retry.hidden=false}}).then(()=>{document.getElementById('canvas').dataset.startupMs=String(Math.round(performance.now()-started));status.remove()}).catch(error=>{message.textContent='Avvio non riuscito. Riprova il caricamento.';retry.hidden=false;console.error(error)});
+if(missing.length){message.textContent='Questo browser non supporta le funzioni richieste: '+missing.join(', ');retry.hidden=false;reportFailure()}
+else engine.startGame({onProgress:(current,total)=>{if(total)message.textContent='Caricamento del prototipo… '+Math.round(current/total*100)+'%'},onExit:()=>{document.body.appendChild(status);status.hidden=false;message.textContent='Il prototipo è stato chiuso.';retry.hidden=false;reportFailure()}}).then(()=>{document.getElementById('canvas').dataset.startupMs=String(Math.round(performance.now()-started));status.remove()}).catch(error=>{message.textContent='Avvio non riuscito. Riprova il caricamento.';retry.hidden=false;console.error(error);reportFailure()});
 </script>
 </body>
 </html>

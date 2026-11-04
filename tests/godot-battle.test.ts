@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { supportsGodotBattle, selectGodotSnapshot, isGodotReply, PauseReasons, type LiveBattleInput } from '../lib/godot-battle';
+import { supportsGodotBattle, selectGodotSnapshot, isGodotReply, PauseReasons, GodotViewLifecycle, type LiveBattleInput } from '../lib/godot-battle';
 
 const input: LiveBattleInput = {
   player:{name:'Ugo e Cesarini',hp:410,maxHp:450,attack:91,defense:80,speed:81},
@@ -36,4 +36,16 @@ test('loading and document visibility keep independent idempotent pause reasons'
   p.set('godot-loading',false);assert.equal(p.paused,true);
   p.set('hidden',false);assert.equal(p.paused,false);
   p.set('godot-loading',false);assert.equal(p.paused,false);
+});
+test('duplicate readiness, timeout and stale attempts cannot revive a disposed renderer',()=>{
+  const view=new GodotViewLifecycle();
+  const first=view.begin();assert.equal(view.mode,'loading');
+  assert.equal(view.reply('ready',first),true);assert.equal(view.mode,'ready');
+  assert.equal(view.reply('ready',first),false);
+  view.stop();assert.equal(view.reply('error',first),false);
+  const second=view.begin();assert.notEqual(first,second);
+  assert.equal(view.reply('ready',first),false);
+  assert.equal(view.reply('error',second),true);assert.equal(view.mode,'error');
+  assert.equal(view.reply('ready',second),false);
+  view.stop();assert.equal(view.mode,'off');
 });

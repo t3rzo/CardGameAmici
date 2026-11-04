@@ -43,3 +43,13 @@ export class PauseReasons {
   set(reason:string,paused:boolean){if(paused)this.reasons.add(reason);else this.reasons.delete(reason);}
   get paused(){return this.reasons.size>0;}
 }
+export class GodotViewLifecycle {
+  mode:'off'|'loading'|'ready'|'error'='off';
+  attempt=0;
+  begin(){this.mode='loading';return ++this.attempt;}
+  reply(type:'ready'|'error',attempt:number){
+    if(attempt!==this.attempt||this.mode==='off'||this.mode==='error'||(type==='ready'&&this.mode!=='loading'))return false;
+    this.mode=type==='ready'?'ready':'error';return true;
+  }
+  stop(){this.mode='off';this.attempt++;}
+}

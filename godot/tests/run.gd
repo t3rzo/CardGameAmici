@@ -30,7 +30,7 @@ func run_tests() -> void:
 	var index := args.find("--suite")
 	if index >= 0 and index + 1 < args.size():
 		suite = args[index + 1]
-	var suites := ["shell", "rules", "presentation"] if suite == "all" else [suite]
+	var suites := ["shell", "rules", "presentation", "live"] if suite == "all" else [suite]
 	var failures: Array[String] = []
 	for current in suites:
 		var script = load("res://tests/test_%s.gd" % current)

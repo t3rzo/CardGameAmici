@@ -16,6 +16,10 @@ export interface DisplayCue {
 export interface LiveBattleSnapshot extends Omit<LiveBattleInput,'cues'> { nowMs:number; cues:DisplayCue[] }
 export interface GodotPacket { protocol:1;session:string;revision:number;type:'snapshot';snapshot:LiveBattleSnapshot }
 
+export function recordGodotOutcome(current:LiveBattleInput['outcome'],settled:boolean|'fled'):LiveBattleInput['outcome'] {
+  return current||(settled==='fled'?'fled':settled?'victory':'defeat');
+}
+
 export function supportsGodotBattle(cardName:string,enemyName:string,zoneId:string) {
   return cardName==='Ugo e Cesarini'&&enemyName==='Matteo Iazzetta'&&['foresta','città'].includes(zoneId);
 }

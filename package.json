@@ -7,8 +7,7 @@
     "build": "next build",
     "start": "next start",
     "typecheck": "tsc --noEmit",
-    "test": "tsx --test tests/*.test.ts",
-    "prebuild": "node --import tsx tools/godot/package_web.mts --check"
+    "test": "tsx --test tests/*.test.ts"
   },
   "dependencies": {
     "@vercel/analytics": "^2.0.1",

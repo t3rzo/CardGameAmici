@@ -106,6 +106,7 @@ func accept_packet(packet: Dictionary) -> bool:
 		if cue.kind == "dice":
 			var face = cue.get("face")
 			if not (face is int or face is float) or face!=floorf(float(face)) or face<1 or face>6: return false
+	var initial_packet := snapshot.is_empty()
 	_revision = int(revision)
 	snapshot = s.duplicate(true)
 	_now = float(now)
@@ -125,18 +126,18 @@ func accept_packet(packet: Dictionary) -> bool:
 		var side: String = cue.get("side","player")
 		if not fighters.has(side): continue
 		if cue.kind in ["attack","skill"]:
-			fighters[side].play_action(cue.kind,{})
+			fighters[side].play_action_at(cue.kind,_now-float(cue.at))
 			if cue.kind == "attack": _attack = cue.duplicate()
-		elif cue.kind == "impact": fighters[side].play_action("hit",{})
+		elif cue.kind == "impact": fighters[side].play_action_at("hit",_now-float(cue.at))
 		elif cue.kind == "death": fighters.player.play_action("defeat",{})
-		elif cue.kind == "domain" and _now-cue.at < 100:
+		elif cue.kind == "domain" and not initial_packet and _now-cue.at < 100:
 			video.play()
 	if s.outcome != _outcome:
 		_outcome = s.outcome
 		if _outcome in ["victory","defeat"]:
 			fighters["enemy" if _outcome=="victory" else "player"].play_action("defeat",{})
 	_draw_cues()
-	summary_changed.emit("%s %d/%d HP; %s %d/%d HP; %s" % [s.player.name,s.player.hp,s.player.maxHp,s.enemy.name,s.enemy.hp,s.enemy.maxHp,s.phase])
+	summary_changed.emit("%s %d/%d HP; %s %d/%d HP; %s; %s" % [s.player.name,s.player.hp,s.player.maxHp,s.enemy.name,s.enemy.hp,s.enemy.maxHp,s.phase,s.outcome])
 	return true
 
 func layout_for_size(view: Vector2) -> void:

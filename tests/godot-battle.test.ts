@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { supportsGodotBattle, selectGodotSnapshot, isGodotReply, PauseReasons, GodotViewLifecycle, type LiveBattleInput } from '../lib/godot-battle';
+import { supportsGodotBattle, selectGodotSnapshot, isGodotReply, PauseReasons, GodotViewLifecycle, recordGodotOutcome, type LiveBattleInput } from '../lib/godot-battle';
 
 const input: LiveBattleInput = {
   player:{name:'Ugo e Cesarini',hp:410,maxHp:450,attack:91,defense:80,speed:81},
@@ -48,4 +48,12 @@ test('duplicate readiness, timeout and stale attempts cannot revive a disposed r
   assert.equal(view.reply('error',second),true);assert.equal(view.mode,'error');
   assert.equal(view.reply('ready',second),false);
   view.stop();assert.equal(view.mode,'off');
+});
+test('the first authoritative settlement wins, including a simultaneous reflected KO',()=>{
+  const outcome=recordGodotOutcome('',false);
+  const shown=selectGodotSnapshot({...input,player:{...input.player,hp:0},enemy:{...input.enemy,hp:0},outcome,cues:[]},300);
+  assert.equal(shown.outcome,'defeat');
+  assert.equal(recordGodotOutcome(outcome,true),'defeat');
+  assert.equal(recordGodotOutcome('','fled'),'fled');
+  assert.equal(recordGodotOutcome('victory',false),'victory');
 });

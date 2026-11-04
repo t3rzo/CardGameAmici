@@ -13,3 +13,5 @@
 .rs-combat-stage[data-godot=true] .rs-combat-stats{margin:6px 0 0;padding:4px 0;gap:12px;flex-wrap:wrap}
 .rs-combat-stage[data-godot=true] .rs-duel{min-height:0;padding:12px 0;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .rs-combat-stage[data-godot=true] .rs-fighter{animation:none!important;transform:none!important}
+.rs-combat-stage[data-godot=true] .rs-flee-action{min-height:44px}
+@media (orientation:landscape) and (max-height:600px){.rs-live-frame{height:240px;height:min(240px,65svh)}}

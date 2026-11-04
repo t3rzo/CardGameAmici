@@ -21,3 +21,17 @@ Pending: user plan review, implementation/test evidence, release review and publ
 - Controlled unsupported-WebGL branch exercised in the QA export only: fallback unlocked classic action with425/425 and260/260 unchanged, then retry restored the same scene. No production capability flags modified. Browser warning/error log was empty in the successful view check.
 - Real victory in2D: XP0→60, Fragment100→126 and daily win0→1 exactly once; result displayed base35XP+25boss and16FF+10boss, one potion/no equipment. Next naturally selected Mario encounter retained classic mode. Weak35HP QA fixture then lost via the normal response: XP60→54, currency126 and daily win1 unchanged. Successful flee returned to summoning with126FF.
 - Reward capture: `/Users/afppar017/.codex/visualizations/2026/10/31/01a19200-49a2-7073-9bfe-134e7bb5011f/godot-live-victory-20261104.png`.
+
+## Final review and verification
+
+One fresh whole-branch review (gpt-6-astra) identified four Important cases; all fixed in one pass with RED→GREEN tests: authoritative Trappola simultaneous-KO result, active WebGL context loss, direct Next build bypassing npm prebuild, and elapsed-pose/domain replay on first synchronization. Shared build verification moved into the Next production phase; no server Godot installation is needed. Copied Bangers license line endings and generated HTML EOF normalized to satisfy whole-range whitespace checks.
+
+Actual browser after fixes: Trappola0/35 and0/5 correctly announces defeat; `WEBGL_lose_context` returns classic with no alert, unchanged progression and ready action. Responsive844×390 and740×360 inspected; landscape frame cap240px, flee measured44px after correcting42.6px. Portrait390×844 retains425/425 vs160/160. Card-not-owned and City level1 locks show no renderer frame. Real five-attack Ultima trace:413/425HP, enemy145, Fortuna75; Testa cost170/heal182 reaches425/425 and jackpot in Godot.
+
+The IAB browser reports document.hidden=false even when another tab is selected; no native background/resume pass is claimed. Active-time pause, independent loading/visibility reasons and frame suspension pass automated tests. Physical iPhone Safari/Android remain pending.
+
+Final code checks: `npm test`468/468, `npm run typecheck`, `npm run build`, Godot `--suite all` (shell/rules1043vectors/presentation/live),9file package integrity and whole-range `git diff --check` PASS. Runtime id `a6286413ce769b5a`, raw total approximately48MiB. Hub/summon generated HTML contains no runtime URL/preload. No publication performed before these checks.
+
+Production upload preparation found147MiB source and119MiB gzip versus the existing Hobby100MiB CLI upload cap. Existing Vercel GitHub link verified: t3rzo/CardGameAmici, repo1307016462, branchmain. Release will use manual API deployment from pinned verified GitHub SHA on the existing project, leaving automatic Git deployments disabled and billing unchanged. Public API schema confirms GitHub gitSource supports ref/repoId/sha.
+
+Screenshots: `godot-live-victory-20261104.png` and `godot-live-arena-844x390.png` under the task visualization directory recorded above. Public rollout verification follows after the single push; no second notes-only push.

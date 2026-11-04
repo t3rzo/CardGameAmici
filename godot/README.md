@@ -45,3 +45,7 @@ Run all Godot suites with `--suite all`. They compare1043 source-derived rule/tu
 Physical iPhone Safari and Android Chrome remain required for acceptance. Desktop responsive captures prove layout only; they do not establish physical touch, sound or performance.
 
 The phase/status of each implementation task is tracked in the plan and `PROGRESS.md`. A running desktop shell does not constitute mobile milestone acceptance.
+
+## Live site integration
+
+The optional real-battle renderer is a separate `Integrated Web` export using the `live_battle` feature. The site remains authoritative for ownership, stats, RNG, actions and reward settlement; the renderer accepts presentation snapshots only. Export then run `node --import tsx tools/godot/package_web.mts` to materialize the content-addressed `public/battle-2d` package. The Next production config verifies its hashes even when npm lifecycle scripts are bypassed. Do not publish a standalone synthetic scene as a real encounter. See the approved2026-11-03live-progression design/plan and release evidence for first supported pairs and remaining physical-device checks.

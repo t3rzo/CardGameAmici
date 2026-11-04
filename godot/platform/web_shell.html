@@ -17,6 +17,7 @@ $GODOT_HEAD_INCLUDE
 <script>
 const started=performance.now(),engine=new Engine($GODOT_CONFIG),status=document.getElementById('status'),message=document.getElementById('message'),retry=document.getElementById('retry');
 const reportFailure=()=>{if(parent!==window&&location.hash)parent.postMessage({protocol:1,type:'error',session:decodeURIComponent(location.hash.slice(1))},location.origin)};
+document.getElementById('canvas').addEventListener('webglcontextlost',event=>{event.preventDefault();event.stopImmediatePropagation();reportFailure();if(parent===window){document.body.appendChild(status);status.hidden=false;message.textContent='La visuale non è più disponibile. Riprova il caricamento.';retry.hidden=false}});
 addEventListener('error',reportFailure);addEventListener('unhandledrejection',reportFailure);
 retry.onclick=()=>location.reload();
 const missing=Engine.getMissingFeatures({threads:false});

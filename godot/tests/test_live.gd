@@ -33,6 +33,27 @@ func run(tree: SceneTree) -> Array[String]:
 	packet.revision = 4
 	packet.snapshot.cues = [{"id":3,"kind":"slot","at":0,"duration":3000,"reels":"malformed"}]
 	if scene.accept_packet(packet): failures.append("Malformed slot payload must be rejected")
+	var resumed = script.new()
+	tree.root.add_child(resumed)
+	await tree.process_frame
+	resumed.session = "resume"
+	var resume_packet := {"protocol":1,"type":"snapshot","session":"resume","revision":1,"snapshot":s.duplicate(true)}
+	resume_packet.snapshot.nowMs = 250
+	resume_packet.snapshot.cues = [{"id":8,"kind":"attack","side":"player","at":0,"duration":350}]
+	resumed.accept_packet(resume_packet)
+	var meta = JSON.parse_string(FileAccess.get_file_as_string("res://assets/battle/manifest.json"))
+	if resumed.fighters.player.sprite.texture.region.position.x != meta.fighters.ugo.animations.attack.frames[5].region[0]: failures.append("Reconnect must restore the elapsed attack pose instead of replaying frame zero")
+	resumed.queue_free()
+	var opening = script.new()
+	tree.root.add_child(opening)
+	await tree.process_frame
+	opening.session = "opening"
+	resume_packet.session = "opening"
+	resume_packet.snapshot.nowMs = 50
+	resume_packet.snapshot.cues = [{"id":9,"kind":"domain","at":0,"duration":2500}]
+	opening.accept_packet(resume_packet)
+	if opening.video.is_playing(): failures.append("First snapshot must not replay even a near-start historical domain video")
+	opening.queue_free()
 	scene.queue_free()
 	await tree.process_frame
 	return failures

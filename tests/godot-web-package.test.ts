@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import { mkdtemp,writeFile,readFile,rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { packageWeb,checkWeb } from '../tools/godot/package_web.mjs';
 
 test('complete runtime packages and validates; missing and corrupt files fail',async()=>{
@@ -25,5 +26,23 @@ test('public manifest cannot escape its version directory',async()=>{
   try{
     await writeFile(join(root,'manifest.json'),JSON.stringify({version:1,id:'../escape',entry:'/outside',files:{}}));
     await assert.rejects(()=>checkWeb(root),/manifest/i);
+  }finally{await rm(root,{recursive:true,force:true});}
+});
+test('Next production phase itself rejects missing PCK even when npm lifecycle is bypassed',async()=>{
+  const root=await mkdtemp(join(tmpdir(),'godot-next-phase-'));
+  try{
+    const {mkdir,copyFile,symlink}=await import('node:fs/promises');
+    const source=join(root,'export'),destination=join(root,'public/battle-2d');await mkdir(source);
+    for(const file of ['index.html','index.js','index.wasm','index.pck'])await writeFile(join(source,file),file);
+    const manifest=await packageWeb(source,destination);
+    await rm(join(destination,manifest.id,'index.pck'));
+    await copyFile('next.config.mjs',join(root,'next.config.mjs'));
+    await mkdir(join(root,'tools/godot'),{recursive:true});
+    try{await copyFile('tools/godot/package_core.mjs',join(root,'tools/godot/package_core.mjs'));}catch(error){if((error as NodeJS.ErrnoException).code!=='ENOENT')throw error;}
+    await symlink(join(process.cwd(),'node_modules'),join(root,'node_modules'),'dir');
+    const config=(await import(pathToFileURL(join(root,'next.config.mjs')).href)).default;
+    const load=(phase:string)=>typeof config==='function'?config(phase):config;
+    await load('phase-development-server');
+    await assert.rejects(async()=>load('phase-production-build'));
   }finally{await rm(root,{recursive:true,force:true});}
 });

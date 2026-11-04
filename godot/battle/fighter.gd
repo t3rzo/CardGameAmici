@@ -43,6 +43,15 @@ func play_action(kind: String, _payload: Dictionary) -> void:
 	_finished = false
 	_render(0)
 
+func play_action_at(kind: String, elapsed_ms: float) -> void:
+	play_action(kind,{})
+	_elapsed = maxf(0,elapsed_ms)/1000.0
+	var animation: Dictionary = _animations[_kind]
+	var index := int(floorf(_elapsed*float(animation.fps)))
+	if animation.loop: index %= animation.frames.size()
+	else: index = mini(index,animation.frames.size()-1)
+	_render(index)
+
 func _render(index: int) -> void:
 	if not _textures.has(_kind): return
 	sprite.texture = _textures[_kind][index]

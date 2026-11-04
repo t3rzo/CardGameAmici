@@ -3,7 +3,7 @@
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import GodotBattleView from './GodotBattleView';
-import { PauseReasons, selectGodotSnapshot, supportsGodotBattle, type LiveCue } from '@/lib/godot-battle';
+import { PauseReasons, recordGodotOutcome, selectGodotSnapshot, supportsGodotBattle, type LiveCue, type LiveBattleInput } from '@/lib/godot-battle';
 import { BattleTimeline } from '@/lib/battle-timeline';
 import { createUgoPassives, ugoStats, ugoCritChance, beginUgoTurn, rollUgoDie, recordUgoHit, recoverUgoDamage, useUltima, canUseUltima, markUgoAction, ugoPhase, ugoTurns, isUgoDomain, isUgoJackpot, isUgoRest } from '@/lib/game/ugo-cesarini-passives';
 import { createUgoAudio } from '@/lib/ugo-audio';
@@ -147,6 +147,7 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry, transformati
   const liveCues = useRef<LiveCue[]>([]);
   const b = useRef({
     godotLoading: false,
+    liveOutcome: '' as LiveBattleInput['outcome'],
     playerHp: player.health,
     enemyHp: enemy.stats.health,
     playerTurn: false,
@@ -234,7 +235,7 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry, transformati
       enemy:{name:enemy.nome,hp:state.enemyHp,maxHp:enemy.stats.health,attack:enemy.stats.attack,defense:enemy.stats.defense,speed:enemy.stats.speed},
       phase:state.ugo?ugoPhase(state.ugo):'normal',turn:state.ugo?.turn??0,luck:state.ugo?.luck??0,
       skill:{name:current?.nome??'',cooldown:state.cooldown},paused:pauseReasons.current.paused,
-      outcome:state.over?(state.enemyHp<=0?'victory':state.playerHp<=0?'defeat':'fled'):'',
+      outcome:state.liveOutcome,
       cues:[...ugoEvents.current,...liveCues.current].sort((a,b)=>a.id-b.id),
     },ugoClock.current?.now()??0);
   }
@@ -445,6 +446,7 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry, transformati
 
   function finish(victory: boolean) {
     if (b.current.over) return;
+    b.current.liveOutcome = recordGodotOutcome(b.current.liveOutcome,victory);
     b.current.over = true;
     ugoAudio.current?.setMusic(null); if (!ugoDeath.current) ugoAudio.current?.cutTail();
     b.current.ugoScene = null;
@@ -834,6 +836,7 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry, transformati
       b.current.trap = null;
       addLog('🏃 Sei fuggito!');
       b.current.over = true;
+      b.current.liveOutcome = recordGodotOutcome(b.current.liveOutcome,'fled');
       b.current.duo = clearDuoPassives(b.current.duo);
       b.current.antonio = clearAntonioEffects(b.current.antonio);
       combatAudio.current?.stop();ugoAudio.current?.setMusic(null);ugoAudio.current?.cutTail();

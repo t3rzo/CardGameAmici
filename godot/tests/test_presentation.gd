@@ -84,6 +84,30 @@ func run(tree: SceneTree) -> Array[String]:
 	tree.root.add_child(scene)
 	await tree.process_frame
 	scene.driver.set_process(false)
+	# The prototype must also sample poses from the presentation driver, not wall time.
+	var motion_event := {"kind":"attack","payload":{"side":"player","skill":"Attacco"},"visible_state":scene._visible.duplicate(true),"duration_ms":300}
+	scene._on_event(motion_event)
+	scene._on_progress(motion_event,150)
+	var pose_texture = scene.fighters.player.sprite.texture
+	scene.fighters.player._process(0.1)
+	if scene.fighters.player.sprite.texture != pose_texture: failures.append("Prototype root and pose must follow the same presentation clock")
+	scene._on_progress(motion_event,300)
+	var at_contact: Vector2 = scene.fighters.player.position
+	var hit_event := {"kind":"hit","payload":{"side":"enemy"},"duration_ms":300}
+	scene._on_progress(hit_event,0)
+	if scene.fighters.player.position.distance_to(at_contact)>0.01: failures.append("Attack-to-hit boundary must not jump the root")
+	scene._on_progress(hit_event,299)
+	if scene.fighters.player.position.distance_to(scene._home.player)>0.1: failures.append("Prototype return must decelerate at home")
+	scene._on_progress(hit_event,300)
+	if scene.fighters.player._kind != "idle": failures.append("Prototype recovery must finish with the idle pose")
+	scene.reset_encounter("natural")
+	var guard_event: Dictionary = motion_event.duplicate(true)
+	guard_event.payload.skill = "Scudo"
+	scene._on_event(guard_event)
+	scene._on_progress(guard_event,150)
+	scene._sequence_finished()
+	if scene.fighters.player._kind != "idle": failures.append("Non-damaging skills must recover even without a hit event")
+	scene.reset_encounter("natural")
 	var accepted := [0]
 	scene.command_accepted.connect(func(_id: int): accepted[0] += 1)
 	scene.reset_encounter("natural")

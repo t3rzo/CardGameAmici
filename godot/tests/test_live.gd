@@ -28,6 +28,31 @@ func run(tree: SceneTree) -> Array[String]:
 	packet.snapshot.paused = false
 	scene.accept_packet(packet)
 	if scene.video.is_playing(): failures.append("Late join must not restart the domain video")
+	# The body pose and root must share the host clock, including the recovery endpoint.
+	var movement = script.new()
+	tree.root.add_child(movement)
+	await tree.process_frame
+	movement.session = "motion"
+	var motion_packet := {"protocol":1,"type":"snapshot","session":"motion","revision":1,"snapshot":s.duplicate(true)}
+	motion_packet.snapshot.nowMs = 0
+	motion_packet.snapshot.cues = [{"id":10,"kind":"attack","side":"player","at":0,"duration":350}]
+	movement.accept_packet(motion_packet)
+	movement._now = 10
+	movement._draw_cues()
+	if movement.fighters.player.position.distance_to(movement._homes.player) > 0.01: failures.append("Attack must anticipate before translating the root")
+	movement._now = 250
+	movement._draw_cues()
+	var held_texture = movement.fighters.player.sprite.texture
+	movement.fighters.player._process(0.1)
+	if movement.fighters.player.sprite.texture != held_texture: failures.append("Host-sampled poses must not advance on an independent fighter clock")
+	movement._now = 349
+	movement._draw_cues()
+	if movement.fighters.player.position.distance_to(movement._homes.player) > 0.1: failures.append("Recovery must decelerate into home without a last-frame snap")
+	movement._now = 350
+	movement._draw_cues()
+	if movement.fighters.player._kind != "idle": failures.append("Pose must recover to idle when the host cue finishes")
+	if movement.fighters.player.position != movement._homes.player: failures.append("Completed root must return exactly to home")
+	movement.queue_free()
 	packet.revision = -1
 	if scene.accept_packet(packet): failures.append("Negative revisions must be rejected")
 	packet.revision = 4

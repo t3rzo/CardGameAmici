@@ -9,6 +9,7 @@ var _base_height := 208.0
 var _kind := "idle"
 var _elapsed := 0.0
 var _finished := false
+var _host_sampled := false
 @onready var sprite: Sprite2D = $Sprite
 
 func configure(info: Dictionary) -> void:
@@ -38,6 +39,7 @@ func set_display_height(height: float) -> void:
 
 func play_action(kind: String, _payload: Dictionary) -> void:
 	if not _animations.has(kind): kind = "idle"
+	_host_sampled = false
 	_kind = kind
 	_elapsed = 0
 	_finished = false
@@ -52,6 +54,22 @@ func play_action_at(kind: String, elapsed_ms: float) -> void:
 	else: index = mini(index,animation.frames.size()-1)
 	_render(index)
 
+# Pose and travel are sampled by the same presentation clock. No second timer.
+func sample_action(kind: String, elapsed_ms: float, duration_ms: float) -> void:
+	if not _animations.has(kind): return
+	if elapsed_ms >= duration_ms or duration_ms <= 0:
+		if _host_sampled and _kind == kind: play_action("idle", {})
+		return
+	_host_sampled = true
+	_kind = kind
+	_finished = false
+	var animation: Dictionary = _animations[kind]
+	var progress := clampf(elapsed_ms / duration_ms, 0, 1)
+	_render(mini(int(floorf(progress * animation.frames.size())), animation.frames.size()-1))
+
+func finish_sampled_action() -> void:
+	if _host_sampled: play_action("idle", {})
+
 func _render(index: int) -> void:
 	if not _textures.has(_kind): return
 	sprite.texture = _textures[_kind][index]
@@ -59,7 +77,7 @@ func _render(index: int) -> void:
 	sprite.offset = Vector2(offset_data[0], offset_data[1])
 
 func _process(delta: float) -> void:
-	if suspended or _animations.is_empty() or _finished: return
+	if suspended or _host_sampled or _animations.is_empty() or _finished: return
 	_elapsed += minf(delta, 0.1) * playback_speed
 	var animation: Dictionary = _animations[_kind]
 	var index := int(floorf(_elapsed * float(animation.fps)))

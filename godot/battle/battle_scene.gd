@@ -72,6 +72,7 @@ var _volume := 0.5
 var _home: Dictionary = {}
 var _active_attacker := ""
 var _dash := false
+var _attack_pose := "attack"
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -440,6 +441,7 @@ func _play(events: Array) -> void:
 	driver.play_events(queue, _reduced)
 
 func _sequence_finished() -> void:
+	for fighter in fighters.values(): fighter.finish_sampled_action()
 	_presenting = false
 	_cinematic.hide()
 	_video.stop()
@@ -490,7 +492,8 @@ func _on_event(event: Dictionary) -> void:
 			_restore_positions()
 			_active_attacker = str(event.payload.side)
 			_dash = event.payload.skill in ["Attacco", "Attacco base", "Furia"]
-			fighters[event.payload.side].play_action("attack" if event.payload.skill in ["Attacco", "Attacco base"] else "skill", event.payload)
+			_attack_pose = "attack" if event.payload.skill in ["Attacco", "Attacco base"] else "skill"
+			fighters[event.payload.side].sample_action(_attack_pose,0,float(event.duration_ms))
 			_status.text = str(event.payload.skill)
 		"die":
 			_badge.text = "DADO %d" % event.payload.face
@@ -550,16 +553,23 @@ func _on_event(event: Dictionary) -> void:
 			if event.payload.outcome == "defeat": _play_sfx("death")
 
 func _on_progress(event: Dictionary, elapsed_ms: float) -> void:
-	if event.kind == "attack" and _dash and not _active_attacker.is_empty():
-		var target := "enemy" if _active_attacker == "player" else "player"
-		var from: Vector2 = _home[_active_attacker]
-		var contact: Vector2 = _home[target] + Vector2(-90 if target == "enemy" else 90,0)
-		var progress := clampf((elapsed_ms/300.0-0.2)/0.8,0,1)
-		fighters[_active_attacker].position = from.lerp(contact,1-pow(1-progress,3))
-	elif event.kind == "hit" and _dash and not _active_attacker.is_empty():
-		var target := "enemy" if _active_attacker == "player" else "player"
-		var contact: Vector2 = _home[target] + Vector2(-90 if target == "enemy" else 90,0)
-		fighters[_active_attacker].position = contact.lerp(_home[_active_attacker],clampf(elapsed_ms/maxf(1,event.duration_ms),0,1))
+	if event.kind == "attack" and not _active_attacker.is_empty():
+		# Reserve the last 40% of the clip for the impact/recovery phase.
+		fighters[_active_attacker].sample_action(_attack_pose,elapsed_ms*0.6,float(event.duration_ms))
+		if _dash:
+			var target := "enemy" if _active_attacker == "player" else "player"
+			var from: Vector2 = _home[_active_attacker]
+			var contact: Vector2 = _home[target] + Vector2(-90 if target == "enemy" else 90,0)
+			var progress := elapsed_ms/maxf(1,float(event.duration_ms))
+			fighters[_active_attacker].position = from.lerp(contact,smoothstep(0.2,0.85,progress))
+	elif event.kind == "hit" and not _active_attacker.is_empty():
+		var duration := maxf(1,float(event.duration_ms))
+		fighters[_active_attacker].sample_action(_attack_pose,duration*0.6+elapsed_ms*0.4,duration)
+		fighters[event.payload.side].sample_action("hit",elapsed_ms,duration)
+		if _dash:
+			var target := "enemy" if _active_attacker == "player" else "player"
+			var contact: Vector2 = _home[target] + Vector2(-90 if target == "enemy" else 90,0)
+			fighters[_active_attacker].position = contact.lerp(_home[_active_attacker],smoothstep(0.1,1.0,elapsed_ms/duration))
 	elif event.kind == "domain":
 		_domain_title.text = "DOMAIN\nEXPANSION" if elapsed_ms >=1250 else "DOMAIN" if elapsed_ms >=600 else ""
 		_domain_subtitle.visible = elapsed_ms >=1550

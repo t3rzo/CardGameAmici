@@ -18,6 +18,7 @@ var _now := 0.0
 var _hidden := false
 var _host_paused := false
 var _attack: Dictionary = {}
+var _pose_cues: Dictionary = {}
 var _homes: Dictionary = {}
 var _window
 var _callback
@@ -126,16 +127,20 @@ func accept_packet(packet: Dictionary) -> bool:
 		var side: String = cue.get("side","player")
 		if not fighters.has(side): continue
 		if cue.kind in ["attack","skill"]:
-			fighters[side].play_action_at(cue.kind,_now-float(cue.at))
+			_pose_cues[side] = cue.duplicate()
 			if cue.kind == "attack": _attack = cue.duplicate()
-		elif cue.kind == "impact": fighters[side].play_action_at("hit",_now-float(cue.at))
-		elif cue.kind == "death": fighters.player.play_action("defeat",{})
+		elif cue.kind == "impact": _pose_cues[side] = cue.duplicate()
+		elif cue.kind == "death":
+			_pose_cues.erase("player")
+			fighters.player.play_action("defeat",{})
 		elif cue.kind == "domain" and not initial_packet and _now-cue.at < 100:
 			video.play()
 	if s.outcome != _outcome:
 		_outcome = s.outcome
 		if _outcome in ["victory","defeat"]:
-			fighters["enemy" if _outcome=="victory" else "player"].play_action("defeat",{})
+			var defeated := "enemy" if _outcome=="victory" else "player"
+			_pose_cues.erase(defeated)
+			fighters[defeated].play_action("defeat",{})
 	_draw_cues()
 	summary_changed.emit("%s %d/%d HP; %s %d/%d HP; %s; %s" % [s.player.name,s.player.hp,s.player.maxHp,s.enemy.name,s.enemy.hp,s.enemy.maxHp,s.phase,s.outcome])
 	return true
@@ -178,13 +183,18 @@ func _draw_cues() -> void:
 	_title.text = ""
 	_card.hide()
 	video.hide()
+	for side in _pose_cues.keys():
+		var pose: Dictionary = _pose_cues[side]
+		var elapsed := _now-float(pose.at)
+		fighters[side].sample_action("hit" if pose.kind == "impact" else pose.kind,elapsed,float(pose.duration))
+		if elapsed >= float(pose.duration): _pose_cues.erase(side)
 	for side in _homes: fighters[side].position = _homes[side]
 	if not _attack.is_empty():
 		var t := (_now-float(_attack.at))/maxf(1,float(_attack.duration))
 		if t>=0 and t<1:
 			var side: String = _attack.side
 			var target: String = "enemy" if side=="player" else "player"
-			var amount := sin(t*PI)
+			var amount := smoothstep(0.15,0.45,t) if t < 0.6 else 1.0-smoothstep(0.6,1.0,t)
 			fighters[side].position = _homes[side].lerp(_homes[target]+Vector2(-65 if target=="enemy" else 65,0),amount)
 	for cue in snapshot.cues:
 		var elapsed: float = _now-float(cue.at)

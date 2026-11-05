@@ -12,21 +12,22 @@ interface Props {
 export default function GodotBattleView(props:Props){
   const latest=useRef(props);latest.current=props;
   const frame=useRef<HTMLIFrameElement>(null);
-  const life=useRef(new GodotViewLifecycle());
+  const life=useRef(new GodotViewLifecycle(true));
   const [mode,setMode]=useState(life.current.mode);
-  const [token,setToken]=useState('');
+  const [token,setToken]=useState(`${props.session}-${life.current.attempt}`);
   const revision=useRef(0);
-  const stop=()=>{
-    life.current.stop();setMode('off');
-    latest.current.onActiveChange(false);latest.current.onPauseChange('godot-loading',false);
-  };
   const start=()=>{
     const attempt=life.current.begin();revision.current=0;
     setToken(`${props.session}-${attempt}`);setMode('loading');
     latest.current.onActiveChange(false);latest.current.onPauseChange('godot-loading',true);
   };
-  useEffect(()=>()=>{
-    life.current.stop();latest.current.onPauseChange('godot-loading',false);latest.current.onActiveChange(false);
+  useEffect(()=>{
+    // StrictMode replays setup after cleanup; never reuse a disposed attempt.
+    if(life.current.mode==='off')start();
+    else latest.current.onPauseChange('godot-loading',true);
+    return()=>{
+      life.current.stop();latest.current.onPauseChange('godot-loading',false);latest.current.onActiveChange(false);
+    };
   },[]);
   useEffect(()=>{
     if(mode!=='loading'&&mode!=='ready')return;
@@ -61,8 +62,7 @@ export default function GodotBattleView(props:Props){
   },[mode,token]);
   return <section className="rs-live-view" aria-label="Visuale del combattimento">
     <div className="rs-live-view-actions">
-      {mode==='off'?<button type="button" onClick={start}>Apri Arena 2D</button>:<button type="button" onClick={stop}>Usa visuale classica</button>}
-      <span>{mode==='ready'?'Arena 2D · incontro reale':mode==='loading'?'Caricamento Arena 2D… Lo scontro è in pausa.':mode==='error'?'Arena 2D non disponibile. Puoi continuare con la visuale classica.':'Visuale 2D disponibile per questo incontro.'}</span>
+      <span role="status">{mode==='ready'?'Arena 2D · incontro reale':mode==='loading'?'Caricamento Arena 2D… Lo scontro è in pausa.':'Arena 2D non disponibile. Puoi continuare con la visuale classica.'}</span>
       {mode==='error'&&<button type="button" onClick={start}>Riprova Arena 2D</button>}
     </div>
     {(mode==='loading'||mode==='ready')&&<div className="rs-live-frame" aria-busy={mode==='loading'}>

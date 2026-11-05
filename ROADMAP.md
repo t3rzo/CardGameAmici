@@ -4,6 +4,8 @@ Ogni task va verificato sul codice corrente prima di implementarlo: le note potr
 
 ## Strada Godot web — richiesta del 2026-10-31, checkout dedicato
 
+- Priorità aggiornata2026-11-05: set mappe approvato; pubblicazione manuale di duo/Matteo/mappe e arena automatica dove il cast è pronto,con recupero tecnico classico. Poi Michele Castaldo base/SS3 con modelli approvati e standard24frame; [direzione generale](docs/DIREZIONE-GIOCO.md). Il controllo diretto dei personaggi resta una possibilità futura da progettare separatamente.
+
 - Priorità2026-11-05: [sei ambientazioni più cinque boss](art/stage-maps/README.md) prodotti e verificati localmente secondo design approvato; tutte le zone nel classico,Godot mantiene il cast supportato. Galleria pronta per revisione artistica,19testNode/suiteGodot/typecheck/build/browser e runtime2a1c4123657fe83e verificati; limiti e13FAIL storici documentati,cinque località runtime finali PASS. Dopo revisione approfondita del set: Michele Castaldo con lo [standard base24frame](docs/SPRITE-STANDARD.md) del duo e Matteo. Nessun nuovo sottolivello,video/API a pagamento o pubblicazione di questo lotto.
 - [x] Design migrazione dell'intero gioco approvato; combattimento a turni, landscape mobile, fighter pixel per carta, entrambi i personaggi nelle carte duo (correzione2026-11-05), carte cinematiche e arena modificabile, nemici attuali senza domini.
 - [ ] Prima milestone: prototipo Ugo/Matteo implementato localmente, regole1043vettori e scene8frame verificate; prove fisiche e accettazione ancora pendenti. [Piano originale](docs/superpowers/plans/2026-10-31-godot-first-battle.md).

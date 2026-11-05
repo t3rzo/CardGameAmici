@@ -57,6 +57,20 @@ test('duplicate readiness, timeout and stale attempts cannot revive a disposed r
   assert.equal(view.reply('ready',second),false);
   view.stop();assert.equal(view.mode,'off');
 });
+test('default sprite view starts loading immediately and can recover once from failure',()=>{
+  const view=new GodotViewLifecycle(true);
+  assert.equal(view.mode,'loading');
+  const first=view.attempt;
+  assert.ok(first>0);
+  assert.equal(view.reply('error',first),true);
+  assert.equal(view.reply('ready',first),false);
+  const retry=view.begin();
+  assert.ok(retry>first);
+  assert.equal(view.reply('ready',first),false);
+  assert.equal(view.reply('ready',retry),true);
+  view.stop();
+  assert.equal(view.reply('ready',retry),false);
+});
 test('the first authoritative settlement wins, including a simultaneous reflected KO',()=>{
   const outcome=recordGodotOutcome('',false);
   const shown=selectGodotSnapshot({...input,player:{...input.player,hp:0},enemy:{...input.enemy,hp:0},outcome,cues:[]},300);

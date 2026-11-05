@@ -52,6 +52,7 @@ export class PauseReasons {
 export class GodotViewLifecycle {
   mode:'off'|'loading'|'ready'|'error'='off';
   attempt=0;
+  constructor(autoStart=false){if(autoStart)this.begin();}
   begin(){this.mode='loading';return ++this.attempt;}
   reply(type:'ready'|'error',attempt:number){
     if(attempt!==this.attempt||this.mode==='off'||this.mode==='error'||(type==='ready'&&this.mode!=='loading'))return false;

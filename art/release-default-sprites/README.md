@@ -9,3 +9,5 @@ Browser locale Next production127.0.0.1:3199 con salvataggio sintetico della pre
 Errore simulato temporaneamente nel solo HTML runtime locale: messaggio error autenticato per origine/window/sessione. Classico e retry visibili; dopo il ritardo iniziale Attacca abilitato. Ripristinati byte originali e verificato package_web --check; Riprova ripristina Godot. Nessuna variante QA pubblicata. Console warn/error catturata alla fine:vuota. Dispositivi fisici,FPS e timeout reale40s non misurati; timeout/scarto tentativi vecchi coperti dai test lifecycle.
 
 Screenshot: [mobile](automatic-mobile.png),[errore](error-recovery.png),[desktop](automatic-desktop.png). Produzione e SHA registrati nel resoconto del rilascio dopo verifica remota.
+
+Primo tentativo remoto fermato prima della pubblicazione: esclusione `godot/` troppo ampia eliminava anche `tools/godot/package_core.mjs`. Corretto con pattern ancorati alla root. `vercel deploy --dry --json` prima riproduce l'esclusione,poi include il validatore; build eseguita su fixture dei295file effettivi di upload PASS. Nessuna regressione delle regole; correzione del solo packaging richiede un commit/push aggiuntivo al lotto.

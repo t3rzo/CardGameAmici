@@ -1,9 +1,9 @@
 # Authoring sources and local QA are kept in Git, not uploaded with the site.
-art/
-godot/
-docs/
-tests/
-.superpowers/
-.tools/
-.agents/
-.codex/
+/art/
+/godot/
+/docs/
+/tests/
+/.superpowers/
+/.tools/
+/.agents/
+/.codex/

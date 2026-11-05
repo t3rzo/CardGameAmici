@@ -1,0 +1,248 @@
+{
+  "schema": "generate2dmap.scene_guide.v1",
+  "tool": {
+    "name": "scene_layout_guide",
+    "version": "0.4.0"
+  },
+  "stage": {
+    "path": "../planned-stage.json",
+    "sha256": "4ec710a3757af0a75c0057f4b403259ec0bd9a5654c8a82b122ec5153be4202c",
+    "bytes": 1068
+  },
+  "canvas": [
+    1536,
+    864
+  ],
+  "guide": {
+    "path": "guide.png",
+    "sha256": "91a9e367e5b9f8d3a0e9362ced87da163ec45010e8d1f58a754206567661536c",
+    "bytes": 36430
+  },
+  "promptBlock": {
+    "path": "prompt-block.txt",
+    "sha256": "156d64b2207fde155f32868b202160b905bc269d3bbb8c69e93c549144791705",
+    "bytes": 1510
+  },
+  "percent": {
+    "ground": {
+      "box": [
+        0,
+        72,
+        100,
+        100
+      ],
+      "polygons": [
+        [
+          [
+            0,
+            72
+          ],
+          [
+            100,
+            72
+          ],
+          [
+            100,
+            100
+          ],
+          [
+            0,
+            100
+          ]
+        ]
+      ]
+    },
+    "band": {
+      "y": [
+        80,
+        95
+      ],
+      "x": [
+        0,
+        100
+      ]
+    },
+    "alwaysVisible": [
+      13,
+      35,
+      87,
+      95
+    ],
+    "slots": [
+      {
+        "id": "H1",
+        "role": "hero",
+        "x": 20,
+        "y": 87
+      },
+      {
+        "id": "H2",
+        "role": "hero",
+        "x": 32,
+        "y": 87
+      },
+      {
+        "id": "E1",
+        "role": "enemy",
+        "x": 75,
+        "y": 87
+      }
+    ],
+    "approach": [
+      {
+        "x": 50,
+        "y": 87
+      }
+    ],
+    "landmarks": [],
+    "surfaces": []
+  },
+  "forbiddenInWalk": [
+    "people, characters, creatures or silhouettes",
+    "trees, tall shrubs, grass clumps or hedges",
+    "lamps, lanterns, pillars, posts or statues",
+    "furniture, tables, crates, barrels or piles",
+    "stairs, steps, ledges or raised platforms",
+    "walls, fences, railings, gates or balustrades",
+    "ponds, puddles, wells or streams",
+    "boats, carts or vehicles",
+    "loose items: tools, bottles, rope, debris or pickups",
+    "large cast shadows",
+    "text, signs, symbols, labels or UI"
+  ],
+  "bakedContent": {
+    "actors": false,
+    "collectibles": false
+  },
+  "qa": {
+    "status": "pass",
+    "method": "scene_layout_guide: the stage's UV geometry drawn at sourceSize and restated in whole percent; the plan checked with validate_stage's static checks (footprint point-in-polygon tests of every slot against ground, landmarks and water; polygon simplicity; effect overlaps).",
+    "notProven": [
+      "The guide and prompt describe the plan; they do not make an image model follow it. Measure the returned plate, fix sourceSize and the polygons after looking at it, then run validate_stage.py on the real plate.",
+      "Percentages are rounded to whole percent; the stage file keeps the exact values.",
+      "The always-visible area assumes the stage's fit and objectPosition at the two ends of reviewedAspectRange."
+    ],
+    "checks": [
+      {
+        "id": "ground polygons are simple",
+        "status": "pass",
+        "value": null,
+        "threshold": null
+      },
+      {
+        "id": "slots stand on ground",
+        "status": "pass",
+        "value": null,
+        "threshold": {
+          "footRadius": 0.01,
+          "ySquash": 0.58
+        }
+      },
+      {
+        "id": "slots avoid walk-protected regions",
+        "status": "pass",
+        "value": null,
+        "threshold": {
+          "footRadius": 0.01,
+          "ySquash": 0.58
+        }
+      },
+      {
+        "id": "slots stay off water",
+        "status": "pass",
+        "value": null,
+        "threshold": {
+          "footRadius": 0.01,
+          "ySquash": 0.58
+        }
+      },
+      {
+        "id": "slots inside playableBand",
+        "status": "pass",
+        "value": null,
+        "threshold": [
+          0.8,
+          0.95
+        ]
+      },
+      {
+        "id": "approach points are standable",
+        "status": "pass",
+        "value": null,
+        "threshold": {
+          "footRadius": 0.01,
+          "ySquash": 0.58
+        }
+      },
+      {
+        "id": "slot footprints do not overlap",
+        "status": "pass",
+        "value": null,
+        "threshold": {
+          "footprintPx": [
+            30.72,
+            17.8176
+          ]
+        }
+      },
+      {
+        "id": "effects avoid motion-protected regions",
+        "status": "pass",
+        "value": null,
+        "threshold": null
+      },
+      {
+        "id": "water stays off ground polygons",
+        "status": "pass",
+        "value": null,
+        "threshold": "split the ground polygon around the water: a runtime that tests only groundPolygons would let actors stand in it (validate_stage also tests ripple polygons)"
+      },
+      {
+        "id": "bakedContent declared",
+        "status": "pass",
+        "value": {
+          "painted": []
+        },
+        "threshold": null
+      },
+      {
+        "id": "slots always on screen",
+        "status": "pass",
+        "value": null,
+        "threshold": {
+          "alwaysVisibleUv": [
+            0.1297,
+            0.3472,
+            0.8703,
+            0.9481
+          ],
+          "note": "cropped slots rely on the runtime layout moving actors (see validate_stage.py)"
+        }
+      }
+    ],
+    "inputs": [
+      {
+        "path": "../planned-stage.json",
+        "sha256": "4ec710a3757af0a75c0057f4b403259ec0bd9a5654c8a82b122ec5153be4202c",
+        "bytes": 1068
+      }
+    ],
+    "outputs": [
+      {
+        "path": "guide.png",
+        "sha256": "91a9e367e5b9f8d3a0e9362ced87da163ec45010e8d1f58a754206567661536c",
+        "bytes": 36430
+      },
+      {
+        "path": "prompt-block.txt",
+        "sha256": "156d64b2207fde155f32868b202160b905bc269d3bbb8c69e93c549144791705",
+        "bytes": 1510
+      }
+    ],
+    "tool": {
+      "name": "scene_layout_guide",
+      "version": "0.4.0"
+    }
+  },
+  "warnings": []
+}

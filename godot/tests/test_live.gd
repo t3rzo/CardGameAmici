@@ -93,6 +93,41 @@ func run(tree: SceneTree) -> Array[String]:
 	opening.accept_packet(resume_packet)
 	if not opening.find_children("*","VideoStreamPlayer",true,false).is_empty(): failures.append("Even first snapshots must have no domain film")
 	opening.queue_free()
+	var maps = script.new()
+	tree.root.add_child(maps)
+	await tree.process_frame
+	maps.session = "maps"
+	var map_packet := {"protocol":1,"type":"snapshot","session":"maps","revision":1,"snapshot":s.duplicate(true)}
+	map_packet.snapshot.cues = []
+	for item in [
+		["città",false,"normal","","citta-normal"],
+		["città",false,"domain","","domain"],
+		["città",false,"rest","","citta-normal"],
+		["foresta",true,"normal","","foresta-boss"],
+		["foresta",true,"jackpot","","domain"],
+		["foresta",true,"jackpot","victory","foresta-boss"],
+	]:
+		map_packet.revision += 1
+		map_packet.snapshot.scene = {"zoneId":item[0],"isBoss":item[1]}
+		map_packet.snapshot.phase = item[2]
+		map_packet.snapshot.outcome = item[3]
+		if not maps.accept_packet(map_packet): failures.append("Valid themed scene must be accepted")
+		var texture = maps._arena.get_node("Backdrop").texture
+		var expected: String = "res://assets/battle/arena-atlas.png" if item[4]=="domain" else "res://assets/battle/maps/%s.png" % item[4]
+		var actual: String = texture.atlas.resource_path if texture is AtlasTexture else texture.resource_path
+		if actual != expected: failures.append("Zone/boss/domain restore mismatch: " + str(item))
+	for invalid in [null,[],"città",{}, {"zoneId":"missing","isBoss":false},{"zoneId":"foresta","isBoss":"true"}]:
+		map_packet.revision += 1
+		map_packet.snapshot.scene = invalid
+		if maps.accept_packet(map_packet): failures.append("Malformed scene metadata must be rejected: " + str(invalid))
+	map_packet.revision += 1
+	map_packet.snapshot.erase("scene")
+	map_packet.snapshot.phase = "normal"
+	map_packet.snapshot.outcome = ""
+	if not maps.accept_packet(map_packet): failures.append("Legacy scene-less packet must remain compatible")
+	var legacy_texture = maps._arena.get_node("Backdrop").texture
+	if legacy_texture.resource_path != "res://assets/battle/maps/foresta-normal.png": failures.append("Legacy scene must restore forest normal")
+	maps.queue_free()
 	scene.queue_free()
 	await tree.process_frame
 	return failures

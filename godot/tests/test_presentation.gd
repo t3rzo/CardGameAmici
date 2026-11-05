@@ -81,6 +81,23 @@ func run(tree: SceneTree) -> Array[String]:
 					failures.append("Feet must land on stone floor in %s at %s, source y=%s" % [renderer,viewport,source_y])
 		grounded.queue_free()
 		await tree.process_frame
+	# Every new plate must project its authored root correctly, including wide crops.
+	var arena = load("res://battle/arena.tscn").instantiate()
+	tree.root.add_child(arena)
+	await tree.process_frame
+	var maps: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/battle/maps.json"))
+	for zone in maps.zones:
+		for boss in [false,true]:
+			arena.show_scene(zone.id,boss,"normal")
+			var texture: Texture2D = arena.get_node("Backdrop").texture
+			if texture.get_size() != Vector2(640,360): failures.append("Themed backgrounds must use the shared logical canvas")
+			for view in [Vector2(1280,720),Vector2(844,390),Vector2(704,238),Vector2(316,240)]:
+				var root: float = arena.layout_stage(view)
+				var backdrop: TextureRect = arena.get_node("Backdrop")
+				var projected: float = backdrop.position.y + backdrop.size.y * 0.87
+				if absf(root-projected)>0.01 or root>view.y or root<view.y*0.80: failures.append("Themed plate floor/root must agree in every viewport")
+	arena.queue_free()
+	await tree.process_frame
 	var scene_script = load("res://battle/battle_scene.gd")
 	if scene_script == null:
 		failures.append("Playable battle scene is missing")

@@ -1,6 +1,6 @@
 # Mappe degli stage — ricognizione del 2026-11-05
 
-Stato: ambito confermato dall'utente: sei ambientazioni più cinque varianti boss. Nessuna nuova mappa generata o integrata. [Design completo](superpowers/specs/2026-11-05-stage-maps-design.md) pronto per approvazione.
+Stato: ambito e [design completo](superpowers/specs/2026-11-05-stage-maps-design.md) approvati dall'utente. Sei ambientazioni più cinque varianti boss implementate e verificate localmente: [consegna e QA](../art/stage-maps/README.md). La ricognizione sotto descrive il punto di partenza,prima della produzione.
 
 ## Risultato atteso
 

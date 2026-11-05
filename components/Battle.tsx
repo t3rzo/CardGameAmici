@@ -17,6 +17,7 @@ import './redesign/ugo-hakari.css';
 import { useEffect, useId, useReducer, useRef, useState } from 'react';
 import { useGame } from './GameProvider';
 import BattleRewards from './BattleRewards';
+import { BattleScenery } from './BattleScenery';
 import SafeImg from './SafeImg';
 import CatalogFrame from './redesign/CatalogFrame';
 import { Glyph } from './redesign/RisonanzaUI';
@@ -231,6 +232,7 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry, transformati
     const state=b.current,stats=combatStats();
     const current=SKILLS[skillKeys[state.skillIdx%skillKeys.length]];
     return selectGodotSnapshot({
+      scene:{zoneId:zone.id,isBoss:rewards.isBoss},
       player:{name,hp:state.playerHp,maxHp:player.health,attack:stats.attack,defense:shieldDefense(stats.defense,state.shield),speed:stats.speed},
       enemy:{name:enemy.nome,hp:state.enemyHp,maxHp:enemy.stats.health,attack:enemy.stats.attack,defense:enemy.stats.defense,speed:enemy.stats.speed},
       phase:state.ugo?ugoPhase(state.ugo):'normal',turn:state.ugo?.turn??0,luck:state.ugo?.luck??0,
@@ -925,7 +927,7 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry, transformati
       </div>}
       <div className="rs-combat-stage" data-godot={liveActive} data-impact={shaking ?? 'none'} data-ssj3={transformed} data-canine={canineForm} data-ugo-phase={b.current.ugo && !over ? ugoPhase(b.current.ugo) : undefined} aria-busy={transforming}>
         {transforming && !b.current.ugo && (b.current.antonio?.reinforcements === 'charging' ? <CanineActivation /> : <MicheleTransformation />)}
-        <ArenaScenery zone={zone.id} />
+        <BattleScenery zone={zone.id} isBoss={rewards.isBoss} />
         {b.current.ugo && !liveActive && <UgoFeverCanvas events={ugoEvents.current} phase={ugoPhase(b.current.ugo)} charge={b.current.ugo.charge} luck={b.current.ugo.luck} turns={ugoTurns(b.current.ugo)} turn={b.current.ugo.turn} getTime={() => ugoClock.current?.now() ?? 0} over={over} />}
         <div className="rs-arena-heading"><span className="rs-arena-rule"><Glyph name="sword" size={16} />Duello a turni</span><div className="rs-turn-status" role="status" data-ready={ready}><span />{turnText}</div><span className="rs-arena-rule">{player.speed >= enemy.stats.speed ? 'Prima mossa: tua' : 'Prima mossa: nemico'}</span></div>
         {supportsGodotBattle(name,enemy.nome,zone.id)&&<GodotBattleView session={liveSession} getSnapshot={liveSnapshot} getNow={()=>ugoClock.current?.now()??0} onPauseChange={pauseLive} onActiveChange={setLiveActive} />}
@@ -1013,12 +1015,6 @@ function CombatStats({ name, stats }: { name: string; stats: Stats }) {
 
 function HealthBar({ name, current, max, percent }: { name: string; current: number; max: number; percent: number }) {
   return <div className={`rs-combat-health${percent < 30 ? ' is-low' : ''}`}><div><span>HP</span><span>{Math.max(0, current)} <small>/ {max}</small></span></div><div className="rs-combat-health-track" role="progressbar" aria-label={`HP di ${name}`} aria-valuemin={0} aria-valuemax={max} aria-valuenow={Math.max(0, current)}><span className="rs-hp-trail" style={{ width: `${percent}%` }} /><span className="rs-hp-current" style={{ width: `${percent}%` }} /></div></div>;
-}
-
-function ArenaScenery({ zone }: { zone: string }) {
-  return <div className="rs-arena-scenery" aria-hidden="true"><div className="rs-arena-horizon" /><div className="rs-arena-floor" /><svg className="rs-arena-landscape" viewBox="0 0 1200 440" preserveAspectRatio="xMidYMax slice">
-    {zone === 'foresta' ? <g>{[30,130,230,350,470,750,870,990,1090,1190].map((x,i) => <path key={x} d={`M${x} ${140+(i%3)*25}l-65 150h35l-55 80h68v70h34v-70h68l-55-80h35Z`} />)}</g> : zone === 'città' ? <g>{[0,120,240,360,840,960,1080].map((x,i) => <path key={x} d={`M${x} 440V${220+(i%3)*30}l50-45 50 45v220M${x+30} 285h40v35h-40ZM${x+30} 355h40v85`} />)}</g> : <g><path d="M460 440V100h35V65h40v35h35v340M630 440V100h35V65h40v35h35v340M570 170h60v270M565 170l35-55 35 55" /></g>}
-  </svg></div>;
 }
 
 function BattleResult({ outcome, name, enemyName, zoneName, onRetry, onNavigate }: { outcome: Outcome; name: string; enemyName: string; zoneName: string; onRetry: () => void; onNavigate: (href: string) => void }) {

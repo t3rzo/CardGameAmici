@@ -78,6 +78,10 @@ func accept_packet(packet: Dictionary) -> bool:
 			if not (number is int or number is float) or not is_finite(float(number)) or number < 0: return false
 	if not s.get("cues") is Array or s.cues.size()>24 or not s.get("phase") in ["normal","domain","jackpot","rest"]: return false
 	if not s.get("outcome") in ["","victory","defeat","fled"] or not s.get("paused") is bool: return false
+	if s.has("scene"):
+		var stage = s.scene
+		if not stage is Dictionary or not stage.get("zoneId") is String or not stage.get("isBoss") is bool: return false
+		if not _arena.has_zone(stage.zoneId): return false
 	var now = s.get("nowMs")
 	if not (now is int or now is float) or not is_finite(float(now)) or now < 0: return false
 	for cue in s.cues:
@@ -101,11 +105,9 @@ func accept_packet(packet: Dictionary) -> bool:
 	_host_paused = s.paused
 	set_hidden(_hidden)
 	_arena.show()
-	var atlas := AtlasTexture.new()
-	atlas.atlas = load(_meta.arena.texture)
-	var region: Array = _meta.arena.domain if s.phase in ["domain","jackpot"] and s.outcome.is_empty() else _meta.arena.normal
-	atlas.region = Rect2(region[0],region[1],region[2],region[3])
-	_arena.get_node("Backdrop").texture = atlas
+	var stage: Dictionary = s.get("scene",{"zoneId":"foresta","isBoss":false})
+	if _arena.show_scene(stage.zoneId,stage.isBoss,s.phase if s.outcome.is_empty() else "normal"):
+		layout_for_size(get_viewport_rect().size)
 	for cue in s.cues:
 		if _seen.has(cue.id): continue
 		_seen[cue.id] = true

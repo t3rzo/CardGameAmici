@@ -1,0 +1,223 @@
+{
+  "schema": "generate2dmap.edit_locality.v1",
+  "status": "fail",
+  "method": "edit_locality_check: before-space comparison at 640x360 (identity transform, Lanczos), 3x3 box blur, per-pixel peak channel difference > 24 counts as changed; per region: changed fraction, mean absolute difference and 8-connected change components.",
+  "notProven": [
+    "Locality only: the tool does not judge whether the intended edit looks right, only where pixels changed.",
+    "Changes below --pixel-threshold after the blur (soft relighting, slight blur or sharpening) pass unless they raise a region's mean difference above --max-mae.",
+    "A resized variant is compared through the given transform with Lanczos resampling; a generator that also shifted, rotated or warped the picture shows up as change everywhere, and a sub-pixel misregistration as change along edges.",
+    "Regions are the given UV boxes and polygons; content that should have been protected but was not listed is only covered by the outside-edit check (when --edit-box is given)."
+  ],
+  "checks": [
+    {
+      "id": "transform recorded",
+      "status": "pass",
+      "value": {
+        "kind": "identity",
+        "scale": [
+          1.0,
+          1.0
+        ],
+        "src_rect": [
+          0.0,
+          0.0,
+          640.0,
+          360.0
+        ],
+        "out_size": [
+          640,
+          360
+        ],
+        "map": "out = (src - src_rect[0:2]) * scale",
+        "aspectDistortion": 0.0
+      },
+      "threshold": {
+        "maxAspectDistortion": 0.01
+      }
+    },
+    {
+      "id": "protected band y0.72-1 unchanged",
+      "status": "fail",
+      "value": {
+        "pixels": 64640,
+        "changedPx": 0,
+        "changedFraction": 0.0,
+        "mae": 3.0415,
+        "p99": 12.2222,
+        "largestComponentPx": 0,
+        "components": [],
+        "minComponentPx": 115.2
+      },
+      "threshold": {
+        "pixelThreshold": 24.0,
+        "maxChangedFraction": 0.002,
+        "maxMae": 3.0,
+        "minComponentPx": 115.2
+      }
+    },
+    {
+      "id": "outside the edit unchanged",
+      "status": "pass",
+      "value": {
+        "pixels": 60800,
+        "changedPx": 0,
+        "changedFraction": 0.0,
+        "mae": 2.9301,
+        "p99": 11.0,
+        "largestComponentPx": 0,
+        "components": [],
+        "minComponentPx": 115.2
+      },
+      "threshold": {
+        "pixelThreshold": 24.0,
+        "maxChangedFraction": 0.002,
+        "maxMae": 3.0,
+        "minComponentPx": 115.2
+      }
+    },
+    {
+      "id": "edit is visible",
+      "status": "pass",
+      "value": {
+        "changedPx": 160362,
+        "mae": 72.5285
+      },
+      "threshold": "> 0 changed pixels"
+    },
+    {
+      "id": "changes overall",
+      "status": "pass",
+      "value": {
+        "pixels": 230400,
+        "changedPx": 164833,
+        "changedFraction": 0.7154,
+        "mae": 52.8826,
+        "p99": 191.3333,
+        "largestComponentPx": 164823,
+        "components": [
+          {
+            "areaPx": 164823,
+            "box": [
+              0,
+              0,
+              640,
+              259
+            ],
+            "uv": [
+              0.0,
+              0.0,
+              1.0,
+              0.7194
+            ]
+          },
+          {
+            "areaPx": 6,
+            "box": [
+              34,
+              212,
+              38,
+              214
+            ],
+            "uv": [
+              0.0531,
+              0.5889,
+              0.0594,
+              0.5944
+            ]
+          },
+          {
+            "areaPx": 4,
+            "box": [
+              36,
+              198,
+              39,
+              200
+            ],
+            "uv": [
+              0.0563,
+              0.55,
+              0.0609,
+              0.5556
+            ]
+          }
+        ],
+        "minComponentPx": 115.2
+      },
+      "threshold": "with no --edit-box, look at every change component"
+    }
+  ],
+  "inputs": [
+    {
+      "path": "../../../../../public/images/battle-maps/citta-normal.png",
+      "sha256": "7ee94e4f891f91b8e36d5cfac1705e41111695279e15ede11ce8525a78e61107",
+      "bytes": 530881
+    },
+    {
+      "path": "../../../../../public/images/battle-maps/citta-boss.png",
+      "sha256": "5975f2f645429d0a6fb4be1284f7df9d12f2ba867e4f5dfbe878cbe38a375dc5",
+      "bytes": 492529
+    }
+  ],
+  "outputs": [
+    {
+      "path": "locality-diff.png",
+      "sha256": "2883ea9cec5d60c330cbc76716501de4a3c1a9a3a781c2de3b89ae5dfab793ee",
+      "bytes": 167820
+    }
+  ],
+  "tool": {
+    "name": "edit_locality_check",
+    "version": "0.4.0"
+  },
+  "transform": {
+    "kind": "identity",
+    "scale": [
+      1.0,
+      1.0
+    ],
+    "src_rect": [
+      0.0,
+      0.0,
+      640.0,
+      360.0
+    ],
+    "out_size": [
+      640,
+      360
+    ],
+    "map": "out = (src - src_rect[0:2]) * scale"
+  },
+  "comparison": {
+    "space": "before",
+    "size": [
+      640,
+      360
+    ],
+    "blur": 1,
+    "pixelThreshold": 24.0,
+    "exact": false
+  },
+  "regions": [
+    {
+      "id": "band y0.72-1",
+      "origin": "cli",
+      "kind": "box",
+      "uv": [
+        0.0,
+        0.72,
+        1.0,
+        1.0
+      ],
+      "status": "fail"
+    }
+  ],
+  "editBoxes": [
+    [
+      0.0,
+      0.0,
+      1.0,
+      0.7
+    ]
+  ],
+  "warnings": []
+}

@@ -1,0 +1,100 @@
+{
+  "schema": 1,
+  "sourceSize": [
+    640,
+    360
+  ],
+  "groundV": 0.87,
+  "zones": [
+    {
+      "id": "foresta",
+      "title": "Foresta di Marzabot",
+      "normal": {
+        "id": "foresta-normal",
+        "src": "/images/battle-maps/foresta-normal.png",
+        "godotTexture": "res://assets/battle/maps/foresta-normal.png",
+        "sha256": "b9a246e6499322227c0d12311b12e24e8a5089b609244302902a4a10587331ca"
+      },
+      "boss": {
+        "id": "foresta-boss",
+        "src": "/images/battle-maps/foresta-boss.png",
+        "godotTexture": "res://assets/battle/maps/foresta-boss.png",
+        "sha256": "9cbede9c75b719f9e0bf6ad45fc813454b3ca42376c372047cdd357feba4c649"
+      }
+    },
+    {
+      "id": "città",
+      "title": "Città di Napoli",
+      "normal": {
+        "id": "citta-normal",
+        "src": "/images/battle-maps/citta-normal.png",
+        "godotTexture": "res://assets/battle/maps/citta-normal.png",
+        "sha256": "7ee94e4f891f91b8e36d5cfac1705e41111695279e15ede11ce8525a78e61107"
+      },
+      "boss": {
+        "id": "citta-boss",
+        "src": "/images/battle-maps/citta-boss.png",
+        "godotTexture": "res://assets/battle/maps/citta-boss.png",
+        "sha256": "d83920f450bd620d11e9d4602121a9bbe2c3223e3ba12e8d093bcf1c9e9887a7"
+      }
+    },
+    {
+      "id": "torre",
+      "title": "Torre del Cazzeggio",
+      "normal": {
+        "id": "torre-normal",
+        "src": "/images/battle-maps/torre-normal.png",
+        "godotTexture": "res://assets/battle/maps/torre-normal.png",
+        "sha256": "297c9e982ebd7c583139c0637323205f3402859c18ab612d3c9e65c6734ab819"
+      },
+      "boss": {
+        "id": "torre-boss",
+        "src": "/images/battle-maps/torre-boss.png",
+        "godotTexture": "res://assets/battle/maps/torre-boss.png",
+        "sha256": "70811dfc75fea12c427031f7748b05c729e55e12f74640e174a9842e2b5a32cf"
+      }
+    },
+    {
+      "id": "lungomare",
+      "title": "Lungomare del Parthenopeo",
+      "normal": {
+        "id": "lungomare-normal",
+        "src": "/images/battle-maps/lungomare-normal.png",
+        "godotTexture": "res://assets/battle/maps/lungomare-normal.png",
+        "sha256": "83f79b886fd4755181071eac3d22ea66918a71726fa7b86bf692fb960e22105f"
+      },
+      "boss": {
+        "id": "lungomare-boss",
+        "src": "/images/battle-maps/lungomare-boss.png",
+        "godotTexture": "res://assets/battle/maps/lungomare-boss.png",
+        "sha256": "45a85a25e7f3c5215dc79c9377933cb08fec9553553908a04c3404666cb8fa60"
+      }
+    },
+    {
+      "id": "trono",
+      "title": "Trono dell’Ammiraglio",
+      "normal": {
+        "id": "trono-normal",
+        "src": "/images/battle-maps/trono-normal.png",
+        "godotTexture": "res://assets/battle/maps/trono-normal.png",
+        "sha256": "ef7d9cfcec28574664217ca04094311bd98a8ff25e71ee03161f85d36eea9f34"
+      },
+      "boss": {
+        "id": "trono-boss",
+        "src": "/images/battle-maps/trono-boss.png",
+        "godotTexture": "res://assets/battle/maps/trono-boss.png",
+        "sha256": "8e06addee339908fd425e2a5ec81311effd8cd6d06f001dcf0b6d44c3429a25f"
+      }
+    },
+    {
+      "id": "prova",
+      "title": "Combattimento di prova",
+      "normal": {
+        "id": "prova-normal",
+        "src": "/images/battle-maps/prova-normal.png",
+        "godotTexture": "res://assets/battle/maps/prova-normal.png",
+        "sha256": "0db9344c08b471e2f205ae40d0deac3256dc7719e0efe40334d6f0ae8d02fe2f"
+      }
+    }
+  ]
+}

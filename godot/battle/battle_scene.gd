@@ -588,11 +588,7 @@ func _on_progress(event: Dictionary, elapsed_ms: float) -> void:
 
 func _set_arena_phase(phase: String) -> void:
 	current_arena_phase = phase
-	var region: Array = _meta.arena.domain if phase in ["domain","jackpot"] else _meta.arena.normal
-	var atlas := AtlasTexture.new()
-	atlas.atlas = load(_meta.arena.texture)
-	atlas.region = Rect2(region[0],region[1],region[2],region[3])
-	_backdrop.texture = atlas
+	if _arena.show_scene(encounter.zone.id,true,phase): layout_for_size(get_viewport_rect().size)
 	_arena.get_node("Tint").color = Color(0.2,0.55,0.25,0.08) if phase == "jackpot" else Color.TRANSPARENT
 	if phase not in ["domain","jackpot"]: _play_music("")
 

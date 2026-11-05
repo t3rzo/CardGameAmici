@@ -1,6 +1,6 @@
 # Undici fondali di battaglia a tema
 
-Data: 2026-11-05. Stato: design proposto, in attesa di approvazione. L'utente ha approvato l'ambito **sei ambientazioni più cinque varianti boss**; non sono previsti nuovi sottolivelli. La ricognizione verificata è in `docs/MAPPE-STAGE-RICOGNIZIONE.md`.
+Data: 2026-11-05. Stato: design approvato dall'utente con istruzione «procedi con produzione e verifiche». Ambito **sei ambientazioni più cinque varianti boss**; non sono previsti nuovi sottolivelli. La ricognizione verificata è in `docs/MAPPE-STAGE-RICOGNIZIONE.md`.
 
 Builder check indipendente completato il2026-11-05: «nothing important left». Nessuna domanda bloccante per la pianificazione; non equivale ad approvazione artistica o a verifica dell'implementazione.
 

@@ -8,6 +8,14 @@ const input: LiveBattleInput = {
   phase:'normal',turn:6,luck:75,skill:{name:'Scudo',cooldown:2},paused:false,outcome:'',
   cues:[{id:1,kind:'coin',at:100,duration:450,heads:true},{id:2,kind:'slot',at:0,duration:3000,reels:[5,5,5]}],
 };
+test('scene metadata retains the real zone/boss and legacy snapshots default to forest normal',()=>{
+  const scene={zoneId:'città',isBoss:false};
+  const shown=selectGodotSnapshot({...input,scene},300);
+  assert.deepEqual(shown.scene,scene);
+  assert.notEqual(shown.scene,scene);
+  assert.deepEqual(selectGodotSnapshot({...input,scene:{zoneId:'foresta',isBoss:true}},300).scene,{zoneId:'foresta',isBoss:true});
+  assert.deepEqual(selectGodotSnapshot(input,300).scene,{zoneId:'foresta',isBoss:false});
+});
 test('only existing naturally selected Ugo/Matteo forest/city pairs support2D',()=>{
   assert.equal(supportsGodotBattle('Ugo e Cesarini','Matteo Iazzetta','foresta'),true);
   assert.equal(supportsGodotBattle('Ugo e Cesarini','Matteo Iazzetta','città'),true);

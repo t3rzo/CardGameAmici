@@ -9,9 +9,9 @@
 .rs-zone-control label { display:block; color:var(--rs-silver); font-size:11px; margin-bottom:6px; }
 .rs-zone-control select { font:inherit; font-size:12px; color:var(--rs-ivory); background:#151c3b; border:1px solid #abb4d24d; border-radius:8px; padding:10px; max-width:100%; }
 .rs-combat-stage { position:relative; isolation:isolate; min-width:0; border:1px solid #abb4d233; border-radius:24px 24px 44px 24px; background:#10162d; overflow:hidden; box-shadow:0 25px 70px #0003,inset 0 1px #ffffff09; }
-.rs-arena-scenery { position:absolute; inset:0; z-index:-1; overflow:hidden; background:radial-gradient(ellipse at 25% 32%,#665b9540,transparent 40%),radial-gradient(ellipse at 80% 40%,#9b6c6530,transparent 40%),linear-gradient(#10182d,#152e3540 58%,#0a1027 83%); }
-.rs-combat-scene[data-zone="città"] .rs-arena-scenery { background:radial-gradient(ellipse at 70% 40%,#80553850,transparent 55%),linear-gradient(#141526,#352b3c 60%,#0a1027 84%); }
-.rs-combat-scene[data-zone="torre"] .rs-arena-scenery { background:radial-gradient(ellipse at 50% 28%,#775c9a70,transparent 45%),linear-gradient(#0d1029,#302340 55%,#0a1027 84%); }
+.rs-arena-scenery { position:absolute; inset:0; z-index:-1; overflow:hidden; background:#0b1423; }
+.rs-arena-map { position:absolute; inset:0 0 auto; height:clamp(400px,54vw,640px); background-size:cover; background-position:center 72%; background-repeat:no-repeat; image-rendering:pixelated; opacity:.78; mask-image:linear-gradient(#000 50%,#0009 78%,transparent); }
+.rs-arena-scenery::after { content:""; position:absolute; inset:0; background:linear-gradient(#08122277,#08122233 36%,#08122299 70%,#0b1423 95%); }
 .rs-arena-landscape { position:absolute; top:0; width:100%; height:440px; fill:#99c6b407; stroke:#a4c3c422; stroke-width:1; }
 .rs-arena-horizon { position:absolute; top:250px; left:20%; width:60%; height:230px; border-radius:50%; background:#ac95ff12; filter:blur(65px); }
 .rs-arena-floor { position:absolute; width:85%; height:500px; top:150px; left:7.5%; border:1px solid #ac95ff40; border-radius:50%; transform:perspective(500px) rotateX(70deg); box-shadow:0 0 0 22px #ac95ff04,0 0 0 23px #ac95ff12,0 0 0 80px #ac95ff03,0 0 0 81px #ac95ff13,inset 0 0 65px #ac95ff0c; }

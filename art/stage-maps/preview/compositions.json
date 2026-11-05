@@ -1,0 +1,2646 @@
+{
+  "method": "live source-size cover, ground=min(viewH*.90,displayedH*.87), actor=min(230,viewH*.55), duo offsets36; nearest, placement rounded to physical pixels",
+  "checks": [
+    {
+      "map": "foresta-normal",
+      "viewport": [
+        1280,
+        720
+      ],
+      "actor": "cesarini",
+      "visibleBox": [
+        196,
+        396,
+        317,
+        626
+      ],
+      "inside": true,
+      "foot": [
+        255.3125,
+        626.4
+      ],
+      "bodyHeight": 230.0
+    },
+    {
+      "map": "foresta-normal",
+      "viewport": [
+        1280,
+        720
+      ],
+      "actor": "ugo",
+      "visibleBox": [
+        325,
+        396,
+        444,
+        626
+      ],
+      "inside": true,
+      "foot": [
+        384.6875,
+        626.4
+      ],
+      "bodyHeight": 230.0
+    },
+    {
+      "map": "foresta-normal",
+      "viewport": [
+        1280,
+        720
+      ],
+      "actor": "matteo",
+      "visibleBox": [
+        895,
+        396,
+        1022,
+        626
+      ],
+      "inside": true,
+      "foot": [
+        960.0,
+        626.4
+      ],
+      "bodyHeight": 230.0
+    },
+    {
+      "map": "foresta-normal",
+      "viewport": [
+        844,
+        390
+      ],
+      "actor": "cesarini",
+      "visibleBox": [
+        95,
+        136,
+        207,
+        351
+      ],
+      "inside": true,
+      "foot": [
+        150.671875,
+        351.0
+      ],
+      "bodyHeight": 214.50000000000003
+    },
+    {
+      "map": "foresta-normal",
+      "viewport": [
+        844,
+        390
+      ],
+      "actor": "ugo",
+      "visibleBox": [
+        216,
+        136,
+        327,
+        351
+      ],
+      "inside": true,
+      "foot": [
+        271.328125,
+        351.0
+      ],
+      "bodyHeight": 214.50000000000003
+    },
+    {
+      "map": "foresta-normal",
+      "viewport": [
+        844,
+        390
+      ],
+      "actor": "matteo",
+      "visibleBox": [
+        572,
+        136,
+        691,
+        351
+      ],
+      "inside": true,
+      "foot": [
+        633.0,
+        351.0
+      ],
+      "bodyHeight": 214.50000000000003
+    },
+    {
+      "map": "foresta-normal",
+      "viewport": [
+        704,
+        238
+      ],
+      "actor": "cesarini",
+      "visibleBox": [
+        106,
+        83,
+        174,
+        214
+      ],
+      "inside": true,
+      "foot": [
+        139.184375,
+        214.20000000000002
+      ],
+      "bodyHeight": 130.9
+    },
+    {
+      "map": "foresta-normal",
+      "viewport": [
+        704,
+        238
+      ],
+      "actor": "ugo",
+      "visibleBox": [
+        180,
+        83,
+        247,
+        214
+      ],
+      "inside": true,
+      "foot": [
+        212.815625,
+        214.20000000000002
+      ],
+      "bodyHeight": 130.9
+    },
+    {
+      "map": "foresta-normal",
+      "viewport": [
+        704,
+        238
+      ],
+      "actor": "matteo",
+      "visibleBox": [
+        492,
+        83,
+        564,
+        214
+      ],
+      "inside": true,
+      "foot": [
+        528.0,
+        214.20000000000002
+      ],
+      "bodyHeight": 130.9
+    },
+    {
+      "map": "foresta-normal",
+      "viewport": [
+        316,
+        240
+      ],
+      "actor": "cesarini",
+      "visibleBox": [
+        8,
+        76,
+        77,
+        209
+      ],
+      "inside": true,
+      "foot": [
+        41.875,
+        208.8
+      ],
+      "bodyHeight": 132.0
+    },
+    {
+      "map": "foresta-normal",
+      "viewport": [
+        316,
+        240
+      ],
+      "actor": "ugo",
+      "visibleBox": [
+        82,
+        76,
+        150,
+        209
+      ],
+      "inside": true,
+      "foot": [
+        116.125,
+        208.8
+      ],
+      "bodyHeight": 132.0
+    },
+    {
+      "map": "foresta-normal",
+      "viewport": [
+        316,
+        240
+      ],
+      "actor": "matteo",
+      "visibleBox": [
+        200,
+        76,
+        273,
+        209
+      ],
+      "inside": true,
+      "foot": [
+        237.0,
+        208.8
+      ],
+      "bodyHeight": 132.0
+    },
+    {
+      "map": "foresta-boss",
+      "viewport": [
+        1280,
+        720
+      ],
+      "actor": "cesarini",
+      "visibleBox": [
+        196,
+        396,
+        317,
+        626
+      ],
+      "inside": true,
+      "foot": [
+        255.3125,
+        626.4
+      ],
+      "bodyHeight": 230.0
+    },
+    {
+      "map": "foresta-boss",
+      "viewport": [
+        1280,
+        720
+      ],
+      "actor": "ugo",
+      "visibleBox": [
+        325,
+        396,
+        444,
+        626
+      ],
+      "inside": true,
+      "foot": [
+        384.6875,
+        626.4
+      ],
+      "bodyHeight": 230.0
+    },
+    {
+      "map": "foresta-boss",
+      "viewport": [
+        1280,
+        720
+      ],
+      "actor": "matteo",
+      "visibleBox": [
+        895,
+        396,
+        1022,
+        626
+      ],
+      "inside": true,
+      "foot": [
+        960.0,
+        626.4
+      ],
+      "bodyHeight": 230.0
+    },
+    {
+      "map": "foresta-boss",
+      "viewport": [
+        844,
+        390
+      ],
+      "actor": "cesarini",
+      "visibleBox": [
+        95,
+        136,
+        207,
+        351
+      ],
+      "inside": true,
+      "foot": [
+        150.671875,
+        351.0
+      ],
+      "bodyHeight": 214.50000000000003
+    },
+    {
+      "map": "foresta-boss",
+      "viewport": [
+        844,
+        390
+      ],
+      "actor": "ugo",
+      "visibleBox": [
+        216,
+        136,
+        327,
+        351
+      ],
+      "inside": true,
+      "foot": [
+        271.328125,
+        351.0
+      ],
+      "bodyHeight": 214.50000000000003
+    },
+    {
+      "map": "foresta-boss",
+      "viewport": [
+        844,
+        390
+      ],
+      "actor": "matteo",
+      "visibleBox": [
+        572,
+        136,
+        691,
+        351
+      ],
+      "inside": true,
+      "foot": [
+        633.0,
+        351.0
+      ],
+      "bodyHeight": 214.50000000000003
+    },
+    {
+      "map": "foresta-boss",
+      "viewport": [
+        704,
+        238
+      ],
+      "actor": "cesarini",
+      "visibleBox": [
+        106,
+        83,
+        174,
+        214
+      ],
+      "inside": true,
+      "foot": [
+        139.184375,
+        214.20000000000002
+      ],
+      "bodyHeight": 130.9
+    },
+    {
+      "map": "foresta-boss",
+      "viewport": [
+        704,
+        238
+      ],
+      "actor": "ugo",
+      "visibleBox": [
+        180,
+        83,
+        247,
+        214
+      ],
+      "inside": true,
+      "foot": [
+        212.815625,
+        214.20000000000002
+      ],
+      "bodyHeight": 130.9
+    },
+    {
+      "map": "foresta-boss",
+      "viewport": [
+        704,
+        238
+      ],
+      "actor": "matteo",
+      "visibleBox": [
+        492,
+        83,
+        564,
+        214
+      ],
+      "inside": true,
+      "foot": [
+        528.0,
+        214.20000000000002
+      ],
+      "bodyHeight": 130.9
+    },
+    {
+      "map": "foresta-boss",
+      "viewport": [
+        316,
+        240
+      ],
+      "actor": "cesarini",
+      "visibleBox": [
+        8,
+        76,
+        77,
+        209
+      ],
+      "inside": true,
+      "foot": [
+        41.875,
+        208.8
+      ],
+      "bodyHeight": 132.0
+    },
+    {
+      "map": "foresta-boss",
+      "viewport": [
+        316,
+        240
+      ],
+      "actor": "ugo",
+      "visibleBox": [
+        82,
+        76,
+        150,
+        209
+      ],
+      "inside": true,
+      "foot": [
+        116.125,
+        208.8
+      ],
+      "bodyHeight": 132.0
+    },
+    {
+      "map": "foresta-boss",
+      "viewport": [
+        316,
+        240
+      ],
+      "actor": "matteo",
+      "visibleBox": [
+        200,
+        76,
+        273,
+        209
+      ],
+      "inside": true,
+      "foot": [
+        237.0,
+        208.8
+      ],
+      "bodyHeight": 132.0
+    },
+    {
+      "map": "citta-normal",
+      "viewport": [
+        1280,
+        720
+      ],
+      "actor": "cesarini",
+      "visibleBox": [
+        196,
+        396,
+        317,
+        626
+      ],
+      "inside": true,
+      "foot": [
+        255.3125,
+        626.4
+      ],
+      "bodyHeight": 230.0
+    },
+    {
+      "map": "citta-normal",
+      "viewport": [
+        1280,
+        720
+      ],
+      "actor": "ugo",
+      "visibleBox": [
+        325,
+        396,
+        444,
+        626
+      ],
+      "inside": true,
+      "foot": [
+        384.6875,
+        626.4
+      ],
+      "bodyHeight": 230.0
+    },
+    {
+      "map": "citta-normal",
+      "viewport": [
+        1280,
+        720
+      ],
+      "actor": "matteo",
+      "visibleBox": [
+        895,
+        396,
+        1022,
+        626
+      ],
+      "inside": true,
+      "foot": [
+        960.0,
+        626.4
+      ],
+      "bodyHeight": 230.0
+    },
+    {
+      "map": "citta-normal",
+      "viewport": [
+        844,
+        390
+      ],
+      "actor": "cesarini",
+      "visibleBox": [
+        95,
+        136,
+        207,
+        351
+      ],
+      "inside": true,
+      "foot": [
+        150.671875,
+        351.0
+      ],
+      "bodyHeight": 214.50000000000003
+    },
+    {
+      "map": "citta-normal",
+      "viewport": [
+        844,
+        390
+      ],
+      "actor": "ugo",
+      "visibleBox": [
+        216,
+        136,
+        327,
+        351
+      ],
+      "inside": true,
+      "foot": [
+        271.328125,
+        351.0
+      ],
+      "bodyHeight": 214.50000000000003
+    },
+    {
+      "map": "citta-normal",
+      "viewport": [
+        844,
+        390
+      ],
+      "actor": "matteo",
+      "visibleBox": [
+        572,
+        136,
+        691,
+        351
+      ],
+      "inside": true,
+      "foot": [
+        633.0,
+        351.0
+      ],
+      "bodyHeight": 214.50000000000003
+    },
+    {
+      "map": "citta-normal",
+      "viewport": [
+        704,
+        238
+      ],
+      "actor": "cesarini",
+      "visibleBox": [
+        106,
+        83,
+        174,
+        214
+      ],
+      "inside": true,
+      "foot": [
+        139.184375,
+        214.20000000000002
+      ],
+      "bodyHeight": 130.9
+    },
+    {
+      "map": "citta-normal",
+      "viewport": [
+        704,
+        238
+      ],
+      "actor": "ugo",
+      "visibleBox": [
+        180,
+        83,
+        247,
+        214
+      ],
+      "inside": true,
+      "foot": [
+        212.815625,
+        214.20000000000002
+      ],
+      "bodyHeight": 130.9
+    },
+    {
+      "map": "citta-normal",
+      "viewport": [
+        704,
+        238
+      ],
+      "actor": "matteo",
+      "visibleBox": [
+        492,
+        83,
+        564,
+        214
+      ],
+      "inside": true,
+      "foot": [
+        528.0,
+        214.20000000000002
+      ],
+      "bodyHeight": 130.9
+    },
+    {
+      "map": "citta-normal",
+      "viewport": [
+        316,
+        240
+      ],
+      "actor": "cesarini",
+      "visibleBox": [
+        8,
+        76,
+        77,
+        209
+      ],
+      "inside": true,
+      "foot": [
+        41.875,
+        208.8
+      ],
+      "bodyHeight": 132.0
+    },
+    {
+      "map": "citta-normal",
+      "viewport": [
+        316,
+        240
+      ],
+      "actor": "ugo",
+      "visibleBox": [
+        82,
+        76,
+        150,
+        209
+      ],
+      "inside": true,
+      "foot": [
+        116.125,
+        208.8
+      ],
+      "bodyHeight": 132.0
+    },
+    {
+      "map": "citta-normal",
+      "viewport": [
+        316,
+        240
+      ],
+      "actor": "matteo",
+      "visibleBox": [
+        200,
+        76,
+        273,
+        209
+      ],
+      "inside": true,
+      "foot": [
+        237.0,
+        208.8
+      ],
+      "bodyHeight": 132.0
+    },
+    {
+      "map": "citta-boss",
+      "viewport": [
+        1280,
+        720
+      ],
+      "actor": "cesarini",
+      "visibleBox": [
+        196,
+        396,
+        317,
+        626
+      ],
+      "inside": true,
+      "foot": [
+        255.3125,
+        626.4
+      ],
+      "bodyHeight": 230.0
+    },
+    {
+      "map": "citta-boss",
+      "viewport": [
+        1280,
+        720
+      ],
+      "actor": "ugo",
+      "visibleBox": [
+        325,
+        396,
+        444,
+        626
+      ],
+      "inside": true,
+      "foot": [
+        384.6875,
+        626.4
+      ],
+      "bodyHeight": 230.0
+    },
+    {
+      "map": "citta-boss",
+      "viewport": [
+        1280,
+        720
+      ],
+      "actor": "matteo",
+      "visibleBox": [
+        895,
+        396,
+        1022,
+        626
+      ],
+      "inside": true,
+      "foot": [
+        960.0,
+        626.4
+      ],
+      "bodyHeight": 230.0
+    },
+    {
+      "map": "citta-boss",
+      "viewport": [
+        844,
+        390
+      ],
+      "actor": "cesarini",
+      "visibleBox": [
+        95,
+        136,
+        207,
+        351
+      ],
+      "inside": true,
+      "foot": [
+        150.671875,
+        351.0
+      ],
+      "bodyHeight": 214.50000000000003
+    },
+    {
+      "map": "citta-boss",
+      "viewport": [
+        844,
+        390
+      ],
+      "actor": "ugo",
+      "visibleBox": [
+        216,
+        136,
+        327,
+        351
+      ],
+      "inside": true,
+      "foot": [
+        271.328125,
+        351.0
+      ],
+      "bodyHeight": 214.50000000000003
+    },
+    {
+      "map": "citta-boss",
+      "viewport": [
+        844,
+        390
+      ],
+      "actor": "matteo",
+      "visibleBox": [
+        572,
+        136,
+        691,
+        351
+      ],
+      "inside": true,
+      "foot": [
+        633.0,
+        351.0
+      ],
+      "bodyHeight": 214.50000000000003
+    },
+    {
+      "map": "citta-boss",
+      "viewport": [
+        704,
+        238
+      ],
+      "actor": "cesarini",
+      "visibleBox": [
+        106,
+        83,
+        174,
+        214
+      ],
+      "inside": true,
+      "foot": [
+        139.184375,
+        214.20000000000002
+      ],
+      "bodyHeight": 130.9
+    },
+    {
+      "map": "citta-boss",
+      "viewport": [
+        704,
+        238
+      ],
+      "actor": "ugo",
+      "visibleBox": [
+        180,
+        83,
+        247,
+        214
+      ],
+      "inside": true,
+      "foot": [
+        212.815625,
+        214.20000000000002
+      ],
+      "bodyHeight": 130.9
+    },
+    {
+      "map": "citta-boss",
+      "viewport": [
+        704,
+        238
+      ],
+      "actor": "matteo",
+      "visibleBox": [
+        492,
+        83,
+        564,
+        214
+      ],
+      "inside": true,
+      "foot": [
+        528.0,
+        214.20000000000002
+      ],
+      "bodyHeight": 130.9
+    },
+    {
+      "map": "citta-boss",
+      "viewport": [
+        316,
+        240
+      ],
+      "actor": "cesarini",
+      "visibleBox": [
+        8,
+        76,
+        77,
+        209
+      ],
+      "inside": true,
+      "foot": [
+        41.875,
+        208.8
+      ],
+      "bodyHeight": 132.0
+    },
+    {
+      "map": "citta-boss",
+      "viewport": [
+        316,
+        240
+      ],
+      "actor": "ugo",
+      "visibleBox": [
+        82,
+        76,
+        150,
+        209
+      ],
+      "inside": true,
+      "foot": [
+        116.125,
+        208.8
+      ],
+      "bodyHeight": 132.0
+    },
+    {
+      "map": "citta-boss",
+      "viewport": [
+        316,
+        240
+      ],
+      "actor": "matteo",
+      "visibleBox": [
+        200,
+        76,
+        273,
+        209
+      ],
+      "inside": true,
+      "foot": [
+        237.0,
+        208.8
+      ],
+      "bodyHeight": 132.0
+    },
+    {
+      "map": "torre-normal",
+      "viewport": [
+        1280,
+        720
+      ],
+      "actor": "cesarini",
+      "visibleBox": [
+        196,
+        396,
+        317,
+        626
+      ],
+      "inside": true,
+      "foot": [
+        255.3125,
+        626.4
+      ],
+      "bodyHeight": 230.0
+    },
+    {
+      "map": "torre-normal",
+      "viewport": [
+        1280,
+        720
+      ],
+      "actor": "ugo",
+      "visibleBox": [
+        325,
+        396,
+        444,
+        626
+      ],
+      "inside": true,
+      "foot": [
+        384.6875,
+        626.4
+      ],
+      "bodyHeight": 230.0
+    },
+    {
+      "map": "torre-normal",
+      "viewport": [
+        1280,
+        720
+      ],
+      "actor": "matteo",
+      "visibleBox": [
+        895,
+        396,
+        1022,
+        626
+      ],
+      "inside": true,
+      "foot": [
+        960.0,
+        626.4
+      ],
+      "bodyHeight": 230.0
+    },
+    {
+      "map": "torre-normal",
+      "viewport": [
+        844,
+        390
+      ],
+      "actor": "cesarini",
+      "visibleBox": [
+        95,
+        136,
+        207,
+        351
+      ],
+      "inside": true,
+      "foot": [
+        150.671875,
+        351.0
+      ],
+      "bodyHeight": 214.50000000000003
+    },
+    {
+      "map": "torre-normal",
+      "viewport": [
+        844,
+        390
+      ],
+      "actor": "ugo",
+      "visibleBox": [
+        216,
+        136,
+        327,
+        351
+      ],
+      "inside": true,
+      "foot": [
+        271.328125,
+        351.0
+      ],
+      "bodyHeight": 214.50000000000003
+    },
+    {
+      "map": "torre-normal",
+      "viewport": [
+        844,
+        390
+      ],
+      "actor": "matteo",
+      "visibleBox": [
+        572,
+        136,
+        691,
+        351
+      ],
+      "inside": true,
+      "foot": [
+        633.0,
+        351.0
+      ],
+      "bodyHeight": 214.50000000000003
+    },
+    {
+      "map": "torre-normal",
+      "viewport": [
+        704,
+        238
+      ],
+      "actor": "cesarini",
+      "visibleBox": [
+        106,
+        83,
+        174,
+        214
+      ],
+      "inside": true,
+      "foot": [
+        139.184375,
+        214.20000000000002
+      ],
+      "bodyHeight": 130.9
+    },
+    {
+      "map": "torre-normal",
+      "viewport": [
+        704,
+        238
+      ],
+      "actor": "ugo",
+      "visibleBox": [
+        180,
+        83,
+        247,
+        214
+      ],
+      "inside": true,
+      "foot": [
+        212.815625,
+        214.20000000000002
+      ],
+      "bodyHeight": 130.9
+    },
+    {
+      "map": "torre-normal",
+      "viewport": [
+        704,
+        238
+      ],
+      "actor": "matteo",
+      "visibleBox": [
+        492,
+        83,
+        564,
+        214
+      ],
+      "inside": true,
+      "foot": [
+        528.0,
+        214.20000000000002
+      ],
+      "bodyHeight": 130.9
+    },
+    {
+      "map": "torre-normal",
+      "viewport": [
+        316,
+        240
+      ],
+      "actor": "cesarini",
+      "visibleBox": [
+        8,
+        76,
+        77,
+        209
+      ],
+      "inside": true,
+      "foot": [
+        41.875,
+        208.8
+      ],
+      "bodyHeight": 132.0
+    },
+    {
+      "map": "torre-normal",
+      "viewport": [
+        316,
+        240
+      ],
+      "actor": "ugo",
+      "visibleBox": [
+        82,
+        76,
+        150,
+        209
+      ],
+      "inside": true,
+      "foot": [
+        116.125,
+        208.8
+      ],
+      "bodyHeight": 132.0
+    },
+    {
+      "map": "torre-normal",
+      "viewport": [
+        316,
+        240
+      ],
+      "actor": "matteo",
+      "visibleBox": [
+        200,
+        76,
+        273,
+        209
+      ],
+      "inside": true,
+      "foot": [
+        237.0,
+        208.8
+      ],
+      "bodyHeight": 132.0
+    },
+    {
+      "map": "torre-boss",
+      "viewport": [
+        1280,
+        720
+      ],
+      "actor": "cesarini",
+      "visibleBox": [
+        196,
+        396,
+        317,
+        626
+      ],
+      "inside": true,
+      "foot": [
+        255.3125,
+        626.4
+      ],
+      "bodyHeight": 230.0
+    },
+    {
+      "map": "torre-boss",
+      "viewport": [
+        1280,
+        720
+      ],
+      "actor": "ugo",
+      "visibleBox": [
+        325,
+        396,
+        444,
+        626
+      ],
+      "inside": true,
+      "foot": [
+        384.6875,
+        626.4
+      ],
+      "bodyHeight": 230.0
+    },
+    {
+      "map": "torre-boss",
+      "viewport": [
+        1280,
+        720
+      ],
+      "actor": "matteo",
+      "visibleBox": [
+        895,
+        396,
+        1022,
+        626
+      ],
+      "inside": true,
+      "foot": [
+        960.0,
+        626.4
+      ],
+      "bodyHeight": 230.0
+    },
+    {
+      "map": "torre-boss",
+      "viewport": [
+        844,
+        390
+      ],
+      "actor": "cesarini",
+      "visibleBox": [
+        95,
+        136,
+        207,
+        351
+      ],
+      "inside": true,
+      "foot": [
+        150.671875,
+        351.0
+      ],
+      "bodyHeight": 214.50000000000003
+    },
+    {
+      "map": "torre-boss",
+      "viewport": [
+        844,
+        390
+      ],
+      "actor": "ugo",
+      "visibleBox": [
+        216,
+        136,
+        327,
+        351
+      ],
+      "inside": true,
+      "foot": [
+        271.328125,
+        351.0
+      ],
+      "bodyHeight": 214.50000000000003
+    },
+    {
+      "map": "torre-boss",
+      "viewport": [
+        844,
+        390
+      ],
+      "actor": "matteo",
+      "visibleBox": [
+        572,
+        136,
+        691,
+        351
+      ],
+      "inside": true,
+      "foot": [
+        633.0,
+        351.0
+      ],
+      "bodyHeight": 214.50000000000003
+    },
+    {
+      "map": "torre-boss",
+      "viewport": [
+        704,
+        238
+      ],
+      "actor": "cesarini",
+      "visibleBox": [
+        106,
+        83,
+        174,
+        214
+      ],
+      "inside": true,
+      "foot": [
+        139.184375,
+        214.20000000000002
+      ],
+      "bodyHeight": 130.9
+    },
+    {
+      "map": "torre-boss",
+      "viewport": [
+        704,
+        238
+      ],
+      "actor": "ugo",
+      "visibleBox": [
+        180,
+        83,
+        247,
+        214
+      ],
+      "inside": true,
+      "foot": [
+        212.815625,
+        214.20000000000002
+      ],
+      "bodyHeight": 130.9
+    },
+    {
+      "map": "torre-boss",
+      "viewport": [
+        704,
+        238
+      ],
+      "actor": "matteo",
+      "visibleBox": [
+        492,
+        83,
+        564,
+        214
+      ],
+      "inside": true,
+      "foot": [
+        528.0,
+        214.20000000000002
+      ],
+      "bodyHeight": 130.9
+    },
+    {
+      "map": "torre-boss",
+      "viewport": [
+        316,
+        240
+      ],
+      "actor": "cesarini",
+      "visibleBox": [
+        8,
+        76,
+        77,
+        209
+      ],
+      "inside": true,
+      "foot": [
+        41.875,
+        208.8
+      ],
+      "bodyHeight": 132.0
+    },
+    {
+      "map": "torre-boss",
+      "viewport": [
+        316,
+        240
+      ],
+      "actor": "ugo",
+      "visibleBox": [
+        82,
+        76,
+        150,
+        209
+      ],
+      "inside": true,
+      "foot": [
+        116.125,
+        208.8
+      ],
+      "bodyHeight": 132.0
+    },
+    {
+      "map": "torre-boss",
+      "viewport": [
+        316,
+        240
+      ],
+      "actor": "matteo",
+      "visibleBox": [
+        200,
+        76,
+        273,
+        209
+      ],
+      "inside": true,
+      "foot": [
+        237.0,
+        208.8
+      ],
+      "bodyHeight": 132.0
+    },
+    {
+      "map": "lungomare-normal",
+      "viewport": [
+        1280,
+        720
+      ],
+      "actor": "cesarini",
+      "visibleBox": [
+        196,
+        396,
+        317,
+        626
+      ],
+      "inside": true,
+      "foot": [
+        255.3125,
+        626.4
+      ],
+      "bodyHeight": 230.0
+    },
+    {
+      "map": "lungomare-normal",
+      "viewport": [
+        1280,
+        720
+      ],
+      "actor": "ugo",
+      "visibleBox": [
+        325,
+        396,
+        444,
+        626
+      ],
+      "inside": true,
+      "foot": [
+        384.6875,
+        626.4
+      ],
+      "bodyHeight": 230.0
+    },
+    {
+      "map": "lungomare-normal",
+      "viewport": [
+        1280,
+        720
+      ],
+      "actor": "matteo",
+      "visibleBox": [
+        895,
+        396,
+        1022,
+        626
+      ],
+      "inside": true,
+      "foot": [
+        960.0,
+        626.4
+      ],
+      "bodyHeight": 230.0
+    },
+    {
+      "map": "lungomare-normal",
+      "viewport": [
+        844,
+        390
+      ],
+      "actor": "cesarini",
+      "visibleBox": [
+        95,
+        136,
+        207,
+        351
+      ],
+      "inside": true,
+      "foot": [
+        150.671875,
+        351.0
+      ],
+      "bodyHeight": 214.50000000000003
+    },
+    {
+      "map": "lungomare-normal",
+      "viewport": [
+        844,
+        390
+      ],
+      "actor": "ugo",
+      "visibleBox": [
+        216,
+        136,
+        327,
+        351
+      ],
+      "inside": true,
+      "foot": [
+        271.328125,
+        351.0
+      ],
+      "bodyHeight": 214.50000000000003
+    },
+    {
+      "map": "lungomare-normal",
+      "viewport": [
+        844,
+        390
+      ],
+      "actor": "matteo",
+      "visibleBox": [
+        572,
+        136,
+        691,
+        351
+      ],
+      "inside": true,
+      "foot": [
+        633.0,
+        351.0
+      ],
+      "bodyHeight": 214.50000000000003
+    },
+    {
+      "map": "lungomare-normal",
+      "viewport": [
+        704,
+        238
+      ],
+      "actor": "cesarini",
+      "visibleBox": [
+        106,
+        83,
+        174,
+        214
+      ],
+      "inside": true,
+      "foot": [
+        139.184375,
+        214.20000000000002
+      ],
+      "bodyHeight": 130.9
+    },
+    {
+      "map": "lungomare-normal",
+      "viewport": [
+        704,
+        238
+      ],
+      "actor": "ugo",
+      "visibleBox": [
+        180,
+        83,
+        247,
+        214
+      ],
+      "inside": true,
+      "foot": [
+        212.815625,
+        214.20000000000002
+      ],
+      "bodyHeight": 130.9
+    },
+    {
+      "map": "lungomare-normal",
+      "viewport": [
+        704,
+        238
+      ],
+      "actor": "matteo",
+      "visibleBox": [
+        492,
+        83,
+        564,
+        214
+      ],
+      "inside": true,
+      "foot": [
+        528.0,
+        214.20000000000002
+      ],
+      "bodyHeight": 130.9
+    },
+    {
+      "map": "lungomare-normal",
+      "viewport": [
+        316,
+        240
+      ],
+      "actor": "cesarini",
+      "visibleBox": [
+        8,
+        76,
+        77,
+        209
+      ],
+      "inside": true,
+      "foot": [
+        41.875,
+        208.8
+      ],
+      "bodyHeight": 132.0
+    },
+    {
+      "map": "lungomare-normal",
+      "viewport": [
+        316,
+        240
+      ],
+      "actor": "ugo",
+      "visibleBox": [
+        82,
+        76,
+        150,
+        209
+      ],
+      "inside": true,
+      "foot": [
+        116.125,
+        208.8
+      ],
+      "bodyHeight": 132.0
+    },
+    {
+      "map": "lungomare-normal",
+      "viewport": [
+        316,
+        240
+      ],
+      "actor": "matteo",
+      "visibleBox": [
+        200,
+        76,
+        273,
+        209
+      ],
+      "inside": true,
+      "foot": [
+        237.0,
+        208.8
+      ],
+      "bodyHeight": 132.0
+    },
+    {
+      "map": "lungomare-boss",
+      "viewport": [
+        1280,
+        720
+      ],
+      "actor": "cesarini",
+      "visibleBox": [
+        196,
+        396,
+        317,
+        626
+      ],
+      "inside": true,
+      "foot": [
+        255.3125,
+        626.4
+      ],
+      "bodyHeight": 230.0
+    },
+    {
+      "map": "lungomare-boss",
+      "viewport": [
+        1280,
+        720
+      ],
+      "actor": "ugo",
+      "visibleBox": [
+        325,
+        396,
+        444,
+        626
+      ],
+      "inside": true,
+      "foot": [
+        384.6875,
+        626.4
+      ],
+      "bodyHeight": 230.0
+    },
+    {
+      "map": "lungomare-boss",
+      "viewport": [
+        1280,
+        720
+      ],
+      "actor": "matteo",
+      "visibleBox": [
+        895,
+        396,
+        1022,
+        626
+      ],
+      "inside": true,
+      "foot": [
+        960.0,
+        626.4
+      ],
+      "bodyHeight": 230.0
+    },
+    {
+      "map": "lungomare-boss",
+      "viewport": [
+        844,
+        390
+      ],
+      "actor": "cesarini",
+      "visibleBox": [
+        95,
+        136,
+        207,
+        351
+      ],
+      "inside": true,
+      "foot": [
+        150.671875,
+        351.0
+      ],
+      "bodyHeight": 214.50000000000003
+    },
+    {
+      "map": "lungomare-boss",
+      "viewport": [
+        844,
+        390
+      ],
+      "actor": "ugo",
+      "visibleBox": [
+        216,
+        136,
+        327,
+        351
+      ],
+      "inside": true,
+      "foot": [
+        271.328125,
+        351.0
+      ],
+      "bodyHeight": 214.50000000000003
+    },
+    {
+      "map": "lungomare-boss",
+      "viewport": [
+        844,
+        390
+      ],
+      "actor": "matteo",
+      "visibleBox": [
+        572,
+        136,
+        691,
+        351
+      ],
+      "inside": true,
+      "foot": [
+        633.0,
+        351.0
+      ],
+      "bodyHeight": 214.50000000000003
+    },
+    {
+      "map": "lungomare-boss",
+      "viewport": [
+        704,
+        238
+      ],
+      "actor": "cesarini",
+      "visibleBox": [
+        106,
+        83,
+        174,
+        214
+      ],
+      "inside": true,
+      "foot": [
+        139.184375,
+        214.20000000000002
+      ],
+      "bodyHeight": 130.9
+    },
+    {
+      "map": "lungomare-boss",
+      "viewport": [
+        704,
+        238
+      ],
+      "actor": "ugo",
+      "visibleBox": [
+        180,
+        83,
+        247,
+        214
+      ],
+      "inside": true,
+      "foot": [
+        212.815625,
+        214.20000000000002
+      ],
+      "bodyHeight": 130.9
+    },
+    {
+      "map": "lungomare-boss",
+      "viewport": [
+        704,
+        238
+      ],
+      "actor": "matteo",
+      "visibleBox": [
+        492,
+        83,
+        564,
+        214
+      ],
+      "inside": true,
+      "foot": [
+        528.0,
+        214.20000000000002
+      ],
+      "bodyHeight": 130.9
+    },
+    {
+      "map": "lungomare-boss",
+      "viewport": [
+        316,
+        240
+      ],
+      "actor": "cesarini",
+      "visibleBox": [
+        8,
+        76,
+        77,
+        209
+      ],
+      "inside": true,
+      "foot": [
+        41.875,
+        208.8
+      ],
+      "bodyHeight": 132.0
+    },
+    {
+      "map": "lungomare-boss",
+      "viewport": [
+        316,
+        240
+      ],
+      "actor": "ugo",
+      "visibleBox": [
+        82,
+        76,
+        150,
+        209
+      ],
+      "inside": true,
+      "foot": [
+        116.125,
+        208.8
+      ],
+      "bodyHeight": 132.0
+    },
+    {
+      "map": "lungomare-boss",
+      "viewport": [
+        316,
+        240
+      ],
+      "actor": "matteo",
+      "visibleBox": [
+        200,
+        76,
+        273,
+        209
+      ],
+      "inside": true,
+      "foot": [
+        237.0,
+        208.8
+      ],
+      "bodyHeight": 132.0
+    },
+    {
+      "map": "trono-normal",
+      "viewport": [
+        1280,
+        720
+      ],
+      "actor": "cesarini",
+      "visibleBox": [
+        196,
+        396,
+        317,
+        626
+      ],
+      "inside": true,
+      "foot": [
+        255.3125,
+        626.4
+      ],
+      "bodyHeight": 230.0
+    },
+    {
+      "map": "trono-normal",
+      "viewport": [
+        1280,
+        720
+      ],
+      "actor": "ugo",
+      "visibleBox": [
+        325,
+        396,
+        444,
+        626
+      ],
+      "inside": true,
+      "foot": [
+        384.6875,
+        626.4
+      ],
+      "bodyHeight": 230.0
+    },
+    {
+      "map": "trono-normal",
+      "viewport": [
+        1280,
+        720
+      ],
+      "actor": "matteo",
+      "visibleBox": [
+        895,
+        396,
+        1022,
+        626
+      ],
+      "inside": true,
+      "foot": [
+        960.0,
+        626.4
+      ],
+      "bodyHeight": 230.0
+    },
+    {
+      "map": "trono-normal",
+      "viewport": [
+        844,
+        390
+      ],
+      "actor": "cesarini",
+      "visibleBox": [
+        95,
+        136,
+        207,
+        351
+      ],
+      "inside": true,
+      "foot": [
+        150.671875,
+        351.0
+      ],
+      "bodyHeight": 214.50000000000003
+    },
+    {
+      "map": "trono-normal",
+      "viewport": [
+        844,
+        390
+      ],
+      "actor": "ugo",
+      "visibleBox": [
+        216,
+        136,
+        327,
+        351
+      ],
+      "inside": true,
+      "foot": [
+        271.328125,
+        351.0
+      ],
+      "bodyHeight": 214.50000000000003
+    },
+    {
+      "map": "trono-normal",
+      "viewport": [
+        844,
+        390
+      ],
+      "actor": "matteo",
+      "visibleBox": [
+        572,
+        136,
+        691,
+        351
+      ],
+      "inside": true,
+      "foot": [
+        633.0,
+        351.0
+      ],
+      "bodyHeight": 214.50000000000003
+    },
+    {
+      "map": "trono-normal",
+      "viewport": [
+        704,
+        238
+      ],
+      "actor": "cesarini",
+      "visibleBox": [
+        106,
+        83,
+        174,
+        214
+      ],
+      "inside": true,
+      "foot": [
+        139.184375,
+        214.20000000000002
+      ],
+      "bodyHeight": 130.9
+    },
+    {
+      "map": "trono-normal",
+      "viewport": [
+        704,
+        238
+      ],
+      "actor": "ugo",
+      "visibleBox": [
+        180,
+        83,
+        247,
+        214
+      ],
+      "inside": true,
+      "foot": [
+        212.815625,
+        214.20000000000002
+      ],
+      "bodyHeight": 130.9
+    },
+    {
+      "map": "trono-normal",
+      "viewport": [
+        704,
+        238
+      ],
+      "actor": "matteo",
+      "visibleBox": [
+        492,
+        83,
+        564,
+        214
+      ],
+      "inside": true,
+      "foot": [
+        528.0,
+        214.20000000000002
+      ],
+      "bodyHeight": 130.9
+    },
+    {
+      "map": "trono-normal",
+      "viewport": [
+        316,
+        240
+      ],
+      "actor": "cesarini",
+      "visibleBox": [
+        8,
+        76,
+        77,
+        209
+      ],
+      "inside": true,
+      "foot": [
+        41.875,
+        208.8
+      ],
+      "bodyHeight": 132.0
+    },
+    {
+      "map": "trono-normal",
+      "viewport": [
+        316,
+        240
+      ],
+      "actor": "ugo",
+      "visibleBox": [
+        82,
+        76,
+        150,
+        209
+      ],
+      "inside": true,
+      "foot": [
+        116.125,
+        208.8
+      ],
+      "bodyHeight": 132.0
+    },
+    {
+      "map": "trono-normal",
+      "viewport": [
+        316,
+        240
+      ],
+      "actor": "matteo",
+      "visibleBox": [
+        200,
+        76,
+        273,
+        209
+      ],
+      "inside": true,
+      "foot": [
+        237.0,
+        208.8
+      ],
+      "bodyHeight": 132.0
+    },
+    {
+      "map": "trono-boss",
+      "viewport": [
+        1280,
+        720
+      ],
+      "actor": "cesarini",
+      "visibleBox": [
+        196,
+        396,
+        317,
+        626
+      ],
+      "inside": true,
+      "foot": [
+        255.3125,
+        626.4
+      ],
+      "bodyHeight": 230.0
+    },
+    {
+      "map": "trono-boss",
+      "viewport": [
+        1280,
+        720
+      ],
+      "actor": "ugo",
+      "visibleBox": [
+        325,
+        396,
+        444,
+        626
+      ],
+      "inside": true,
+      "foot": [
+        384.6875,
+        626.4
+      ],
+      "bodyHeight": 230.0
+    },
+    {
+      "map": "trono-boss",
+      "viewport": [
+        1280,
+        720
+      ],
+      "actor": "matteo",
+      "visibleBox": [
+        895,
+        396,
+        1022,
+        626
+      ],
+      "inside": true,
+      "foot": [
+        960.0,
+        626.4
+      ],
+      "bodyHeight": 230.0
+    },
+    {
+      "map": "trono-boss",
+      "viewport": [
+        844,
+        390
+      ],
+      "actor": "cesarini",
+      "visibleBox": [
+        95,
+        136,
+        207,
+        351
+      ],
+      "inside": true,
+      "foot": [
+        150.671875,
+        351.0
+      ],
+      "bodyHeight": 214.50000000000003
+    },
+    {
+      "map": "trono-boss",
+      "viewport": [
+        844,
+        390
+      ],
+      "actor": "ugo",
+      "visibleBox": [
+        216,
+        136,
+        327,
+        351
+      ],
+      "inside": true,
+      "foot": [
+        271.328125,
+        351.0
+      ],
+      "bodyHeight": 214.50000000000003
+    },
+    {
+      "map": "trono-boss",
+      "viewport": [
+        844,
+        390
+      ],
+      "actor": "matteo",
+      "visibleBox": [
+        572,
+        136,
+        691,
+        351
+      ],
+      "inside": true,
+      "foot": [
+        633.0,
+        351.0
+      ],
+      "bodyHeight": 214.50000000000003
+    },
+    {
+      "map": "trono-boss",
+      "viewport": [
+        704,
+        238
+      ],
+      "actor": "cesarini",
+      "visibleBox": [
+        106,
+        83,
+        174,
+        214
+      ],
+      "inside": true,
+      "foot": [
+        139.184375,
+        214.20000000000002
+      ],
+      "bodyHeight": 130.9
+    },
+    {
+      "map": "trono-boss",
+      "viewport": [
+        704,
+        238
+      ],
+      "actor": "ugo",
+      "visibleBox": [
+        180,
+        83,
+        247,
+        214
+      ],
+      "inside": true,
+      "foot": [
+        212.815625,
+        214.20000000000002
+      ],
+      "bodyHeight": 130.9
+    },
+    {
+      "map": "trono-boss",
+      "viewport": [
+        704,
+        238
+      ],
+      "actor": "matteo",
+      "visibleBox": [
+        492,
+        83,
+        564,
+        214
+      ],
+      "inside": true,
+      "foot": [
+        528.0,
+        214.20000000000002
+      ],
+      "bodyHeight": 130.9
+    },
+    {
+      "map": "trono-boss",
+      "viewport": [
+        316,
+        240
+      ],
+      "actor": "cesarini",
+      "visibleBox": [
+        8,
+        76,
+        77,
+        209
+      ],
+      "inside": true,
+      "foot": [
+        41.875,
+        208.8
+      ],
+      "bodyHeight": 132.0
+    },
+    {
+      "map": "trono-boss",
+      "viewport": [
+        316,
+        240
+      ],
+      "actor": "ugo",
+      "visibleBox": [
+        82,
+        76,
+        150,
+        209
+      ],
+      "inside": true,
+      "foot": [
+        116.125,
+        208.8
+      ],
+      "bodyHeight": 132.0
+    },
+    {
+      "map": "trono-boss",
+      "viewport": [
+        316,
+        240
+      ],
+      "actor": "matteo",
+      "visibleBox": [
+        200,
+        76,
+        273,
+        209
+      ],
+      "inside": true,
+      "foot": [
+        237.0,
+        208.8
+      ],
+      "bodyHeight": 132.0
+    },
+    {
+      "map": "prova-normal",
+      "viewport": [
+        1280,
+        720
+      ],
+      "actor": "cesarini",
+      "visibleBox": [
+        196,
+        396,
+        317,
+        626
+      ],
+      "inside": true,
+      "foot": [
+        255.3125,
+        626.4
+      ],
+      "bodyHeight": 230.0
+    },
+    {
+      "map": "prova-normal",
+      "viewport": [
+        1280,
+        720
+      ],
+      "actor": "ugo",
+      "visibleBox": [
+        325,
+        396,
+        444,
+        626
+      ],
+      "inside": true,
+      "foot": [
+        384.6875,
+        626.4
+      ],
+      "bodyHeight": 230.0
+    },
+    {
+      "map": "prova-normal",
+      "viewport": [
+        1280,
+        720
+      ],
+      "actor": "matteo",
+      "visibleBox": [
+        895,
+        396,
+        1022,
+        626
+      ],
+      "inside": true,
+      "foot": [
+        960.0,
+        626.4
+      ],
+      "bodyHeight": 230.0
+    },
+    {
+      "map": "prova-normal",
+      "viewport": [
+        844,
+        390
+      ],
+      "actor": "cesarini",
+      "visibleBox": [
+        95,
+        136,
+        207,
+        351
+      ],
+      "inside": true,
+      "foot": [
+        150.671875,
+        351.0
+      ],
+      "bodyHeight": 214.50000000000003
+    },
+    {
+      "map": "prova-normal",
+      "viewport": [
+        844,
+        390
+      ],
+      "actor": "ugo",
+      "visibleBox": [
+        216,
+        136,
+        327,
+        351
+      ],
+      "inside": true,
+      "foot": [
+        271.328125,
+        351.0
+      ],
+      "bodyHeight": 214.50000000000003
+    },
+    {
+      "map": "prova-normal",
+      "viewport": [
+        844,
+        390
+      ],
+      "actor": "matteo",
+      "visibleBox": [
+        572,
+        136,
+        691,
+        351
+      ],
+      "inside": true,
+      "foot": [
+        633.0,
+        351.0
+      ],
+      "bodyHeight": 214.50000000000003
+    },
+    {
+      "map": "prova-normal",
+      "viewport": [
+        704,
+        238
+      ],
+      "actor": "cesarini",
+      "visibleBox": [
+        106,
+        83,
+        174,
+        214
+      ],
+      "inside": true,
+      "foot": [
+        139.184375,
+        214.20000000000002
+      ],
+      "bodyHeight": 130.9
+    },
+    {
+      "map": "prova-normal",
+      "viewport": [
+        704,
+        238
+      ],
+      "actor": "ugo",
+      "visibleBox": [
+        180,
+        83,
+        247,
+        214
+      ],
+      "inside": true,
+      "foot": [
+        212.815625,
+        214.20000000000002
+      ],
+      "bodyHeight": 130.9
+    },
+    {
+      "map": "prova-normal",
+      "viewport": [
+        704,
+        238
+      ],
+      "actor": "matteo",
+      "visibleBox": [
+        492,
+        83,
+        564,
+        214
+      ],
+      "inside": true,
+      "foot": [
+        528.0,
+        214.20000000000002
+      ],
+      "bodyHeight": 130.9
+    },
+    {
+      "map": "prova-normal",
+      "viewport": [
+        316,
+        240
+      ],
+      "actor": "cesarini",
+      "visibleBox": [
+        8,
+        76,
+        77,
+        209
+      ],
+      "inside": true,
+      "foot": [
+        41.875,
+        208.8
+      ],
+      "bodyHeight": 132.0
+    },
+    {
+      "map": "prova-normal",
+      "viewport": [
+        316,
+        240
+      ],
+      "actor": "ugo",
+      "visibleBox": [
+        82,
+        76,
+        150,
+        209
+      ],
+      "inside": true,
+      "foot": [
+        116.125,
+        208.8
+      ],
+      "bodyHeight": 132.0
+    },
+    {
+      "map": "prova-normal",
+      "viewport": [
+        316,
+        240
+      ],
+      "actor": "matteo",
+      "visibleBox": [
+        200,
+        76,
+        273,
+        209
+      ],
+      "inside": true,
+      "foot": [
+        237.0,
+        208.8
+      ],
+      "bodyHeight": 132.0
+    }
+  ],
+  "allInside": true
+}

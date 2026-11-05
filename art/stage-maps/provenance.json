@@ -1,0 +1,240 @@
+[
+  {
+    "id": "foresta-normal",
+    "art_source": "host_image",
+    "route": "host-image_gen",
+    "model": null,
+    "estimateUsd": null,
+    "prompt": "prompts/foresta-normal.txt",
+    "references": [
+      "stages/foresta-normal/guide/guide.png",
+      "godot/assets/battle/arena-atlas.png"
+    ],
+    "source": "raw/foresta-normal.png",
+    "generatedFile": "/Users/afppar017/.codex/generated_images/01a1ab73-7b98-71d3-a0ee-6ca44c4c9160/exec-85ff60c5-33c7-41f1-8db3-b10c276bf831.png",
+    "sourceSize": [
+      1672,
+      941
+    ],
+    "sourceSha256": "24d01e7c8822ed958bb563d5b7cf8552a70f8164bd3d73e1910e7f42f8f2af6c",
+    "runtimeSha256": "b9a246e6499322227c0d12311b12e24e8a5089b609244302902a4a10587331ca",
+    "transform": "stages/foresta-normal/conform/conform.json",
+    "finish": "uniform BOX downsample, RGB PNG, nearest at runtime; no pixel restoration"
+  },
+  {
+    "id": "foresta-boss",
+    "art_source": "host_image",
+    "route": "host-image_gen",
+    "model": null,
+    "estimateUsd": null,
+    "prompt": "prompts/foresta-boss.txt",
+    "references": [
+      "raw/foresta-normal.png"
+    ],
+    "source": "raw/foresta-boss.png",
+    "generatedFile": "/Users/afppar017/.codex/generated_images/01a1ab73-7b98-71d3-a0ee-6ca44c4c9160/exec-8d0db2c8-d17c-4879-9703-00043053349a.png",
+    "sourceSize": [
+      1672,
+      941
+    ],
+    "sourceSha256": "4b656370a3cf618123f21b912303dfb0a48fd80c89e30052c5aa7cb40ed2de8b",
+    "runtimeSha256": "9cbede9c75b719f9e0bf6ad45fc813454b3ca42376c372047cdd357feba4c649",
+    "transform": "stages/foresta-boss/conform/conform.json",
+    "finish": "uniform BOX downsample, RGB PNG, nearest at runtime; no pixel restoration"
+  },
+  {
+    "id": "citta-normal",
+    "art_source": "host_image",
+    "route": "host-image_gen",
+    "model": null,
+    "estimateUsd": null,
+    "prompt": "prompts/citta-normal.txt",
+    "references": [
+      "stages/citta-normal/guide/guide.png",
+      "raw/foresta-normal.png"
+    ],
+    "source": "raw/citta-normal.png",
+    "generatedFile": "/Users/afppar017/.codex/generated_images/01a1ab73-7b98-71d3-a0ee-6ca44c4c9160/exec-18903776-00de-4bb0-aee9-da86018663a7.png",
+    "sourceSize": [
+      1672,
+      941
+    ],
+    "sourceSha256": "9db279291d8de87be4d70a4f2d4768047267ebea19e2b9a40df3aad6550c5d15",
+    "runtimeSha256": "7ee94e4f891f91b8e36d5cfac1705e41111695279e15ede11ce8525a78e61107",
+    "transform": "stages/citta-normal/conform/conform.json",
+    "finish": "uniform BOX downsample, RGB PNG, nearest at runtime; no pixel restoration"
+  },
+  {
+    "id": "citta-boss",
+    "art_source": "host_image",
+    "route": "host-image_gen",
+    "model": null,
+    "estimateUsd": null,
+    "prompt": "prompts/citta-boss.txt",
+    "references": [
+      "raw/citta-normal.png"
+    ],
+    "source": "raw/citta-boss.png",
+    "generatedFile": "/Users/afppar017/.codex/generated_images/01a1ab73-7b98-71d3-a0ee-6ca44c4c9160/exec-b373a8ae-3486-4a2c-af9c-bdef123b5b5e.png",
+    "sourceSize": [
+      1671,
+      941
+    ],
+    "sourceSha256": "c87df202d9270f83ea378acf4b1c205ecd27c94f45ddc3c64cc3e4fbbe9a888f",
+    "runtimeSha256": "d83920f450bd620d11e9d4602121a9bbe2c3223e3ba12e8d093bcf1c9e9887a7",
+    "transform": "stages/citta-boss/conform/conform.json",
+    "finish": "uniform BOX downsample, RGB PNG, nearest at runtime; no pixel restoration"
+  },
+  {
+    "id": "torre-normal",
+    "art_source": "host_image",
+    "route": "host-image_gen",
+    "model": null,
+    "estimateUsd": null,
+    "prompt": "prompts/torre-normal.txt",
+    "references": [
+      "stages/torre-normal/guide/guide.png",
+      "raw/foresta-normal.png"
+    ],
+    "source": "raw/torre-normal.png",
+    "generatedFile": "/Users/afppar017/.codex/generated_images/01a1ab73-7b98-71d3-a0ee-6ca44c4c9160/exec-5d5e996f-4d57-43c3-9f27-bf62af1a1e5e.png",
+    "sourceSize": [
+      1672,
+      941
+    ],
+    "sourceSha256": "d3d2c172f935e4478c9119c74296c96232fa722bb2709ed0296b44d3491a2c37",
+    "runtimeSha256": "297c9e982ebd7c583139c0637323205f3402859c18ab612d3c9e65c6734ab819",
+    "transform": "stages/torre-normal/conform/conform.json",
+    "finish": "uniform BOX downsample, RGB PNG, nearest at runtime; no pixel restoration"
+  },
+  {
+    "id": "torre-boss",
+    "art_source": "host_image",
+    "route": "host-image_gen",
+    "model": null,
+    "estimateUsd": null,
+    "prompt": "prompts/torre-boss.txt",
+    "references": [
+      "raw/torre-normal.png"
+    ],
+    "source": "raw/torre-boss.png",
+    "generatedFile": "/Users/afppar017/.codex/generated_images/01a1ab73-7b98-71d3-a0ee-6ca44c4c9160/exec-3c58fbfb-3159-480d-8881-66ef69d1484d.png",
+    "sourceSize": [
+      1672,
+      941
+    ],
+    "sourceSha256": "f00d8d1460b1970e9bb45f273d1dce76f70c102233459237a35cea861d574bf6",
+    "runtimeSha256": "70811dfc75fea12c427031f7748b05c729e55e12f74640e174a9842e2b5a32cf",
+    "transform": "stages/torre-boss/conform/conform.json",
+    "finish": "uniform BOX downsample, RGB PNG, nearest at runtime; no pixel restoration"
+  },
+  {
+    "id": "lungomare-normal",
+    "art_source": "host_image",
+    "route": "host-image_gen",
+    "model": null,
+    "estimateUsd": null,
+    "prompt": "prompts/lungomare-normal.txt",
+    "references": [
+      "stages/lungomare-normal/guide/guide.png",
+      "raw/foresta-normal.png"
+    ],
+    "source": "raw/lungomare-normal.png",
+    "generatedFile": "/Users/afppar017/.codex/generated_images/01a1ab73-7b98-71d3-a0ee-6ca44c4c9160/exec-17c5281c-0780-451a-993a-093b3e3175c5.png",
+    "sourceSize": [
+      1672,
+      941
+    ],
+    "sourceSha256": "f7b89fffda5ca4af233f5e35b8d61b91895860a0d93772cb69b3a27ef2c25535",
+    "runtimeSha256": "83f79b886fd4755181071eac3d22ea66918a71726fa7b86bf692fb960e22105f",
+    "transform": "stages/lungomare-normal/conform/conform.json",
+    "finish": "uniform BOX downsample, RGB PNG, nearest at runtime; no pixel restoration"
+  },
+  {
+    "id": "lungomare-boss",
+    "art_source": "host_image",
+    "route": "host-image_gen",
+    "model": null,
+    "estimateUsd": null,
+    "prompt": "prompts/lungomare-boss.txt",
+    "references": [
+      "raw/lungomare-normal.png",
+      "revisions/lungomare-boss-v1.png"
+    ],
+    "source": "raw/lungomare-boss.png",
+    "generatedFile": "/Users/afppar017/.codex/generated_images/01a1ab73-7b98-71d3-a0ee-6ca44c4c9160/exec-b1bb00d3-057e-4f86-9b56-4620da599ac4.png",
+    "sourceSize": [
+      1671,
+      941
+    ],
+    "sourceSha256": "20e1c29d8e47a10c99ad42f7e1e725310ff882eb783e9be161445dad74281dad",
+    "runtimeSha256": "45a85a25e7f3c5215dc79c9377933cb08fec9553553908a04c3404666cb8fa60",
+    "transform": "stages/lungomare-boss/conform/conform.json",
+    "finish": "uniform BOX downsample, RGB PNG, nearest at runtime; no pixel restoration"
+  },
+  {
+    "id": "trono-normal",
+    "art_source": "host_image",
+    "route": "host-image_gen",
+    "model": null,
+    "estimateUsd": null,
+    "prompt": "prompts/trono-normal.txt",
+    "references": [
+      "stages/trono-normal/guide/guide.png",
+      "raw/foresta-normal.png"
+    ],
+    "source": "raw/trono-normal.png",
+    "generatedFile": "/Users/afppar017/.codex/generated_images/01a1ab73-7b98-71d3-a0ee-6ca44c4c9160/exec-6e266fa2-cf06-42c9-9b4a-83d5a558e85b.png",
+    "sourceSize": [
+      1672,
+      941
+    ],
+    "sourceSha256": "1e1690d8b2c13b16c53e19b0efe08bfc67aa48686d6d49c462d9cfd8a5db213f",
+    "runtimeSha256": "ef7d9cfcec28574664217ca04094311bd98a8ff25e71ee03161f85d36eea9f34",
+    "transform": "stages/trono-normal/conform/conform.json",
+    "finish": "uniform BOX downsample, RGB PNG, nearest at runtime; no pixel restoration"
+  },
+  {
+    "id": "trono-boss",
+    "art_source": "host_image",
+    "route": "host-image_gen",
+    "model": null,
+    "estimateUsd": null,
+    "prompt": "prompts/trono-boss.txt",
+    "references": [
+      "raw/trono-normal.png"
+    ],
+    "source": "raw/trono-boss.png",
+    "generatedFile": "/Users/afppar017/.codex/generated_images/01a1ab73-7b98-71d3-a0ee-6ca44c4c9160/exec-810ca7f7-060e-4875-9837-ab4acbe8f1c2.png",
+    "sourceSize": [
+      1672,
+      941
+    ],
+    "sourceSha256": "fac3a4f9ef23eb59c402f3fc8ef859f9cf8e04fed38608b8376d34d8a27592a3",
+    "runtimeSha256": "8e06addee339908fd425e2a5ec81311effd8cd6d06f001dcf0b6d44c3429a25f",
+    "transform": "stages/trono-boss/conform/conform.json",
+    "finish": "uniform BOX downsample, RGB PNG, nearest at runtime; no pixel restoration"
+  },
+  {
+    "id": "prova-normal",
+    "art_source": "host_image",
+    "route": "host-image_gen",
+    "model": null,
+    "estimateUsd": null,
+    "prompt": "prompts/prova-normal.txt",
+    "references": [
+      "stages/prova-normal/guide/guide.png",
+      "raw/foresta-normal.png"
+    ],
+    "source": "raw/prova-normal.png",
+    "generatedFile": "/Users/afppar017/.codex/generated_images/01a1ab73-7b98-71d3-a0ee-6ca44c4c9160/exec-c0d0785c-8f7b-4427-a837-fca8729be9d7.png",
+    "sourceSize": [
+      1672,
+      941
+    ],
+    "sourceSha256": "f39ba7b26a63502fc564dc149470cf0edcff4c23b755ec5b0a8b9d4e84a1d67d",
+    "runtimeSha256": "0db9344c08b471e2f205ae40d0deac3256dc7719e0efe40334d6f0ae8d02fe2f",
+    "transform": "stages/prova-normal/conform/conform.json",
+    "finish": "uniform BOX downsample, RGB PNG, nearest at runtime; no pixel restoration"
+  }
+]

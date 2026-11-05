@@ -1,0 +1,850 @@
+{
+  "schema": "generate2dmap.stage_qa.v1",
+  "status": "needs-visual-review",
+  "method": "validate_stage: stage.v1 structure and cross-field rules; even-odd point-in-polygon tests of each slot and approach point plus 8 footprint-ellipse samples against ground polygons, walk-protected regions and ripple polygons; pixel-centre rasters for effect overlaps; a greedy grid-search layout solver per aspect (cover/contain projection, UI panels, scale ladder, foot-y draw order).",
+  "notProven": [
+    "Geometry is checked against the stage's own polygons; the tool does not see whether the painted plate really has dry, open ground there. Look at stage-overlay.png and the layout renders.",
+    "Actor boxes are rectangles of the given height, aspect and foot anchor, not real silhouettes; the UI panels are the chosen profile, not the game's own HUD unless --ui gives it.",
+    "Layouts are solved at reference viewports (720 px high, 390 px wide in portrait) with the stage's fit and objectPosition; other projections, safe-area insets and depth-dependent actor scale are not modelled.",
+    "A solved layout is one valid answer from a greedy search; the game's own layout code must still place actors on ground (run it, or compare with the solved feet)."
+  ],
+  "checks": [
+    {
+      "id": "ground polygons are simple",
+      "status": "pass",
+      "value": null,
+      "threshold": null
+    },
+    {
+      "id": "slots stand on ground",
+      "status": "pass",
+      "value": null,
+      "threshold": {
+        "footRadius": 0.01,
+        "ySquash": 0.58
+      }
+    },
+    {
+      "id": "slots avoid walk-protected regions",
+      "status": "pass",
+      "value": null,
+      "threshold": {
+        "footRadius": 0.01,
+        "ySquash": 0.58
+      }
+    },
+    {
+      "id": "slots stay off water",
+      "status": "pass",
+      "value": null,
+      "threshold": {
+        "footRadius": 0.01,
+        "ySquash": 0.58
+      }
+    },
+    {
+      "id": "slots inside playableBand",
+      "status": "pass",
+      "value": null,
+      "threshold": [
+        0.8,
+        0.95
+      ]
+    },
+    {
+      "id": "approach points are standable",
+      "status": "pass",
+      "value": null,
+      "threshold": {
+        "footRadius": 0.01,
+        "ySquash": 0.58
+      }
+    },
+    {
+      "id": "slot footprints do not overlap",
+      "status": "pass",
+      "value": null,
+      "threshold": {
+        "footprintPx": [
+          12.8,
+          7.424
+        ]
+      }
+    },
+    {
+      "id": "effects avoid motion-protected regions",
+      "status": "pass",
+      "value": null,
+      "threshold": null
+    },
+    {
+      "id": "water stays off ground polygons",
+      "status": "pass",
+      "value": null,
+      "threshold": "split the ground polygon around the water: a runtime that tests only groundPolygons would let actors stand in it (validate_stage also tests ripple polygons)"
+    },
+    {
+      "id": "bakedContent declared",
+      "status": "pass",
+      "value": {
+        "painted": []
+      },
+      "threshold": null
+    },
+    {
+      "id": "plate matches sourceSize",
+      "status": "pass",
+      "value": [
+        640,
+        360
+      ],
+      "threshold": [
+        640,
+        360
+      ]
+    },
+    {
+      "id": "layout 1280:720 party-vs-enemies",
+      "status": "pass",
+      "value": {
+        "aspect": "1280:720",
+        "ratio": 1.7778,
+        "formation": "party-vs-enemies",
+        "viewport": [
+          1280,
+          720
+        ],
+        "inReviewedRange": true,
+        "placed": 3,
+        "unplaced": [],
+        "minScale": 1.0,
+        "drawOrder": [
+          "H1",
+          "H2",
+          "E1"
+        ],
+        "errors": []
+      },
+      "threshold": {
+        "reviewedAspectRange": [
+          1.3167,
+          2.958
+        ],
+        "warnBelowScale": 0.7
+      }
+    },
+    {
+      "id": "layout 844:390 party-vs-enemies",
+      "status": "pass",
+      "value": {
+        "aspect": "844:390",
+        "ratio": 2.1641,
+        "formation": "party-vs-enemies",
+        "viewport": [
+          1558,
+          720
+        ],
+        "inReviewedRange": true,
+        "placed": 3,
+        "unplaced": [],
+        "minScale": 1.0,
+        "drawOrder": [
+          "H1",
+          "H2",
+          "E1"
+        ],
+        "errors": []
+      },
+      "threshold": {
+        "reviewedAspectRange": [
+          1.3167,
+          2.958
+        ],
+        "warnBelowScale": 0.7
+      }
+    },
+    {
+      "id": "layout 704:238 party-vs-enemies",
+      "status": "pass",
+      "value": {
+        "aspect": "704:238",
+        "ratio": 2.958,
+        "formation": "party-vs-enemies",
+        "viewport": [
+          2130,
+          720
+        ],
+        "inReviewedRange": true,
+        "placed": 3,
+        "unplaced": [],
+        "minScale": 1.0,
+        "drawOrder": [
+          "H1",
+          "H2",
+          "E1"
+        ],
+        "errors": []
+      },
+      "threshold": {
+        "reviewedAspectRange": [
+          1.3167,
+          2.958
+        ],
+        "warnBelowScale": 0.7
+      }
+    },
+    {
+      "id": "layout 316:240 party-vs-enemies",
+      "status": "pass",
+      "value": {
+        "aspect": "316:240",
+        "ratio": 1.3167,
+        "formation": "party-vs-enemies",
+        "viewport": [
+          948,
+          720
+        ],
+        "inReviewedRange": true,
+        "placed": 3,
+        "unplaced": [],
+        "minScale": 1.0,
+        "drawOrder": [
+          "H1",
+          "H2",
+          "E1"
+        ],
+        "errors": []
+      },
+      "threshold": {
+        "reviewedAspectRange": [
+          1.3167,
+          2.958
+        ],
+        "warnBelowScale": 0.7
+      }
+    },
+    {
+      "id": "layout solves at both ends of reviewedAspectRange",
+      "status": "pass",
+      "value": [
+        {
+          "ratio": 1.3167,
+          "formation": "party-vs-enemies",
+          "viewport": [
+            948,
+            720
+          ],
+          "unplaced": []
+        },
+        {
+          "ratio": 2.958,
+          "formation": "party-vs-enemies",
+          "viewport": [
+            2130,
+            720
+          ],
+          "unplaced": []
+        }
+      ],
+      "threshold": [
+        1.3167,
+        2.958
+      ]
+    }
+  ],
+  "inputs": [
+    {
+      "path": "../../../stages/torre-boss/stage.json",
+      "sha256": "454e82d17af26ff85a1059ab32dc034046382b539e4de0e1853f677c3009947b",
+      "bytes": 1068
+    },
+    {
+      "path": "../../../../../public/images/battle-maps/torre-boss.png",
+      "sha256": "70811dfc75fea12c427031f7748b05c729e55e12f74640e174a9842e2b5a32cf",
+      "bytes": 510657
+    }
+  ],
+  "outputs": [
+    {
+      "path": "stage-overlay.png",
+      "sha256": "4a51fb00a8aa0a0b6564decfac4809c074a23e821dfdf9b414271afb3e62eebd",
+      "bytes": 504877
+    },
+    {
+      "path": "layout-1280x720.png",
+      "sha256": "b7747d0cc307f4b8c9e47a68af70e1dbb5281890312591e28d6073d22fb6d182",
+      "bytes": 1610102
+    },
+    {
+      "path": "layout-844x390.png",
+      "sha256": "15a2f7f3db9498279e7d2237b4a976778222998e06dab76a574b96050328791b",
+      "bytes": 1751987
+    },
+    {
+      "path": "layout-704x238.png",
+      "sha256": "231bb4cb843552366f741ee131796ac4c8ac24961d214b0502d5e75e58469f7c",
+      "bytes": 1890578
+    },
+    {
+      "path": "layout-316x240.png",
+      "sha256": "59eab759145a3a7ad0136e4b9c4ff80923ac314eea7f3a37bd37985ab9ff5836",
+      "bytes": 1202624
+    }
+  ],
+  "tool": {
+    "name": "validate_stage",
+    "version": "0.4.0"
+  },
+  "stage": {
+    "sourceSize": [
+      640,
+      360
+    ],
+    "fit": "cover",
+    "reviewedAspectRange": [
+      1.3166666666666667,
+      2.957983193277311
+    ],
+    "objectPosition": [
+      0.5,
+      0.87
+    ],
+    "slots": 3
+  },
+  "settings": {
+    "footRadius": 0.01,
+    "ySquash": 0.58,
+    "minScale": 0.5,
+    "actors": {
+      "hero": {
+        "height": 0.3,
+        "aspect": 1.0,
+        "anchor": [
+          0.5,
+          0.96
+        ]
+      },
+      "enemy": {
+        "height": 0.3,
+        "aspect": 1.0,
+        "anchor": [
+          0.5,
+          0.96
+        ]
+      },
+      "boss": {
+        "height": 0.4,
+        "aspect": 1.0,
+        "anchor": [
+          0.5,
+          0.96
+        ]
+      }
+    },
+    "ui": "none",
+    "minActorPx": 38
+  },
+  "layouts": [
+    {
+      "aspect": "1280:720",
+      "ratio": 1.778,
+      "formation": "party-vs-enemies",
+      "render": "layout-1280x720.png",
+      "viewport": [
+        1280,
+        720
+      ],
+      "fit": "cover",
+      "scale": 2.0,
+      "offset": [
+        0.0,
+        0.0
+      ],
+      "visibleUv": [
+        0.0,
+        0.0,
+        1.0,
+        1.0
+      ],
+      "ui": [],
+      "actors": [
+        {
+          "id": "H1",
+          "role": "hero",
+          "slot": [
+            0.2,
+            0.87
+          ],
+          "desired": [
+            256.0,
+            626.4
+          ],
+          "foot": [
+            256.0,
+            626.4
+          ],
+          "footUv": [
+            0.2,
+            0.87
+          ],
+          "box": [
+            148.0,
+            419.04,
+            364.0,
+            635.04
+          ],
+          "sizePx": 216.0,
+          "scale": 1.0,
+          "placed": true,
+          "grounded": true,
+          "movedPx": 0.0
+        },
+        {
+          "id": "H2",
+          "role": "hero",
+          "slot": [
+            0.32,
+            0.87
+          ],
+          "desired": [
+            409.6,
+            626.4
+          ],
+          "foot": [
+            475.2,
+            626.4
+          ],
+          "footUv": [
+            0.371,
+            0.87
+          ],
+          "box": [
+            367.2,
+            419.04,
+            583.2,
+            635.04
+          ],
+          "sizePx": 216.0,
+          "scale": 1.0,
+          "placed": true,
+          "grounded": true,
+          "movedPx": 65.6
+        },
+        {
+          "id": "E1",
+          "role": "enemy",
+          "slot": [
+            0.75,
+            0.87
+          ],
+          "desired": [
+            960.0,
+            626.4
+          ],
+          "foot": [
+            960.0,
+            626.4
+          ],
+          "footUv": [
+            0.75,
+            0.87
+          ],
+          "box": [
+            852.0,
+            419.04,
+            1068.0,
+            635.04
+          ],
+          "sizePx": 216.0,
+          "scale": 1.0,
+          "placed": true,
+          "grounded": true,
+          "movedPx": 0.0
+        }
+      ],
+      "drawOrder": [
+        "H1",
+        "H2",
+        "E1"
+      ],
+      "overlaps": [],
+      "errors": []
+    },
+    {
+      "aspect": "844:390",
+      "ratio": 2.164,
+      "formation": "party-vs-enemies",
+      "render": "layout-844x390.png",
+      "viewport": [
+        1558,
+        720
+      ],
+      "fit": "cover",
+      "scale": 2.434,
+      "offset": [
+        0.0,
+        -136.046
+      ],
+      "visibleUv": [
+        0.0,
+        0.155,
+        1.0,
+        0.977
+      ],
+      "ui": [],
+      "actors": [
+        {
+          "id": "H1",
+          "role": "hero",
+          "slot": [
+            0.2,
+            0.87
+          ],
+          "desired": [
+            311.6,
+            626.4
+          ],
+          "foot": [
+            311.6,
+            626.4
+          ],
+          "footUv": [
+            0.2,
+            0.87
+          ],
+          "box": [
+            180.6,
+            374.88,
+            442.6,
+            636.88
+          ],
+          "sizePx": 262.0,
+          "scale": 1.0,
+          "placed": true,
+          "grounded": true,
+          "movedPx": 0.0
+        },
+        {
+          "id": "H2",
+          "role": "hero",
+          "slot": [
+            0.32,
+            0.87
+          ],
+          "desired": [
+            498.56,
+            626.4
+          ],
+          "foot": [
+            578.407,
+            626.4
+          ],
+          "footUv": [
+            0.371,
+            0.87
+          ],
+          "box": [
+            447.407,
+            374.88,
+            709.407,
+            636.88
+          ],
+          "sizePx": 262.0,
+          "scale": 1.0,
+          "placed": true,
+          "grounded": true,
+          "movedPx": 79.847
+        },
+        {
+          "id": "E1",
+          "role": "enemy",
+          "slot": [
+            0.75,
+            0.87
+          ],
+          "desired": [
+            1168.5,
+            626.4
+          ],
+          "foot": [
+            1168.5,
+            626.4
+          ],
+          "footUv": [
+            0.75,
+            0.87
+          ],
+          "box": [
+            1037.5,
+            374.88,
+            1299.5,
+            636.88
+          ],
+          "sizePx": 262.0,
+          "scale": 1.0,
+          "placed": true,
+          "grounded": true,
+          "movedPx": 0.0
+        }
+      ],
+      "drawOrder": [
+        "H1",
+        "H2",
+        "E1"
+      ],
+      "overlaps": [],
+      "errors": []
+    },
+    {
+      "aspect": "704:238",
+      "ratio": 2.958,
+      "formation": "party-vs-enemies",
+      "render": "layout-704x238.png",
+      "viewport": [
+        2130,
+        720
+      ],
+      "fit": "cover",
+      "scale": 3.328,
+      "offset": [
+        0.0,
+        -415.969
+      ],
+      "visibleUv": [
+        0.0,
+        0.347,
+        1.0,
+        0.948
+      ],
+      "ui": [],
+      "actors": [
+        {
+          "id": "H1",
+          "role": "hero",
+          "slot": [
+            0.2,
+            0.87
+          ],
+          "desired": [
+            426.0,
+            626.4
+          ],
+          "foot": [
+            426.0,
+            626.4
+          ],
+          "footUv": [
+            0.2,
+            0.87
+          ],
+          "box": [
+            246.5,
+            281.76,
+            605.5,
+            640.76
+          ],
+          "sizePx": 359.0,
+          "scale": 1.0,
+          "placed": true,
+          "grounded": true,
+          "movedPx": 0.0
+        },
+        {
+          "id": "H2",
+          "role": "hero",
+          "slot": [
+            0.32,
+            0.87
+          ],
+          "desired": [
+            681.6,
+            626.4
+          ],
+          "foot": [
+            790.763,
+            626.4
+          ],
+          "footUv": [
+            0.371,
+            0.87
+          ],
+          "box": [
+            611.263,
+            281.76,
+            970.263,
+            640.76
+          ],
+          "sizePx": 359.0,
+          "scale": 1.0,
+          "placed": true,
+          "grounded": true,
+          "movedPx": 109.163
+        },
+        {
+          "id": "E1",
+          "role": "enemy",
+          "slot": [
+            0.75,
+            0.87
+          ],
+          "desired": [
+            1597.5,
+            626.4
+          ],
+          "foot": [
+            1597.5,
+            626.4
+          ],
+          "footUv": [
+            0.75,
+            0.87
+          ],
+          "box": [
+            1418.0,
+            281.76,
+            1777.0,
+            640.76
+          ],
+          "sizePx": 359.0,
+          "scale": 1.0,
+          "placed": true,
+          "grounded": true,
+          "movedPx": 0.0
+        }
+      ],
+      "drawOrder": [
+        "H1",
+        "H2",
+        "E1"
+      ],
+      "overlaps": [],
+      "errors": []
+    },
+    {
+      "aspect": "316:240",
+      "ratio": 1.317,
+      "formation": "party-vs-enemies",
+      "render": "layout-316x240.png",
+      "viewport": [
+        948,
+        720
+      ],
+      "fit": "cover",
+      "scale": 2.0,
+      "offset": [
+        -166.0,
+        0.0
+      ],
+      "visibleUv": [
+        0.13,
+        0.0,
+        0.87,
+        1.0
+      ],
+      "ui": [],
+      "actors": [
+        {
+          "id": "H1",
+          "role": "hero",
+          "slot": [
+            0.2,
+            0.87
+          ],
+          "desired": [
+            114.0,
+            626.4
+          ],
+          "foot": [
+            114.0,
+            626.4
+          ],
+          "footUv": [
+            0.219,
+            0.87
+          ],
+          "box": [
+            6.0,
+            419.04,
+            222.0,
+            635.04
+          ],
+          "sizePx": 216.0,
+          "scale": 1.0,
+          "placed": true,
+          "grounded": true,
+          "movedPx": 0.0
+        },
+        {
+          "id": "H2",
+          "role": "hero",
+          "slot": [
+            0.32,
+            0.87
+          ],
+          "desired": [
+            267.6,
+            626.4
+          ],
+          "foot": [
+            350.568,
+            626.4
+          ],
+          "footUv": [
+            0.404,
+            0.87
+          ],
+          "box": [
+            242.568,
+            419.04,
+            458.568,
+            635.04
+          ],
+          "sizePx": 216.0,
+          "scale": 1.0,
+          "placed": true,
+          "grounded": true,
+          "movedPx": 82.968
+        },
+        {
+          "id": "E1",
+          "role": "enemy",
+          "slot": [
+            0.75,
+            0.87
+          ],
+          "desired": [
+            818.0,
+            626.4
+          ],
+          "foot": [
+            818.0,
+            626.4
+          ],
+          "footUv": [
+            0.769,
+            0.87
+          ],
+          "box": [
+            710.0,
+            419.04,
+            926.0,
+            635.04
+          ],
+          "sizePx": 216.0,
+          "scale": 1.0,
+          "placed": true,
+          "grounded": true,
+          "movedPx": 0.0
+        }
+      ],
+      "drawOrder": [
+        "H1",
+        "H2",
+        "E1"
+      ],
+      "overlaps": [],
+      "errors": []
+    }
+  ],
+  "warnings": []
+}

@@ -1,0 +1,85 @@
+{
+  "schema": "generate2dmap.stage.v1",
+  "plate": "../../../../public/images/battle-maps/trono-normal.png",
+  "sourceSize": [
+    640,
+    360
+  ],
+  "fit": "cover",
+  "objectPosition": [
+    0.5,
+    0.87
+  ],
+  "reviewedAspectRange": [
+    1.3166666666666667,
+    2.957983193277311
+  ],
+  "groundPolygons": [
+    [
+      [
+        0,
+        0.72
+      ],
+      [
+        1,
+        0.72
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        0,
+        1
+      ]
+    ]
+  ],
+  "playableBand": [
+    0.8,
+    0.95
+  ],
+  "slots": {
+    "hero": [
+      [
+        0.2,
+        0.87
+      ],
+      [
+        0.32,
+        0.87
+      ]
+    ],
+    "enemy": [
+      [
+        0.75,
+        0.87
+      ]
+    ]
+  },
+  "approachPoints": [
+    [
+      0.5,
+      0.87
+    ]
+  ],
+  "protectedRegions": [
+    {
+      "id": "stable-floor",
+      "box": [
+        0,
+        0.72,
+        1,
+        1
+      ],
+      "appliesTo": [
+        "motion",
+        "edit"
+      ]
+    }
+  ],
+  "effects": [],
+  "bakedContent": {
+    "actors": false,
+    "collectibles": false
+  }
+}

@@ -1,0 +1,95 @@
+{
+  "schema": "generate2dmap.conform.v1",
+  "tool": {
+    "name": "conform_background",
+    "version": "0.4.0"
+  },
+  "mode": "ground-fit",
+  "source": {
+    "path": "../../../raw/lungomare-boss.png",
+    "sha256": "20e1c29d8e47a10c99ad42f7e1e725310ff882eb783e9be161445dad74281dad",
+    "bytes": 2735468,
+    "size": [
+      1671,
+      941
+    ],
+    "source_mode": "RGB"
+  },
+  "output": {
+    "path": "background.png",
+    "sha256": "45a85a25e7f3c5215dc79c9377933cb08fec9553553908a04c3404666cb8fa60",
+    "bytes": 533773,
+    "size": [
+      640,
+      360
+    ]
+  },
+  "transform": {
+    "scale": 0.38300418910831835,
+    "src_rect": [
+      0.0,
+      0.9243749999999409,
+      1671.0,
+      940.8618749999999
+    ],
+    "out_size": [
+      640,
+      360
+    ],
+    "resampler": "box",
+    "focus": [
+      0.5,
+      0.5
+    ],
+    "map": "out = (src - src_rect[0:2]) * scale",
+    "inverse": "src = out / scale + src_rect[0:2]",
+    "zoom_vs_cover": 1.0,
+    "dropped_source_px": {
+      "left": 0.0,
+      "top": 0.9243749999999409,
+      "right": 0.0,
+      "bottom": 0.13812500000005912
+    },
+    "ground": {
+      "source_y": 818.67,
+      "output_y": 313.2
+    }
+  },
+  "subjects": [],
+  "warnings": [],
+  "qa": {
+    "status": "pass",
+    "method": "conform_background: transform arithmetic (ImageOps.fit crop for cover), subject boxes mapped through it and measured against the output and its cover crops.",
+    "notProven": [
+      "The ground row is the one given; the tool does not find the painted ground in the art.",
+      "Cropping keeps the art's own perspective; a zoomed ground-fit can lose content at the edges (see dropped_source_px).",
+      "Subject and crop checks measure boxes only; look at the output at gameplay scale."
+    ],
+    "checks": [
+      {
+        "id": "ground row on floor",
+        "status": "pass",
+        "value": 313.2,
+        "threshold": 313.2
+      }
+    ],
+    "inputs": [
+      {
+        "path": "../../../raw/lungomare-boss.png",
+        "sha256": "20e1c29d8e47a10c99ad42f7e1e725310ff882eb783e9be161445dad74281dad",
+        "bytes": 2735468
+      }
+    ],
+    "outputs": [
+      {
+        "path": "background.png",
+        "sha256": "45a85a25e7f3c5215dc79c9377933cb08fec9553553908a04c3404666cb8fa60",
+        "bytes": 533773
+      }
+    ],
+    "tool": {
+      "name": "conform_background",
+      "version": "0.4.0"
+    }
+  }
+}

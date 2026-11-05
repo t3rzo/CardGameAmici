@@ -4,7 +4,9 @@ export type LiveCue = UgoVisualEvent & { side?: 'player'|'enemy' } | {
   id:number; kind:'attack'|'skill'|'impact'; at:number; duration:number; side:'player'|'enemy';
 };
 export interface LiveFighter { name:string; hp:number; maxHp:number; attack:number; defense:number; speed:number }
+export interface LiveBattleScene { zoneId:string; isBoss:boolean }
 export interface LiveBattleInput {
+  scene?:LiveBattleScene;
   player:LiveFighter; enemy:LiveFighter; phase:'normal'|'domain'|'jackpot'|'rest';
   turn:number; luck:number; skill:{name:string;cooldown:number}; paused:boolean;
   outcome:''|'victory'|'defeat'|'fled'; cues:readonly LiveCue[];
@@ -13,7 +15,7 @@ export interface DisplayCue {
   id:number;kind:LiveCue['kind'];at:number;duration:number;side?:'player'|'enemy';
   face?:number;heads?:boolean;reels?:number[];
 }
-export interface LiveBattleSnapshot extends Omit<LiveBattleInput,'cues'> { nowMs:number; cues:DisplayCue[] }
+export interface LiveBattleSnapshot extends Omit<LiveBattleInput,'cues'|'scene'> { scene:LiveBattleScene; nowMs:number; cues:DisplayCue[] }
 export interface GodotPacket { protocol:1;session:string;revision:number;type:'snapshot';snapshot:LiveBattleSnapshot }
 
 export function recordGodotOutcome(current:LiveBattleInput['outcome'],settled:boolean|'fled'):LiveBattleInput['outcome'] {
@@ -26,7 +28,7 @@ export function supportsGodotBattle(cardName:string,enemyName:string,zoneId:stri
 const fighter=(f:LiveFighter):LiveFighter=>({name:f.name,hp:Math.max(0,f.hp),maxHp:f.maxHp,attack:f.attack,defense:f.defense,speed:f.speed});
 /** Select only currently displayed data; never receive a save/store or calculate an outcome. */
 export function selectGodotSnapshot(input:LiveBattleInput,nowMs:number):LiveBattleSnapshot {
-  return {player:fighter(input.player),enemy:fighter(input.enemy),phase:input.phase,turn:input.turn,luck:input.luck,
+  return {scene:input.scene?{...input.scene}:{zoneId:'foresta',isBoss:false},player:fighter(input.player),enemy:fighter(input.enemy),phase:input.phase,turn:input.turn,luck:input.luck,
     skill:{name:input.skill.name,cooldown:input.skill.cooldown},paused:input.paused,outcome:input.outcome,nowMs,
     cues:input.cues.slice(-24).filter(c=>nowMs>=c.at&&nowMs-c.at<=Math.max(c.duration,600)).map(c=>{
       const shown:DisplayCue={id:c.id,kind:c.kind,at:c.at,duration:c.duration};

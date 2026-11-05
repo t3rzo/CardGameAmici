@@ -53,6 +53,28 @@ func run(tree: SceneTree) -> Array[String]:
 					var region := Rect2(frame.region[0], frame.region[1], frame.region[2], frame.region[3])
 					if not Rect2(Vector2.ZERO, texture.get_size()).encloses(region):
 						failures.append("Fighter frame must remain inside its texture")
+	# Both renderers must put the foot pivot on the visible stone floor after cropping.
+	for renderer in ["res://battle/battle_scene.gd", "res://live/main.gd"]:
+		var grounded = load(renderer).new()
+		tree.root.add_child(grounded)
+		await tree.process_frame
+		for viewport in [Vector2(1280,720), Vector2(844,390), Vector2(704,238), Vector2(316,240)]:
+			grounded.layout_for_size(viewport)
+			var backdrop: TextureRect = grounded._arena.get_node("Backdrop")
+			if backdrop.texture == null:
+				var atlas := AtlasTexture.new()
+				atlas.atlas = load("res://assets/battle/arena-atlas.png")
+				atlas.region = Rect2(0,0,1182,665)
+				backdrop.texture = atlas
+			var texture_size := backdrop.texture.get_size()
+			var factor := maxf(backdrop.size.x/texture_size.x, backdrop.size.y/texture_size.y)
+			var crop_y := (backdrop.size.y-texture_size.y*factor)/2 if backdrop.stretch_mode == TextureRect.STRETCH_KEEP_ASPECT_COVERED else 0.0
+			for fighter in grounded.fighters.values():
+				var source_y: float = (fighter.position.y-backdrop.position.y-crop_y)/factor/texture_size.y
+				if source_y < 0.82 or source_y > 0.94:
+					failures.append("Feet must land on stone floor in %s at %s, source y=%s" % [renderer,viewport,source_y])
+		grounded.queue_free()
+		await tree.process_frame
 	var scene_script = load("res://battle/battle_scene.gd")
 	if scene_script == null:
 		failures.append("Playable battle scene is missing")

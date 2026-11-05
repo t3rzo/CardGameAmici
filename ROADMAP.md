@@ -3,6 +3,8 @@
 Ogni task va verificato sul codice corrente prima di implementarlo: le note potrebbero non riflettere più lo stato del repository.
 
 ## Strada Godot web — richiesta del 2026-10-31, checkout dedicato
+
+- Priorità2026-11-05: correggere appoggio dei combattenti e aggiornare Vercel. Poi sprite/animazioni personaggio per personaggio; carte duo con entrambi i personaggi, sostituita la precedente scelta del fighter unico.
 - [x] Design migrazione dell'intero gioco approvato; combattimento a turni, landscape mobile, un fighter pixel per carta anche duo, carte cinematiche e arena modificabile, nemici attuali senza domini.
 - [ ] Prima milestone: prototipo Ugo/Matteo implementato localmente, regole1043vettori e scene8frame verificate; prove fisiche e accettazione ancora pendenti. [Piano originale](docs/superpowers/plans/2026-10-31-godot-first-battle.md).
 - [ ] Priorità2026-11-03: collegare Godot alla progressione reale prima dell’integrazione nel sito attivo; implementazione/review/check locali completati secondo [piano live-progression](docs/superpowers/plans/2026-11-03-godot-live-progression.md), rilascio verificato in corso. Sospendere rifiniture animazioni; primo supporto Ugo/Matteo con fonte unica delle regole nel sito.

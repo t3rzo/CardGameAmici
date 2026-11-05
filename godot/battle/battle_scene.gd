@@ -312,11 +312,10 @@ func layout_for_size(view: Vector2) -> void:
 	_place(_scenario, right - 296, top, 204, 44)
 	_place(_options, right - 88, top, 88, 44)
 	_place(_arena, stage_x, stage_y, stage_w, stage_h)
-	_place(_backdrop, 0, 0, stage_w, stage_h)
-	_place(_arena.get_node("Tint"), 0, 0, stage_w, stage_h)
+	var ground: float = _arena.layout_stage(Vector2(stage_w,stage_h))
 	var fighter_height := minf(220, stage_h * (0.56 if compact else 0.47))
 	for side in ["player", "enemy"]:
-		fighters[side].position = Vector2(stage_w * (0.25 if side == "player" else 0.75), stage_h * 0.82)
+		fighters[side].position = Vector2(stage_w * (0.25 if side == "player" else 0.75), ground)
 		_home[side] = fighters[side].position
 		fighters[side].set_display_height(fighter_height)
 		var panel: Dictionary = _panels[side]

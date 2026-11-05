@@ -1,5 +1,7 @@
 # CardGameAmici — full Godot web migration
 
+> **Aggiornamento utente 2026-11-05:** le carte duo avranno entrambi i personaggi visibili in arena. Questa decisione sostituisce ovunque il precedente fighter unico; sprite e animazioni distinti verranno prodotti personaggio per personaggio nella fase successiva. La carta conserva le regole di combattimento esistenti.
+
 Status: design and milestone-1 plan approved by the user on 2026-10-31; Native implementation in progress. Pixel-art target frame/representative duo fighter also approved; device validation pending.
 Date: 2026-10-31. Inspected source baseline: `4f7b06eb6a4a1ab7b32ad0cf643d68a8f49e424f`.
 

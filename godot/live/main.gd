@@ -144,9 +144,9 @@ func layout_for_size(view: Vector2) -> void:
 	if _arena == null: return
 	_arena.position = Vector2.ZERO
 	_arena.size = view
-	for node in [_arena.get_node("Backdrop"),_arena.get_node("Tint")]: node.size = view
+	var ground: float = _arena.layout_stage(view)
 	for side in fighters:
-		_homes[side] = Vector2(view.x*(0.25 if side=="player" else 0.75),view.y*0.84)
+		_homes[side] = Vector2(view.x*(0.25 if side=="player" else 0.75),ground)
 		fighters[side].position = _homes[side]
 		fighters[side].set_display_height(minf(230,view.y*0.55))
 	video.position = view*Vector2(0.25,0.05)

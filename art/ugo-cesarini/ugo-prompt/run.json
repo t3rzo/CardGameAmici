@@ -1,0 +1,37 @@
+{
+  "schema": "generate2dsprite.master_run.v1",
+  "tool": {
+    "name": "master_still",
+    "version": "0.4.0"
+  },
+  "command": "prompt",
+  "created": "2026-11-05T11:41:17.978Z",
+  "name": "ugo",
+  "class": "hero",
+  "finish": "pixel",
+  "facing": "right",
+  "key": "#FF00FF",
+  "prompt": {
+    "path": "prompt.txt",
+    "sha256": "b53fdd8c672da8cfa892f7b547ac8161462ad9f0c7956b08d56692edcdb52d66",
+    "bytes": 2442
+  },
+  "spec": {
+    "path": "spec.json",
+    "sha256": "b32e1576d88ce2d401836b7a54ff3597edd87788143f2b8a4a46bb1d8c32a496",
+    "bytes": 1797
+  },
+  "references": [
+    {
+      "role": "identity",
+      "ordinal": "FIRST",
+      "path": "../refs/ugo.png",
+      "sha256": "e13f22a72f9c3fb6c4009c25033e64ffdedd7c0618266d471f12669858f054b4",
+      "bytes": 4592605
+    }
+  ],
+  "media": null,
+  "takes": [],
+  "status": "ok",
+  "warnings": []
+}

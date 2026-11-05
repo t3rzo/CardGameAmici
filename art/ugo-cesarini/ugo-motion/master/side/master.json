@@ -1,0 +1,169 @@
+{
+  "schema": "generate2dsprite.master.v1",
+  "tool": {
+    "name": "master_still",
+    "version": "0.4.0"
+  },
+  "created": "2026-11-05T11:43:59.059Z",
+  "name": "ugo",
+  "subject": "a young adult male battle fighter, full body",
+  "identity_recap": "young adult male battle fighter, full body (A young adult man matching the FIRST photo: light olive skin, broad face, thick dark eyebrows, short dark brown hair with a tall swept textured quiff and faded sides, short moustache and dark stubble on jaw and chin, no glasses, thin silver chain, loose pale cool grey t-shirt with a small abstract charcoal graphic without lettering, charcoal trousers and grey sneakers. Preserve the facial structure and hair silhouette; no backpack, no selfie pose)",
+  "facing": "right",
+  "view": "eye-level side view, slight three-quarter chest so the face remains recognizable",
+  "finish": "pixel",
+  "class": "hero",
+  "framing": {
+    "canvas": [
+      1024,
+      1024
+    ],
+    "subject_height_px": 788,
+    "top_margin_px": 138,
+    "lead_px": 0,
+    "preset": "hero",
+    "subject_bbox": [
+      310,
+      138,
+      713,
+      926
+    ],
+    "anchor": [
+      509.0,
+      926.0
+    ],
+    "opaque_area_px": 168637,
+    "width_limited": false
+  },
+  "key": "#FF00FF",
+  "files": {
+    "master": {
+      "path": "master.png",
+      "sha256": "bdb4f93276e9d969e07b79e1b73624fac05ba8c9692b1f64f7e23d6c5a6b3f89",
+      "bytes": 273912,
+      "size": [
+        1024,
+        1024
+      ]
+    },
+    "cutout": {
+      "path": "master_rgba.png",
+      "sha256": "4907579718e1a0a87af85c99449e77ed14817426ffd79ce8fb5462fae8bb751a",
+      "bytes": 318981,
+      "size": [
+        1024,
+        1024
+      ]
+    },
+    "source": {
+      "path": "source.png",
+      "sha256": "303bfe7119b39d147d09cebc53420f50dc0dabb56bad715e6465596d613178bf",
+      "bytes": 1351324,
+      "size": [
+        1254,
+        1254
+      ]
+    },
+    "spec": {
+      "path": "spec.json",
+      "sha256": "9f5dd23bbaaa0dcc8d384db7347b216060d498d262ca17825d2d1d010b929b5d",
+      "bytes": 2290
+    },
+    "prompt": {
+      "path": "prompt.txt",
+      "sha256": "b53fdd8c672da8cfa892f7b547ac8161462ad9f0c7956b08d56692edcdb52d66",
+      "bytes": 2442
+    }
+  },
+  "references": [
+    {
+      "role": "identity",
+      "path": "../refs/ugo.png",
+      "sha256": "e13f22a72f9c3fb6c4009c25033e64ffdedd7c0618266d471f12669858f054b4",
+      "bytes": 4592605,
+      "what": "the real person whose face, hairstyle and clothing identify this fighter"
+    }
+  ],
+  "transform": {
+    "mapping": "master = scale * source + offset (continuous pixel coordinates: pixel i spans [i, i + 1))",
+    "source_size": [
+      1254,
+      1254
+    ],
+    "source_subject_bbox": [
+      329,
+      116,
+      868,
+      1171
+    ],
+    "crop_box": [
+      323,
+      110,
+      874,
+      1177
+    ],
+    "crop_margin_px": 6,
+    "scale": 0.7469194312796209,
+    "offset": [
+      64.96872037914687,
+      51.35734597156397
+    ],
+    "canvas": [
+      1024,
+      1024
+    ],
+    "resampler": "lanczos",
+    "premultiplied": true,
+    "alpha_floor_px": 2763,
+    "subject_parts": 1,
+    "ignored_parts": 0,
+    "ignored_px": 0,
+    "source_touches": [],
+    "key_rgb": [
+      255,
+      0,
+      255
+    ]
+  },
+  "route": "host-image_gen",
+  "provenance": {
+    "command": "prompt",
+    "run": "../ugo-prompt",
+    "take": null,
+    "source_name": "ugo-source.png",
+    "source_sha256": "303bfe7119b39d147d09cebc53420f50dc0dabb56bad715e6465596d613178bf",
+    "media": null,
+    "media_cli_source": null,
+    "edit": null
+  },
+  "matte": {
+    "requested": "soft",
+    "key_estimate": {
+      "key": [
+        252.0,
+        3.0,
+        251.0
+      ],
+      "source": "border_median",
+      "valid": true,
+      "ring_share": 1.0,
+      "coverage": 0.8059243912303595,
+      "distance_from_declared": 5.83
+    },
+    "quality": "soft",
+    "interior_despill": true,
+    "qa": {
+      "opaque_key_px": 0,
+      "outer_ring_spill_fraction": 0.0,
+      "semitransparent_fraction": 0.018947126210081686,
+      "enclosed_key_pockets": 0,
+      "key_hued_px": 0,
+      "visible_px": 304215
+    },
+    "key_choice": {
+      "status": "ok",
+      "overlap_share": 0.0,
+      "rule": "reject a key when more than 0.5% of subject pixels have key dominance >= 40; first acceptable candidate wins"
+    }
+  },
+  "warnings": []
+}

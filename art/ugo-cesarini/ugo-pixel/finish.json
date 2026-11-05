@@ -1,0 +1,241 @@
+{
+  "schema": "video2dsprite.finish.v1",
+  "tool": {
+    "name": "finish_frames",
+    "version": "0.4.0"
+  },
+  "mode": "pixel",
+  "clip": "master",
+  "character": "ugo",
+  "role": null,
+  "source": {
+    "frames": "../ugo-still-frames",
+    "count": 1,
+    "size": [
+      1024,
+      1024
+    ],
+    "pattern": "*.png",
+    "registration": null
+  },
+  "rest": {
+    "frame": 0,
+    "topPx": 138,
+    "feetPx": 926,
+    "heightPx": 788,
+    "areaPx": 168637,
+    "stanceX": 509.5,
+    "centroid": [
+      506.22139566050157,
+      536.3059797078932
+    ],
+    "minRun": 6
+  },
+  "anchorMode": "feet",
+  "anchorSource": [
+    509.5,
+    926.0
+  ],
+  "scale": 0.1598984771573604,
+  "scaleSource": "target-height",
+  "targetHeight": 128.0,
+  "scaleRef": null,
+  "size": [
+    69,
+    130
+  ],
+  "anchor": [
+    34,
+    129
+  ],
+  "canvas": null,
+  "engine": {
+    "sourceSize": [
+      69,
+      130
+    ],
+    "sourceAnchor": [
+      34,
+      129
+    ],
+    "sampling": "nearest",
+    "pixelArt": true,
+    "note": "engine_export.py package --clean-dir <out>/frames --source-size W,H --source-anchor X,Y (no --registration; add --pixel-art --sampling nearest for pixel)"
+  },
+  "resampler": "box",
+  "restOutput": {
+    "heightPx": 128.0,
+    "areaPx": 4311.63,
+    "bodyHeightPx": 126.0,
+    "outlinePx": 1,
+    "measuredHeightPx": 128,
+    "measuredAreaPx": 4794
+  },
+  "displaySizes": [
+    {
+      "label": "1x",
+      "dir": "frames",
+      "scale": 0.1598984771573604,
+      "size": [
+        69,
+        130
+      ],
+      "anchor": [
+        34,
+        129
+      ],
+      "targetHeight": 128.0,
+      "flicker": null,
+      "alphaBinary": true
+    }
+  ],
+  "palette": {
+    "path": "../palette/palette.json",
+    "sha256": "327df935a3863dca97a106f510b9226ba0c7f8911938bd884e7c0f22d584a1a7",
+    "bytes": 1950,
+    "colors": 48,
+    "built": false,
+    "reserved": 0,
+    "transparentIndex": 255
+  },
+  "pixel": {
+    "alphaThreshold": 0.5,
+    "dither": false,
+    "loopPolicy": "cycle",
+    "margin": 0.0004,
+    "alphaBand": [
+      0.4,
+      0.6
+    ],
+    "orphans": 2,
+    "despeckle": true,
+    "downscale": "crisp",
+    "supersample": 4,
+    "lift": {
+      "contrast": 1.1,
+      "saturation": 1.15,
+      "pivotL": 0.46644
+    },
+    "outline": "selective",
+    "outlinePx": 473,
+    "featureDeltaL": 0.22,
+    "shadeGap": null,
+    "shadeMerged": 0,
+    "coloursPerFrameMax": 42,
+    "noiseFlipReduction": null,
+    "perFrameNearest": null,
+    "heldIndexPx": 0,
+    "heldAlphaPx": 0,
+    "lonePixelsFixed": 845
+  },
+  "colourLock": null,
+  "indexedSheet": null,
+  "loopPolicy": "cycle",
+  "frames": [
+    {
+      "file": "frames/0000.png",
+      "sha256": "27c6f7f84e288aa3191de0a99cb5381dbb06030ae2e2dc22c18726e28a5c76f4",
+      "sourceFile": "0000.png",
+      "sourceSha256": "4907579718e1a0a87af85c99449e77ed14817426ffd79ce8fb5462fae8bb751a",
+      "opaquePx": 4794
+    }
+  ],
+  "flicker": null,
+  "specksRemoved": 0,
+  "alphaBinary": true,
+  "review": {
+    "path": "review-contact.png",
+    "frames": [
+      0
+    ]
+  },
+  "qa": {
+    "status": "needs-visual-review",
+    "method": "finish_frames pixel v2 (bold): the hd registration; alpha from the box downscale (the hd silhouette); colour from a 4x4 supersampled box downscale split per output pixel into two OKLab clusters (4 Lloyd steps), the heavier cluster winning, a cluster 0.15 L darker from 35% (lines and eyes survive), the previous frame's cluster kept from 30% (no 50/50 flicker); OKLab lift (lightness spread around the rest pose's mean, chroma scale); one palette (given, or k-means++ on the lifted frames, then spaced: the closest pair of learned colours merged, usage-weighted, until no two are closer than the shade gap, OKLab dE 0.04 by default, the darkest, the lightest and reserved colours kept in place); forge_palette.quantize_sequence hysteresis and cleanup_alpha; lone pixels merged into their neighbours' majority unless 0.22 L lighter or darker than every neighbour (features kept), 2 passes; a 1 px outline outside the 4-connected silhouette in the palette's dark shade of the darkest neighbour (selective) or its darkest colour (dark); the target height includes the outline and the feet anchor moves to the outline's bottom edge; no dither, binary alpha at 0.5",
+    "notProven": [
+      "identity, pose and readability at the finished size (look at review-contact.png and the frames)",
+      "that the target height suits the game camera and the rest of the cast (run lineup)",
+      "loop seams and timing (gait_loop, retime); finished frames keep the source names",
+      "hysteresis follows file order: the seam pair of a loop window chosen later is not held",
+      "the palette's fit to other clips of the cast (build one shared palette with palette build)"
+    ],
+    "checks": [
+      {
+        "id": "no-upscale",
+        "status": "pass",
+        "value": 0.159898,
+        "threshold": 1.0
+      },
+      {
+        "id": "rest-height",
+        "status": "pass",
+        "value": 0.0,
+        "threshold": 1.5,
+        "note": "|measured - nominal| rest-pose body height at 1x (outline included), output px"
+      },
+      {
+        "id": "empty-frames",
+        "status": "pass",
+        "value": [],
+        "threshold": 0
+      },
+      {
+        "id": "flicker",
+        "status": "skipped",
+        "value": null,
+        "threshold": null
+      },
+      {
+        "id": "pixel-reduction",
+        "status": "pass",
+        "value": 6.254,
+        "threshold": 4.0,
+        "note": "source px per output px; pixel art comes from about 8-12x"
+      },
+      {
+        "id": "alpha-binary",
+        "status": "pass",
+        "value": true,
+        "threshold": true
+      },
+      {
+        "id": "palette-fit",
+        "status": "pass",
+        "value": {
+          "colorsUsed": 42,
+          "paletteColors": 48,
+          "offPaletteColors": 0,
+          "coloursPerFrameMax": 42
+        },
+        "threshold": 0
+      }
+    ],
+    "inputs": [
+      {
+        "path": "../ugo-still-frames/0000.png",
+        "sha256": "4907579718e1a0a87af85c99449e77ed14817426ffd79ce8fb5462fae8bb751a"
+      },
+      {
+        "path": "../palette/palette.json",
+        "sha256": "327df935a3863dca97a106f510b9226ba0c7f8911938bd884e7c0f22d584a1a7",
+        "bytes": 1950
+      }
+    ],
+    "outputs": [
+      {
+        "path": "frames/0000.png",
+        "sha256": "27c6f7f84e288aa3191de0a99cb5381dbb06030ae2e2dc22c18726e28a5c76f4",
+        "bytes": 4815
+      },
+      {
+        "path": "review-contact.png",
+        "sha256": "ec88388b17b924138885231c824ad51a0b197f4ef6ee2f35f7c8a1d3de4971d5",
+        "bytes": 11875
+      }
+    ],
+    "tool": {
+      "name": "finish_frames",
+      "version": "0.4.0"
+    }
+  }
+}

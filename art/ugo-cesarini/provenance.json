@@ -1,0 +1,12 @@
+{
+  "art_source": "host_image",
+  "route": "host-image_gen",
+  "model": null,
+  "estimateUsd": null,
+  "note": "Model ID and API price not exposed by the built-in image tool. Two real generations; no animation video generated.",
+  "user_approved": true,
+  "approval_date": "2026-11-05",
+  "pixel_body_height": 128,
+  "palette_colors": 48,
+  "videos": "pending-no-route"
+}

@@ -1,0 +1,169 @@
+{
+  "schema": "generate2dsprite.master.v1",
+  "tool": {
+    "name": "master_still",
+    "version": "0.4.0"
+  },
+  "created": "2026-11-05T11:42:34.750Z",
+  "name": "umberto",
+  "subject": "a young adult male battle fighter, full body",
+  "identity_recap": "young adult male battle fighter, full body (A young adult man matching the FIRST photo: slim medium build, light olive skin, short dark brown hair swept sideways with clipped sides, large thick black rectangular glasses, thin moustache and small pointed dark goatee, silver ear stud, black oversized t-shirt with a pale stone angel and muted blue graphic, black straight trousers and dark sneakers. Preserve glasses, hair, face shape and facial hair; simplify the shirt graphic without lettering. No phone. No selfie pose)",
+  "facing": "right",
+  "view": "eye-level side view, slight three-quarter chest so the face remains recognizable",
+  "finish": "pixel",
+  "class": "hero",
+  "framing": {
+    "canvas": [
+      1024,
+      1024
+    ],
+    "subject_height_px": 788,
+    "top_margin_px": 138,
+    "lead_px": 0,
+    "preset": "hero",
+    "subject_bbox": [
+      308,
+      138,
+      716,
+      926
+    ],
+    "anchor": [
+      507.5,
+      926.0
+    ],
+    "opaque_area_px": 169894,
+    "width_limited": false
+  },
+  "key": "#FF00FF",
+  "files": {
+    "master": {
+      "path": "master.png",
+      "sha256": "3cb104f98ac450b1bb1c7abd2771bf7afc5d9482c8eae8a3ed9ad250c666f23a",
+      "bytes": 274524,
+      "size": [
+        1024,
+        1024
+      ]
+    },
+    "cutout": {
+      "path": "master_rgba.png",
+      "sha256": "8522d1453eab9bb447faac565c560f88178bbaaf9947fea9a6fef4acb2832f8c",
+      "bytes": 321190,
+      "size": [
+        1024,
+        1024
+      ]
+    },
+    "source": {
+      "path": "source.png",
+      "sha256": "42737488a51c7ce0fe2a78885aaa9cd7bf44d92bb0a6cef4addbe1e3a852a70f",
+      "bytes": 1348026,
+      "size": [
+        1254,
+        1254
+      ]
+    },
+    "spec": {
+      "path": "spec.json",
+      "sha256": "34b137fd94495b1e0864f0e42a7aaec2925e7bc0d6b4ba613919ce42a58183dd",
+      "bytes": 2352
+    },
+    "prompt": {
+      "path": "prompt.txt",
+      "sha256": "64699b709ff57adc16c207cf537b8bea02e82f7b27b6ba6b0bb5e16b8ca9a89e",
+      "bytes": 2469
+    }
+  },
+  "references": [
+    {
+      "role": "identity",
+      "path": "../refs/umberto.png",
+      "sha256": "71d401079502dc1322c7d27ba364baddae61f8a874e07629ffb17b610f5185c2",
+      "bytes": 1942771,
+      "what": "the real person whose face, hairstyle and clothing identify this fighter"
+    }
+  ],
+  "transform": {
+    "mapping": "master = scale * source + offset (continuous pixel coordinates: pixel i spans [i, i + 1))",
+    "source_size": [
+      1254,
+      1254
+    ],
+    "source_subject_bbox": [
+      329,
+      119,
+      873,
+      1172
+    ],
+    "crop_box": [
+      323,
+      113,
+      879,
+      1178
+    ],
+    "crop_margin_px": 6,
+    "scale": 0.748338081671415,
+    "offset": [
+      62.24881291547956,
+      48.94776828110162
+    ],
+    "canvas": [
+      1024,
+      1024
+    ],
+    "resampler": "lanczos",
+    "premultiplied": true,
+    "alpha_floor_px": 2766,
+    "subject_parts": 1,
+    "ignored_parts": 0,
+    "ignored_px": 0,
+    "source_touches": [],
+    "key_rgb": [
+      255,
+      0,
+      255
+    ]
+  },
+  "route": "host-image_gen",
+  "provenance": {
+    "command": "prompt",
+    "run": "../umberto-prompt",
+    "take": null,
+    "source_name": "umberto-source.png",
+    "source_sha256": "42737488a51c7ce0fe2a78885aaa9cd7bf44d92bb0a6cef4addbe1e3a852a70f",
+    "media": null,
+    "media_cli_source": null,
+    "edit": null
+  },
+  "matte": {
+    "requested": "soft",
+    "key_estimate": {
+      "key": [
+        252.0,
+        3.0,
+        250.0
+      ],
+      "source": "border_median",
+      "valid": true,
+      "ring_share": 1.0,
+      "coverage": 0.8050913313441643,
+      "distance_from_declared": 6.56
+    },
+    "quality": "soft",
+    "interior_despill": false,
+    "qa": {
+      "opaque_key_px": 0,
+      "outer_ring_spill_fraction": 0.0,
+      "semitransparent_fraction": 0.019681803745141762,
+      "enclosed_key_pockets": 0,
+      "key_hued_px": 0,
+      "visible_px": 305409
+    },
+    "key_choice": {
+      "status": "ok",
+      "overlap_share": 0.0,
+      "rule": "reject a key when more than 0.5% of subject pixels have key dominance >= 40; first acceptable candidate wins"
+    }
+  },
+  "warnings": []
+}

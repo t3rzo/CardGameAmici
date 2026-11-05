@@ -1,0 +1,94 @@
+{
+  "date": "2026-11-05",
+  "source_route": "host-image_gen",
+  "checks": [
+    {
+      "id": "binary-alpha",
+      "character": "ugo",
+      "status": "pass",
+      "value": 0,
+      "threshold": 0,
+      "files": [
+        "ugo-pixel/frames/0000.png"
+      ]
+    },
+    {
+      "id": "off-palette-colors",
+      "character": "ugo",
+      "status": "pass",
+      "value": 0,
+      "threshold": 0,
+      "files": [
+        "ugo-pixel/frames/0000.png"
+      ]
+    },
+    {
+      "id": "magenta-spill-pixels",
+      "character": "ugo",
+      "status": "pass",
+      "value": 0,
+      "threshold": 0,
+      "files": [
+        "ugo-pixel/frames/0000.png"
+      ]
+    },
+    {
+      "id": "binary-alpha",
+      "character": "umberto",
+      "status": "pass",
+      "value": 0,
+      "threshold": 0,
+      "files": [
+        "umberto-pixel/frames/0000.png"
+      ]
+    },
+    {
+      "id": "off-palette-colors",
+      "character": "umberto",
+      "status": "pass",
+      "value": 0,
+      "threshold": 0,
+      "files": [
+        "umberto-pixel/frames/0000.png"
+      ]
+    },
+    {
+      "id": "magenta-spill-pixels",
+      "character": "umberto",
+      "status": "pass",
+      "value": 0,
+      "threshold": 0,
+      "files": [
+        "umberto-pixel/frames/0000.png"
+      ]
+    }
+  ],
+  "video_status": "not-generated-no-route",
+  "visual_review": "Both pixel stills inspected at game size on light and dark backgrounds; master identities approved by user.",
+  "ugo": {
+    "canvas": [
+      69,
+      130
+    ],
+    "colors": 42,
+    "alpha_bbox": [
+      1,
+      1,
+      67,
+      129
+    ]
+  },
+  "umberto": {
+    "canvas": [
+      70,
+      131
+    ],
+    "colors": 41,
+    "alpha_bbox": [
+      1,
+      2,
+      68,
+      130
+    ]
+  }
+}

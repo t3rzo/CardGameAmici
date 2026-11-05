@@ -1,0 +1,96 @@
+{
+  "approved_master": "../master/master.json",
+  "user_approved": "2026-11-05",
+  "sources": [
+    {
+      "action": "idle",
+      "file": "raw/matteo-idle.png",
+      "sha256": "c7afa0e293061150900e4072077bbff58ac2b02a63be9f063141452581122f40",
+      "size": [
+        1536,
+        1024
+      ],
+      "prompt": "prompts/matteo-idle.txt",
+      "art_source": "host_image",
+      "route": "host-image_gen",
+      "model": null,
+      "estimateUsd": null,
+      "references": [
+        "../master/master.png",
+        "guides/matteo.png"
+      ]
+    },
+    {
+      "action": "attack",
+      "file": "raw/matteo-attack.png",
+      "sha256": "b61a31a94f6c4e71fc24726294e1d41b42e8a8e812d134c82606aa901ce24bdc",
+      "size": [
+        1536,
+        1024
+      ],
+      "prompt": "prompts/matteo-attack.txt",
+      "art_source": "host_image",
+      "route": "host-image_gen",
+      "model": null,
+      "estimateUsd": null,
+      "references": [
+        "../master/master.png",
+        "guides/matteo.png"
+      ]
+    },
+    {
+      "action": "skill",
+      "file": "raw/matteo-skill.png",
+      "sha256": "b77d37888df6b01709de930c9ee921f0f0f8080a54e06cdacddc492bfd6497a2",
+      "size": [
+        1536,
+        1024
+      ],
+      "prompt": "prompts/matteo-skill.txt",
+      "art_source": "host_image",
+      "route": "host-image_gen",
+      "model": null,
+      "estimateUsd": null,
+      "references": [
+        "../master/master.png",
+        "guides/matteo.png"
+      ]
+    },
+    {
+      "action": "hit",
+      "file": "raw/matteo-hit.png",
+      "sha256": "8ea7fde1ed7220ec49e58b8d1d71de39ac7e5328841bac104b76f53847c1163d",
+      "size": [
+        1536,
+        1024
+      ],
+      "prompt": "prompts/matteo-hit.txt",
+      "art_source": "host_image",
+      "route": "host-image_gen",
+      "model": null,
+      "estimateUsd": null,
+      "references": [
+        "../master/master.png",
+        "guides/matteo.png"
+      ]
+    },
+    {
+      "action": "defeat",
+      "file": "raw/matteo-defeat.png",
+      "sha256": "77be88b8137fa0d6d7544b5167b39230b994bd09a5472df33edeb1201db5c563",
+      "size": [
+        1536,
+        1024
+      ],
+      "prompt": "prompts/matteo-defeat.txt",
+      "art_source": "host_image",
+      "route": "host-image_gen",
+      "model": null,
+      "estimateUsd": null,
+      "references": [
+        "../master/master.png",
+        "guides/matteo.png"
+      ]
+    }
+  ]
+}

@@ -49,13 +49,16 @@ func run(tree: SceneTree) -> Array[String]:
 				continue
 			for name in (["idle", "attack", "skill", "hit", "defeat"] if identity == "matteo" else ["idle", "attack", "skill", "domain", "hit", "defeat"]):
 				var animation: Dictionary = fighter.animations.get(name, {})
-				var expected := 8 if identity == "matteo" else 24
+				var expected := 24
 				if animation.get("frames", []).size() != expected:
 					failures.append("Action frame count must match the approved set: " + identity + "/" + name)
 				for frame in animation.get("frames", []):
 					var region := Rect2(frame.region[0], frame.region[1], frame.region[2], frame.region[3])
 					if not Rect2(Vector2.ZERO, texture.get_size()).encloses(region):
 						failures.append("Fighter frame must remain inside its texture")
+		var matteo: Dictionary = manifest.fighters.matteo
+		if matteo.base_height != 128 or matteo.animations.has("domain"):
+			failures.append("Matteo must use the shared body scale without gaining an enemy domain")
 	# Both renderers must put the foot pivot on the visible stone floor after cropping.
 	for renderer in ["res://battle/battle_scene.gd", "res://live/main.gd"]:
 		var grounded = load(renderer).new()

@@ -1,0 +1,32 @@
+{
+  "schema": "generate2dsprite.master_spec.v1",
+  "name": "matteo",
+  "subject": "a stocky young adult male battle fighter, full body",
+  "identity": "The young adult man in the FIRST photograph: broad round face, fair warm skin, short brown hair thinning and receding at the forehead with a small central forelock, thick black rectangular glasses, faint moustache and chin stubble. A substantial stocky build and broad torso, not muscular or slim. Wear his dark navy plaid overshirt with broad cream/tan checks and fine muted red lines over a black t-shirt, small pendant necklace, charcoal trousers and simple dark sneakers. The face, glasses, hairline, physique and plaid identify Matteo Iazzetta. No phone or selfie pose. Match the SECOND image only for adult fighter proportions, rendering, lighting and line/shading density, never its identity or clothes.",
+  "pose": "relaxed grounded fighting guard, knees slightly flexed, both fists raised at chest height, complete feet visible",
+  "recap": null,
+  "facing": "left",
+  "facing_parts": null,
+  "view": "eye-level side view with a slight three-quarter chest to preserve facial identity",
+  "class": "hero",
+  "finish": "pixel",
+  "key": "#FF00FF",
+  "genre": null,
+  "pronoun": "they",
+  "identity_ref": {
+    "path": "../../../public/images/Matteo Iazzetta.jpg",
+    "sha256": "9f807db86f4b19eade9267d616fc2374828b87b222995fcb15bccf7ece8b2b91",
+    "what": "Matteo Iazzetta's face, stocky build, hairline, glasses and plaid clothing",
+    "copy": "face, hairline, glasses, stocky build, plaid overshirt and pendant"
+  },
+  "style_ref": {
+    "path": "../../ugo-cesarini/umberto-master/master.png",
+    "sha256": "3cb104f98ac450b1bb1c7abd2771bf7afc5d9482c8eae8a3ed9ad250c666f23a",
+    "what": "approved peer: rendering, adult proportions, framing, lighting and clean outlined game sprite finish only",
+    "do_not_copy": "face, physique, hairstyle, clothing or facing"
+  },
+  "allowed_text": null,
+  "extra_bans": [],
+  "opaque_parts": null,
+  "extra": null
+}

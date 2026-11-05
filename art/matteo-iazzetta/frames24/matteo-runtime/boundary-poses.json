@@ -1,0 +1,44 @@
+[
+  {
+    "action": "attack",
+    "frame": 0,
+    "source": "matteo-idle-pixel/frames/00.png",
+    "reason": "shared ready pose"
+  },
+  {
+    "action": "attack",
+    "frame": 23,
+    "source": "matteo-idle-pixel/frames/00.png",
+    "reason": "shared ready pose"
+  },
+  {
+    "action": "skill",
+    "frame": 0,
+    "source": "matteo-idle-pixel/frames/00.png",
+    "reason": "shared ready pose"
+  },
+  {
+    "action": "skill",
+    "frame": 23,
+    "source": "matteo-idle-pixel/frames/00.png",
+    "reason": "shared ready pose"
+  },
+  {
+    "action": "hit",
+    "frame": 0,
+    "source": "matteo-idle-pixel/frames/00.png",
+    "reason": "shared ready pose"
+  },
+  {
+    "action": "hit",
+    "frame": 23,
+    "source": "matteo-idle-pixel/frames/00.png",
+    "reason": "shared ready pose"
+  },
+  {
+    "action": "defeat",
+    "frame": 0,
+    "source": "matteo-idle-pixel/frames/00.png",
+    "reason": "shared ready pose"
+  }
+]

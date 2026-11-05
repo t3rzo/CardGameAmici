@@ -40,15 +40,18 @@ func run(tree: SceneTree) -> Array[String]:
 		failures.append("Approved animation atlas manifest is missing")
 	else:
 		var manifest = JSON.parse_string(FileAccess.get_file_as_string("res://assets/battle/manifest.json"))
-		for fighter in manifest.fighters.values():
+		if not manifest.fighters.has("cesarini"): failures.append("Cesarini needs his own character atlas")
+		for identity in manifest.fighters:
+			var fighter: Dictionary = manifest.fighters[identity]
 			var texture = load(fighter.texture)
 			if texture == null:
 				failures.append("Fighter texture must decode")
 				continue
-			for name in ["idle", "attack", "skill", "hit", "defeat"]:
+			for name in (["idle", "attack", "skill", "hit", "defeat"] if identity == "matteo" else ["idle", "attack", "skill", "domain", "hit", "defeat"]):
 				var animation: Dictionary = fighter.animations.get(name, {})
-				if animation.get("frames", []).size() != 8:
-					failures.append("Each approved action needs eight distinct frames: " + name)
+				var expected := 8 if identity == "matteo" else 24
+				if animation.get("frames", []).size() != expected:
+					failures.append("Action frame count must match the approved set: " + identity + "/" + name)
 				for frame in animation.get("frames", []):
 					var region := Rect2(frame.region[0], frame.region[1], frame.region[2], frame.region[3])
 					if not Rect2(Vector2.ZERO, texture.get_size()).encloses(region):

@@ -1,0 +1,56 @@
+[
+  {
+    "name": "ugo-attack",
+    "returncode": 0,
+    "output": "{\"output_dir\": \"/Users/afppar017/.codex/worktrees/ugo-cesarini-sprites/cardgame/art/ugo-cesarini/frames24/ugo-attack-keyed\", \"metadata\": \"/Users/afppar017/.codex/worktrees/ugo-cesarini-sprites/cardgame/art/ugo-cesarini/frames24/ugo-attack-keyed/pipeline-meta.json\", \"frames\": 24, \"qa_status\": \"pass\"}\n",
+    "error": ""
+  },
+  {
+    "name": "ugo-domain",
+    "returncode": 0,
+    "output": "{\"output_dir\": \"/Users/afppar017/.codex/worktrees/ugo-cesarini-sprites/cardgame/art/ugo-cesarini/frames24/ugo-domain-keyed\", \"metadata\": \"/Users/afppar017/.codex/worktrees/ugo-cesarini-sprites/cardgame/art/ugo-cesarini/frames24/ugo-domain-keyed/pipeline-meta.json\", \"frames\": 24, \"qa_status\": \"pass\"}\n",
+    "error": ""
+  },
+  {
+    "name": "ugo-hit",
+    "returncode": 0,
+    "output": "{\"output_dir\": \"/Users/afppar017/.codex/worktrees/ugo-cesarini-sprites/cardgame/art/ugo-cesarini/frames24/ugo-hit-keyed\", \"metadata\": \"/Users/afppar017/.codex/worktrees/ugo-cesarini-sprites/cardgame/art/ugo-cesarini/frames24/ugo-hit-keyed/pipeline-meta.json\", \"frames\": 24, \"qa_status\": \"pass\"}\n",
+    "error": ""
+  },
+  {
+    "name": "ugo-defeat",
+    "returncode": 0,
+    "output": "{\"output_dir\": \"/Users/afppar017/.codex/worktrees/ugo-cesarini-sprites/cardgame/art/ugo-cesarini/frames24/ugo-defeat-keyed\", \"metadata\": \"/Users/afppar017/.codex/worktrees/ugo-cesarini-sprites/cardgame/art/ugo-cesarini/frames24/ugo-defeat-keyed/pipeline-meta.json\", \"frames\": 24, \"qa_status\": \"pass\"}\n",
+    "error": ""
+  },
+  {
+    "name": "umberto-idle",
+    "returncode": 0,
+    "output": "{\"output_dir\": \"/Users/afppar017/.codex/worktrees/ugo-cesarini-sprites/cardgame/art/ugo-cesarini/frames24/umberto-idle-keyed\", \"metadata\": \"/Users/afppar017/.codex/worktrees/ugo-cesarini-sprites/cardgame/art/ugo-cesarini/frames24/umberto-idle-keyed/pipeline-meta.json\", \"frames\": 24, \"qa_status\": \"pass\"}\n",
+    "error": ""
+  },
+  {
+    "name": "umberto-attack",
+    "returncode": 0,
+    "output": "{\"output_dir\": \"/Users/afppar017/.codex/worktrees/ugo-cesarini-sprites/cardgame/art/ugo-cesarini/frames24/umberto-attack-keyed\", \"metadata\": \"/Users/afppar017/.codex/worktrees/ugo-cesarini-sprites/cardgame/art/ugo-cesarini/frames24/umberto-attack-keyed/pipeline-meta.json\", \"frames\": 24, \"qa_status\": \"pass\"}\n",
+    "error": ""
+  },
+  {
+    "name": "umberto-domain",
+    "returncode": 0,
+    "output": "{\"output_dir\": \"/Users/afppar017/.codex/worktrees/ugo-cesarini-sprites/cardgame/art/ugo-cesarini/frames24/umberto-domain-keyed\", \"metadata\": \"/Users/afppar017/.codex/worktrees/ugo-cesarini-sprites/cardgame/art/ugo-cesarini/frames24/umberto-domain-keyed/pipeline-meta.json\", \"frames\": 24, \"qa_status\": \"pass\"}\n",
+    "error": ""
+  },
+  {
+    "name": "umberto-hit",
+    "returncode": 0,
+    "output": "{\"output_dir\": \"/Users/afppar017/.codex/worktrees/ugo-cesarini-sprites/cardgame/art/ugo-cesarini/frames24/umberto-hit-keyed\", \"metadata\": \"/Users/afppar017/.codex/worktrees/ugo-cesarini-sprites/cardgame/art/ugo-cesarini/frames24/umberto-hit-keyed/pipeline-meta.json\", \"frames\": 24, \"qa_status\": \"pass\"}\n",
+    "error": ""
+  },
+  {
+    "name": "umberto-defeat",
+    "returncode": 0,
+    "output": "{\"output_dir\": \"/Users/afppar017/.codex/worktrees/ugo-cesarini-sprites/cardgame/art/ugo-cesarini/frames24/umberto-defeat-keyed\", \"metadata\": \"/Users/afppar017/.codex/worktrees/ugo-cesarini-sprites/cardgame/art/ugo-cesarini/frames24/umberto-defeat-keyed/pipeline-meta.json\", \"frames\": 24, \"qa_status\": \"pass\"}\n",
+    "error": ""
+  }
+]

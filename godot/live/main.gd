@@ -6,12 +6,10 @@ var safe_insets := Vector4.ZERO
 var session := ""
 var snapshot: Dictionary = {}
 var fighters: Dictionary = {}
-var video: VideoStreamPlayer
 var _arena: Control
 var _meta: Dictionary
 var _badge: Label
 var _title: Label
-var _card: TextureRect
 var _seen: Dictionary = {}
 var _revision := -1
 var _now := 0.0
@@ -32,18 +30,8 @@ func _ready() -> void:
 	add_child(_arena)
 	fighters = {"player":_arena.get_node("Player"),"enemy":_arena.get_node("Enemy")}
 	fighters.player.configure(_meta.fighters.ugo)
+	fighters.player.add_partner(_meta.fighters.cesarini)
 	fighters.enemy.configure(_meta.fighters.matteo)
-	video = VideoStreamPlayer.new()
-	video.stream = load("res://assets/battle/domain-hands.ogv")
-	video.expand = true
-	video.hide()
-	_arena.add_child(video)
-	_card = TextureRect.new()
-	_card.texture = load("res://assets/battle/ugo-card.jpg")
-	_card.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_card.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	_card.hide()
-	_arena.add_child(_card)
 	_title = _label(40)
 	_badge = _label(26)
 	layout_for_size(get_viewport_rect().size)
@@ -107,7 +95,6 @@ func accept_packet(packet: Dictionary) -> bool:
 		if cue.kind == "dice":
 			var face = cue.get("face")
 			if not (face is int or face is float) or face!=floorf(float(face)) or face<1 or face>6: return false
-	var initial_packet := snapshot.is_empty()
 	_revision = int(revision)
 	snapshot = s.duplicate(true)
 	_now = float(now)
@@ -128,13 +115,15 @@ func accept_packet(packet: Dictionary) -> bool:
 		if not fighters.has(side): continue
 		if cue.kind in ["attack","skill"]:
 			_pose_cues[side] = cue.duplicate()
-			if cue.kind == "attack": _attack = cue.duplicate()
+			if cue.kind == "attack":
+				fighters[side].begin_attack()
+				_attack = cue.duplicate()
 		elif cue.kind == "impact": _pose_cues[side] = cue.duplicate()
 		elif cue.kind == "death":
 			_pose_cues.erase("player")
 			fighters.player.play_action("defeat",{})
-		elif cue.kind == "domain" and not initial_packet and _now-cue.at < 100:
-			video.play()
+		elif cue.kind == "domain":
+			_pose_cues.player = cue.duplicate()
 	if s.outcome != _outcome:
 		_outcome = s.outcome
 		if _outcome in ["victory","defeat"]:
@@ -154,13 +143,9 @@ func layout_for_size(view: Vector2) -> void:
 		_homes[side] = Vector2(view.x*(0.25 if side=="player" else 0.75),ground)
 		fighters[side].position = _homes[side]
 		fighters[side].set_display_height(minf(230,view.y*0.55))
-	video.position = view*Vector2(0.25,0.05)
-	video.size = view*Vector2(0.68,0.8)
-	_card.position = view*Vector2(0.05,0.08)
-	_card.size = view*Vector2(0.25,0.66)
-	_title.position = Vector2(0,view.y*0.2)
-	_title.size = Vector2(view.x,view.y*0.5)
-	_title.add_theme_font_size_override("font_size",int(clampf(view.y*0.12,22,52)))
+	_title.position = Vector2(0,view.y*0.02)
+	_title.size = Vector2(view.x,view.y*0.30)
+	_title.add_theme_font_size_override("font_size",int(clampf(view.y*0.10,20,44)))
 	_badge.position = Vector2(0,view.y*0.12)
 	_badge.size = Vector2(view.x,70)
 
@@ -171,7 +156,6 @@ func set_host_hidden(value: bool) -> void:
 func set_hidden(value: bool) -> void:
 	_hidden = value
 	for fighter in fighters.values(): fighter.suspended = _hidden or _host_paused
-	if video != null: video.paused = _hidden or _host_paused
 
 func _process(delta: float) -> void:
 	if snapshot.is_empty() or _hidden or _host_paused: return
@@ -181,28 +165,27 @@ func _process(delta: float) -> void:
 func _draw_cues() -> void:
 	_badge.text = ""
 	_title.text = ""
-	_card.hide()
-	video.hide()
 	for side in _pose_cues.keys():
 		var pose: Dictionary = _pose_cues[side]
 		var elapsed := _now-float(pose.at)
 		fighters[side].sample_action("hit" if pose.kind == "impact" else pose.kind,elapsed,float(pose.duration))
 		if elapsed >= float(pose.duration): _pose_cues.erase(side)
-	for side in _homes: fighters[side].position = _homes[side]
+	for side in _homes:
+		fighters[side].position = _homes[side]
+		fighters[side].apply_travel(_homes[side],0)
 	if not _attack.is_empty():
 		var t := (_now-float(_attack.at))/maxf(1,float(_attack.duration))
 		if t>=0 and t<1:
 			var side: String = _attack.side
 			var target: String = "enemy" if side=="player" else "player"
 			var amount := smoothstep(0.15,0.45,t) if t < 0.6 else 1.0-smoothstep(0.6,1.0,t)
-			fighters[side].position = _homes[side].lerp(_homes[target]+Vector2(-65 if target=="enemy" else 65,0),amount)
+			fighters[side].position = _homes[side].lerp(_homes[target]+fighters[target].contact_offset()+Vector2(-65 if target=="enemy" else 65,0)-fighters[side].contact_offset(),amount)
+			fighters[side].apply_travel(_homes[side],amount)
 	for cue in snapshot.cues:
 		var elapsed: float = _now-float(cue.at)
 		if elapsed<0 or elapsed>=float(cue.duration): continue
 		match str(cue.kind):
 			"domain":
-				_card.show()
-				video.visible = video.is_playing()
 				_title.text = "DOMAIN\nEXPANSION" if elapsed>=1250 else "DOMAIN" if elapsed>=600 else ""
 			"dice": _badge.text = "DADO %d" % cue.get("face",0)
 			"coin": _badge.text = ("TESTA" if cue.heads else "CROCE") if cue.has("heads") else "ULTIMA PUNTATA · ?"
@@ -214,4 +197,3 @@ func _draw_cues() -> void:
 
 func _exit_tree() -> void:
 	if _window != null: _window.removeEventListener("message",_listener)
-	if video != null: video.stop()

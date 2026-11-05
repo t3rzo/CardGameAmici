@@ -1,0 +1,13 @@
+Create exactly ONE square image (1024x1024).
+
+Style: premium 16-bit pixel art (SNES era) for a turn-based side-view battle game, crisp visible chunky pixels, limited palette, strong dark outline, 3-tone cel shading, no smooth gradients, no blur. No text, no letters, no numbers, no logo, no watermark, no signature, no UI, no border, no frame, no grid.
+
+Reference image: the attached image is the real person whose face, hairstyle and clothing identify this fighter; copy face shape, hairstyle, facial hair, glasses if present and clothing colours exactly.
+
+Subject: a young adult male battle fighter, full body, eye-level side view, slight three-quarter chest so the face remains recognizable, clearly FACING RIGHT: his face, gaze and chest turn toward the RIGHT edge of the image; forward is RIGHT and his back is toward the LEFT edge. A young adult man matching the FIRST photo: light olive skin, broad face, thick dark eyebrows, short dark brown hair with a tall swept textured quiff and faded sides, short moustache and dark stubble on jaw and chin, no glasses, thin silver chain, loose pale cool grey t-shirt with a small abstract charcoal graphic without lettering, charcoal trousers and grey sneakers. Preserve the facial structure and hair silhouette; no backpack, no selfie pose. Relaxed ready-to-fight stance with two clearly readable hands, weight supported on both feet, head turned toward the opponent on the right.
+
+Size and position: one single figure, the top of the figure (including hair, headgear, raised weapons and effects) about 14 percent below the top edge of the canvas and its lowest point about 14 percent above the bottom edge (the figure about 72 percent of the canvas height), centred horizontally, generous empty magenta margin on every side, nothing touching or crossing the edges. The whole figure is drawn with solid, fully opaque pixels: no transparency, no semi-transparent glow, no soft aura, nothing blended with the background.
+
+Detailed adult proportions, compact strong silhouette and intentional cel-shaded clusters. Face and costume stay readable when displayed 100 pixels tall. One separate person only, no environment, no aura, no weapons. Both feet on one ground plane, side-facing toward the right. Premium fighting-game character design rather than a chibi mascot.
+
+Background: solid flat pure magenta #FF00FF everywhere outside the character, no shadow, no ground, no glow on the background.

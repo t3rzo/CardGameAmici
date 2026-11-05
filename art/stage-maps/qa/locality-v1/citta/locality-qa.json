@@ -1,0 +1,540 @@
+{
+  "schema": "generate2dmap.edit_locality.v1",
+  "status": "fail",
+  "method": "edit_locality_check: before-space comparison at 1672x941 (identity transform, Lanczos), 3x3 box blur, per-pixel peak channel difference > 24 counts as changed; per region: changed fraction, mean absolute difference and 8-connected change components.",
+  "notProven": [
+    "Locality only: the tool does not judge whether the intended edit looks right, only where pixels changed.",
+    "Changes below --pixel-threshold after the blur (soft relighting, slight blur or sharpening) pass unless they raise a region's mean difference above --max-mae.",
+    "A resized variant is compared through the given transform with Lanczos resampling; a generator that also shifted, rotated or warped the picture shows up as change everywhere, and a sub-pixel misregistration as change along edges.",
+    "Regions are the given UV boxes and polygons; content that should have been protected but was not listed is only covered by the outside-edit check (when --edit-box is given)."
+  ],
+  "checks": [
+    {
+      "id": "transform recorded",
+      "status": "pass",
+      "value": {
+        "kind": "identity",
+        "scale": [
+          1.0,
+          1.0
+        ],
+        "src_rect": [
+          0.0,
+          0.0,
+          1672.0,
+          941.0
+        ],
+        "out_size": [
+          1672,
+          941
+        ],
+        "map": "out = (src - src_rect[0:2]) * scale",
+        "aspectDistortion": 0.0
+      },
+      "threshold": {
+        "maxAspectDistortion": 0.01
+      }
+    },
+    {
+      "id": "protected band y0.72-1 unchanged",
+      "status": "fail",
+      "value": {
+        "pixels": 439736,
+        "changedPx": 2283,
+        "changedFraction": 0.0052,
+        "mae": 4.1092,
+        "p99": 21.3333,
+        "largestComponentPx": 28,
+        "components": [
+          {
+            "areaPx": 28,
+            "box": [
+              555,
+              848,
+              567,
+              856
+            ],
+            "uv": [
+              0.3319,
+              0.9012,
+              0.3391,
+              0.9097
+            ]
+          },
+          {
+            "areaPx": 26,
+            "box": [
+              1016,
+              811,
+              1028,
+              816
+            ],
+            "uv": [
+              0.6077,
+              0.8618,
+              0.6148,
+              0.8672
+            ]
+          },
+          {
+            "areaPx": 24,
+            "box": [
+              186,
+              734,
+              198,
+              740
+            ],
+            "uv": [
+              0.1112,
+              0.78,
+              0.1184,
+              0.7864
+            ]
+          },
+          {
+            "areaPx": 24,
+            "box": [
+              1076,
+              831,
+              1089,
+              838
+            ],
+            "uv": [
+              0.6435,
+              0.8831,
+              0.6513,
+              0.8905
+            ]
+          },
+          {
+            "areaPx": 24,
+            "box": [
+              392,
+              832,
+              404,
+              835
+            ],
+            "uv": [
+              0.2344,
+              0.8842,
+              0.2416,
+              0.8874
+            ]
+          },
+          {
+            "areaPx": 23,
+            "box": [
+              1052,
+              821,
+              1061,
+              826
+            ],
+            "uv": [
+              0.6292,
+              0.8725,
+              0.6346,
+              0.8778
+            ]
+          },
+          {
+            "areaPx": 22,
+            "box": [
+              771,
+              702,
+              783,
+              705
+            ],
+            "uv": [
+              0.4611,
+              0.746,
+              0.4683,
+              0.7492
+            ]
+          },
+          {
+            "areaPx": 20,
+            "box": [
+              541,
+              845,
+              549,
+              850
+            ],
+            "uv": [
+              0.3236,
+              0.898,
+              0.3283,
+              0.9033
+            ]
+          }
+        ],
+        "minComponentPx": 786.676
+      },
+      "threshold": {
+        "pixelThreshold": 24.0,
+        "maxChangedFraction": 0.002,
+        "maxMae": 3.0,
+        "minComponentPx": 786.676
+      }
+    },
+    {
+      "id": "outside the edit unchanged",
+      "status": "fail",
+      "value": {
+        "pixels": 416328,
+        "changedPx": 2238,
+        "changedFraction": 0.0054,
+        "mae": 4.0382,
+        "p99": 21.4444,
+        "largestComponentPx": 28,
+        "components": [
+          {
+            "areaPx": 28,
+            "box": [
+              555,
+              848,
+              567,
+              856
+            ],
+            "uv": [
+              0.3319,
+              0.9012,
+              0.3391,
+              0.9097
+            ]
+          },
+          {
+            "areaPx": 26,
+            "box": [
+              1016,
+              811,
+              1028,
+              816
+            ],
+            "uv": [
+              0.6077,
+              0.8618,
+              0.6148,
+              0.8672
+            ]
+          },
+          {
+            "areaPx": 24,
+            "box": [
+              186,
+              734,
+              198,
+              740
+            ],
+            "uv": [
+              0.1112,
+              0.78,
+              0.1184,
+              0.7864
+            ]
+          },
+          {
+            "areaPx": 24,
+            "box": [
+              1076,
+              831,
+              1089,
+              838
+            ],
+            "uv": [
+              0.6435,
+              0.8831,
+              0.6513,
+              0.8905
+            ]
+          },
+          {
+            "areaPx": 24,
+            "box": [
+              392,
+              832,
+              404,
+              835
+            ],
+            "uv": [
+              0.2344,
+              0.8842,
+              0.2416,
+              0.8874
+            ]
+          },
+          {
+            "areaPx": 23,
+            "box": [
+              1052,
+              821,
+              1061,
+              826
+            ],
+            "uv": [
+              0.6292,
+              0.8725,
+              0.6346,
+              0.8778
+            ]
+          },
+          {
+            "areaPx": 22,
+            "box": [
+              771,
+              702,
+              783,
+              705
+            ],
+            "uv": [
+              0.4611,
+              0.746,
+              0.4683,
+              0.7492
+            ]
+          },
+          {
+            "areaPx": 20,
+            "box": [
+              541,
+              845,
+              549,
+              850
+            ],
+            "uv": [
+              0.3236,
+              0.898,
+              0.3283,
+              0.9033
+            ]
+          }
+        ],
+        "minComponentPx": 786.676
+      },
+      "threshold": {
+        "pixelThreshold": 24.0,
+        "maxChangedFraction": 0.002,
+        "maxMae": 3.0,
+        "minComponentPx": 786.676
+      }
+    },
+    {
+      "id": "edit is visible",
+      "status": "pass",
+      "value": {
+        "changedPx": 1084709,
+        "mae": 73.0715
+      },
+      "threshold": "> 0 changed pixels"
+    },
+    {
+      "id": "changes overall",
+      "status": "pass",
+      "value": {
+        "pixels": 1573352,
+        "changedPx": 1114790,
+        "changedFraction": 0.7085,
+        "mae": 53.5643,
+        "p99": 197.8889,
+        "largestComponentPx": 1112480,
+        "components": [
+          {
+            "areaPx": 1112480,
+            "box": [
+              0,
+              0,
+              1672,
+              680
+            ],
+            "uv": [
+              0.0,
+              0.0,
+              1.0,
+              0.7226
+            ]
+          },
+          {
+            "areaPx": 28,
+            "box": [
+              555,
+              848,
+              567,
+              856
+            ],
+            "uv": [
+              0.3319,
+              0.9012,
+              0.3391,
+              0.9097
+            ]
+          },
+          {
+            "areaPx": 26,
+            "box": [
+              1016,
+              811,
+              1028,
+              816
+            ],
+            "uv": [
+              0.6077,
+              0.8618,
+              0.6148,
+              0.8672
+            ]
+          },
+          {
+            "areaPx": 24,
+            "box": [
+              186,
+              734,
+              198,
+              740
+            ],
+            "uv": [
+              0.1112,
+              0.78,
+              0.1184,
+              0.7864
+            ]
+          },
+          {
+            "areaPx": 24,
+            "box": [
+              1076,
+              831,
+              1089,
+              838
+            ],
+            "uv": [
+              0.6435,
+              0.8831,
+              0.6513,
+              0.8905
+            ]
+          },
+          {
+            "areaPx": 24,
+            "box": [
+              392,
+              832,
+              404,
+              835
+            ],
+            "uv": [
+              0.2344,
+              0.8842,
+              0.2416,
+              0.8874
+            ]
+          },
+          {
+            "areaPx": 23,
+            "box": [
+              1052,
+              821,
+              1061,
+              826
+            ],
+            "uv": [
+              0.6292,
+              0.8725,
+              0.6346,
+              0.8778
+            ]
+          },
+          {
+            "areaPx": 22,
+            "box": [
+              771,
+              702,
+              783,
+              705
+            ],
+            "uv": [
+              0.4611,
+              0.746,
+              0.4683,
+              0.7492
+            ]
+          }
+        ],
+        "minComponentPx": 786.676
+      },
+      "threshold": "with no --edit-box, look at every change component"
+    }
+  ],
+  "inputs": [
+    {
+      "path": "../../../raw/citta-normal.png",
+      "sha256": "9db279291d8de87be4d70a4f2d4768047267ebea19e2b9a40df3aad6550c5d15",
+      "bytes": 2763805
+    },
+    {
+      "path": "../../../raw/citta-boss.png",
+      "sha256": "3ed57c4f3f2775477b662bbcff8500f0e1bedf4ab3b4613ebe48d29a6fd32909",
+      "bytes": 2478033
+    }
+  ],
+  "outputs": [
+    {
+      "path": "locality-diff.png",
+      "sha256": "be24981989806b51977192f733931047b177e917624fb6828ba147fc83bcebbf",
+      "bytes": 1115088
+    }
+  ],
+  "tool": {
+    "name": "edit_locality_check",
+    "version": "0.4.0"
+  },
+  "transform": {
+    "kind": "identity",
+    "scale": [
+      1.0,
+      1.0
+    ],
+    "src_rect": [
+      0.0,
+      0.0,
+      1672.0,
+      941.0
+    ],
+    "out_size": [
+      1672,
+      941
+    ],
+    "map": "out = (src - src_rect[0:2]) * scale"
+  },
+  "comparison": {
+    "space": "before",
+    "size": [
+      1672,
+      941
+    ],
+    "blur": 1,
+    "pixelThreshold": 24.0,
+    "exact": false
+  },
+  "regions": [
+    {
+      "id": "band y0.72-1",
+      "origin": "cli",
+      "kind": "box",
+      "uv": [
+        0.0,
+        0.72,
+        1.0,
+        1.0
+      ],
+      "status": "fail"
+    }
+  ],
+  "editBoxes": [
+    [
+      0.0,
+      0.0,
+      1.0,
+      0.7
+    ]
+  ],
+  "warnings": []
+}

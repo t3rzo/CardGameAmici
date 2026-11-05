@@ -40,19 +40,25 @@ func run(tree: SceneTree) -> Array[String]:
 		failures.append("Approved animation atlas manifest is missing")
 	else:
 		var manifest = JSON.parse_string(FileAccess.get_file_as_string("res://assets/battle/manifest.json"))
-		for fighter in manifest.fighters.values():
+		if not manifest.fighters.has("cesarini"): failures.append("Cesarini needs his own character atlas")
+		for identity in manifest.fighters:
+			var fighter: Dictionary = manifest.fighters[identity]
 			var texture = load(fighter.texture)
 			if texture == null:
 				failures.append("Fighter texture must decode")
 				continue
-			for name in ["idle", "attack", "skill", "hit", "defeat"]:
+			for name in (["idle", "attack", "skill", "hit", "defeat"] if identity == "matteo" else ["idle", "attack", "skill", "domain", "hit", "defeat"]):
 				var animation: Dictionary = fighter.animations.get(name, {})
-				if animation.get("frames", []).size() != 8:
-					failures.append("Each approved action needs eight distinct frames: " + name)
+				var expected := 24
+				if animation.get("frames", []).size() != expected:
+					failures.append("Action frame count must match the approved set: " + identity + "/" + name)
 				for frame in animation.get("frames", []):
 					var region := Rect2(frame.region[0], frame.region[1], frame.region[2], frame.region[3])
 					if not Rect2(Vector2.ZERO, texture.get_size()).encloses(region):
 						failures.append("Fighter frame must remain inside its texture")
+		var matteo: Dictionary = manifest.fighters.matteo
+		if matteo.base_height != 128 or matteo.animations.has("domain"):
+			failures.append("Matteo must use the shared body scale without gaining an enemy domain")
 	# Both renderers must put the foot pivot on the visible stone floor after cropping.
 	for renderer in ["res://battle/battle_scene.gd", "res://live/main.gd"]:
 		var grounded = load(renderer).new()
@@ -75,6 +81,23 @@ func run(tree: SceneTree) -> Array[String]:
 					failures.append("Feet must land on stone floor in %s at %s, source y=%s" % [renderer,viewport,source_y])
 		grounded.queue_free()
 		await tree.process_frame
+	# Every new plate must project its authored root correctly, including wide crops.
+	var arena = load("res://battle/arena.tscn").instantiate()
+	tree.root.add_child(arena)
+	await tree.process_frame
+	var maps: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/battle/maps.json"))
+	for zone in maps.zones:
+		for boss in [false,true]:
+			arena.show_scene(zone.id,boss,"normal")
+			var texture: Texture2D = arena.get_node("Backdrop").texture
+			if texture.get_size() != Vector2(640,360): failures.append("Themed backgrounds must use the shared logical canvas")
+			for view in [Vector2(1280,720),Vector2(844,390),Vector2(704,238),Vector2(316,240)]:
+				var root: float = arena.layout_stage(view)
+				var backdrop: TextureRect = arena.get_node("Backdrop")
+				var projected: float = backdrop.position.y + backdrop.size.y * 0.87
+				if absf(root-projected)>0.01 or root>view.y or root<view.y*0.80: failures.append("Themed plate floor/root must agree in every viewport")
+	arena.queue_free()
+	await tree.process_frame
 	var scene_script = load("res://battle/battle_scene.gd")
 	if scene_script == null:
 		failures.append("Playable battle scene is missing")
@@ -84,6 +107,30 @@ func run(tree: SceneTree) -> Array[String]:
 	tree.root.add_child(scene)
 	await tree.process_frame
 	scene.driver.set_process(false)
+	# The prototype must also sample poses from the presentation driver, not wall time.
+	var motion_event := {"kind":"attack","payload":{"side":"player","skill":"Attacco"},"visible_state":scene._visible.duplicate(true),"duration_ms":300}
+	scene._on_event(motion_event)
+	scene._on_progress(motion_event,150)
+	var pose_texture = scene.fighters.player.sprite.texture
+	scene.fighters.player._process(0.1)
+	if scene.fighters.player.sprite.texture != pose_texture: failures.append("Prototype root and pose must follow the same presentation clock")
+	scene._on_progress(motion_event,300)
+	var at_contact: Vector2 = scene.fighters.player.position
+	var hit_event := {"kind":"hit","payload":{"side":"enemy"},"duration_ms":300}
+	scene._on_progress(hit_event,0)
+	if scene.fighters.player.position.distance_to(at_contact)>0.01: failures.append("Attack-to-hit boundary must not jump the root")
+	scene._on_progress(hit_event,299)
+	if scene.fighters.player.position.distance_to(scene._home.player)>0.1: failures.append("Prototype return must decelerate at home")
+	scene._on_progress(hit_event,300)
+	if scene.fighters.player._kind != "idle": failures.append("Prototype recovery must finish with the idle pose")
+	scene.reset_encounter("natural")
+	var guard_event: Dictionary = motion_event.duplicate(true)
+	guard_event.payload.skill = "Scudo"
+	scene._on_event(guard_event)
+	scene._on_progress(guard_event,150)
+	scene._sequence_finished()
+	if scene.fighters.player._kind != "idle": failures.append("Non-damaging skills must recover even without a hit event")
+	scene.reset_encounter("natural")
 	var accepted := [0]
 	scene.command_accepted.connect(func(_id: int): accepted[0] += 1)
 	scene.reset_encounter("natural")

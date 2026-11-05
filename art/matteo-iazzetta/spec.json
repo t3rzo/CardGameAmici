@@ -1,0 +1,22 @@
+{
+  "schema": "generate2dsprite.master_spec.v1",
+  "name": "matteo",
+  "subject": "a stocky young adult male battle fighter, full body",
+  "identity": "The young adult man in the FIRST photograph: broad round face, fair warm skin, short brown hair thinning and receding at the forehead with a small central forelock, thick black rectangular glasses, faint moustache and chin stubble. A substantial stocky build and broad torso, not muscular or slim. Wear his dark navy plaid overshirt with broad cream/tan checks and fine muted red lines over a black t-shirt, small pendant necklace, charcoal trousers and simple dark sneakers. The face, glasses, hairline, physique and plaid identify Matteo Iazzetta. No phone or selfie pose. Match the SECOND image only for adult fighter proportions, rendering, lighting and line/shading density, never its identity or clothes. Eyes naturally narrower and half-lidded behind the glasses, as shown in the newly supplied video reference; preserve a small visible iris, not a closed blink.",
+  "pose": "relaxed grounded fighting guard, knees slightly flexed, both fists raised at chest height, complete feet visible",
+  "facing": "left",
+  "view": "eye-level side view with a slight three-quarter chest to preserve facial identity",
+  "class": "hero",
+  "finish": "pixel",
+  "key": "#FF00FF",
+  "identity_ref": {
+    "path": "../../public/images/Matteo Iazzetta.jpg",
+    "what": "Matteo Iazzetta's face, stocky build, hairline, glasses and plaid clothing",
+    "copy": "face, hairline, glasses, stocky build, plaid overshirt and pendant"
+  },
+  "style_ref": {
+    "path": "../ugo-cesarini/umberto-master/master.png",
+    "what": "approved peer: rendering, adult proportions, framing, lighting and clean outlined game sprite finish only",
+    "do_not_copy": "face, physique, hairstyle, clothing or facing"
+  }
+}

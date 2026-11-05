@@ -1,0 +1,185 @@
+{
+  "sceneMode": "baked_scene_mode",
+  "viewport": [
+    1280,
+    720
+  ],
+  "logicalSize": [
+    640,
+    360
+  ],
+  "origin": "top-left",
+  "camera": "fixed mild side view",
+  "zoom": 1,
+  "worldExtent": [
+    640,
+    360
+  ],
+  "actorBodyHeight": 128,
+  "actorCanvas": [
+    200,
+    180
+  ],
+  "actorAnchor": [
+    100,
+    170
+  ],
+  "actorFootprintRadius": 0.01,
+  "renderOrder": [
+    "background",
+    "contact-shadows",
+    "actors",
+    "existing-fx",
+    "UI"
+  ],
+  "routes": [],
+  "interactions": [],
+  "exits": [],
+  "art_source": "host_image",
+  "route": "host-image_gen",
+  "items": [
+    {
+      "id": "foresta-normal",
+      "zoneId": "foresta",
+      "title": "Foresta di Marzabot",
+      "variant": "normal",
+      "source": "raw/foresta-normal.png",
+      "runtime": "/images/battle-maps/foresta-normal.png",
+      "groundV": 0.87,
+      "logicalSize": [
+        640,
+        360
+      ]
+    },
+    {
+      "id": "foresta-boss",
+      "zoneId": "foresta",
+      "title": "Foresta di Marzabot",
+      "variant": "boss",
+      "source": "raw/foresta-boss.png",
+      "runtime": "/images/battle-maps/foresta-boss.png",
+      "groundV": 0.87,
+      "logicalSize": [
+        640,
+        360
+      ]
+    },
+    {
+      "id": "citta-normal",
+      "zoneId": "città",
+      "title": "Città di Napoli",
+      "variant": "normal",
+      "source": "raw/citta-normal.png",
+      "runtime": "/images/battle-maps/citta-normal.png",
+      "groundV": 0.87,
+      "logicalSize": [
+        640,
+        360
+      ]
+    },
+    {
+      "id": "citta-boss",
+      "zoneId": "città",
+      "title": "Città di Napoli",
+      "variant": "boss",
+      "source": "raw/citta-boss.png",
+      "runtime": "/images/battle-maps/citta-boss.png",
+      "groundV": 0.87,
+      "logicalSize": [
+        640,
+        360
+      ]
+    },
+    {
+      "id": "torre-normal",
+      "zoneId": "torre",
+      "title": "Torre del Cazzeggio",
+      "variant": "normal",
+      "source": "raw/torre-normal.png",
+      "runtime": "/images/battle-maps/torre-normal.png",
+      "groundV": 0.87,
+      "logicalSize": [
+        640,
+        360
+      ]
+    },
+    {
+      "id": "torre-boss",
+      "zoneId": "torre",
+      "title": "Torre del Cazzeggio",
+      "variant": "boss",
+      "source": "raw/torre-boss.png",
+      "runtime": "/images/battle-maps/torre-boss.png",
+      "groundV": 0.87,
+      "logicalSize": [
+        640,
+        360
+      ]
+    },
+    {
+      "id": "lungomare-normal",
+      "zoneId": "lungomare",
+      "title": "Lungomare del Parthenopeo",
+      "variant": "normal",
+      "source": "raw/lungomare-normal.png",
+      "runtime": "/images/battle-maps/lungomare-normal.png",
+      "groundV": 0.87,
+      "logicalSize": [
+        640,
+        360
+      ]
+    },
+    {
+      "id": "lungomare-boss",
+      "zoneId": "lungomare",
+      "title": "Lungomare del Parthenopeo",
+      "variant": "boss",
+      "source": "raw/lungomare-boss.png",
+      "runtime": "/images/battle-maps/lungomare-boss.png",
+      "groundV": 0.87,
+      "logicalSize": [
+        640,
+        360
+      ]
+    },
+    {
+      "id": "trono-normal",
+      "zoneId": "trono",
+      "title": "Trono dell’Ammiraglio",
+      "variant": "normal",
+      "source": "raw/trono-normal.png",
+      "runtime": "/images/battle-maps/trono-normal.png",
+      "groundV": 0.87,
+      "logicalSize": [
+        640,
+        360
+      ]
+    },
+    {
+      "id": "trono-boss",
+      "zoneId": "trono",
+      "title": "Trono dell’Ammiraglio",
+      "variant": "boss",
+      "source": "raw/trono-boss.png",
+      "runtime": "/images/battle-maps/trono-boss.png",
+      "groundV": 0.87,
+      "logicalSize": [
+        640,
+        360
+      ]
+    },
+    {
+      "id": "prova-normal",
+      "zoneId": "prova",
+      "title": "Combattimento di prova",
+      "variant": "normal",
+      "source": "raw/prova-normal.png",
+      "runtime": "/images/battle-maps/prova-normal.png",
+      "groundV": 0.87,
+      "logicalSize": [
+        640,
+        360
+      ]
+    }
+  ]
+}

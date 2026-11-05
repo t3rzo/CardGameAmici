@@ -6,7 +6,7 @@ const Resolver = preload("res://battle/battle_resolver.gd")
 const Ugo = preload("res://battle/ugo_rules.gd")
 const Presentation = preload("res://battle/presentation.gd")
 const Arena = preload("res://battle/arena.tscn")
-const MEDIA := "res://assets/battle/domain-hands.ogv"
+const MEDIA := "res://assets/battle/ugo-fighter-24f.png"
 const GOLD := Color("d8b76c")
 const IVORY := Color("f1eadb")
 
@@ -55,8 +55,6 @@ var _details: PanelContainer
 var _details_text: Label
 var _details_close: Button
 var _cinematic: Control
-var _video: VideoStreamPlayer
-var _cutin: TextureRect
 var _domain_title: Label
 var _domain_subtitle: Label
 var _badge: Label
@@ -72,6 +70,7 @@ var _volume := 0.5
 var _home: Dictionary = {}
 var _active_attacker := ""
 var _dash := false
+var _attack_pose := "attack"
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -92,7 +91,6 @@ func _ready() -> void:
 	_sfx.volume_db = -6
 	add_child(_sfx)
 	AudioServer.set_bus_volume_db(0,linear_to_db(_volume))
-	_video.finished.connect(func(): _video.stop())
 	require_media(MEDIA)
 	layout_for_size(get_viewport_rect().size)
 	reset_encounter("natural")
@@ -173,6 +171,7 @@ func _build_ui() -> void:
 	_backdrop = _arena.get_node("Backdrop")
 	fighters = {"player": _arena.get_node("Player"), "enemy": _arena.get_node("Enemy")}
 	fighters.player.configure(_meta.fighters.ugo)
+	fighters.player.add_partner(_meta.fighters.cesarini)
 	fighters.enemy.configure(_meta.fighters.matteo)
 	_header = _text("FORESTA DI MARZABOT · PROTOTIPO", 16)
 	add_child(_header)
@@ -240,17 +239,6 @@ func _build_cinematic() -> void:
 	_cinematic = Control.new()
 	_cinematic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_arena.add_child(_cinematic)
-	_video = VideoStreamPlayer.new()
-	_video.expand = true
-	_video.volume = 0
-	_video.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_cinematic.add_child(_video)
-	_cutin = TextureRect.new()
-	_cutin.texture = load(encounter.card.portrait)
-	_cutin.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_cutin.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	_cutin.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_cinematic.add_child(_cutin)
 	_domain_title = _text("", 52)
 	_domain_title.add_theme_font_override("font", _domain_font)
 	_domain_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -354,11 +342,9 @@ func layout_for_size(view: Vector2) -> void:
 	_place(_reset, stage_x + stage_w / 2 - 70, stage_y + stage_h * 0.46, 140, 48)
 	_place(_retry, stage_x + stage_w / 2 - 130, stage_y + stage_h * 0.55, 260, 48)
 	_place(_cinematic, 0, 0, stage_w, stage_h)
-	_place(_video, stage_w * 0.25, stage_h * 0.08, stage_w * 0.6, stage_h * 0.65)
-	_place(_cutin, stage_w * 0.04, stage_h * 0.12, stage_w * 0.22, stage_h * 0.5)
-	_place(_domain_title, stage_w * 0.12, stage_h * 0.34, stage_w * 0.8, 140)
-	_domain_title.add_theme_font_size_override("font_size", 34 if compact else 52)
-	_place(_domain_subtitle, stage_w * 0.12, stage_h * 0.75, stage_w * 0.8, 28)
+	_place(_domain_title, 0, stage_h * 0.01, stage_w, stage_h * 0.30)
+	_domain_title.add_theme_font_size_override("font_size", 26 if compact else 44)
+	_place(_domain_subtitle, stage_w * 0.40, stage_h * 0.30, stage_w * 0.55, 24)
 	_place(_badge, 8, stage_h * 0.25, stage_w - 16, 86)
 	var detail_w := minf(600, right - left - 24)
 	_place(_details, (view.x - detail_w) / 2, top + 36, detail_w, minf(450, bottom - top - 70))
@@ -387,7 +373,6 @@ func reset_encounter(case_id: String) -> void:
 	_music.stop()
 	_music_mode = ""
 	_sfx.stop()
-	_video.stop()
 	_cinematic.hide()
 	_badge.hide()
 	_badge.scale = Vector2.ONE
@@ -440,9 +425,9 @@ func _play(events: Array) -> void:
 	driver.play_events(queue, _reduced)
 
 func _sequence_finished() -> void:
+	for fighter in fighters.values(): fighter.finish_sampled_action()
 	_presenting = false
 	_cinematic.hide()
-	_video.stop()
 	_render_state(_state)
 	_update_controls()
 
@@ -483,14 +468,15 @@ func _on_event(event: Dictionary) -> void:
 	_render_state(event.visible_state)
 	if event.kind != "domain":
 		_cinematic.hide()
-		_video.stop()
 	match str(event.kind):
 		"arena_phase": _set_arena_phase(str(event.payload.phase))
 		"attack":
 			_restore_positions()
 			_active_attacker = str(event.payload.side)
 			_dash = event.payload.skill in ["Attacco", "Attacco base", "Furia"]
-			fighters[event.payload.side].play_action("attack" if event.payload.skill in ["Attacco", "Attacco base"] else "skill", event.payload)
+			_attack_pose = "attack" if event.payload.skill in ["Attacco", "Attacco base"] else "skill"
+			if _attack_pose == "attack": fighters[event.payload.side].begin_attack()
+			fighters[event.payload.side].sample_action(_attack_pose,0,float(event.duration_ms))
 			_status.text = str(event.payload.skill)
 		"die":
 			_badge.text = "DADO %d" % event.payload.face
@@ -514,7 +500,7 @@ func _on_event(event: Dictionary) -> void:
 			_domain_title.text = ""
 			_domain_subtitle.hide()
 			_impact_beats.clear()
-			_video.play()
+			fighters.player.sample_action("domain",0,float(event.duration_ms))
 			_play_sfx("domain")
 			_play_music("domain")
 			_status.text = "Espansione del dominio"
@@ -550,17 +536,29 @@ func _on_event(event: Dictionary) -> void:
 			if event.payload.outcome == "defeat": _play_sfx("death")
 
 func _on_progress(event: Dictionary, elapsed_ms: float) -> void:
-	if event.kind == "attack" and _dash and not _active_attacker.is_empty():
-		var target := "enemy" if _active_attacker == "player" else "player"
-		var from: Vector2 = _home[_active_attacker]
-		var contact: Vector2 = _home[target] + Vector2(-90 if target == "enemy" else 90,0)
-		var progress := clampf((elapsed_ms/300.0-0.2)/0.8,0,1)
-		fighters[_active_attacker].position = from.lerp(contact,1-pow(1-progress,3))
-	elif event.kind == "hit" and _dash and not _active_attacker.is_empty():
-		var target := "enemy" if _active_attacker == "player" else "player"
-		var contact: Vector2 = _home[target] + Vector2(-90 if target == "enemy" else 90,0)
-		fighters[_active_attacker].position = contact.lerp(_home[_active_attacker],clampf(elapsed_ms/maxf(1,event.duration_ms),0,1))
+	if event.kind == "attack" and not _active_attacker.is_empty():
+		# Reserve the last 40% of the clip for the impact/recovery phase.
+		fighters[_active_attacker].sample_action(_attack_pose,elapsed_ms*0.6,float(event.duration_ms))
+		if _dash:
+			var target := "enemy" if _active_attacker == "player" else "player"
+			var from: Vector2 = _home[_active_attacker]
+			var contact: Vector2 = _home[target] + fighters[target].contact_offset() + Vector2(-90 if target == "enemy" else 90,0) - fighters[_active_attacker].contact_offset()
+			var progress := elapsed_ms/maxf(1,float(event.duration_ms))
+			var amount := smoothstep(0.2,0.85,progress)
+			fighters[_active_attacker].position = from.lerp(contact,amount)
+			fighters[_active_attacker].apply_travel(from,amount)
+	elif event.kind == "hit" and not _active_attacker.is_empty():
+		var duration := maxf(1,float(event.duration_ms))
+		fighters[_active_attacker].sample_action(_attack_pose,duration*0.6+elapsed_ms*0.4,duration)
+		fighters[event.payload.side].sample_action("hit",elapsed_ms,duration)
+		if _dash:
+			var target := "enemy" if _active_attacker == "player" else "player"
+			var contact: Vector2 = _home[target] + fighters[target].contact_offset() + Vector2(-90 if target == "enemy" else 90,0) - fighters[_active_attacker].contact_offset()
+			var amount := 1.0-smoothstep(0.1,1.0,elapsed_ms/duration)
+			fighters[_active_attacker].position = _home[_active_attacker].lerp(contact,amount)
+			fighters[_active_attacker].apply_travel(_home[_active_attacker],amount)
 	elif event.kind == "domain":
+		fighters.player.sample_action("domain",elapsed_ms,float(event.duration_ms))
 		_domain_title.text = "DOMAIN\nEXPANSION" if elapsed_ms >=1250 else "DOMAIN" if elapsed_ms >=600 else ""
 		_domain_subtitle.visible = elapsed_ms >=1550
 		for beat in [600,1250]:
@@ -590,11 +588,7 @@ func _on_progress(event: Dictionary, elapsed_ms: float) -> void:
 
 func _set_arena_phase(phase: String) -> void:
 	current_arena_phase = phase
-	var region: Array = _meta.arena.domain if phase in ["domain","jackpot"] else _meta.arena.normal
-	var atlas := AtlasTexture.new()
-	atlas.atlas = load(_meta.arena.texture)
-	atlas.region = Rect2(region[0],region[1],region[2],region[3])
-	_backdrop.texture = atlas
+	if _arena.show_scene(encounter.zone.id,true,phase): layout_for_size(get_viewport_rect().size)
 	_arena.get_node("Tint").color = Color(0.2,0.55,0.25,0.08) if phase == "jackpot" else Color.TRANSPARENT
 	if phase not in ["domain","jackpot"]: _play_music("")
 
@@ -637,7 +631,6 @@ func _sync_hidden() -> void:
 	var paused := _hidden or _portrait or _details.visible or media_state == "error"
 	driver.set_hidden(paused)
 	for fighter in fighters.values(): fighter.suspended = paused
-	_video.paused = paused
 	if _music != null: _music.stream_paused = paused or _needs_audio_tap
 	if _sfx != null: _sfx.stream_paused = paused or _needs_audio_tap
 	_update_controls()
@@ -663,24 +656,24 @@ func _option_selected(id: int) -> void:
 		for index in range(5,8): _options.get_popup().set_item_checked(index,index == id-5)
 
 func _restore_positions() -> void:
-	for side in _home: fighters[side].position = _home[side]
+	for side in _home:
+		fighters[side].position = _home[side]
+		fighters[side].apply_travel(_home[side],0)
 	_active_attacker = ""
 	_dash = false
 
 func require_media(path: String) -> bool:
-	_video.stop()
 	if not ResourceLoader.exists(path):
 		media_state = "error"
-		_status.text = "Filmato non disponibile. Riprova il caricamento."
+		_status.text = "Sprite non disponibili. Riprova il caricamento."
 		_sync_hidden()
 		return false
 	var resource = load(path)
-	if not resource is VideoStream:
+	if not resource is Texture2D or not ResourceLoader.exists(_meta.fighters.cesarini.texture):
 		media_state = "error"
-		_status.text = "Formato del filmato non supportato. Riprova."
+		_status.text = "Sprite non supportati o incompleti. Riprova."
 		_sync_hidden()
 		return false
-	_video.stream = resource
 	media_state = "ready"
 	_sync_hidden()
 	return true
@@ -688,7 +681,6 @@ func require_media(path: String) -> bool:
 func retry_media() -> void:
 	if require_media(MEDIA):
 		_status.text = "Caricamento ripristinato."
-		if driver.current_event.get("kind","") == "domain": _video.play()
 
 func _show_details(side: String) -> void:
 	if _visible.is_empty(): return

@@ -1,0 +1,20 @@
+{
+  "schema": "generate2dsprite.master_spec.v1",
+  "name": "umberto",
+  "subject": "a young adult male battle fighter, full body",
+  "identity": "A young adult man matching the FIRST photo: slim medium build, light olive skin, short dark brown hair swept sideways with clipped sides, large thick black rectangular glasses, thin moustache and small pointed dark goatee, silver ear stud, black oversized t-shirt with a pale stone angel and muted blue graphic, black straight trousers and dark sneakers. Preserve glasses, hair, face shape and facial hair; simplify the shirt graphic without lettering. No phone. No selfie pose.",
+  "pose": "relaxed ready-to-fight stance with two clearly readable hands, weight supported on both feet, head turned toward the opponent on the right",
+  "facing": "right",
+  "view": "eye-level side view, slight three-quarter chest so the face remains recognizable",
+  "class": "hero",
+  "finish": "pixel",
+  "genre": "a turn-based side-view battle game",
+  "pronoun": "he",
+  "key": "#FF00FF",
+  "identity_ref": {
+    "path": "refs/umberto.png",
+    "what": "the real person whose face, hairstyle and clothing identify this fighter",
+    "copy": "face shape, hairstyle, facial hair, glasses if present and clothing colours"
+  },
+  "extra": "Detailed adult proportions, compact strong silhouette and intentional cel-shaded clusters. Face and costume stay readable when displayed 100 pixels tall. One separate person only, no environment, no aura, no weapons. Both feet on one ground plane, side-facing toward the right. Premium fighting-game character design rather than a chibi mascot."
+}

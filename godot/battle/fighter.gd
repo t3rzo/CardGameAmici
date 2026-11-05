@@ -9,6 +9,10 @@ var _base_height := 208.0
 var _kind := "idle"
 var _elapsed := 0.0
 var _finished := false
+var _host_sampled := false
+var companion: Node2D
+var _active_member := 0
+var _next_member := 0
 @onready var sprite: Sprite2D = $Sprite
 
 func configure(info: Dictionary) -> void:
@@ -26,18 +30,48 @@ func configure(info: Dictionary) -> void:
 	play_action("idle", {})
 	queue_redraw()
 
+func add_partner(info: Dictionary) -> void:
+	companion = load("res://battle/fighter.tscn").instantiate()
+	companion.name = "Cesarini"
+	add_child(companion)
+	companion.configure(info)
+	companion.position.x = -36
+	sprite.position.x = 36
+	# Independent breathing phase, separate drawings and separate animation state.
+	companion.play_action_at("idle", 750)
+	queue_redraw()
+
+func begin_attack() -> void:
+	if companion == null: return
+	_active_member = _next_member
+	_next_member = 1-_next_member
+	play_action("idle", {})
+
+# Keep the supporting character at home while the other actor advances.
+func apply_travel(home: Vector2, amount: float) -> void:
+	if companion == null: return
+	var local_travel := (position-home)/scale
+	sprite.position = Vector2(36,0) - (local_travel if _active_member == 1 else Vector2.ZERO)
+	companion.position = Vector2(-36+72*amount if _active_member == 1 else -36,0) - (local_travel if _active_member == 0 else Vector2.ZERO)
+	queue_redraw()
+
+func contact_offset() -> Vector2:
+	return Vector2(36*scale.x,0) if companion != null else Vector2.ZERO
+
 func _draw() -> void:
 	var points := PackedVector2Array()
 	for index in 24:
 		var angle := TAU * index / 24.0
-		points.append(Vector2(cos(angle) * 62, sin(angle) * 11))
+		points.append(Vector2(cos(angle) * minf(62,_base_height*0.24) + sprite.position.x, sin(angle) * 7))
 	draw_colored_polygon(points, Color(0.02, 0.025, 0.02, 0.38))
 
 func set_display_height(height: float) -> void:
 	scale = Vector2.ONE * height / _base_height
 
 func play_action(kind: String, _payload: Dictionary) -> void:
+	if companion != null: companion.play_action(kind, _payload)
 	if not _animations.has(kind): kind = "idle"
+	_host_sampled = false
 	_kind = kind
 	_elapsed = 0
 	_finished = false
@@ -51,6 +85,30 @@ func play_action_at(kind: String, elapsed_ms: float) -> void:
 	if animation.loop: index %= animation.frames.size()
 	else: index = mini(index,animation.frames.size()-1)
 	_render(index)
+	if companion != null: companion.play_action_at(kind, elapsed_ms)
+
+# Pose and travel are sampled by the same presentation clock. No second timer.
+func sample_action(kind: String, elapsed_ms: float, duration_ms: float) -> void:
+	if companion != null:
+		if kind != "attack" or _active_member == 1:
+			var lag := 0.04 if kind == "domain" else 0.0
+			var partner_elapsed := maxf(0,elapsed_ms-duration_ms*lag)/(1.0-lag)
+			companion.sample_action(kind,partner_elapsed,duration_ms)
+		if kind == "attack" and _active_member == 1: return
+	if not _animations.has(kind): return
+	if elapsed_ms >= duration_ms or duration_ms <= 0:
+		if _host_sampled and _kind == kind: play_action("idle", {})
+		return
+	_host_sampled = true
+	_kind = kind
+	_finished = false
+	var animation: Dictionary = _animations[kind]
+	var progress := clampf(elapsed_ms / duration_ms, 0, 1)
+	_render(mini(int(floorf(progress * animation.frames.size())), animation.frames.size()-1))
+
+func finish_sampled_action() -> void:
+	if companion != null: companion.finish_sampled_action()
+	if _host_sampled: play_action("idle", {})
 
 func _render(index: int) -> void:
 	if not _textures.has(_kind): return
@@ -59,7 +117,10 @@ func _render(index: int) -> void:
 	sprite.offset = Vector2(offset_data[0], offset_data[1])
 
 func _process(delta: float) -> void:
-	if suspended or _animations.is_empty() or _finished: return
+	if companion != null:
+		companion.suspended = suspended
+		companion.playback_speed = playback_speed
+	if suspended or _host_sampled or _animations.is_empty() or _finished: return
 	_elapsed += minf(delta, 0.1) * playback_speed
 	var animation: Dictionary = _animations[_kind]
 	var index := int(floorf(_elapsed * float(animation.fps)))

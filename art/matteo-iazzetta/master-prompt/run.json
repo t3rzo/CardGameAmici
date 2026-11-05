@@ -1,0 +1,44 @@
+{
+  "schema": "generate2dsprite.master_run.v1",
+  "tool": {
+    "name": "master_still",
+    "version": "0.4.0"
+  },
+  "command": "prompt",
+  "created": "2026-11-05T18:49:47.763Z",
+  "name": "matteo",
+  "class": "hero",
+  "finish": "pixel",
+  "facing": "left",
+  "key": "#FF00FF",
+  "prompt": {
+    "path": "prompt.txt",
+    "sha256": "887ecc895413b76a4671b2d96a56df7fd4ec147ce31b39beea5ccba837fd9816",
+    "bytes": 2635
+  },
+  "spec": {
+    "path": "spec.json",
+    "sha256": "241d2d266508920e63fee2e814f23872d6d356c98ca852d03d20212e767378cc",
+    "bytes": 2019
+  },
+  "references": [
+    {
+      "role": "identity",
+      "ordinal": "FIRST",
+      "path": "../../../public/images/Matteo Iazzetta.jpg",
+      "sha256": "9f807db86f4b19eade9267d616fc2374828b87b222995fcb15bccf7ece8b2b91",
+      "bytes": 233888
+    },
+    {
+      "role": "style",
+      "ordinal": "SECOND",
+      "path": "../../ugo-cesarini/umberto-master/master.png",
+      "sha256": "3cb104f98ac450b1bb1c7abd2771bf7afc5d9482c8eae8a3ed9ad250c666f23a",
+      "bytes": 274524
+    }
+  ],
+  "media": null,
+  "takes": [],
+  "status": "ok",
+  "warnings": []
+}

@@ -1,0 +1,1621 @@
+{
+  "route": "host-image_gen",
+  "model": null,
+  "estimateUsd": null,
+  "warnings_and_failures": [
+    {
+      "envelope": "art/matteo-iazzetta/frames24/qa-raw-defeat/sheet-qc.json",
+      "id": "safe_frame",
+      "status": "warn",
+      "value": 24,
+      "threshold": 0,
+      "cells": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          2
+        ],
+        [
+          0,
+          3
+        ],
+        [
+          0,
+          4
+        ],
+        [
+          0,
+          5
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          1,
+          2
+        ],
+        [
+          1,
+          3
+        ],
+        [
+          1,
+          4
+        ],
+        [
+          1,
+          5
+        ],
+        [
+          2,
+          0
+        ],
+        [
+          2,
+          1
+        ],
+        [
+          2,
+          2
+        ],
+        [
+          2,
+          3
+        ],
+        [
+          2,
+          4
+        ],
+        [
+          2,
+          5
+        ],
+        [
+          3,
+          0
+        ],
+        [
+          3,
+          1
+        ],
+        [
+          3,
+          2
+        ],
+        [
+          3,
+          3
+        ],
+        [
+          3,
+          4
+        ],
+        [
+          3,
+          5
+        ]
+      ],
+      "note": "owned art closer than 15% of the cell to its edge; ask for more margin next time"
+    },
+    {
+      "envelope": "art/matteo-iazzetta/frames24/qa-raw-attack/sheet-qc.json",
+      "id": "safe_frame",
+      "status": "warn",
+      "value": 6,
+      "threshold": 0,
+      "cells": [
+        [
+          1,
+          4
+        ],
+        [
+          1,
+          5
+        ],
+        [
+          2,
+          0
+        ],
+        [
+          2,
+          1
+        ],
+        [
+          2,
+          2
+        ],
+        [
+          2,
+          3
+        ]
+      ],
+      "note": "owned art closer than 15% of the cell to its edge; ask for more margin next time"
+    },
+    {
+      "envelope": "art/matteo-iazzetta/frames24/matteo-idle-pixel/finish.json",
+      "id": "pixel-reduction",
+      "status": "warn",
+      "value": 1.175,
+      "threshold": 4.0,
+      "note": "source px per output px; pixel art comes from about 8-12x"
+    },
+    {
+      "envelope": "art/matteo-iazzetta/frames24/matteo-attack-pixel/finish.json",
+      "id": "pixel-reduction",
+      "status": "warn",
+      "value": 1.175,
+      "threshold": 4.0,
+      "note": "source px per output px; pixel art comes from about 8-12x"
+    },
+    {
+      "envelope": "art/matteo-iazzetta/frames24/matteo-defeat-pixel/finish.json",
+      "id": "pixel-reduction",
+      "status": "warn",
+      "value": 1.175,
+      "threshold": 4.0,
+      "note": "source px per output px; pixel art comes from about 8-12x"
+    },
+    {
+      "envelope": "art/matteo-iazzetta/frames24/matteo-hit-pixel/finish.json",
+      "id": "pixel-reduction",
+      "status": "warn",
+      "value": 1.175,
+      "threshold": 4.0,
+      "note": "source px per output px; pixel art comes from about 8-12x"
+    },
+    {
+      "envelope": "art/matteo-iazzetta/frames24/matteo-skill-pixel/finish.json",
+      "id": "pixel-reduction",
+      "status": "warn",
+      "value": 1.175,
+      "threshold": 4.0,
+      "note": "source px per output px; pixel art comes from about 8-12x"
+    }
+  ],
+  "qa_envelopes": [
+    "art/matteo-iazzetta/frames24/qa-raw-skill/sheet-qc.json",
+    "art/matteo-iazzetta/frames24/qa-raw-defeat/sheet-qc.json",
+    "art/matteo-iazzetta/frames24/qa-raw-idle/sheet-qc.json",
+    "art/matteo-iazzetta/frames24/qa-raw-attack/sheet-qc.json",
+    "art/matteo-iazzetta/frames24/qa-raw-hit/sheet-qc.json",
+    "art/matteo-iazzetta/frames24/matteo-idle-pixel/finish.json",
+    "art/matteo-iazzetta/frames24/matteo-attack-pixel/finish.json",
+    "art/matteo-iazzetta/frames24/matteo-defeat-pixel/finish.json",
+    "art/matteo-iazzetta/frames24/matteo-hit-pixel/finish.json",
+    "art/matteo-iazzetta/frames24/matteo-skill-pixel/finish.json",
+    "art/matteo-iazzetta/frames24/matteo-skill-keyed/pipeline-meta.json",
+    "art/matteo-iazzetta/frames24/matteo-idle-keyed/pipeline-meta.json",
+    "art/matteo-iazzetta/frames24/matteo-attack-keyed/pipeline-meta.json",
+    "art/matteo-iazzetta/frames24/matteo-defeat-keyed/pipeline-meta.json",
+    "art/matteo-iazzetta/frames24/matteo-hit-keyed/pipeline-meta.json",
+    "art/matteo-iazzetta/frames24/palette/palette-qa.json",
+    "art/matteo-iazzetta/frames24/clips/animation-clips.json",
+    "art/matteo-iazzetta/frames24/engine/engine-export.json"
+  ],
+  "runtime_measurements": {
+    "idle": {
+      "frames": [
+        {
+          "frame": 0,
+          "bbox": [
+            64,
+            42,
+            135,
+            170
+          ],
+          "binary_alpha": true,
+          "touches_canvas": false
+        },
+        {
+          "frame": 1,
+          "bbox": [
+            64,
+            42,
+            135,
+            170
+          ],
+          "binary_alpha": true,
+          "touches_canvas": false
+        },
+        {
+          "frame": 2,
+          "bbox": [
+            63,
+            41,
+            135,
+            170
+          ],
+          "binary_alpha": true,
+          "touches_canvas": false
+        },
+        {
+          "frame": 3,
+          "bbox": [
+            63,
+            41,
+            135,
+            170
+          ],
+          "binary_alpha": true,
+          "touches_canvas": false
+        },
+        {
+          "frame": 4,
+          "bbox": [
+            62,
+            40,
+            135,
+            170
+          ],
+          "binary_alpha": true,
+          "touches_canvas": false
+        },
+        {
+          "frame": 5,
+          "bbox": [
+            62,
+            40,
+            135,
+            170
+          ],
+          "binary_alpha": true,
+          "touches_canvas": false
+        },
+        {
+          "frame": 6,
+          "bbox": [
+            62,
+            39,
+            135,
+            170
+          ],
+          "binary_alpha": true,
+          "touches_canvas": false
+        },
+        {
+          "frame": 7,
+          "bbox": [
+            62,
+            39,
+            135,
+            170
+          ],
+          "binary_alpha": true,
+          "touches_canvas": false
+        },
+        {
+          "frame": 8,
+          "bbox": [
+            62,
+            39,
+            135,
+            170
+          ],
+          "binary_alpha": true,
+          "touches_canvas": false
+        },
+        {
+          "frame": 9,
+          "bbox": [
+            62,
+            39,
+            135,
+            170
+          ],
+          "binary_alpha": true,
+          "touches_canvas": false
+        },
+        {
+          "frame": 10,
+          "bbox": [
+            62,
+            39,
+            135,
+            170
+          ],
+          "binary_alpha": true,
+          "touches_canvas": false
+        },
+        {
+          "frame": 11,
+          "bbox": [
+            62,
+            39,
+            135,
+            170
+          ],
+          "binary_alpha": true,
+          "touches_canvas": false
+        },
+        {
+          "frame": 12,
+          "bbox": [
+            62,
+            41,
+            135,
+            170
+          ],
+          "binary_alpha": true,
+          "touches_canvas": false
+        },
+        {
+          "frame": 13,
+          "bbox": [
+            63,
+            41,
+            135,
+            170
+          ],
+          "binary_alpha": true,
+          "touches_canvas": false
+        },
+        {
+          "frame": 14,
+          "bbox": [
+            63,
+            41,
+            135,
+            170
+          ],
+          "binary_alpha": true,
+          "touches_canvas": false
+        },
+        {
+          "frame": 15,
+          "bbox": [
+            64,
+            42,
+            135,
+            170
+          ],
+          "binary_alpha": true,
+          "touches_canvas": false
+        },
+        {
+          "frame": 16,
+          "bbox": [
+            64,
+            42,
+            135,
+            170
+          ],
+          "binary_alpha": true,
+          "touches_canvas": false
+        },
+        {
+          "frame": 17,
+          "bbox": [
+            64,
+            42,
+            135,
+            170
+          ],
+          "binary_alpha": true,
+          "touches_canvas": false
+        },
+        {
+          "frame": 18,
+          "bbox": [
+            64,
+            42,
+            135,
+            170
+          ],
+          "binary_alpha": true,
+          "touches_canvas": false
+        },
+        {
+          "frame": 19,
+          "bbox": [
+            64,
+            42,
+            135,
+            170
+          ],
+          "binary_alpha": true,
+          "touches_canvas": false
+        },
+        {
+          "frame": 20,
+          "bbox": [
+            64,
+            42,
+            135,
+            170
+          ],
+          "binary_alpha": true,
+          "touches_canvas": false
+        },
+        {
+          "frame": 21,
+          "bbox": [
+            64,
+            42,
+            135,
+            170
+          ],
+          "binary_alpha": true,
+          "touches_canvas": false
+        },
+        {
+          "frame": 22,
+          "bbox": [
+            64,
+            42,
+            135,
+            170
+          ],
+          "binary_alpha": true,
+          "touches_canvas": false
+        },
+        {
+          "frame": 23,
+          "bbox": [
+            64,
+            42,
+            135,
+            170
+          ],
+          "binary_alpha": true,
+          "touches_canvas": false
+        }
+      ],
+      "scale": 0.8513513513513513,
+      "distinct_pixel_frames": 24,
+      "seam_rgba_mae": 1.4310694444444445,
+      "max_adjacent_rgba_mae": 3.5300555555555557,
+      "mean_adjacent_rgba_mae": 1.3903212560386473
+    },
+    "attack": {
+      "frames": [
+        {
+          "frame": 0,
+          "bbox": [
+            64,
+            42,
+            135,
+            170
+          ],
+          "binary_alpha": true,
+          "touches_canvas": false
+        },
+        {
+          "frame": 1,
+          "bbox": [
+            64,
+            42,
+            135,
+            170
+          ],
+          "binary_alpha": true,
+          "touches_canvas": false
+        },
+        {
+          "frame": 2,
+          "bbox": [
+            64,
+            43,
+            136,
+            171
+          ],
+          "binary_alpha": true,
+          "touches_canvas": false
+        },
+        {
+          "frame": 3,
+          "bbox": [
+            64,
+            45,
+            137,
+            171
+          ],
+          "binary_alpha": true,
+          "touches_canvas": false
+        },
+        {
+          "frame": 4,
+          "bbox": [
+            64,
+            45,
+            142,
+            171
+          ],
+          "binary_alpha": true,
+          "touches_canvas": false
+        },
+        {
+          "frame": 5,
+          "bbox": [
+            62,
+            46,
+            144,
+            171
+          ],
+          "binary_alpha": true,
+          "touches_canvas": false
+        },
+        {
+          "frame": 6,
+          "bbox": [
+            60,
+            45,
+            146,
+            171
+          ],
+          "binary_alpha": true,
+          "touches_canvas": false
+        },
+        {
+          "frame": 7,
+          "bbox": [
+            60,
+            45,
+            145,
+            171
+          ],
+          "binary_alpha": true,
+          "touches_canvas": false
+        },
+        {
+          "frame": 8,
+          "bbox": [
+            55,
+            45,
+            145,
+            171
+          ],
+          "binary_alpha": true,
+          "touches_canvas": false
+        },
+        {
+          "frame": 9,
+          "bbox": [
+            43,
+            45,
+            146,
+            171
+          ],
+          "binary_alpha": true,
+          "touches_canvas": false
+        },
+        {
+          "frame": 10,
+          "bbox": [
+            31,
+            45,
+            147,
+            171
+          ],
+          "binary_alpha": true,
+          "touches_canvas": false
+        },
+        {
+          "frame": 11,
+          "bbox": [
+            23,
+            45,
+            147,
+            171
+          ],
+          "binary_alpha": true,
+          "touches_canvas": false
+        },
+        {
+          "frame": 12,
+          "bbox": [
+            21,
+            44,
+            148,
+            171
+          ],
+          "binary_alpha": true,
+          "touches_canvas": false
+        },
+        {
+          "frame": 13,
+          "bbox": [
+            21,
+            44,
+            149,
+            171
+          ],
+          "binary_alpha": true,
+          "touches_canvas": false
+        },
+        {
+          "frame": 14,
+          "bbox": [
+            22,
+            44,
+            150,
+            171
+          ],
+          "binary_alpha": true,
+          "touches_canvas": false
+        },
+        {
+          "frame": 15,
+          "bbox": [
+            25,
+            44,
+            150,
+            171
+          ],
+          "binary_alpha": true,
+          "touches_canvas": false
+        },
+        {
+          "frame": 16,
+          "bbox": [
+            38,
+            44,
+            149,
+            171
+          ],
+          "binary_alpha": true,
+          "touches_canvas": false
+        },
+        {
+          "frame": 17,
+          "bbox": [
+            52,
+            44,
+            148,
+            171
+          ],
+          "binary_alpha": true,
+          "touches_canvas": false
+        },
+        {
+          "frame": 18,
+          "bbox": [
+            57,
+            43,
+            147,
+            171
+          ],
+          "binary_alpha": true,
+          "touches_canvas": false
+        },
+        {
+          "frame": 19,
+          "bbox": [
+            61,
+            43,
+            142,
+            171
+          ],
+          "binary_alpha": true,
+          "touches_canvas": false
+        },
+        {
+          "frame": 20,
+          "bbox": [
+            64,
+            43,
+            138,
+            171
+          ],
+          "binary_alpha": true,
+          "touches_canvas": false
+        },
+        {
+          "frame": 21,
+          "bbox": [
+            64,
+            43,
+            137,
+            171
+          ],
+          "binary_alpha": true,
+          "touches_canvas": false
+        },
+        {
+          "frame": 22,
+          "bbox": [
+            64,
+            43,
+            136,
+            171
+          ],
+          "binary_alpha": true,
+          "touches_canvas": false
+        },
+        {
+          "frame": 23,
+          "bbox": [
+            64,
+            42,
+            135,
+            170
+          ],
+          "binary_alpha": true,
+          "touches_canvas": false
+        }
+      ],
+      "scale": 0.8513513513513513,
+      "distinct_pixel_frames": 23,
+      "seam_rgba_mae": 0.0,
+      "max_adjacent_rgba_mae": 5.662020833333333,
+      "mean_adjacent_rgba_mae": 3.757993961352657
+    },
+    "skill": {
+      "frames": [
+        {
+          "frame": 0,
+          "bbox": [
+            64,
+            42,
+            135,
+            170
+          ],
+          "binary_alpha": true,
+          "touches_canvas": false
+        },
+        {
+          "frame": 1,
+          "bbox": [
+            64,
+            42,
+            135,
+            170
+          ],
+          "binary_alpha": true,
+          "touches_canvas": false
+        },
+        {
+          "frame": 2,
+          "bbox": [
+            63,
+            42,
+            135,
+            170
+          ],
+          "binary_alpha": true,
+          "touches_canvas": false
+        },
+        {
+          "frame": 3,
+          "bbox": [
+            63,
+            42,
+            135,
+            170
+          ],
+          "binary_alpha": true,
+          "touches_canvas": false
+        },
+        {
+          "frame": 4,
+          "bbox": [
+            62,
+            42,
+            135,
+            170
+          ],
+          "binary_alpha": true,
+          "touches_canvas": false
+        },
+        {
+          "frame": 5,
+          "bbox": [
+            62,
+            42,
+            135,
+            170
+          ],
+          "binary_alpha": true,
+          "touches_canvas": false
+        },
+        {
+          "frame": 6,
+          "bbox": [
+            62,
+            42,
+            135,
+            170
+          ],
+          "binary_alpha": true,
+          "touches_canvas": false
+        },
+        {
+          "frame": 7,
+          "bbox": [
+            62,
+            42,
+            135,
+            170
+          ],
+          "binary_alpha": true,
+          "touches_canvas": false
+        },
+        {
+          "frame": 8,
+          "bbox": [
+            63,
+            42,
+            135,
+            170
+          ],
+          "binary_alpha": true,
+          "touches_canvas": false
+        },
+        {
+          "frame": 9,
+          "bbox": [
+            65,
+            42,
+            135,
+            170
+          ],
+          "binary_alpha": true,
+          "touches_canvas": false
+        },
+        {
+          "frame": 10,
+          "bbox": [
+            65,
+            42,
+            135,
+            170
+          ],
+          "binary_alpha": true,
+          "touches_canvas": false
+        },
+        {
+          "frame": 11,
+          "bbox": [
+            65,
+            42,
+            135,
+            170
+          ],
+          "binary_alpha": true,
+          "touches_canvas": false
+        },
+        {
+          "frame": 12,
+          "bbox": [
+            65,
+            42,
+            135,
+            170
+          ],
+          "binary_alpha": true,
+          "touches_canvas": false
+        },
+        {
+          "frame": 13,
+          "bbox": [
+            65,
+            42,
+            135,
+            170
+          ],
+          "binary_alpha": true,
+          "touches_canvas": false
+        },
+        {
+          "frame": 14,
+          "bbox": [
+            65,
+            42,
+            135,
+            170
+          ],
+          "binary_alpha": true,
+          "touches_canvas": false
+        },
+        {
+          "frame": 15,
+          "bbox": [
+            64,
+            42,
+            135,
+            170
+          ],
+          "binary_alpha": true,
+          "touches_canvas": false
+        },
+        {
+          "frame": 16,
+          "bbox": [
+            62,
+            42,
+            135,
+            170
+          ],
+          "binary_alpha": true,
+          "touches_canvas": false
+        },
+        {
+          "frame": 17,
+          "bbox": [
+            58,
+            42,
+            135,
+            170
+          ],
+          "binary_alpha": true,
+          "touches_canvas": false
+        },
+        {
+          "frame": 18,
+          "bbox": [
+            58,
+            42,
+            135,
+            170
+          ],
+          "binary_alpha": true,
+          "touches_canvas": false
+        },
+        {
+          "frame": 19,
+          "bbox": [
+            60,
+            42,
+            135,
+            170
+          ],
+          "binary_alpha": true,
+          "touches_canvas": false
+        },
+        {
+          "frame": 20,
+          "bbox": [
+            61,
+            42,
+            135,
+            170
+          ],
+          "binary_alpha": true,
+          "touches_canvas": false
+        },
+        {
+          "frame": 21,
+          "bbox": [
+            63,
+            42,
+            135,
+            170
+          ],
+          "binary_alpha": true,
+          "touches_canvas": false
+        },
+        {
+          "frame": 22,
+          "bbox": [
+            63,
+            42,
+            136,
+            170
+          ],
+          "binary_alpha": true,
+          "touches_canvas": false
+        },
+        {
+          "frame": 23,
+          "bbox": [
+            64,
+            42,
+            135,
+            170
+          ],
+          "binary_alpha": true,
+          "touches_canvas": false
+        }
+      ],
+      "scale": 0.8513513513513513,
+      "distinct_pixel_frames": 23,
+      "seam_rgba_mae": 0.0,
+      "max_adjacent_rgba_mae": 3.7105625,
+      "mean_adjacent_rgba_mae": 2.30917693236715
+    },
+    "hit": {
+      "frames": [
+        {
+          "frame": 0,
+          "bbox": [
+            64,
+            42,
+            135,
+            170
+          ],
+          "binary_alpha": true,
+          "touches_canvas": false
+        },
+        {
+          "frame": 1,
+          "bbox": [
+            64,
+            42,
+            135,
+            170
+          ],
+          "binary_alpha": true,
+          "touches_canvas": false
+        },
+        {
+          "frame": 2,
+          "bbox": [
+            64,
+            42,
+            135,
+            170
+          ],
+          "binary_alpha": true,
+          "touches_canvas": false
+        },
+        {
+          "frame": 3,
+          "bbox": [
+            64,
+            42,
+            135,
+            170
+          ],
+          "binary_alpha": true,
+          "touches_canvas": false
+        },
+        {
+          "frame": 4,
+          "bbox": [
+            65,
+            42,
+            137,
+            170
+          ],
+          "binary_alpha": true,
+          "touches_canvas": false
+        },
+        {
+          "frame": 5,
+          "bbox": [
+            65,
+            41,
+            138,
+            170
+          ],
+          "binary_alpha": true,
+          "touches_canvas": false
+        },
+        {
+          "frame": 6,
+          "bbox": [
+            66,
+            40,
+            139,
+            170
+          ],
+          "binary_alpha": true,
+          "touches_canvas": false
+        },
+        {
+          "frame": 7,
+          "bbox": [
+            66,
+            41,
+            139,
+            170
+          ],
+          "binary_alpha": true,
+          "touches_canvas": false
+        },
+        {
+          "frame": 8,
+          "bbox": [
+            66,
+            44,
+            138,
+            170
+          ],
+          "binary_alpha": true,
+          "touches_canvas": false
+        },
+        {
+          "frame": 9,
+          "bbox": [
+            66,
+            45,
+            138,
+            170
+          ],
+          "binary_alpha": true,
+          "touches_canvas": false
+        },
+        {
+          "frame": 10,
+          "bbox": [
+            66,
+            45,
+            138,
+            170
+          ],
+          "binary_alpha": true,
+          "touches_canvas": false
+        },
+        {
+          "frame": 11,
+          "bbox": [
+            66,
+            45,
+            138,
+            170
+          ],
+          "binary_alpha": true,
+          "touches_canvas": false
+        },
+        {
+          "frame": 12,
+          "bbox": [
+            65,
+            45,
+            138,
+            170
+          ],
+          "binary_alpha": true,
+          "touches_canvas": false
+        },
+        {
+          "frame": 13,
+          "bbox": [
+            65,
+            45,
+            138,
+            170
+          ],
+          "binary_alpha": true,
+          "touches_canvas": false
+        },
+        {
+          "frame": 14,
+          "bbox": [
+            65,
+            45,
+            138,
+            170
+          ],
+          "binary_alpha": true,
+          "touches_canvas": false
+        },
+        {
+          "frame": 15,
+          "bbox": [
+            65,
+            44,
+            137,
+            170
+          ],
+          "binary_alpha": true,
+          "touches_canvas": false
+        },
+        {
+          "frame": 16,
+          "bbox": [
+            65,
+            44,
+            136,
+            170
+          ],
+          "binary_alpha": true,
+          "touches_canvas": false
+        },
+        {
+          "frame": 17,
+          "bbox": [
+            65,
+            44,
+            136,
+            170
+          ],
+          "binary_alpha": true,
+          "touches_canvas": false
+        },
+        {
+          "frame": 18,
+          "bbox": [
+            65,
+            44,
+            136,
+            170
+          ],
+          "binary_alpha": true,
+          "touches_canvas": false
+        },
+        {
+          "frame": 19,
+          "bbox": [
+            65,
+            43,
+            136,
+            170
+          ],
+          "binary_alpha": true,
+          "touches_canvas": false
+        },
+        {
+          "frame": 20,
+          "bbox": [
+            65,
+            43,
+            136,
+            170
+          ],
+          "binary_alpha": true,
+          "touches_canvas": false
+        },
+        {
+          "frame": 21,
+          "bbox": [
+            65,
+            43,
+            135,
+            170
+          ],
+          "binary_alpha": true,
+          "touches_canvas": false
+        },
+        {
+          "frame": 22,
+          "bbox": [
+            65,
+            43,
+            135,
+            170
+          ],
+          "binary_alpha": true,
+          "touches_canvas": false
+        },
+        {
+          "frame": 23,
+          "bbox": [
+            64,
+            42,
+            135,
+            170
+          ],
+          "binary_alpha": true,
+          "touches_canvas": false
+        }
+      ],
+      "scale": 0.8513513513513513,
+      "distinct_pixel_frames": 23,
+      "seam_rgba_mae": 0.0,
+      "max_adjacent_rgba_mae": 4.5151875,
+      "mean_adjacent_rgba_mae": 2.022022342995169
+    },
+    "defeat": {
+      "frames": [
+        {
+          "frame": 0,
+          "bbox": [
+            64,
+            42,
+            135,
+            170
+          ],
+          "binary_alpha": true,
+          "touches_canvas": false
+        },
+        {
+          "frame": 1,
+          "bbox": [
+            64,
+            38,
+            137,
+            170
+          ],
+          "binary_alpha": true,
+          "touches_canvas": false
+        },
+        {
+          "frame": 2,
+          "bbox": [
+            63,
+            39,
+            138,
+            170
+          ],
+          "binary_alpha": true,
+          "touches_canvas": false
+        },
+        {
+          "frame": 3,
+          "bbox": [
+            62,
+            41,
+            138,
+            170
+          ],
+          "binary_alpha": true,
+          "touches_canvas": false
+        },
+        {
+          "frame": 4,
+          "bbox": [
+            62,
+            44,
+            139,
+            170
+          ],
+          "binary_alpha": true,
+          "touches_canvas": false
+        },
+        {
+          "frame": 5,
+          "bbox": [
+            63,
+            48,
+            139,
+            170
+          ],
+          "binary_alpha": true,
+          "touches_canvas": false
+        },
+        {
+          "frame": 6,
+          "bbox": [
+            63,
+            47,
+            140,
+            170
+          ],
+          "binary_alpha": true,
+          "touches_canvas": false
+        },
+        {
+          "frame": 7,
+          "bbox": [
+            62,
+            47,
+            141,
+            170
+          ],
+          "binary_alpha": true,
+          "touches_canvas": false
+        },
+        {
+          "frame": 8,
+          "bbox": [
+            61,
+            49,
+            142,
+            170
+          ],
+          "binary_alpha": true,
+          "touches_canvas": false
+        },
+        {
+          "frame": 9,
+          "bbox": [
+            59,
+            50,
+            146,
+            170
+          ],
+          "binary_alpha": true,
+          "touches_canvas": false
+        },
+        {
+          "frame": 10,
+          "bbox": [
+            57,
+            53,
+            148,
+            170
+          ],
+          "binary_alpha": true,
+          "touches_canvas": false
+        },
+        {
+          "frame": 11,
+          "bbox": [
+            55,
+            56,
+            149,
+            170
+          ],
+          "binary_alpha": true,
+          "touches_canvas": false
+        },
+        {
+          "frame": 12,
+          "bbox": [
+            54,
+            57,
+            150,
+            171
+          ],
+          "binary_alpha": true,
+          "touches_canvas": false
+        },
+        {
+          "frame": 13,
+          "bbox": [
+            53,
+            58,
+            150,
+            171
+          ],
+          "binary_alpha": true,
+          "touches_canvas": false
+        },
+        {
+          "frame": 14,
+          "bbox": [
+            54,
+            59,
+            150,
+            171
+          ],
+          "binary_alpha": true,
+          "touches_canvas": false
+        },
+        {
+          "frame": 15,
+          "bbox": [
+            55,
+            59,
+            150,
+            171
+          ],
+          "binary_alpha": true,
+          "touches_canvas": false
+        },
+        {
+          "frame": 16,
+          "bbox": [
+            57,
+            59,
+            150,
+            171
+          ],
+          "binary_alpha": true,
+          "touches_canvas": false
+        },
+        {
+          "frame": 17,
+          "bbox": [
+            58,
+            59,
+            150,
+            171
+          ],
+          "binary_alpha": true,
+          "touches_canvas": false
+        },
+        {
+          "frame": 18,
+          "bbox": [
+            59,
+            59,
+            150,
+            171
+          ],
+          "binary_alpha": true,
+          "touches_canvas": false
+        },
+        {
+          "frame": 19,
+          "bbox": [
+            59,
+            59,
+            150,
+            171
+          ],
+          "binary_alpha": true,
+          "touches_canvas": false
+        },
+        {
+          "frame": 20,
+          "bbox": [
+            59,
+            59,
+            150,
+            171
+          ],
+          "binary_alpha": true,
+          "touches_canvas": false
+        },
+        {
+          "frame": 21,
+          "bbox": [
+            59,
+            59,
+            150,
+            171
+          ],
+          "binary_alpha": true,
+          "touches_canvas": false
+        },
+        {
+          "frame": 22,
+          "bbox": [
+            59,
+            59,
+            150,
+            171
+          ],
+          "binary_alpha": true,
+          "touches_canvas": false
+        },
+        {
+          "frame": 23,
+          "bbox": [
+            59,
+            59,
+            150,
+            171
+          ],
+          "binary_alpha": true,
+          "touches_canvas": false
+        }
+      ],
+      "scale": 0.8513513513513513,
+      "distinct_pixel_frames": 24,
+      "seam_rgba_mae": 16.557493055555554,
+      "max_adjacent_rgba_mae": 6.586805555555555,
+      "mean_adjacent_rgba_mae": 3.5605347222222226
+    }
+  },
+  "visual_review": {
+    "status": "reviewed_locally",
+    "phases": "phases-review.png",
+    "lineup": "cast-lineup.png",
+    "preview": "matteo-preview.gif",
+    "browser": {
+      "sizes": [
+        [
+          702,
+          238
+        ],
+        [
+          844,
+          390
+        ]
+      ],
+      "fixture": "synthetic snapshots with monotonically increasing cue times; no persistent save",
+      "observations": [
+        "three complete bodies",
+        "Matteo left-facing with stocky build and narrow eyes",
+        "contact at175ms and shared guard near349ms",
+        "separate defensive brace and hit recoil",
+        "kneeling defeat holds on the floor"
+      ],
+      "console": [
+        {
+          "level": "error",
+          "message": "Uncaught TypeError: Failed to execute 'observe' on 'MutationObserver': parameter 1 is not of type 'Node'.",
+          "origin": "not established; also observed in previous duo QA; no Godot runtime error observed"
+        }
+      ]
+    },
+    "acceptance": "Ready for user visual review; no claim of physical-device performance."
+  },
+  "limits": [
+    "Numeric checks do not prove anatomy or natural motion.",
+    "Physical devices and sustained FPS not tested."
+  ],
+  "processing_note": "The defeat crouch triggers a body-scale-mean drift of0.1325 with the idle profile. Its permitted mean envelope is0.20 instead of0.10; its geometry and final scale stay identical to idle. Initial rest poses have not been independently resized.",
+  "verification": {
+    "godot": "shell/rules/presentation/live PASS;1043 source vectors",
+    "node": "15 targeted tests PASS",
+    "typecheck": "PASS",
+    "build": "PASS",
+    "exports": "Web and Integrated Web PASS",
+    "runtime": "1b0948465f18e175;9 files verified"
+  }
+}

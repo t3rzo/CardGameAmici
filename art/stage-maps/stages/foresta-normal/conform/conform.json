@@ -1,0 +1,95 @@
+{
+  "schema": "generate2dmap.conform.v1",
+  "tool": {
+    "name": "conform_background",
+    "version": "0.4.0"
+  },
+  "mode": "ground-fit",
+  "source": {
+    "path": "../../../raw/foresta-normal.png",
+    "sha256": "24d01e7c8822ed958bb563d5b7cf8552a70f8164bd3d73e1910e7f42f8f2af6c",
+    "bytes": 2883668,
+    "size": [
+      1672,
+      941
+    ],
+    "source_mode": "RGB"
+  },
+  "output": {
+    "path": "background.png",
+    "sha256": "b9a246e6499322227c0d12311b12e24e8a5089b609244302902a4a10587331ca",
+    "bytes": 558511,
+    "size": [
+      640,
+      360
+    ]
+  },
+  "transform": {
+    "scale": 0.3827751196172249,
+    "src_rect": [
+      0.0,
+      0.43499999999994543,
+      1672.0,
+      940.935
+    ],
+    "out_size": [
+      640,
+      360
+    ],
+    "resampler": "box",
+    "focus": [
+      0.5,
+      0.5
+    ],
+    "map": "out = (src - src_rect[0:2]) * scale",
+    "inverse": "src = out / scale + src_rect[0:2]",
+    "zoom_vs_cover": 1.0,
+    "dropped_source_px": {
+      "left": 0.0,
+      "top": 0.43499999999994543,
+      "right": 0.0,
+      "bottom": 0.06500000000005457
+    },
+    "ground": {
+      "source_y": 818.67,
+      "output_y": 313.2
+    }
+  },
+  "subjects": [],
+  "warnings": [],
+  "qa": {
+    "status": "pass",
+    "method": "conform_background: transform arithmetic (ImageOps.fit crop for cover), subject boxes mapped through it and measured against the output and its cover crops.",
+    "notProven": [
+      "The ground row is the one given; the tool does not find the painted ground in the art.",
+      "Cropping keeps the art's own perspective; a zoomed ground-fit can lose content at the edges (see dropped_source_px).",
+      "Subject and crop checks measure boxes only; look at the output at gameplay scale."
+    ],
+    "checks": [
+      {
+        "id": "ground row on floor",
+        "status": "pass",
+        "value": 313.2,
+        "threshold": 313.2
+      }
+    ],
+    "inputs": [
+      {
+        "path": "../../../raw/foresta-normal.png",
+        "sha256": "24d01e7c8822ed958bb563d5b7cf8552a70f8164bd3d73e1910e7f42f8f2af6c",
+        "bytes": 2883668
+      }
+    ],
+    "outputs": [
+      {
+        "path": "background.png",
+        "sha256": "b9a246e6499322227c0d12311b12e24e8a5089b609244302902a4a10587331ca",
+        "bytes": 558511
+      }
+    ],
+    "tool": {
+      "name": "conform_background",
+      "version": "0.4.0"
+    }
+  }
+}

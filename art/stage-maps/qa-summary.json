@@ -1,0 +1,224 @@
+{
+  "sceneMode": "baked_scene_mode",
+  "artStatus": "needs-visual-review",
+  "normals": 6,
+  "bossVariants": 5,
+  "runtimeSize": [
+    640,
+    360
+  ],
+  "runtimeBytes": 5480595,
+  "compositionViewports": [
+    [
+      1280,
+      720
+    ],
+    [
+      844,
+      390
+    ],
+    [
+      704,
+      238
+    ],
+    [
+      316,
+      240
+    ]
+  ],
+  "actorBounds": 132,
+  "allActorBoundsInside": true,
+  "stageGeometry": {
+    "passed": 11,
+    "failed": 0,
+    "warn": 0,
+    "note": "skill solver layouts independently reviewed; actual live projection separately composed and tested"
+  },
+  "runtimeLocality": [
+    {
+      "zone": "foresta",
+      "file": "art/stage-maps/qa/locality-runtime/foresta/locality-qa.json",
+      "status": "pass",
+      "check": {
+        "id": "protected band y0.72-1 unchanged",
+        "status": "pass",
+        "value": {
+          "pixels": 64640,
+          "changedPx": 0,
+          "changedFraction": 0.0,
+          "mae": 2.0093,
+          "p99": 8.8889,
+          "largestComponentPx": 0,
+          "components": [],
+          "minComponentPx": 115.2
+        },
+        "threshold": {
+          "pixelThreshold": 24.0,
+          "maxChangedFraction": 0.002,
+          "maxMae": 3.0,
+          "minComponentPx": 115.2
+        }
+      }
+    },
+    {
+      "zone": "citta",
+      "file": "art/stage-maps/qa/locality-runtime-final/citta/locality-qa.json",
+      "status": "pass",
+      "check": {
+        "id": "protected band y0.72-1 unchanged",
+        "status": "pass",
+        "value": {
+          "pixels": 64640,
+          "changedPx": 0,
+          "changedFraction": 0.0,
+          "mae": 2.8006,
+          "p99": 10.5556,
+          "largestComponentPx": 0,
+          "components": [],
+          "minComponentPx": 115.2
+        },
+        "threshold": {
+          "pixelThreshold": 24.0,
+          "maxChangedFraction": 0.002,
+          "maxMae": 3.0,
+          "minComponentPx": 115.2
+        }
+      }
+    },
+    {
+      "zone": "torre",
+      "file": "art/stage-maps/qa/locality-runtime/torre/locality-qa.json",
+      "status": "pass",
+      "check": {
+        "id": "protected band y0.72-1 unchanged",
+        "status": "pass",
+        "value": {
+          "pixels": 64640,
+          "changedPx": 0,
+          "changedFraction": 0.0,
+          "mae": 2.5271,
+          "p99": 7.5556,
+          "largestComponentPx": 0,
+          "components": [],
+          "minComponentPx": 115.2
+        },
+        "threshold": {
+          "pixelThreshold": 24.0,
+          "maxChangedFraction": 0.002,
+          "maxMae": 3.0,
+          "minComponentPx": 115.2
+        }
+      }
+    },
+    {
+      "zone": "lungomare",
+      "file": "art/stage-maps/qa/locality-runtime/lungomare/locality-qa.json",
+      "status": "pass",
+      "check": {
+        "id": "protected band y0.72-1 unchanged",
+        "status": "pass",
+        "value": {
+          "pixels": 64640,
+          "changedPx": 0,
+          "changedFraction": 0.0,
+          "mae": 2.8319,
+          "p99": 11.3333,
+          "largestComponentPx": 0,
+          "components": [],
+          "minComponentPx": 115.2
+        },
+        "threshold": {
+          "pixelThreshold": 24.0,
+          "maxChangedFraction": 0.002,
+          "maxMae": 3.0,
+          "minComponentPx": 115.2
+        }
+      }
+    },
+    {
+      "zone": "trono",
+      "file": "art/stage-maps/qa/locality-runtime/trono/locality-qa.json",
+      "status": "pass",
+      "check": {
+        "id": "protected band y0.72-1 unchanged",
+        "status": "pass",
+        "value": {
+          "pixels": 64640,
+          "changedPx": 0,
+          "changedFraction": 0.0,
+          "mae": 1.4911,
+          "p99": 6.3333,
+          "largestComponentPx": 0,
+          "components": [],
+          "minComponentPx": 115.2
+        },
+        "threshold": {
+          "pixelThreshold": 24.0,
+          "maxChangedFraction": 0.002,
+          "maxMae": 3.0,
+          "minComponentPx": 115.2
+        }
+      }
+    }
+  ],
+  "historicalFailures": {
+    "checks": 13,
+    "regionSummaries": 7,
+    "warnings": 0,
+    "file": "QA-FINDINGS.md",
+    "raw": "qa-findings.json",
+    "note": "Corrective generations preserved, final runtime checks pass unchanged thresholds. Some source originals retain conservative source-resolution FAILs; runtime passes after documented uniform downsample. No restored floor pixels."
+  },
+  "tests": {
+    "node": {
+      "passed": 19,
+      "failed": 0
+    },
+    "godot": [
+      "shell PASS",
+      "rules PASS,1043source-derived Ugo vectors",
+      "presentation PASS",
+      "live PASS"
+    ],
+    "typecheck": "PASS",
+    "nextBuild": "PASS",
+    "webExports": [
+      "Web PASS",
+      "Integrated Web PASS"
+    ],
+    "runtimeId": "2a1c4123657fe83e",
+    "packagedFiles": 9,
+    "packageCheck": "PASS",
+    "pngParity": "11 hash matches across browser/Godot",
+    "diffCheck": "PASS",
+    "fullNpmSuite": "not run, targeted scope; no merge"
+  },
+  "browser": {
+    "gallery": "11 images loaded in all4formats; actor toggle and preview inspected",
+    "classic": "actual Next production build on127.0.0.1:3199, synthetic level16 fixture imported via UI; all6zones selected, correct normal data-map;390x844 mobile inspected",
+    "godot": "standalone fixture704x238/844x390/316x240, forest boss contact/domain/outcome restore; Naples domain/rest restore; actual Ugo/Matteo Naples integrated runtime confirmed",
+    "fixtureScope": "other zones in gallery use representative cast only, real Godot encounter support unchanged",
+    "screenshots": [
+      "preview/browser-napoli.png",
+      "preview/browser-classic-prova.png",
+      "preview/browser-classic-mobile.png"
+    ],
+    "console": "not certified in this turn; no complete console log captured",
+    "missingImage": "CSS solid/gradient fallback implemented and statically inspected; forced404 browser scenario not run",
+    "physicalDevices": "not tested",
+    "performance": "not measured"
+  },
+  "independentReview": {
+    "critical": 0,
+    "important": 0,
+    "minor": 0,
+    "checks": "Node10,shared-catalog11hashcheck,diffcheck,11skill-reviewmontages,4castmontages",
+    "declined": [
+      "Browser/export/Godot verified by main executor instead",
+      "Physical performance/audio unmeasured",
+      "Final artistic acceptance reserved for user",
+      "Notes/commit checked at delivery"
+    ]
+  },
+  "publication": "none"
+}

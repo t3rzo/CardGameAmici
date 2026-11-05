@@ -13,6 +13,7 @@ func run(tree: SceneTree) -> Array[String]:
 	var packet := {"protocol":1,"type":"snapshot","session":"test","revision":1,"snapshot":s}
 	if not scene.accept_packet(packet): failures.append("Live renderer must accept its host snapshot")
 	if scene.snapshot.player.hp != 410 or scene.snapshot.enemy.maxHp != 260 or scene.fighters.size() != 2: failures.append("Real encounter stats and two identities must be retained")
+	if scene.fighters.player.get_node_or_null("Cesarini") == null: failures.append("Both duo members must exist as separate sprite actors")
 	if scene.accept_packet(packet): failures.append("Repeated revisions must be rejected")
 	packet = packet.duplicate(true)
 	packet.revision = 2
@@ -27,7 +28,45 @@ func run(tree: SceneTree) -> Array[String]:
 	packet.snapshot.nowMs = 1800
 	packet.snapshot.paused = false
 	scene.accept_packet(packet)
-	if scene.video.is_playing(): failures.append("Late join must not restart the domain video")
+	if not scene.find_children("*","VideoStreamPlayer",true,false).is_empty(): failures.append("Domain must use the two sprites, never a video player")
+	# The body pose and root must share the host clock, including the recovery endpoint.
+	var movement = script.new()
+	tree.root.add_child(movement)
+	await tree.process_frame
+	movement.session = "motion"
+	var motion_packet := {"protocol":1,"type":"snapshot","session":"motion","revision":1,"snapshot":s.duplicate(true)}
+	motion_packet.snapshot.nowMs = 0
+	motion_packet.snapshot.cues = [{"id":10,"kind":"attack","side":"player","at":0,"duration":350}]
+	movement.accept_packet(motion_packet)
+	var support_home: Vector2 = movement.fighters.player.companion.global_position
+	var lead_home: Vector2 = movement.fighters.player.sprite.global_position
+	movement._now = 175
+	movement._draw_cues()
+	if movement.fighters.player.companion.global_position.distance_to(support_home)>0.01: failures.append("Supporting Cesarini must remain at home while Ugo attacks")
+	movement._now = 10
+	movement._draw_cues()
+	if movement.fighters.player.position.distance_to(movement._homes.player) > 0.01: failures.append("Attack must anticipate before translating the root")
+	movement._now = 250
+	movement._draw_cues()
+	var held_texture = movement.fighters.player.sprite.texture
+	movement.fighters.player._process(0.1)
+	if movement.fighters.player.sprite.texture != held_texture: failures.append("Host-sampled poses must not advance on an independent fighter clock")
+	movement._now = 349
+	movement._draw_cues()
+	if movement.fighters.player.position.distance_to(movement._homes.player) > 0.1: failures.append("Recovery must decelerate into home without a last-frame snap")
+	movement._now = 350
+	movement._draw_cues()
+	if movement.fighters.player._kind != "idle": failures.append("Pose must recover to idle when the host cue finishes")
+	if movement.fighters.player.position != movement._homes.player: failures.append("Completed root must return exactly to home")
+	motion_packet.revision = 2
+	motion_packet.snapshot.cues[0].id = 11
+	movement.accept_packet(motion_packet)
+	movement._now = 175
+	movement._draw_cues()
+	if movement.fighters.player.sprite.global_position.distance_to(lead_home)>0.01: failures.append("Supporting Ugo must remain at home while Cesarini attacks")
+	if movement.fighters.player.companion._kind != "attack" or movement.fighters.player._kind != "idle": failures.append("The second attack must animate Cesarini independently")
+	if movement.fighters.player.companion.global_position.distance_to(support_home)<20: failures.append("Cesarini must advance independently toward the enemy")
+	movement.queue_free()
 	packet.revision = -1
 	if scene.accept_packet(packet): failures.append("Negative revisions must be rejected")
 	packet.revision = 4
@@ -42,7 +81,7 @@ func run(tree: SceneTree) -> Array[String]:
 	resume_packet.snapshot.cues = [{"id":8,"kind":"attack","side":"player","at":0,"duration":350}]
 	resumed.accept_packet(resume_packet)
 	var meta = JSON.parse_string(FileAccess.get_file_as_string("res://assets/battle/manifest.json"))
-	if resumed.fighters.player.sprite.texture.region.position.x != meta.fighters.ugo.animations.attack.frames[5].region[0]: failures.append("Reconnect must restore the elapsed attack pose instead of replaying frame zero")
+	if resumed.fighters.player.sprite.texture.region.position.x != (meta.fighters.ugo.animations.attack.frames[17].region[0] if meta.fighters.ugo.animations.attack.frames.size() == 24 else -1): failures.append("Reconnect must restore the elapsed attack pose instead of replaying frame zero")
 	resumed.queue_free()
 	var opening = script.new()
 	tree.root.add_child(opening)
@@ -52,8 +91,43 @@ func run(tree: SceneTree) -> Array[String]:
 	resume_packet.snapshot.nowMs = 50
 	resume_packet.snapshot.cues = [{"id":9,"kind":"domain","at":0,"duration":2500}]
 	opening.accept_packet(resume_packet)
-	if opening.video.is_playing(): failures.append("First snapshot must not replay even a near-start historical domain video")
+	if not opening.find_children("*","VideoStreamPlayer",true,false).is_empty(): failures.append("Even first snapshots must have no domain film")
 	opening.queue_free()
+	var maps = script.new()
+	tree.root.add_child(maps)
+	await tree.process_frame
+	maps.session = "maps"
+	var map_packet := {"protocol":1,"type":"snapshot","session":"maps","revision":1,"snapshot":s.duplicate(true)}
+	map_packet.snapshot.cues = []
+	for item in [
+		["città",false,"normal","","citta-normal"],
+		["città",false,"domain","","domain"],
+		["città",false,"rest","","citta-normal"],
+		["foresta",true,"normal","","foresta-boss"],
+		["foresta",true,"jackpot","","domain"],
+		["foresta",true,"jackpot","victory","foresta-boss"],
+	]:
+		map_packet.revision += 1
+		map_packet.snapshot.scene = {"zoneId":item[0],"isBoss":item[1]}
+		map_packet.snapshot.phase = item[2]
+		map_packet.snapshot.outcome = item[3]
+		if not maps.accept_packet(map_packet): failures.append("Valid themed scene must be accepted")
+		var texture = maps._arena.get_node("Backdrop").texture
+		var expected: String = "res://assets/battle/arena-atlas.png" if item[4]=="domain" else "res://assets/battle/maps/%s.png" % item[4]
+		var actual: String = texture.atlas.resource_path if texture is AtlasTexture else texture.resource_path
+		if actual != expected: failures.append("Zone/boss/domain restore mismatch: " + str(item))
+	for invalid in [null,[],"città",{}, {"zoneId":"missing","isBoss":false},{"zoneId":"foresta","isBoss":"true"}]:
+		map_packet.revision += 1
+		map_packet.snapshot.scene = invalid
+		if maps.accept_packet(map_packet): failures.append("Malformed scene metadata must be rejected: " + str(invalid))
+	map_packet.revision += 1
+	map_packet.snapshot.erase("scene")
+	map_packet.snapshot.phase = "normal"
+	map_packet.snapshot.outcome = ""
+	if not maps.accept_packet(map_packet): failures.append("Legacy scene-less packet must remain compatible")
+	var legacy_texture = maps._arena.get_node("Backdrop").texture
+	if legacy_texture.resource_path != "res://assets/battle/maps/foresta-normal.png": failures.append("Legacy scene must restore forest normal")
+	maps.queue_free()
 	scene.queue_free()
 	await tree.process_frame
 	return failures

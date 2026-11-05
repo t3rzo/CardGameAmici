@@ -1,0 +1,297 @@
+{
+  "art_source": "host_image",
+  "route": "host-image_gen",
+  "model": null,
+  "estimateUsd": null,
+  "no_external_paid_api": true,
+  "actions": {
+    "ugo-idle": {
+      "frames": 24,
+      "partial_alpha_pixels": 0,
+      "idle_seam_changed_share": 0.07386111111111111,
+      "median_adjacent_changed_share": 0.06327777777777778,
+      "max_adjacent_changed_share": 0.09505555555555556,
+      "clipped_frames": 0
+    },
+    "ugo-attack": {
+      "frames": 24,
+      "partial_alpha_pixels": 0,
+      "idle_seam_changed_share": null,
+      "median_adjacent_changed_share": 0.09658333333333333,
+      "max_adjacent_changed_share": 0.12030555555555555,
+      "clipped_frames": 0
+    },
+    "ugo-domain": {
+      "frames": 24,
+      "partial_alpha_pixels": 0,
+      "idle_seam_changed_share": null,
+      "median_adjacent_changed_share": 0.058416666666666665,
+      "max_adjacent_changed_share": 0.07941666666666666,
+      "clipped_frames": 0
+    },
+    "ugo-hit": {
+      "frames": 24,
+      "partial_alpha_pixels": 0,
+      "idle_seam_changed_share": null,
+      "median_adjacent_changed_share": 0.08377777777777778,
+      "max_adjacent_changed_share": 0.12022222222222222,
+      "clipped_frames": 0
+    },
+    "ugo-defeat": {
+      "frames": 24,
+      "partial_alpha_pixels": 0,
+      "idle_seam_changed_share": null,
+      "median_adjacent_changed_share": 0.10919444444444444,
+      "max_adjacent_changed_share": 0.14608333333333334,
+      "clipped_frames": 0
+    },
+    "umberto-idle": {
+      "frames": 24,
+      "partial_alpha_pixels": 0,
+      "idle_seam_changed_share": 0.07380555555555555,
+      "median_adjacent_changed_share": 0.06286111111111112,
+      "max_adjacent_changed_share": 0.09772222222222222,
+      "clipped_frames": 0
+    },
+    "umberto-attack": {
+      "frames": 24,
+      "partial_alpha_pixels": 0,
+      "idle_seam_changed_share": null,
+      "median_adjacent_changed_share": 0.09705555555555556,
+      "max_adjacent_changed_share": 0.1411388888888889,
+      "clipped_frames": 0
+    },
+    "umberto-domain": {
+      "frames": 24,
+      "partial_alpha_pixels": 0,
+      "idle_seam_changed_share": null,
+      "median_adjacent_changed_share": 0.058916666666666666,
+      "max_adjacent_changed_share": 0.08861111111111111,
+      "clipped_frames": 0
+    },
+    "umberto-hit": {
+      "frames": 24,
+      "partial_alpha_pixels": 0,
+      "idle_seam_changed_share": null,
+      "median_adjacent_changed_share": 0.07833333333333334,
+      "max_adjacent_changed_share": 0.1314722222222222,
+      "clipped_frames": 0
+    },
+    "umberto-defeat": {
+      "frames": 24,
+      "partial_alpha_pixels": 0,
+      "idle_seam_changed_share": null,
+      "median_adjacent_changed_share": 0.08819444444444445,
+      "max_adjacent_changed_share": 0.12683333333333333,
+      "clipped_frames": 0
+    }
+  },
+  "warnings": [
+    {
+      "file": "ugo-idle-pixel/finish.json",
+      "id": "pixel-reduction",
+      "status": "warn",
+      "value": 1.175,
+      "threshold": 4.0,
+      "note": "source px per output px; pixel art comes from about 8-12x"
+    },
+    {
+      "file": "ugo-attack-pixel/finish.json",
+      "id": "pixel-reduction",
+      "status": "warn",
+      "value": 1.175,
+      "threshold": 4.0,
+      "note": "source px per output px; pixel art comes from about 8-12x"
+    },
+    {
+      "file": "ugo-domain-pixel/finish.json",
+      "id": "pixel-reduction",
+      "status": "warn",
+      "value": 1.175,
+      "threshold": 4.0,
+      "note": "source px per output px; pixel art comes from about 8-12x"
+    },
+    {
+      "file": "ugo-hit-pixel/finish.json",
+      "id": "pixel-reduction",
+      "status": "warn",
+      "value": 1.175,
+      "threshold": 4.0,
+      "note": "source px per output px; pixel art comes from about 8-12x"
+    },
+    {
+      "file": "ugo-defeat-pixel/finish.json",
+      "id": "pixel-reduction",
+      "status": "warn",
+      "value": 1.175,
+      "threshold": 4.0,
+      "note": "source px per output px; pixel art comes from about 8-12x"
+    },
+    {
+      "file": "umberto-idle-pixel/finish.json",
+      "id": "pixel-reduction",
+      "status": "warn",
+      "value": 1.175,
+      "threshold": 4.0,
+      "note": "source px per output px; pixel art comes from about 8-12x"
+    },
+    {
+      "file": "umberto-attack-pixel/finish.json",
+      "id": "pixel-reduction",
+      "status": "warn",
+      "value": 1.175,
+      "threshold": 4.0,
+      "note": "source px per output px; pixel art comes from about 8-12x"
+    },
+    {
+      "file": "umberto-domain-pixel/finish.json",
+      "id": "pixel-reduction",
+      "status": "warn",
+      "value": 1.175,
+      "threshold": 4.0,
+      "note": "source px per output px; pixel art comes from about 8-12x"
+    },
+    {
+      "file": "umberto-hit-pixel/finish.json",
+      "id": "pixel-reduction",
+      "status": "warn",
+      "value": 1.175,
+      "threshold": 4.0,
+      "note": "source px per output px; pixel art comes from about 8-12x"
+    },
+    {
+      "file": "umberto-defeat-pixel/finish.json",
+      "id": "pixel-reduction",
+      "status": "warn",
+      "value": 1.175,
+      "threshold": 4.0,
+      "note": "source px per output px; pixel art comes from about 8-12x"
+    },
+    {
+      "file": "ugo-idle-spill/sheet-qc.json",
+      "id": "safe_frame",
+      "status": "warn",
+      "value": 24,
+      "threshold": 0,
+      "cells": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          2
+        ],
+        [
+          0,
+          3
+        ],
+        [
+          0,
+          4
+        ],
+        [
+          0,
+          5
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          1,
+          2
+        ],
+        [
+          1,
+          3
+        ],
+        [
+          1,
+          4
+        ],
+        [
+          1,
+          5
+        ],
+        [
+          2,
+          0
+        ],
+        [
+          2,
+          1
+        ],
+        [
+          2,
+          2
+        ],
+        [
+          2,
+          3
+        ],
+        [
+          2,
+          4
+        ],
+        [
+          2,
+          5
+        ],
+        [
+          3,
+          0
+        ],
+        [
+          3,
+          1
+        ],
+        [
+          3,
+          2
+        ],
+        [
+          3,
+          3
+        ],
+        [
+          3,
+          4
+        ],
+        [
+          3,
+          5
+        ]
+      ],
+      "note": "owned art closer than 15% of the cell to its edge; ask for more margin next time"
+    }
+  ],
+  "notes": [
+    "pixel-reduction is advisory: source is already pixel-like art; no artificial upscale to silence the 4x recommendation.",
+    "Shared ready pose intentionally used at action boundaries.",
+    "Numeric QA does not establish artistic quality or physical-device performance."
+  ],
+  "browser": {
+    "arena_css_px": [
+      702,
+      238
+    ],
+    "observed": [
+      "both separate fighters",
+      "different domain hand gestures and DOMAIN EXPANSION title",
+      "Cesarini contact with Ugo at home",
+      "Ugo advance with Cesarini at home",
+      "both back at home"
+    ],
+    "console_note": "One MutationObserver.observe TypeError captured in browser; no MutationObserver reference in exported JS/HTML or project web shell. Origin not established; no Godot error observed.",
+    "physical_device": false
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "schema": "generate2dsprite.master_spec.v1",
+  "name": "ugo",
+  "subject": "a young adult male battle fighter, full body",
+  "identity": "A young adult man matching the FIRST photo: light olive skin, broad face, thick dark eyebrows, short dark brown hair with a tall swept textured quiff and faded sides, short moustache and dark stubble on jaw and chin, no glasses, thin silver chain, loose pale cool grey t-shirt with a small abstract charcoal graphic without lettering, charcoal trousers and grey sneakers. Preserve the facial structure and hair silhouette; no backpack, no selfie pose.",
+  "pose": "relaxed ready-to-fight stance with two clearly readable hands, weight supported on both feet, head turned toward the opponent on the right",
+  "recap": null,
+  "facing": "right",
+  "facing_parts": null,
+  "view": "eye-level side view, slight three-quarter chest so the face remains recognizable",
+  "class": "hero",
+  "finish": "pixel",
+  "key": "#FF00FF",
+  "genre": "a turn-based side-view battle game",
+  "pronoun": "he",
+  "identity_ref": {
+    "path": "../refs/ugo.png",
+    "sha256": "e13f22a72f9c3fb6c4009c25033e64ffdedd7c0618266d471f12669858f054b4",
+    "what": "the real person whose face, hairstyle and clothing identify this fighter",
+    "copy": "face shape, hairstyle, facial hair, glasses if present and clothing colours"
+  },
+  "style_ref": null,
+  "allowed_text": null,
+  "extra_bans": [],
+  "opaque_parts": null,
+  "extra": "Detailed adult proportions, compact strong silhouette and intentional cel-shaded clusters. Face and costume stay readable when displayed 100 pixels tall. One separate person only, no environment, no aura, no weapons. Both feet on one ground plane, side-facing toward the right. Premium fighting-game character design rather than a chibi mascot."
+}

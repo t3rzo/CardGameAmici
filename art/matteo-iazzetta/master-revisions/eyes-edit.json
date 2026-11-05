@@ -1,0 +1,15 @@
+{
+  "art_source": "host_image",
+  "route": "host-image_gen",
+  "model": null,
+  "estimateUsd": null,
+  "status": "user_approved",
+  "change": "Narrower eye openings and lowered upper eyelids, based on supplied video frame.",
+  "identity_reference": "../refs/video-01.png",
+  "source_video": "e91d668a-cd18-478e-91bc-9fa7c566f90a.MP4",
+  "base": "v1-approved.png",
+  "result": "v2-eyes-approved.png",
+  "prompt": "eyes-edit-prompt.txt",
+  "sha256": "bfaca23af54acbbbec3e88fa43fe7bb2c699e710bd4c773924dfa2c3c030ad2c",
+  "approved": "2026-11-05"
+}

@@ -1,0 +1,181 @@
+{
+  "schema": "generate2dsprite.master.v1",
+  "tool": {
+    "name": "master_still",
+    "version": "0.4.0"
+  },
+  "created": "2026-11-05T19:39:20.882Z",
+  "name": "matteo",
+  "subject": "a stocky young adult male battle fighter, full body",
+  "identity_recap": "stocky young adult male battle fighter, full body (The young adult man in the FIRST photograph: broad round face, fair warm skin, short brown hair thinning and receding at the forehead with a small central forelock, thick black rectangular glasses, faint moustache and chin stubble. A substantial stocky build and broad torso, not muscular or slim. Wear his dark navy plaid overshirt with broad cream/tan checks and fine muted red lines over a black t-shirt, small pendant necklace, charcoal trousers and simple dark sneakers. The face, glasses, hairline, physique and plaid identify Matteo Iazzetta. No phone or selfie pose. Match the SECOND image only for adult fighter proportions, rendering, lighting and line/shading density, never its identity or clothes. Eyes naturally narrower and half-lidded behind the glasses, as shown in the newly supplied video reference; preserve a small visible iris, not a closed blink)",
+  "facing": "left",
+  "view": "eye-level side view with a slight three-quarter chest to preserve facial identity",
+  "finish": "pixel",
+  "class": "hero",
+  "framing": {
+    "canvas": [
+      1024,
+      1024
+    ],
+    "subject_height_px": 788,
+    "top_margin_px": 138,
+    "lead_px": 0,
+    "preset": "hero",
+    "subject_bbox": [
+      294,
+      138,
+      729,
+      926
+    ],
+    "anchor": [
+      514.0,
+      926.0
+    ],
+    "opaque_area_px": 201072,
+    "width_limited": false
+  },
+  "key": "#FF00FF",
+  "files": {
+    "master": {
+      "path": "master.png",
+      "sha256": "73de72d6c202b94660b2c4677304b85da4b9baca19bc2e67b07535a2cf66c3eb",
+      "bytes": 372583,
+      "size": [
+        1024,
+        1024
+      ]
+    },
+    "cutout": {
+      "path": "master_rgba.png",
+      "sha256": "fb5b64d002c267262385e1c1e694e4ff946e54a1dad540c5ad7c924abd4432a2",
+      "bytes": 435247,
+      "size": [
+        1024,
+        1024
+      ]
+    },
+    "source": {
+      "path": "source.png",
+      "sha256": "bfaca23af54acbbbec3e88fa43fe7bb2c699e710bd4c773924dfa2c3c030ad2c",
+      "bytes": 1461808,
+      "size": [
+        1254,
+        1254
+      ]
+    },
+    "spec": {
+      "path": "spec.json",
+      "sha256": "b52a373afd9a8d0d3615ff53b69ffbb83238b23afad5c325865e85ff48d8d1c0",
+      "bytes": 3096
+    },
+    "prompt": {
+      "path": "prompt.txt",
+      "sha256": "2457407124d4120232886afc7e8588fa3119b0f31c8f7b19764356d5deb1ebaa",
+      "bytes": 997
+    }
+  },
+  "references": [
+    {
+      "role": "identity",
+      "path": "../../../public/images/Matteo Iazzetta.jpg",
+      "sha256": "9f807db86f4b19eade9267d616fc2374828b87b222995fcb15bccf7ece8b2b91",
+      "bytes": 233888,
+      "what": "Matteo Iazzetta's face, stocky build, hairline, glasses and plaid clothing"
+    },
+    {
+      "role": "style",
+      "path": "../../ugo-cesarini/umberto-master/master.png",
+      "sha256": "3cb104f98ac450b1bb1c7abd2771bf7afc5d9482c8eae8a3ed9ad250c666f23a",
+      "bytes": 274524,
+      "what": "approved peer: rendering, adult proportions, framing, lighting and clean outlined game sprite finish only"
+    }
+  ],
+  "transform": {
+    "mapping": "master = scale * source + offset (continuous pixel coordinates: pixel i spans [i, i + 1))",
+    "source_size": [
+      1254,
+      1254
+    ],
+    "source_subject_bbox": [
+      368,
+      161,
+      904,
+      1133
+    ],
+    "crop_box": [
+      362,
+      155,
+      910,
+      1139
+    ],
+    "crop_margin_px": 6,
+    "scale": 0.8106995884773662,
+    "offset": [
+      -3.604938271604965,
+      7.477366255144034
+    ],
+    "canvas": [
+      1024,
+      1024
+    ],
+    "resampler": "lanczos",
+    "premultiplied": true,
+    "alpha_floor_px": 2289,
+    "subject_parts": 1,
+    "ignored_parts": 0,
+    "ignored_px": 0,
+    "source_touches": [],
+    "key_rgb": [
+      255,
+      0,
+      255
+    ]
+  },
+  "route": "host-image_gen",
+  "provenance": {
+    "command": "external",
+    "run": null,
+    "take": null,
+    "source_name": "v2-eyes-approved.png",
+    "source_sha256": "bfaca23af54acbbbec3e88fa43fe7bb2c699e710bd4c773924dfa2c3c030ad2c",
+    "media": null,
+    "media_cli_source": null,
+    "edit": null,
+    "user_approval": {
+      "date": "2026-11-05",
+      "version": "v2 narrower eyes",
+      "reference": "../master-revisions/eyes-edit.json"
+    }
+  },
+  "matte": {
+    "requested": "soft",
+    "key_estimate": {
+      "key": [
+        251.0,
+        23.0,
+        250.0
+      ],
+      "source": "border_median",
+      "valid": true,
+      "ring_share": 1.0,
+      "coverage": 0.8039727417717848,
+      "distance_from_declared": 23.87
+    },
+    "quality": "soft",
+    "interior_despill": false,
+    "qa": {
+      "opaque_key_px": 0,
+      "outer_ring_spill_fraction": 0.0,
+      "semitransparent_fraction": 0.015176012466126425,
+      "enclosed_key_pockets": 0,
+      "key_hued_px": 0,
+      "visible_px": 307393
+    },
+    "key_choice": {
+      "status": "ok",
+      "overlap_share": 0.0,
+      "rule": "reject a key when more than 0.5% of subject pixels have key dominance >= 40; first acceptable candidate wins"
+    }
+  },
+  "warnings": []
+}

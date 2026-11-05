@@ -1,0 +1,33 @@
+# Sprite predefiniti e Michele — Implementation Plan
+
+> Esecuzione Native conservata dalla sessione: superpowers:executing-plans.
+
+**Goal:** pubblicare mappe/cast approvati con avvio automatico e produrre Michele dallo standard condiviso.
+**Architecture:** il componente Godot cambia soltanto la propria apertura; l'autorità del combattimento rimane React. Asset Michele separati dal rilascio già approvato.
+**Tech Stack:** Next/React, TypeScript, Godot4.7.2, generate2dsprite/host-image_gen.
+**Spec:** ../specs/2026-11-05-default-sprites-and-michele.md
+
+## Global Constraints
+- Nessuna modifica a salvataggi/regole o cast non pronto; deploy automatici false.
+- Rilascio manuale richiesto; non includere modifiche non approvate di altre chat.
+- Michele usa 24frame, corpo128/canvas200×180/root100,170 e i due modelli approvati.
+
+## Review Focus
+- Avvio automatico e pausa effettiva prima dell'azione: browser.
+- StrictMode/remount e risposte vecchie: test lifecycle e browser.
+- Errore/timeout e retry: test lifecycle e browser con errore renderer sintetico.
+- Incontri senza asset: supporto invariato, regressioni esistenti e browser.
+- Rilascio completo corretto: test/build/hash runtime e confronto pubblico.
+
+## Task 1 — Apertura automatica e rilascio
+- [x] Aggiungere test RED per lifecycle inizialmente attivo; implementare inizializzazione automatica e rimuovere selettore normale in `components/GodotBattleView.tsx`/`lib/godot-battle.ts`.
+- [x] Test mirati, suite, typecheck, build, browser e diff; aggiornare note e commit.
+- [ ] Integrare main senza toccare Desktop dirty; push unico e deploy manuale del progetto esistente; verificare SHA,READY,route e asset.
+
+## Task 2 — Michele
+- [x] Generare e far approvare base e SS3 dalla foto e dai riferimenti forniti.
+- [ ] Preparare master e sequenze24frame coerenti; QA,anteprima e documentazione.
+- [ ] Collegare identità/forma/ki alle regole esistenti senza cambiarle; test e browser.
+- [ ] Revisione visiva dell'utente prima del rilascio di nuove animazioni.
+
+Review indipendente del diff di apertura automatica: nessun rilievo Critical/Important/Minor; verificati lifecycle,pausa,StrictMode e recupero.473test/typecheck/build e browser PASS. File Desktop dirty inventariati e lasciati intatti; integrazione in checkout temporaneo.

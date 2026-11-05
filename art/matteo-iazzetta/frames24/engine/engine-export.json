@@ -1,0 +1,1600 @@
+{
+  "schema": "generate2dsprite.engine_export.v1",
+  "name": "matteo",
+  "tool": {
+    "name": "export_engine.py",
+    "version": "0.4.0"
+  },
+  "source": {
+    "path": "../clips/animation-clips.json",
+    "sha256": "a18077decceac30766c15256cdf862ac1dc207b4bd8584494591ebc7576710cb",
+    "bytes": 182121,
+    "schema": "generate2dsprite.animation_clips.v2"
+  },
+  "targets": [
+    "godot-spriteframes"
+  ],
+  "frame_size": [
+    200,
+    180
+  ],
+  "anchor_px": [
+    100.0,
+    170.0
+  ],
+  "sampling": "nearest",
+  "pixel_art": true,
+  "art_source": "host_image",
+  "default_clip": "idle",
+  "atlas": {
+    "max_size": 4096,
+    "padding": 2,
+    "extrude": 1,
+    "pages": [
+      {
+        "index": 0,
+        "size": [
+          2246,
+          2026
+        ],
+        "cells": 113,
+        "clips": [
+          "idle",
+          "attack",
+          "skill",
+          "hit",
+          "defeat"
+        ]
+      }
+    ]
+  },
+  "scale": {
+    "pixel_size": 0.01,
+    "subject_height_px": 128.0,
+    "world_height": 1.28,
+    "source": "Godot default pixel size",
+    "subject_height_source": "body_height_px"
+  },
+  "clips": {
+    "idle": {
+      "frames": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23
+      ],
+      "duration_ms": [
+        83,
+        84,
+        83,
+        83,
+        84,
+        83,
+        83,
+        84,
+        83,
+        83,
+        84,
+        83,
+        83,
+        84,
+        83,
+        83,
+        84,
+        83,
+        83,
+        84,
+        83,
+        83,
+        84,
+        83
+      ],
+      "total_duration_ms": 2000,
+      "loop": true,
+      "loop_policy": "cycle",
+      "events_ms": [],
+      "page": 0,
+      "role": "enemy",
+      "tick_grid": {
+        "hz": 60,
+        "max_drift_ms": 0.333,
+        "frame_ticks": [
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5
+        ],
+        "zero_tick_positions": [],
+        "even": true,
+        "cycle_ticks": 120.0,
+        "cycle_aligned": true,
+        "method": "cumulative integer-ms frame boundaries rounded half-up to the nearest tick"
+      },
+      "ticks": [
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5
+      ],
+      "tick_hz": 60,
+      "godot": {
+        "speed": 60.0,
+        "basis": "ticks at 60 Hz",
+        "relative_durations": [
+          5.0,
+          5.0,
+          5.0,
+          5.0,
+          5.0,
+          5.0,
+          5.0,
+          5.0,
+          5.0,
+          5.0,
+          5.0,
+          5.0,
+          5.0,
+          5.0,
+          5.0,
+          5.0,
+          5.0,
+          5.0,
+          5.0,
+          5.0,
+          5.0,
+          5.0,
+          5.0,
+          5.0
+        ]
+      }
+    },
+    "attack": {
+      "frames": [
+        24,
+        25,
+        26,
+        27,
+        28,
+        29,
+        30,
+        31,
+        32,
+        33,
+        34,
+        35,
+        36,
+        37,
+        38,
+        39,
+        40,
+        41,
+        42,
+        43,
+        44,
+        45,
+        46,
+        47
+      ],
+      "duration_ms": [
+        50,
+        50,
+        50,
+        50,
+        50,
+        50,
+        50,
+        50,
+        50,
+        50,
+        50,
+        50,
+        50,
+        50,
+        50,
+        50,
+        50,
+        50,
+        50,
+        50,
+        50,
+        50,
+        50,
+        50
+      ],
+      "total_duration_ms": 1200,
+      "loop": false,
+      "loop_policy": "oneshot",
+      "events_ms": [],
+      "page": 0,
+      "transition_hints": [
+        {
+          "to": "idle",
+          "entry_frame": 0,
+          "entry_ms": 0,
+          "dissolve_ms": 0,
+          "dissolve_ticks": 0,
+          "mode": "premultiplied"
+        }
+      ],
+      "role": "enemy",
+      "tick_grid": {
+        "hz": 60,
+        "max_drift_ms": 0.0,
+        "frame_ticks": [
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3
+        ],
+        "zero_tick_positions": [],
+        "even": true,
+        "cycle_ticks": 72.0,
+        "cycle_aligned": true,
+        "method": "cumulative integer-ms frame boundaries rounded half-up to the nearest tick"
+      },
+      "ticks": [
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3
+      ],
+      "tick_hz": 60,
+      "godot": {
+        "speed": 60.0,
+        "basis": "ticks at 60 Hz",
+        "relative_durations": [
+          3.0,
+          3.0,
+          3.0,
+          3.0,
+          3.0,
+          3.0,
+          3.0,
+          3.0,
+          3.0,
+          3.0,
+          3.0,
+          3.0,
+          3.0,
+          3.0,
+          3.0,
+          3.0,
+          3.0,
+          3.0,
+          3.0,
+          3.0,
+          3.0,
+          3.0,
+          3.0,
+          3.0
+        ]
+      }
+    },
+    "skill": {
+      "frames": [
+        48,
+        49,
+        50,
+        51,
+        52,
+        53,
+        54,
+        55,
+        56,
+        57,
+        58,
+        59,
+        60,
+        61,
+        62,
+        63,
+        64,
+        65,
+        66,
+        67,
+        68,
+        69,
+        70,
+        71
+      ],
+      "duration_ms": [
+        50,
+        50,
+        50,
+        50,
+        50,
+        50,
+        50,
+        50,
+        50,
+        50,
+        50,
+        50,
+        50,
+        50,
+        50,
+        50,
+        50,
+        50,
+        50,
+        50,
+        50,
+        50,
+        50,
+        50
+      ],
+      "total_duration_ms": 1200,
+      "loop": false,
+      "loop_policy": "oneshot",
+      "events_ms": [],
+      "page": 0,
+      "transition_hints": [
+        {
+          "to": "idle",
+          "entry_frame": 0,
+          "entry_ms": 0,
+          "dissolve_ms": 0,
+          "dissolve_ticks": 0,
+          "mode": "premultiplied"
+        }
+      ],
+      "role": "enemy",
+      "tick_grid": {
+        "hz": 60,
+        "max_drift_ms": 0.0,
+        "frame_ticks": [
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3
+        ],
+        "zero_tick_positions": [],
+        "even": true,
+        "cycle_ticks": 72.0,
+        "cycle_aligned": true,
+        "method": "cumulative integer-ms frame boundaries rounded half-up to the nearest tick"
+      },
+      "ticks": [
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3
+      ],
+      "tick_hz": 60,
+      "godot": {
+        "speed": 60.0,
+        "basis": "ticks at 60 Hz",
+        "relative_durations": [
+          3.0,
+          3.0,
+          3.0,
+          3.0,
+          3.0,
+          3.0,
+          3.0,
+          3.0,
+          3.0,
+          3.0,
+          3.0,
+          3.0,
+          3.0,
+          3.0,
+          3.0,
+          3.0,
+          3.0,
+          3.0,
+          3.0,
+          3.0,
+          3.0,
+          3.0,
+          3.0,
+          3.0
+        ]
+      }
+    },
+    "hit": {
+      "frames": [
+        72,
+        73,
+        74,
+        75,
+        76,
+        77,
+        78,
+        79,
+        80,
+        81,
+        82,
+        83,
+        84,
+        85,
+        86,
+        87,
+        88,
+        89,
+        90,
+        91,
+        92,
+        93,
+        94,
+        95
+      ],
+      "duration_ms": [
+        50,
+        50,
+        50,
+        50,
+        50,
+        50,
+        50,
+        50,
+        50,
+        50,
+        50,
+        50,
+        50,
+        50,
+        50,
+        50,
+        50,
+        50,
+        50,
+        50,
+        50,
+        50,
+        50,
+        50
+      ],
+      "total_duration_ms": 1200,
+      "loop": false,
+      "loop_policy": "oneshot",
+      "events_ms": [],
+      "page": 0,
+      "transition_hints": [
+        {
+          "to": "idle",
+          "entry_frame": 0,
+          "entry_ms": 0,
+          "dissolve_ms": 0,
+          "dissolve_ticks": 0,
+          "mode": "premultiplied"
+        }
+      ],
+      "role": "enemy",
+      "tick_grid": {
+        "hz": 60,
+        "max_drift_ms": 0.0,
+        "frame_ticks": [
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3
+        ],
+        "zero_tick_positions": [],
+        "even": true,
+        "cycle_ticks": 72.0,
+        "cycle_aligned": true,
+        "method": "cumulative integer-ms frame boundaries rounded half-up to the nearest tick"
+      },
+      "ticks": [
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3
+      ],
+      "tick_hz": 60,
+      "godot": {
+        "speed": 60.0,
+        "basis": "ticks at 60 Hz",
+        "relative_durations": [
+          3.0,
+          3.0,
+          3.0,
+          3.0,
+          3.0,
+          3.0,
+          3.0,
+          3.0,
+          3.0,
+          3.0,
+          3.0,
+          3.0,
+          3.0,
+          3.0,
+          3.0,
+          3.0,
+          3.0,
+          3.0,
+          3.0,
+          3.0,
+          3.0,
+          3.0,
+          3.0,
+          3.0
+        ]
+      }
+    },
+    "defeat": {
+      "frames": [
+        96,
+        97,
+        98,
+        99,
+        100,
+        101,
+        102,
+        103,
+        104,
+        105,
+        106,
+        107,
+        108,
+        109,
+        110,
+        111,
+        112,
+        113,
+        114,
+        115,
+        116,
+        117,
+        118,
+        119
+      ],
+      "duration_ms": [
+        50,
+        50,
+        50,
+        50,
+        50,
+        50,
+        50,
+        50,
+        50,
+        50,
+        50,
+        50,
+        50,
+        50,
+        50,
+        50,
+        50,
+        50,
+        50,
+        50,
+        50,
+        50,
+        50,
+        50
+      ],
+      "total_duration_ms": 1200,
+      "loop": false,
+      "loop_policy": "oneshot",
+      "events_ms": [],
+      "page": 0,
+      "role": "enemy",
+      "tick_grid": {
+        "hz": 60,
+        "max_drift_ms": 0.0,
+        "frame_ticks": [
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3
+        ],
+        "zero_tick_positions": [],
+        "even": true,
+        "cycle_ticks": 72.0,
+        "cycle_aligned": true,
+        "method": "cumulative integer-ms frame boundaries rounded half-up to the nearest tick"
+      },
+      "ticks": [
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3
+      ],
+      "tick_hz": 60,
+      "godot": {
+        "speed": 60.0,
+        "basis": "ticks at 60 Hz",
+        "relative_durations": [
+          3.0,
+          3.0,
+          3.0,
+          3.0,
+          3.0,
+          3.0,
+          3.0,
+          3.0,
+          3.0,
+          3.0,
+          3.0,
+          3.0,
+          3.0,
+          3.0,
+          3.0,
+          3.0,
+          3.0,
+          3.0,
+          3.0,
+          3.0,
+          3.0,
+          3.0,
+          3.0,
+          3.0
+        ]
+      }
+    }
+  },
+  "states": {
+    "idle": "idle",
+    "attack": "attack",
+    "skill": "skill",
+    "hit": "hit",
+    "defeat": "defeat"
+  },
+  "unused_frames": [],
+  "mapping": {
+    "anchor_px": [
+      100.0,
+      170.0
+    ],
+    "frame_size": [
+      200,
+      180
+    ],
+    "anchor_normalized_top_left": [
+      0.5,
+      0.9444444444444444
+    ],
+    "sampling": "nearest",
+    "godot": {
+      "animated_sprite_2d": {
+        "centered": false,
+        "offset": [
+          -100.0,
+          -170.0
+        ],
+        "texture_filter": 1
+      },
+      "animated_sprite_3d": {
+        "centered": true,
+        "offset": [
+          0.0,
+          80.0
+        ],
+        "pixel_size": 0.01,
+        "texture_filter": 0
+      }
+    },
+    "unity": {
+      "pivot": [
+        0.5,
+        0.05555555555555558
+      ],
+      "pixels_per_unit": 100.0,
+      "filter_mode": "Point"
+    },
+    "phaser": {
+      "origin": [
+        0.5,
+        0.9444444444444444
+      ],
+      "pixel_art": true
+    },
+    "pixi": {
+      "anchor": [
+        0.5,
+        0.9444444444444444
+      ],
+      "scale_mode": "nearest"
+    },
+    "pitch_compensation": {
+      "applies_to": "yaw-only (fixed-y) billboards seen by a pitched camera",
+      "formula": "scale_y = 1 / cos(camera_pitch), applied about the anchor"
+    }
+  },
+  "files": [
+    {
+      "path": "godot/matteo-atlas-00.png",
+      "sha256": "5ffe5c30d041020f54ca7fb0645bc3c7c0d67dd71d26fa581886798fc287f401",
+      "bytes": 951164
+    },
+    {
+      "path": "godot/matteo.tres",
+      "sha256": "c43d7d5c6de0db7a51d6cc414c2107f1e46c400d5c8b0f430e0d2186b648009e",
+      "bytes": 25190
+    },
+    {
+      "path": "godot/matteo.tscn",
+      "sha256": "40f21c2d1282490f3fcd3da8708e6a6fdd6f58c9d7f33acf7fe72cd5b4284565",
+      "bytes": 295
+    }
+  ],
+  "qa": {
+    "status": "pass",
+    "method": "round trip: every written atlas, Aseprite JSON, SpriteFrames .tres, scene .tscn and Sprite3D contract was parsed back and compared with the source frames (exact RGBA), integer durations, loop flags, events and the shared anchor",
+    "notProven": [
+      "Imports into the Aseprite, Godot 4, Phaser, PixiJS and Unity editors or runtimes were not run; only parse-level round trips were checked.",
+      "Engine import settings (filter, compression, mipmaps) are not written; set them as engine-export.md describes.",
+      "Animation quality, timing feel and silhouette consistency are not judged."
+    ],
+    "checks": [
+      {
+        "id": "godot_spriteframes_roundtrip",
+        "status": "pass",
+        "value": {
+          "animations": 5
+        },
+        "threshold": null
+      },
+      {
+        "id": "godot_spriteframes_duration_error_ms",
+        "status": "pass",
+        "value": 0.6666666666666714,
+        "threshold": 1.0
+      },
+      {
+        "id": "atlas_max_side_px",
+        "status": "pass",
+        "value": 2246,
+        "threshold": 4096
+      },
+      {
+        "id": "source_frame_hashes",
+        "status": "pass",
+        "value": {
+          "verified": 120,
+          "frames": 120
+        },
+        "threshold": null
+      }
+    ],
+    "inputs": [
+      {
+        "path": "../clips/animation-clips.json",
+        "sha256": "a18077decceac30766c15256cdf862ac1dc207b4bd8584494591ebc7576710cb",
+        "bytes": 182121
+      },
+      {
+        "path": "../clips/frames/frame-00.png",
+        "sha256": "9d2f1da8d0d52e6316c88dbf7c53e2ac748856c754926998cd027bf8027a92ef",
+        "bytes": 9260
+      },
+      {
+        "path": "../clips/frames/frame-01.png",
+        "sha256": "c33cf58f88f78d5d5ab55f58dd7e543eb695293463aa8bec1046f60dcb868db9",
+        "bytes": 9345
+      },
+      {
+        "path": "../clips/frames/frame-02.png",
+        "sha256": "db112d542d9da24c36fc0a5ab714a507f1141996ea7f45abcd8d1fb8c39b66e8",
+        "bytes": 9132
+      },
+      {
+        "path": "../clips/frames/frame-03.png",
+        "sha256": "b834dbe0e1b5f1e8abf589d61fc85fff0593e032cca0a81e542614794aa8b8ec",
+        "bytes": 9120
+      },
+      {
+        "path": "../clips/frames/frame-04.png",
+        "sha256": "66b5960f04f514a91fb13bf2ea6d73cade3c8f42ae74b6ca5656208ecbaf6e5f",
+        "bytes": 9277
+      },
+      {
+        "path": "../clips/frames/frame-05.png",
+        "sha256": "84be41d1af37e5ef3dfa116eb9c73d52901bc0e60d6645aba1ef4ab54597c70a",
+        "bytes": 9332
+      },
+      {
+        "path": "../clips/frames/frame-06.png",
+        "sha256": "16f83c349327130aa8b44af335c4c6c97118db9501d6473c63aa2f113e57b809",
+        "bytes": 9437
+      },
+      {
+        "path": "../clips/frames/frame-07.png",
+        "sha256": "51dd6798f105995c48af1eacc42c13cb75bbfcd18f4fa6eb5836b64a1dc87cc6",
+        "bytes": 9440
+      },
+      {
+        "path": "../clips/frames/frame-08.png",
+        "sha256": "0b3d88e97d961337d8a91baee21f5dd3afadb44282642892356594b47df23a30",
+        "bytes": 9242
+      },
+      {
+        "path": "../clips/frames/frame-09.png",
+        "sha256": "f48d2fe39d3b70d3f8a9b9a9b73dcd1531d69527a9656e070cf9d9683a1b883f",
+        "bytes": 9438
+      },
+      {
+        "path": "../clips/frames/frame-10.png",
+        "sha256": "9558f4744e9cb0caafec325503cf046d263746fe84cad38a690ea833563439ec",
+        "bytes": 9540
+      },
+      {
+        "path": "../clips/frames/frame-11.png",
+        "sha256": "3afa8fa39d5fd1c653ececb30d3e8ebb9576efcffbda5831ab19dc01c31dbaf5",
+        "bytes": 9255
+      },
+      {
+        "path": "../clips/frames/frame-12.png",
+        "sha256": "2e3d45964228b7c13de41cb8b7c960e837fed3ea5b3f8a730c6bc9627119c4b2",
+        "bytes": 9394
+      },
+      {
+        "path": "../clips/frames/frame-13.png",
+        "sha256": "58f83e0694a89a7a961bd9a9af2af593a6c4a43735c1e60039b4abc7f83c70f4",
+        "bytes": 9117
+      },
+      {
+        "path": "../clips/frames/frame-14.png",
+        "sha256": "df27212d2d682eba988e707a656c74ef86c2796208516646134ed6a0ae9d096f",
+        "bytes": 9184
+      },
+      {
+        "path": "../clips/frames/frame-15.png",
+        "sha256": "4e3f8cf038753ba6aec7303c81fda6a5220457195b95fcdeee0fcd962f64c31b",
+        "bytes": 9132
+      },
+      {
+        "path": "../clips/frames/frame-16.png",
+        "sha256": "a6a102343c1f8999736468c436e2769036f7d6b830511353b9bfa2e88ba23c24",
+        "bytes": 9037
+      },
+      {
+        "path": "../clips/frames/frame-17.png",
+        "sha256": "6d22983cacd3192526a9c9f30ea4da1f763ac4fba54be43c3a4efbb66c3bb433",
+        "bytes": 9071
+      },
+      {
+        "path": "../clips/frames/frame-18.png",
+        "sha256": "7778b2167d4c63496d5e31d5c697182e1b8579418f4e7492fa0e37832b83de33",
+        "bytes": 8960
+      },
+      {
+        "path": "../clips/frames/frame-19.png",
+        "sha256": "615b5310a0b2b775edd369c31c16bb4de7e7b64316fee6cbea4b6901c357decc",
+        "bytes": 9124
+      },
+      {
+        "path": "../clips/frames/frame-20.png",
+        "sha256": "1c9297e6160d361da44e27c7f4e27b01404d3da21fa291a1e9ebdae1866f2f2d",
+        "bytes": 9097
+      },
+      {
+        "path": "../clips/frames/frame-21.png",
+        "sha256": "195bb2a7ba2c093cc548cf778f53eb68823c482063ac998b30c5b84bc43927fd",
+        "bytes": 9183
+      },
+      {
+        "path": "../clips/frames/frame-22.png",
+        "sha256": "3f973c7de996fe6d51d0e151ab7ab8347990bb060353ad9bf1ec24049da05fab",
+        "bytes": 9076
+      },
+      {
+        "path": "../clips/frames/frame-23.png",
+        "sha256": "62b61d850226339970c66d44284e486b178171ee9006595fe2a6c58a7637f4be",
+        "bytes": 9258
+      },
+      {
+        "path": "../clips/frames/frame-24.png",
+        "sha256": "9d2f1da8d0d52e6316c88dbf7c53e2ac748856c754926998cd027bf8027a92ef",
+        "bytes": 9260
+      },
+      {
+        "path": "../clips/frames/frame-25.png",
+        "sha256": "577394b071733eb01857f5cb088f2c35f5ad9e56b0c79b87a9b67df9f95f6496",
+        "bytes": 9381
+      },
+      {
+        "path": "../clips/frames/frame-26.png",
+        "sha256": "4dabb26819ab198e585ed6a0908109f5790627cc3c8fbe1cf48d7dd6d661c04e",
+        "bytes": 9316
+      },
+      {
+        "path": "../clips/frames/frame-27.png",
+        "sha256": "a8a1dced5175b9bd78284c792549405e725a939904c1d1414e6d4d8e06c4ca29",
+        "bytes": 9211
+      },
+      {
+        "path": "../clips/frames/frame-28.png",
+        "sha256": "cc44c10f3e87f5f738134b4d94194e81dc0f2c912fb9c8879c663c49ea36c4d6",
+        "bytes": 9745
+      },
+      {
+        "path": "../clips/frames/frame-29.png",
+        "sha256": "82ee34f09e33d2d441c9cd6619af12d8fa5d5d6cc1ec5740d7096dfc55e32881",
+        "bytes": 9698
+      },
+      {
+        "path": "../clips/frames/frame-30.png",
+        "sha256": "b52e0f4e59c383466d3c68f3c5f9d45cf5830f971d7c6e859de026df38664885",
+        "bytes": 9919
+      },
+      {
+        "path": "../clips/frames/frame-31.png",
+        "sha256": "4e5ff0f86dc63e339ea5070834c210bbad0870cf27c1df4935ce2aef69f56bc3",
+        "bytes": 9958
+      },
+      {
+        "path": "../clips/frames/frame-32.png",
+        "sha256": "bc339543cc0bee9934431e33fed017395f563e03b5ab30a1cdb6bac61ddd734f",
+        "bytes": 9988
+      },
+      {
+        "path": "../clips/frames/frame-33.png",
+        "sha256": "d7d31ee51f4611365d1e37b2a5950da49948fa0a2677c39e233328befe5b4a86",
+        "bytes": 9882
+      },
+      {
+        "path": "../clips/frames/frame-34.png",
+        "sha256": "a776625256a209ff3dc9915fa5e09d814e25993fd4e1ff03f5c3a76a0037f489",
+        "bytes": 10385
+      },
+      {
+        "path": "../clips/frames/frame-35.png",
+        "sha256": "4103ca27aa945ed884d5f8d0a93457fb83e0b0cc76ce093b1c9afec48b784699",
+        "bytes": 10578
+      },
+      {
+        "path": "../clips/frames/frame-36.png",
+        "sha256": "7037313087da9acf768013630af888d577425ed084deddbf55175b0c8ef79bb4",
+        "bytes": 10526
+      },
+      {
+        "path": "../clips/frames/frame-37.png",
+        "sha256": "fc5fad94aed06c332b1b7f628a49f3aa18998a016b0cfe1817f3a9c6a4d68c31",
+        "bytes": 10693
+      },
+      {
+        "path": "../clips/frames/frame-38.png",
+        "sha256": "a96854b10bbb145cecb3d017d19fe7a40eb0d0d9db3c6f2577023bf7ba45b5c4",
+        "bytes": 10482
+      },
+      {
+        "path": "../clips/frames/frame-39.png",
+        "sha256": "b7ad6a9873ea540cd24460e39e2fe4138c4bfd0339ed79cb41338b6080b9848b",
+        "bytes": 10636
+      },
+      {
+        "path": "../clips/frames/frame-40.png",
+        "sha256": "efb6dbc5e66efa3b0634d552b4d3ef78a50bbd8c0ec1621d0c06689be34a6781",
+        "bytes": 9967
+      },
+      {
+        "path": "../clips/frames/frame-41.png",
+        "sha256": "51c1931d8729350759fbd9fa32f55c379059cf82a8ddd03d8986530fac67dfe3",
+        "bytes": 9990
+      },
+      {
+        "path": "../clips/frames/frame-42.png",
+        "sha256": "71a397347a7d26e58b9eda8e8b3e7dce1799d6068110b581b65441437e82e129",
+        "bytes": 9854
+      },
+      {
+        "path": "../clips/frames/frame-43.png",
+        "sha256": "a58ee86780388fad635f0c95a53161e4fa9c65f15a918835c6dda96439d4a7c8",
+        "bytes": 9599
+      },
+      {
+        "path": "../clips/frames/frame-44.png",
+        "sha256": "e3737acf7688c395c7c03bd8fc2aaee4d46cb154f94b2353f695771232793e9f",
+        "bytes": 9426
+      },
+      {
+        "path": "../clips/frames/frame-45.png",
+        "sha256": "91652c28f37cc56143a0dd23f1d5f9cab0f3e80ff0c532d484eb5a5b3fc712d6",
+        "bytes": 9387
+      },
+      {
+        "path": "../clips/frames/frame-46.png",
+        "sha256": "12d7a192114f19208ac71f8438a56c9b0758ac3f5ce2dd51761de0ce6edd872b",
+        "bytes": 9332
+      },
+      {
+        "path": "../clips/frames/frame-47.png",
+        "sha256": "9d2f1da8d0d52e6316c88dbf7c53e2ac748856c754926998cd027bf8027a92ef",
+        "bytes": 9260
+      },
+      {
+        "path": "../clips/frames/frame-48.png",
+        "sha256": "9d2f1da8d0d52e6316c88dbf7c53e2ac748856c754926998cd027bf8027a92ef",
+        "bytes": 9260
+      },
+      {
+        "path": "../clips/frames/frame-49.png",
+        "sha256": "ea1aeb073282fbfcd7305bb0d123a9694ccd3d98d20eaceb811599ecbfcde704",
+        "bytes": 9464
+      },
+      {
+        "path": "../clips/frames/frame-50.png",
+        "sha256": "2faa6c8664755b24d683d8d26805af612e1fc391af6bd3cfc4d4d61b7cbe6861",
+        "bytes": 9574
+      },
+      {
+        "path": "../clips/frames/frame-51.png",
+        "sha256": "816de8773d35862e681464d74062bd67527560d8246ea227117cbb42984145e6",
+        "bytes": 9392
+      },
+      {
+        "path": "../clips/frames/frame-52.png",
+        "sha256": "3ae7accfd841e33dabe0f43c78bd1767e4ab584ca4a263cb9589a427680b98eb",
+        "bytes": 9069
+      },
+      {
+        "path": "../clips/frames/frame-53.png",
+        "sha256": "a41f189d55f0054b7b51c77bc2b6505931466a98deb5c77210eba568090fd947",
+        "bytes": 9244
+      },
+      {
+        "path": "../clips/frames/frame-54.png",
+        "sha256": "7f6ef567f245dc8721db269c151c5902fcd9da13c955ccad7e4b74fbeff1594b",
+        "bytes": 9232
+      },
+      {
+        "path": "../clips/frames/frame-55.png",
+        "sha256": "f88d0db09cae238d2e219947a3eaef384e2a6dd74b36d3e14f46fb5e5543955f",
+        "bytes": 9091
+      },
+      {
+        "path": "../clips/frames/frame-56.png",
+        "sha256": "b9c0a77f9ba7646a87f6f4a3e7379c22b592a0ad68c396dd5c191f66cf21c2e0",
+        "bytes": 9083
+      },
+      {
+        "path": "../clips/frames/frame-57.png",
+        "sha256": "18e06734bdaeeef37d4d0fa77f9a2fa1b6f1b90ae7fa10199b8f0c36233f2fb9",
+        "bytes": 8824
+      },
+      {
+        "path": "../clips/frames/frame-58.png",
+        "sha256": "29e3283890effc3115da372e01353e50bd1e03b2e1b4a305a081461c6f3d4be0",
+        "bytes": 8708
+      },
+      {
+        "path": "../clips/frames/frame-59.png",
+        "sha256": "3641ed8ea56e06611830eb090510fff51266df44d544270441bab78a8014aac7",
+        "bytes": 8515
+      },
+      {
+        "path": "../clips/frames/frame-60.png",
+        "sha256": "b667bca1381e7a6f351d4e0d696b6ff2612d39c199a7e249d8806b6364d6c775",
+        "bytes": 8545
+      },
+      {
+        "path": "../clips/frames/frame-61.png",
+        "sha256": "dfa99fbc51df3667091f290b9b4e1527f1edb5bec2711bfcc94059a687616062",
+        "bytes": 8517
+      },
+      {
+        "path": "../clips/frames/frame-62.png",
+        "sha256": "b17aa54ab12e05acdc84f81893d2e4590045c4ecceacb01230f71021c7226d8f",
+        "bytes": 8651
+      },
+      {
+        "path": "../clips/frames/frame-63.png",
+        "sha256": "17b45f02e86430dd51fc978f69963477d5945dc8b111e06fcdc09d9553df14ed",
+        "bytes": 9082
+      },
+      {
+        "path": "../clips/frames/frame-64.png",
+        "sha256": "92494ede6c4fd4e09854fccb11d8d803e479c09eff69aa412e693726b8f1e316",
+        "bytes": 9220
+      },
+      {
+        "path": "../clips/frames/frame-65.png",
+        "sha256": "1a2b41d83c36496fb49e43b3eb18798fc9e351ee9b089714595c459185c0de95",
+        "bytes": 9464
+      },
+      {
+        "path": "../clips/frames/frame-66.png",
+        "sha256": "d4e49ab045f571836497a77fa617f904f680062c3c88b2050e69ce270cbfb289",
+        "bytes": 9408
+      },
+      {
+        "path": "../clips/frames/frame-67.png",
+        "sha256": "56b5f51d9b81f65c7601b744f0e805007bef52ec4212031035b256b5ce59f6a5",
+        "bytes": 9445
+      },
+      {
+        "path": "../clips/frames/frame-68.png",
+        "sha256": "d1b467efd7dcb69f1880fa8d06f414946148a41fdfb76a618994a93715fad3b3",
+        "bytes": 9339
+      },
+      {
+        "path": "../clips/frames/frame-69.png",
+        "sha256": "2a8e567405d83f2d6f8bc39728e466be956145dd66f4b376ae8a8cde424ddbaa",
+        "bytes": 9497
+      },
+      {
+        "path": "../clips/frames/frame-70.png",
+        "sha256": "e38d99264723fbc0cea575cfe8bb8f9ddb59fe4e379e1f599c6762a6d92be32d",
+        "bytes": 9557
+      },
+      {
+        "path": "../clips/frames/frame-71.png",
+        "sha256": "9d2f1da8d0d52e6316c88dbf7c53e2ac748856c754926998cd027bf8027a92ef",
+        "bytes": 9260
+      },
+      {
+        "path": "../clips/frames/frame-72.png",
+        "sha256": "9d2f1da8d0d52e6316c88dbf7c53e2ac748856c754926998cd027bf8027a92ef",
+        "bytes": 9260
+      },
+      {
+        "path": "../clips/frames/frame-73.png",
+        "sha256": "16fb495aae2c7f20638a5d6144f592f48a59060ec6cd356393341c688d95a153",
+        "bytes": 9140
+      },
+      {
+        "path": "../clips/frames/frame-74.png",
+        "sha256": "1b4144d51738e29c2c04ebbb9f25dc981d6f54b8e2f6b278eeeaaa4b4d5ece11",
+        "bytes": 9117
+      },
+      {
+        "path": "../clips/frames/frame-75.png",
+        "sha256": "b116a6bccb72ab184c91e63e7aab4148e6b4cc73e55a98ecd66d04e1b4cc5741",
+        "bytes": 9116
+      },
+      {
+        "path": "../clips/frames/frame-76.png",
+        "sha256": "7e3e6f5989eaa92008cd37d6bf7310040301ae4a3091e64fe6d8784b68e0a863",
+        "bytes": 9127
+      },
+      {
+        "path": "../clips/frames/frame-77.png",
+        "sha256": "35fc997cb36beca5ea6a81cfe808b346e36d8ed90d10b34dd000307819306eeb",
+        "bytes": 9220
+      },
+      {
+        "path": "../clips/frames/frame-78.png",
+        "sha256": "20d54bb17a46c6eba055fc1f1cf69f534c777086be55bac2ae6e3557c0648814",
+        "bytes": 9273
+      },
+      {
+        "path": "../clips/frames/frame-79.png",
+        "sha256": "e278df17e84c17aca9ed81ea05c350a94dd4bee3efab40d56cb3cce88b3a3195",
+        "bytes": 9447
+      },
+      {
+        "path": "../clips/frames/frame-80.png",
+        "sha256": "852b9f9d974556b0ba08aaa19224c6ac58fc90ba358c8a4f91d4bde2da93be25",
+        "bytes": 9177
+      },
+      {
+        "path": "../clips/frames/frame-81.png",
+        "sha256": "567fc91567981c773f72f00a1e0a7d792d21cbc1270f2f73e2ffd1b0c9f2c943",
+        "bytes": 9061
+      },
+      {
+        "path": "../clips/frames/frame-82.png",
+        "sha256": "51c3611d39a255a93c81faa2c748555db597619119f318b44b51678de5ce4da8",
+        "bytes": 9364
+      },
+      {
+        "path": "../clips/frames/frame-83.png",
+        "sha256": "550bd26187ae4dba1afbd9d96845c1a751a88341ec32495cc3c4ee3307b8229c",
+        "bytes": 9332
+      },
+      {
+        "path": "../clips/frames/frame-84.png",
+        "sha256": "98039eb3561a625b45839415df4007c270bfd7550ac55a3dfae1a78a37a6b905",
+        "bytes": 9193
+      },
+      {
+        "path": "../clips/frames/frame-85.png",
+        "sha256": "b5cd4a2a721358495633a9ae416072ee937f8f008e4b057a7950b0868211bb22",
+        "bytes": 9188
+      },
+      {
+        "path": "../clips/frames/frame-86.png",
+        "sha256": "6aee0ca6982a06f1a38fd97aac558b49828c72f547412b48ccef62ca927e9d5a",
+        "bytes": 9153
+      },
+      {
+        "path": "../clips/frames/frame-87.png",
+        "sha256": "79bb361842106dc963ce09029f55a0541fb797dd468edbd99c0f08cba00e85b1",
+        "bytes": 9373
+      },
+      {
+        "path": "../clips/frames/frame-88.png",
+        "sha256": "ff0298360974a03b0ca532beee72a24b49770e1716162aad1d5ae3d1f9843c3b",
+        "bytes": 9119
+      },
+      {
+        "path": "../clips/frames/frame-89.png",
+        "sha256": "438646c648c5304927051e8b928a754fd0a4841b54e81c8215326e9a1cec8a0c",
+        "bytes": 9124
+      },
+      {
+        "path": "../clips/frames/frame-90.png",
+        "sha256": "017ba1a0bee16dafbc5908ecf1e4de224e179eefe357955dd7570766b86b600e",
+        "bytes": 8992
+      },
+      {
+        "path": "../clips/frames/frame-91.png",
+        "sha256": "2b0c07f05c0f06b73a73d51c2da88bf7e9935eed990d2990e7b262a2b44c0d3a",
+        "bytes": 9010
+      },
+      {
+        "path": "../clips/frames/frame-92.png",
+        "sha256": "98447d6db1030e9055b54d1287b9d983210ac00cd7d77aebd32261211e5a5462",
+        "bytes": 9148
+      },
+      {
+        "path": "../clips/frames/frame-93.png",
+        "sha256": "2f83d9c1df4912f7edc21b5831b1733a2fecac8f97454b3f412338cc9152b665",
+        "bytes": 9000
+      },
+      {
+        "path": "../clips/frames/frame-94.png",
+        "sha256": "4e7d1835eeb511224c0ef65f76214ac73c4db63b7822194b9ebcaf77eaa6c3c3",
+        "bytes": 9104
+      },
+      {
+        "path": "../clips/frames/frame-95.png",
+        "sha256": "9d2f1da8d0d52e6316c88dbf7c53e2ac748856c754926998cd027bf8027a92ef",
+        "bytes": 9260
+      },
+      {
+        "path": "../clips/frames/frame-96.png",
+        "sha256": "9d2f1da8d0d52e6316c88dbf7c53e2ac748856c754926998cd027bf8027a92ef",
+        "bytes": 9260
+      },
+      {
+        "path": "../clips/frames/frame-97.png",
+        "sha256": "5dcaac83f81fd5d657721472ef19c6469bbe5956872b39e6388220c1e00d920c",
+        "bytes": 9688
+      },
+      {
+        "path": "../clips/frames/frame-98.png",
+        "sha256": "4b97043328b38d66334393f9c49cfebd5b9e7db6a5d49b858c4094ca85915e57",
+        "bytes": 9704
+      },
+      {
+        "path": "../clips/frames/frame-99.png",
+        "sha256": "6d0c1c988af43af0fec96796968995133d614e9fdac84ae1f0c4e1f7dca6ee67",
+        "bytes": 9893
+      },
+      {
+        "path": "../clips/frames/frame-100.png",
+        "sha256": "f54a2a68e38f9e607fedd2a19e6f2fda125cb08882a7f982588b208fb34045e6",
+        "bytes": 9873
+      },
+      {
+        "path": "../clips/frames/frame-101.png",
+        "sha256": "aba14f974927445f929db10824d758fb18fea4e25ec62ae89260db1b5943bcad",
+        "bytes": 10031
+      },
+      {
+        "path": "../clips/frames/frame-102.png",
+        "sha256": "d2634d6e2a6997fc4d192ee53dc6323a18dae270fc03e903a91b55e105c757e8",
+        "bytes": 9921
+      },
+      {
+        "path": "../clips/frames/frame-103.png",
+        "sha256": "8aa45ea321301a22e222fc7926c0d0d8184796f291beb12758b6a03980bf6901",
+        "bytes": 10389
+      },
+      {
+        "path": "../clips/frames/frame-104.png",
+        "sha256": "1eb7b565464148958d928424e6d2bdb94bc47f59f2c7a498e5ec1a2977572169",
+        "bytes": 10394
+      },
+      {
+        "path": "../clips/frames/frame-105.png",
+        "sha256": "27f7e6fe6c90b0180dd7c0fc747d6f1b109f5944bde5045cd061d65ef2246369",
+        "bytes": 10655
+      },
+      {
+        "path": "../clips/frames/frame-106.png",
+        "sha256": "3c9a4ad9f5d5fc48753ccb6ba662f3a1d1b1e3582c4c681158cec5759294a46b",
+        "bytes": 10523
+      },
+      {
+        "path": "../clips/frames/frame-107.png",
+        "sha256": "727c42c3860ad86b3d0ecd8f9ee60c4c5bd6a47dee691371e5d9826f17606a0f",
+        "bytes": 10802
+      },
+      {
+        "path": "../clips/frames/frame-108.png",
+        "sha256": "0c57da7ed0af1a3eac8b3509e9b6ba7dda8cf84144a854c9c60f870f7eb0602a",
+        "bytes": 10747
+      },
+      {
+        "path": "../clips/frames/frame-109.png",
+        "sha256": "333f5550b38f4cdda6af62ada7bad90b7560aa08c90275aa103c4b2cdb31a86b",
+        "bytes": 10778
+      },
+      {
+        "path": "../clips/frames/frame-110.png",
+        "sha256": "da666582d3aac5009971b4d1b0c1a4f3007d7bd629c11c3734a0fbce5f82fed2",
+        "bytes": 10917
+      },
+      {
+        "path": "../clips/frames/frame-111.png",
+        "sha256": "20f927044c5b16d166f0f7fa1ceaf6fd4f21a32cda09d1419a5ff89e0163664b",
+        "bytes": 11092
+      },
+      {
+        "path": "../clips/frames/frame-112.png",
+        "sha256": "bc91dc21b8aa4aa62ac1cfc6500ccdc4db022c0af6d5ead66240fbe8905d26b4",
+        "bytes": 11228
+      },
+      {
+        "path": "../clips/frames/frame-113.png",
+        "sha256": "a355c463fffe99a8a60559379bbfb07b9364aea32ece9e069b888c561ae628e6",
+        "bytes": 11487
+      },
+      {
+        "path": "../clips/frames/frame-114.png",
+        "sha256": "7ed5ce508e7f6430d102aefbc6477c8247da04779819c89809eb5967224a4f9a",
+        "bytes": 11147
+      },
+      {
+        "path": "../clips/frames/frame-115.png",
+        "sha256": "392f7d1d570c580a27ad6ac3a0a9ae3f1a9fb8b812836fc7e3e72f143aafea1b",
+        "bytes": 11265
+      },
+      {
+        "path": "../clips/frames/frame-116.png",
+        "sha256": "f646174c4c9a08fc6afae71c85a1ac194562bf40c08bab63b1096c179570d135",
+        "bytes": 11260
+      },
+      {
+        "path": "../clips/frames/frame-117.png",
+        "sha256": "b285c4d8140e9cb288fe287128359e4ed9bec733996860a9e971463e8c032ba7",
+        "bytes": 11268
+      },
+      {
+        "path": "../clips/frames/frame-118.png",
+        "sha256": "bf814c047871593070ba927ff9da594d5a95468d17a6e14ca8ec0d341a807305",
+        "bytes": 11303
+      },
+      {
+        "path": "../clips/frames/frame-119.png",
+        "sha256": "40d7f8c358a2a2c07fc51c72431ccb4df92cd558b831a85fe10b80832aedf9ec",
+        "bytes": 11237
+      }
+    ],
+    "outputs": [
+      {
+        "path": "godot/matteo-atlas-00.png",
+        "sha256": "5ffe5c30d041020f54ca7fb0645bc3c7c0d67dd71d26fa581886798fc287f401"
+      },
+      {
+        "path": "godot/matteo.tres",
+        "sha256": "c43d7d5c6de0db7a51d6cc414c2107f1e46c400d5c8b0f430e0d2186b648009e"
+      },
+      {
+        "path": "godot/matteo.tscn",
+        "sha256": "40f21c2d1282490f3fcd3da8708e6a6fdd6f58c9d7f33acf7fe72cd5b4284565"
+      }
+    ],
+    "tool": {
+      "name": "export_engine.py",
+      "version": "0.4.0"
+    }
+  }
+}

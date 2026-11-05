@@ -1,0 +1,38 @@
+[
+  {
+    "action": "attack",
+    "frame": 0,
+    "reason": "shared ready pose",
+    "source": "umberto-idle-pixel/frames/00.png"
+  },
+  {
+    "action": "attack",
+    "frame": 23,
+    "reason": "shared ready pose",
+    "source": "umberto-idle-pixel/frames/00.png"
+  },
+  {
+    "action": "domain",
+    "frame": 0,
+    "reason": "shared ready pose",
+    "source": "umberto-idle-pixel/frames/00.png"
+  },
+  {
+    "action": "domain",
+    "frame": 23,
+    "reason": "shared ready pose",
+    "source": "umberto-idle-pixel/frames/00.png"
+  },
+  {
+    "action": "hit",
+    "frame": 0,
+    "reason": "shared ready pose",
+    "source": "umberto-idle-pixel/frames/00.png"
+  },
+  {
+    "action": "hit",
+    "frame": 23,
+    "reason": "shared ready pose",
+    "source": "umberto-idle-pixel/frames/00.png"
+  }
+]

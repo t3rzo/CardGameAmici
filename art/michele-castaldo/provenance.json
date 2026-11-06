@@ -1,0 +1,130 @@
+{
+  "art_source": "host_image",
+  "route": "host-image_gen",
+  "model": null,
+  "estimateUsd": null,
+  "approval": "Both base and SS3 masters approved by user; animation review pending.",
+  "animationMethod": "24-frame raster sheets; established user-authorized exception to video route. No video generation or PixelLab.",
+  "rawImages": [
+    {
+      "file": "frames24/raw/base-attack.png",
+      "sha256": "79a11638c4f1fc59325eba8ca1255974166983ba5ec79b894e6ca8610d70ab9e",
+      "size": [
+        1536,
+        1024
+      ]
+    },
+    {
+      "file": "frames24/raw/base-defeat.png",
+      "sha256": "125175b0e4d4227f5d6b731c986384ba47aae242d8e0c08f4cb0a194bf9c0c2b",
+      "size": [
+        1536,
+        1024
+      ]
+    },
+    {
+      "file": "frames24/raw/base-hit.png",
+      "sha256": "99551932f0e4af099ebad11bfe4303127be5a2bc5108b6ce3a94498652d90f23",
+      "size": [
+        1536,
+        1024
+      ]
+    },
+    {
+      "file": "frames24/raw/base-idle.png",
+      "sha256": "3c8c2f25e864ea70e5ce326a62f0441abc08881e5da4cf514977f1cabdc47976",
+      "size": [
+        1536,
+        1024
+      ]
+    },
+    {
+      "file": "frames24/raw/base-skill.png",
+      "sha256": "605133c880c4620d1d889531083c6027e7493b1c5615a83a153c0e98816c4233",
+      "size": [
+        1536,
+        1024
+      ]
+    },
+    {
+      "file": "frames24/raw/ki-blast.png",
+      "sha256": "4f1723285782e5f3907b5fd0dead85a6d8e02d1a6f9dc4efc3a7043b6381d09c",
+      "size": [
+        1536,
+        1024
+      ]
+    },
+    {
+      "file": "frames24/raw/ss3-attack.png",
+      "sha256": "02025960e13fdd2f4820aa8973b8a46d450be33424c5a855aaaf51964fa193cb",
+      "size": [
+        1536,
+        1024
+      ]
+    },
+    {
+      "file": "frames24/raw/ss3-defeat.png",
+      "sha256": "729e02b77f3d58c54d36b5ae2a4189eeb871d0955ea0c23c7e6808024d12c44b",
+      "size": [
+        1536,
+        1024
+      ]
+    },
+    {
+      "file": "frames24/raw/ss3-hit.png",
+      "sha256": "467cc86ae29400770d6572d8b19d22e9ec3ffddc325b34a2b7637d4872824a1a",
+      "size": [
+        1536,
+        1024
+      ]
+    },
+    {
+      "file": "frames24/raw/ss3-idle.png",
+      "sha256": "bb8b9e1bea6139f541c668aa16a5864965f83fe690da497611e25be78b9861e9",
+      "size": [
+        1536,
+        1024
+      ]
+    },
+    {
+      "file": "frames24/raw/ss3-skill.png",
+      "sha256": "e73eb1dd33a1336291317d8ee640cb1a585922577ac7239e94d0b244730b178e",
+      "size": [
+        1536,
+        1024
+      ]
+    },
+    {
+      "file": "frames24/raw/transformation-aura-v2.png",
+      "sha256": "5f604fdb1ba449ab21aa8d4de618152481dc9a936b2dd1646a4295db7f2268c8",
+      "size": [
+        1536,
+        1024
+      ]
+    },
+    {
+      "file": "frames24/raw/transformation-aura.png",
+      "sha256": "ab910cb128976af0194c5e842e995510c8b05bdafb3373e24d05b19dc080798e",
+      "size": [
+        1536,
+        1024
+      ]
+    },
+    {
+      "file": "frames24/raw/transformation.png",
+      "sha256": "599656ca56d7d5078157eaaef9f0ff97eb0ab0cfeef645a7b418879528df6fb6",
+      "size": [
+        1536,
+        1024
+      ]
+    }
+  ],
+  "prompts": "frames24/prompts/",
+  "masters": [
+    "base-master/master.json",
+    "ss3-master/master.json"
+  ],
+  "QA": "frames24/qa-findings.json",
+  "retainedNearMiss": "raw/transformation-aura.png (touches cell edges); edited replacement raw/transformation-aura-v2.png.",
+  "notProven": "24 drawings and technical checks do not prove perfect motion or anatomy."
+}

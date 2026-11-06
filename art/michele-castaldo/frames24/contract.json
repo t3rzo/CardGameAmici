@@ -1,0 +1,35 @@
+{
+  "status": "integrated-locally-awaiting-animation-review",
+  "art_source": "host_image",
+  "route": "host-image_gen",
+  "model": null,
+  "estimateUsd": null,
+  "framesPerAction": 24,
+  "bodyHeight": 128,
+  "canvas": [
+    200,
+    180
+  ],
+  "root": [
+    100,
+    170
+  ],
+  "facing": "right",
+  "forms": [
+    "base",
+    "ss3"
+  ],
+  "actions": [
+    "idle",
+    "attack",
+    "skill",
+    "hit",
+    "defeat"
+  ],
+  "animationSource": "raster image sheets, user-authorized established project exception to video route",
+  "effectsSeparate": true,
+  "productionRelease": "approved existing cast/maps first; Michele animations local until visual review",
+  "runtime": "818cc217ce772ffa",
+  "bodyClips": 11,
+  "separateFxClips": 2
+}

@@ -47,7 +47,7 @@ func run(tree: SceneTree) -> Array[String]:
 			if texture == null:
 				failures.append("Fighter texture must decode")
 				continue
-			for name in (["idle", "attack", "skill", "hit", "defeat"] if identity == "matteo" else ["idle", "attack", "skill", "domain", "hit", "defeat"]):
+			for name in (["idle", "attack", "skill", "hit", "defeat"] + (["transformation"] if identity == "michele_base" else []) if identity in ["matteo","michele_base","michele_ss3"] else ["idle", "attack", "skill", "domain", "hit", "defeat"]):
 				var animation: Dictionary = fighter.animations.get(name, {})
 				var expected := 24
 				if animation.get("frames", []).size() != expected:

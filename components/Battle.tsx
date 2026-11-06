@@ -202,23 +202,23 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry, transformati
   }, []);
 
   useEffect(() => {
-    if (!b.current.ugo) return;
+    if (!b.current.ugo && !supportsGodotBattle(name,enemy.nome,zone.id)) return;
     const clock = new BattleTimeline();
-    const audio = createUgoAudio();
+    const audio = b.current.ugo ? createUgoAudio() : null;
     ugoClock.current = clock; ugoAudio.current = audio;
-    audio.setVolume(transformationSound.volume); audio.setMuted(transformationSound.muted); audio.preload();
+    audio?.setVolume(transformationSound.volume); audio?.setMuted(transformationSound.muted); audio?.preload();
     const visibility = () => { pauseReasons.current.set('hidden',document.hidden); if (pauseReasons.current.paused) clock.pause(); else clock.resume(); render(); };
     document.addEventListener('visibilitychange', visibility); visibility();
-    return () => { clock.dispose(); audio.dispose(); document.removeEventListener('visibilitychange', visibility); ugoClock.current = null; ugoAudio.current = null; };
+    return () => { clock.dispose(); audio?.dispose(); document.removeEventListener('visibilitychange', visibility); ugoClock.current = null; ugoAudio.current = null; };
   }, []);
 
   const later = (fn: () => void, ms: number) => {
     if (ugoClock.current) ugoClock.current.schedule(fn, ms);
     else timers.current.push(window.setTimeout(fn, ms));
   };
-  function emitLive(kind:'attack'|'skill'|'impact',side:'player'|'enemy') {
-    if (!b.current.ugo || b.current.over) return;
-    liveCues.current.push({id:++seq.current,kind,side,at:ugoClock.current?.now()??0,duration:350});
+  function emitLive(kind:'attack'|'skill'|'impact'|'transformation',side:'player'|'enemy',duration=350) {
+    if (!ugoClock.current || b.current.over) return;
+    liveCues.current.push({id:++seq.current,kind,side,at:ugoClock.current.now(),duration});
     if(liveCues.current.length>24)liveCues.current.shift();
   }
   function pauseLive(reason:'godot-loading',paused:boolean){
@@ -233,6 +233,7 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry, transformati
     const current=SKILLS[skillKeys[state.skillIdx%skillKeys.length]];
     return selectGodotSnapshot({
       scene:{zoneId:zone.id,isBoss:rewards.isBoss},
+      playerForm:state.passives?.form??'base',
       player:{name,hp:state.playerHp,maxHp:player.health,attack:stats.attack,defense:shieldDefense(stats.defense,state.shield),speed:stats.speed},
       enemy:{name:enemy.nome,hp:state.enemyHp,maxHp:enemy.stats.health,attack:enemy.stats.attack,defense:enemy.stats.defense,speed:enemy.stats.speed},
       phase:state.ugo?ugoPhase(state.ugo):'normal',turn:state.ugo?.turn??0,luck:state.ugo?.luck??0,
@@ -261,7 +262,7 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry, transformati
     later(() => setPopups((p) => p.filter((x) => x.id !== id)), 1100);
   };
   const hit = (side: 'player' | 'enemy') => {
-    if(b.current.ugo)emitLive('impact',side);
+    emitLive('impact',side);
     setShaking(side);
     later(() => setShaking(null), 350);
   };
@@ -592,7 +593,7 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry, transformati
   }
 
   function enemyTurn() {
-    if(b.current.ugo)emitLive('attack','enemy');
+    emitLive('attack','enemy');
     if (b.current.over || b.current.transforming || b.current.playerHp <= 0 || b.current.enemyHp <= 0) return;
     const hpBeforeHit = b.current.playerHp;
     const shield = b.current.shield;
@@ -638,6 +639,7 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry, transformati
       later(() => finish(enemyOutcome === 'victory'), enemyOutcome === 'victory' ? 400 : 600);
     } else if (b.current.passives?.form === 'charging') {
       b.current.transforming = true;
+      emitLive('transformation','player',TRANSFORMATION_MS);
       b.current.playerTurn = false;
       combatAudio.current?.stop();
       transformationAudio.current?.play();
@@ -738,7 +740,7 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry, transformati
 
   function attack() {
     if(b.current.godotLoading)return;
-    if (b.current.ugo && document.hidden) return;
+    if (ugoClock.current && document.hidden) return;
     if (b.current.transforming || !actionReady(b.current.playerTurn, b.current.over, b.current.playerHp, b.current.enemyHp)) return;
     transformationAudio.current?.unlock();
     combatAudio.current?.unlock();
@@ -747,7 +749,7 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry, transformati
   }
 
   function performAttack() {
-    if(b.current.ugo)emitLive('attack','player');
+    emitLive('attack','player');
     if (b.current.ugo) b.current.ugo=markUgoAction(b.current.ugo);
     b.current.playerTurn = false;
     const hpBefore = b.current.playerHp;
@@ -770,7 +772,7 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry, transformati
 
   function useSkill() {
     if(b.current.godotLoading)return;
-    if (b.current.ugo && document.hidden) return;
+    if (ugoClock.current && document.hidden) return;
     if (b.current.transforming || !actionReady(b.current.playerTurn, b.current.over, b.current.playerHp, b.current.enemyHp) || b.current.cooldown > 0 || !skill) return;
     transformationAudio.current?.unlock();
     combatAudio.current?.unlock();
@@ -779,7 +781,7 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry, transformati
   }
 
   function performSkill() {
-    if(b.current.ugo)emitLive(skill?.multiplier?'attack':'skill','player');
+    emitLive(skill?.multiplier?'attack':'skill','player');
     if (!skill) return;
     if (b.current.ugo) {b.current.ugo=markUgoAction(b.current.ugo);ugoAudio.current?.unlock();if(!skill.multiplier)ugoAudio.current?.cutTail();}
     b.current.playerTurn = false;
@@ -826,7 +828,7 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry, transformati
 
   function flee() {
     if(b.current.godotLoading)return;
-    if (b.current.ugo && document.hidden) return;
+    if (ugoClock.current && document.hidden) return;
     if (b.current.transforming || !actionReady(b.current.playerTurn, b.current.over, b.current.playerHp, b.current.enemyHp)) return;
     transformationAudio.current?.unlock();
     combatAudio.current?.unlock();
@@ -926,7 +928,7 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry, transformati
         <div><strong>È apparso il boss della zona!</strong><p>Vittoria: bonus garantito +{rewards.bossXpBonus} XP e +{rewards.bossFfBonus} Fragment</p></div>
       </div>}
       <div className="rs-combat-stage" data-godot={liveActive} data-impact={shaking ?? 'none'} data-ssj3={transformed} data-canine={canineForm} data-ugo-phase={b.current.ugo && !over ? ugoPhase(b.current.ugo) : undefined} aria-busy={transforming}>
-        {transforming && !b.current.ugo && (b.current.antonio?.reinforcements === 'charging' ? <CanineActivation /> : <MicheleTransformation />)}
+        {transforming && !b.current.ugo && !liveActive && (b.current.antonio?.reinforcements === 'charging' ? <CanineActivation /> : <MicheleTransformation />)}
         <BattleScenery zone={zone.id} isBoss={rewards.isBoss} />
         {b.current.ugo && !liveActive && <UgoFeverCanvas events={ugoEvents.current} phase={ugoPhase(b.current.ugo)} charge={b.current.ugo.charge} luck={b.current.ugo.luck} turns={ugoTurns(b.current.ugo)} turn={b.current.ugo.turn} getTime={() => ugoClock.current?.now() ?? 0} over={over} />}
         <div className="rs-arena-heading"><span className="rs-arena-rule"><Glyph name="sword" size={16} />Duello a turni</span><div className="rs-turn-status" role="status" data-ready={ready}><span />{turnText}</div><span className="rs-arena-rule">{player.speed >= enemy.stats.speed ? 'Prima mossa: tua' : 'Prima mossa: nemico'}</span></div>
@@ -935,7 +937,7 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry, transformati
           <article className={`rs-fighter rs-fighter-player${shaking === 'player' ? ' is-hit' : ''}${shaking === 'enemy' ? ' is-attacking' : ''}`} data-confusion={popups.some(p => p.side === 'player' && p.tone === 'confusion')} data-healing={popups.some(p => p.side === 'player' && p.tone === 'heal')}>
             {b.current.ugo && <UgoHakariAura phase={ugoPresentationPhase} over={over} getTime={() => ugoClock.current?.now() ?? 0} />}
             <div className="rs-michele-card-envelope">
-              {transformed && <MicheleKiAura />}
+              {transformed && !liveActive && <MicheleKiAura />}
               {canineForm && <CanineAura />}
             <div className="rs-fighter-card">
               <div className="rs-fighter-portrait"><SafeImg src={canineForm ? ANTONIO_IMAGE : transformed ? SSJ3_IMAGE : imageUrl(name)} alt={canineForm ? `${name} — Rinforzi canini` : transformed ? `${name} — Super Saiyan 3` : name} fetchPriority="high" /></div>

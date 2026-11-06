@@ -1,0 +1,98 @@
+[
+  {
+    "form": "base",
+    "action": "attack",
+    "frame": 0,
+    "source": "base-idle-pixel/frames/00.png"
+  },
+  {
+    "form": "base",
+    "action": "attack",
+    "frame": 23,
+    "source": "base-idle-pixel/frames/00.png"
+  },
+  {
+    "form": "base",
+    "action": "skill",
+    "frame": 0,
+    "source": "base-idle-pixel/frames/00.png"
+  },
+  {
+    "form": "base",
+    "action": "skill",
+    "frame": 23,
+    "source": "base-idle-pixel/frames/00.png"
+  },
+  {
+    "form": "base",
+    "action": "hit",
+    "frame": 0,
+    "source": "base-idle-pixel/frames/00.png"
+  },
+  {
+    "form": "base",
+    "action": "hit",
+    "frame": 23,
+    "source": "base-idle-pixel/frames/00.png"
+  },
+  {
+    "form": "base",
+    "action": "defeat",
+    "frame": 0,
+    "source": "base-idle-pixel/frames/00.png"
+  },
+  {
+    "form": "base",
+    "action": "transformation",
+    "frame": 0,
+    "source": "base-idle-pixel/frames/00.png"
+  },
+  {
+    "form": "base",
+    "action": "transformation",
+    "frame": 23,
+    "source": "ss3-idle-pixel/frames/00.png"
+  },
+  {
+    "form": "ss3",
+    "action": "attack",
+    "frame": 0,
+    "source": "ss3-idle-pixel/frames/00.png"
+  },
+  {
+    "form": "ss3",
+    "action": "attack",
+    "frame": 23,
+    "source": "ss3-idle-pixel/frames/00.png"
+  },
+  {
+    "form": "ss3",
+    "action": "skill",
+    "frame": 0,
+    "source": "ss3-idle-pixel/frames/00.png"
+  },
+  {
+    "form": "ss3",
+    "action": "skill",
+    "frame": 23,
+    "source": "ss3-idle-pixel/frames/00.png"
+  },
+  {
+    "form": "ss3",
+    "action": "hit",
+    "frame": 0,
+    "source": "ss3-idle-pixel/frames/00.png"
+  },
+  {
+    "form": "ss3",
+    "action": "hit",
+    "frame": 23,
+    "source": "ss3-idle-pixel/frames/00.png"
+  },
+  {
+    "form": "ss3",
+    "action": "defeat",
+    "frame": 0,
+    "source": "ss3-idle-pixel/frames/00.png"
+  }
+]

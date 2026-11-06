@@ -1,0 +1,12 @@
+{
+  "method": "visual annotation of base-idle-registered/00.png; halo excluded from body",
+  "hairTop": 91,
+  "footBottom": 236,
+  "bodyHeight": 145,
+  "fullSubjectTop": 82,
+  "fullSubjectHeight": 154,
+  "sharedFinishScale": 0.8758169934640523,
+  "bodyDisplayApprox": 127,
+  "haloExtraDisplayApprox": 8,
+  "warning": "Automatic contiguous-row measurement merged halo and hair; corrected annotation, no pixel mutation."
+}

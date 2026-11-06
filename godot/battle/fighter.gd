@@ -16,6 +16,7 @@ var _next_member := 0
 @onready var sprite: Sprite2D = $Sprite
 
 func configure(info: Dictionary) -> void:
+	_textures.clear()
 	_base_height = float(info.base_height)
 	_animations = info.animations
 	var texture: Texture2D = load(info.texture)
@@ -29,6 +30,15 @@ func configure(info: Dictionary) -> void:
 		_textures[kind] = textures
 	play_action("idle", {})
 	queue_redraw()
+
+func clear_partner() -> void:
+	if companion != null:
+		remove_child(companion)
+		companion.queue_free()
+		companion = null
+	sprite.position = Vector2.ZERO
+	_active_member = 0
+	_next_member = 0
 
 func add_partner(info: Dictionary) -> void:
 	companion = load("res://battle/fighter.tscn").instantiate()

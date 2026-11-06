@@ -22,6 +22,10 @@ var _window
 var _callback
 var _listener
 var _outcome := ""
+var _player_key := "ugo"
+var _aura: Sprite2D
+var _blast: Sprite2D
+var _effect_textures: Dictionary = {}
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -32,6 +36,19 @@ func _ready() -> void:
 	fighters.player.configure(_meta.fighters.ugo)
 	fighters.player.add_partner(_meta.fighters.cesarini)
 	fighters.enemy.configure(_meta.fighters.matteo)
+	for effect_name in ["transformation_aura","ki_blast"]:
+		var info: Dictionary = _meta.effects[effect_name]
+		var texture: Texture2D = load(info.texture)
+		var textures: Array = []
+		for frame in info.frames:
+			var atlas := AtlasTexture.new()
+			atlas.atlas = texture
+			atlas.region = Rect2(frame.region[0],frame.region[1],frame.region[2],frame.region[3])
+			textures.append(atlas)
+		_effect_textures[effect_name] = textures
+	_aura = _effect_sprite(0)
+	_arena.move_child(_aura,_arena.get_node("Player").get_index())
+	_blast = _effect_sprite(2)
 	_title = _label(40)
 	_badge = _label(26)
 	layout_for_size(get_viewport_rect().size)
@@ -43,6 +60,16 @@ func _ready() -> void:
 		JavaScriptBridge.eval("window.__installLiveBattle=function(callback){const listener=e=>{if(e.source===parent&&e.origin===location.origin)callback(e)};addEventListener('message',listener);return listener}")
 		_listener = _window.__installLiveBattle(_callback)
 		JavaScriptBridge.eval("parent.postMessage({protocol:1,type:'ready',session:"+JSON.stringify(session)+"},location.origin)")
+
+func _effect_sprite(layer: int) -> Sprite2D:
+	var effect := Sprite2D.new()
+	effect.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	effect.centered = false
+	effect.offset = Vector2(-100,-90)
+	effect.z_index = layer
+	effect.hide()
+	_arena.add_child(effect)
+	return effect
 
 func _label(font_size: int) -> Label:
 	var label := Label.new()
@@ -71,7 +98,11 @@ func accept_packet(packet: Dictionary) -> bool:
 	if not (revision is int or revision is float) or not is_finite(float(revision)) or float(revision) != floorf(float(revision)) or revision <= _revision: return false
 	var s = packet.get("snapshot")
 	if not s is Dictionary or not s.get("player") is Dictionary or not s.get("enemy") is Dictionary: return false
-	if s.player.get("name") != "Ugo e Cesarini" or s.enemy.get("name") != "Matteo Iazzetta": return false
+	if not s.player.get("name") in ["Ugo e Cesarini","Michele Castaldo"] or s.enemy.get("name") != "Matteo Iazzetta": return false
+	var form = s.get("playerForm","base")
+	if not form in ["base","charging","ssj3"]: return false
+	var is_michele: bool = s.player.name == "Michele Castaldo"
+	if not is_michele and form != "base": return false
 	for side in ["player","enemy"]:
 		for key in ["hp","maxHp","attack","defense","speed"]:
 			var number = s[side].get(key)
@@ -89,8 +120,9 @@ func accept_packet(packet: Dictionary) -> bool:
 		for key in ["id","at","duration"]:
 			var number = cue.get(key)
 			if not (number is int or number is float) or not is_finite(float(number)) or number < 0: return false
-		if not cue.get("kind") in ["attack","skill","impact","dice","hit","crit","regen","domain","slot","jackpot","coin","death","pulse"]: return false
-		if cue.kind in ["attack","skill","impact"] and not cue.get("side") in ["player","enemy"]: return false
+		if not cue.get("kind") in ["attack","skill","impact","transformation","dice","hit","crit","regen","domain","slot","jackpot","coin","death","pulse"]: return false
+		if cue.kind in ["attack","skill","impact","transformation"] and not cue.get("side") in ["player","enemy"]: return false
+		if cue.kind == "transformation" and (not is_michele or cue.side != "player"): return false
 		if cue.has("heads") and not cue.heads is bool: return false
 		if cue.kind == "slot":
 			if not cue.get("reels") is Array or cue.reels.size()!=3: return false
@@ -103,6 +135,15 @@ func accept_packet(packet: Dictionary) -> bool:
 	snapshot = s.duplicate(true)
 	_now = float(now)
 	_host_paused = s.paused
+	var player_key: String = ("michele_ss3" if form == "ssj3" else "michele_base") if is_michele else "ugo"
+	if player_key != _player_key:
+		fighters.player.clear_partner()
+		fighters.player.configure(_meta.fighters[player_key])
+		if player_key == "ugo": fighters.player.add_partner(_meta.fighters.cesarini)
+		_player_key = player_key
+		_pose_cues.erase("player")
+		_attack = {}
+		layout_for_size(get_viewport_rect().size)
 	set_hidden(_hidden)
 	_arena.show()
 	var stage: Dictionary = s.get("scene",{"zoneId":"foresta","isBoss":false})
@@ -115,12 +156,13 @@ func accept_packet(packet: Dictionary) -> bool:
 		if _now-cue.at >=cue.duration: continue
 		var side: String = cue.get("side","player")
 		if not fighters.has(side): continue
-		if cue.kind in ["attack","skill"]:
+		if cue.kind in ["attack","skill","transformation"]:
+			if cue.kind == "transformation" and form != "charging": continue
 			_pose_cues[side] = cue.duplicate()
 			if cue.kind == "attack":
 				fighters[side].begin_attack()
 				_attack = cue.duplicate()
-		elif cue.kind == "impact": _pose_cues[side] = cue.duplicate()
+		elif cue.kind == "impact" and not (side == "player" and form == "charging"): _pose_cues[side] = cue.duplicate()
 		elif cue.kind == "death":
 			_pose_cues.erase("player")
 			fighters.player.play_action("defeat",{})
@@ -167,6 +209,8 @@ func _process(delta: float) -> void:
 func _draw_cues() -> void:
 	_badge.text = ""
 	_title.text = ""
+	_aura.hide()
+	_blast.hide()
 	for side in _pose_cues.keys():
 		var pose: Dictionary = _pose_cues[side]
 		var elapsed := _now-float(pose.at)
@@ -175,18 +219,34 @@ func _draw_cues() -> void:
 	for side in _homes:
 		fighters[side].position = _homes[side]
 		fighters[side].apply_travel(_homes[side],0)
+	var ranged: bool = _player_key == "michele_ss3"
 	if not _attack.is_empty():
 		var t := (_now-float(_attack.at))/maxf(1,float(_attack.duration))
 		if t>=0 and t<1:
 			var side: String = _attack.side
 			var target: String = "enemy" if side=="player" else "player"
 			var amount := smoothstep(0.15,0.45,t) if t < 0.6 else 1.0-smoothstep(0.6,1.0,t)
-			fighters[side].position = _homes[side].lerp(_homes[target]+fighters[target].contact_offset()+Vector2(-65 if target=="enemy" else 65,0)-fighters[side].contact_offset(),amount)
-			fighters[side].apply_travel(_homes[side],amount)
+			if not (ranged and side == "player"):
+				fighters[side].position = _homes[side].lerp(_homes[target]+fighters[target].contact_offset()+Vector2(-65 if target=="enemy" else 65,0)-fighters[side].contact_offset(),amount)
+				fighters[side].apply_travel(_homes[side],amount)
+			elif t >= 0.28:
+				var progress := clampf((t-0.28)/0.72,0,0.999)
+				_blast.texture = _effect_textures.ki_blast[mini(int(progress*24),23)]
+				_blast.scale = fighters.player.scale
+				var start: Vector2 = _homes.player + Vector2(45,-96)*fighters.player.scale
+				var end: Vector2 = _homes.enemy + Vector2(0,-85)*fighters.enemy.scale
+				_blast.position = start.lerp(end,smoothstep(0.05,0.73,progress))
+				_blast.show()
+	if ranged and _outcome.is_empty():
+		_show_aura(10+int(_now/120.0)%6,0.32)
 	for cue in snapshot.cues:
 		var elapsed: float = _now-float(cue.at)
 		if elapsed<0 or elapsed>=float(cue.duration): continue
 		match str(cue.kind):
+			"transformation":
+				if snapshot.get("playerForm","base") == "charging" and _outcome.is_empty():
+					_show_aura(mini(int(elapsed/maxf(1,float(cue.duration))*24),23),1.0)
+					_title.text = "SUPER SAIYAN 3" if elapsed >= float(cue.duration)*0.72 else ""
 			"domain":
 				_title.text = "DOMAIN\nEXPANSION" if elapsed>=1250 else "DOMAIN" if elapsed>=600 else ""
 			"dice": _badge.text = "DADO %d" % cue.get("face",0)
@@ -196,6 +256,13 @@ func _draw_cues() -> void:
 				for n in cue.get("reels",[-1,-1,-1]): digits.append(str(n) if n>=0 else str(int(_now/47)%10))
 				_badge.text = "  ".join(digits)
 			"jackpot": _badge.text = "JACKPOT"
+
+func _show_aura(index: int, opacity: float) -> void:
+	_aura.texture = _effect_textures.transformation_aura[index]
+	_aura.scale = fighters.player.scale * 1.05
+	_aura.position = _homes.player + Vector2(0,-78)*fighters.player.scale
+	_aura.modulate.a = opacity
+	_aura.show()
 
 func _exit_tree() -> void:
 	if _window != null: _window.removeEventListener("message",_listener)

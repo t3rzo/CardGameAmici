@@ -1,0 +1,36 @@
+{
+  "status": "pass",
+  "checks": [
+    {
+      "form": "base",
+      "frames": 144,
+      "canvas": [
+        200,
+        180
+      ],
+      "root": [
+        100,
+        170
+      ],
+      "alphaBinary": true,
+      "edgeTouch": false,
+      "sha256": "e89d25586f9484d36af73dc0cc75562233023a7cdb03caddd974859c20deeac8"
+    },
+    {
+      "form": "ss3",
+      "frames": 120,
+      "canvas": [
+        200,
+        180
+      ],
+      "root": [
+        100,
+        170
+      ],
+      "alphaBinary": true,
+      "edgeTouch": false,
+      "sha256": "9289f328bf40f029247e91ce0f9e45cd04ff1e765b4b1bb7e0dbd285b04b6b85"
+    }
+  ],
+  "note": "Geometry only; artistic review is separate."
+}

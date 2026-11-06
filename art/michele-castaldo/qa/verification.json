@@ -1,0 +1,35 @@
+{
+  "runtime": "818cc217ce772ffa",
+  "nodeTests": 476,
+  "godotSuites": [
+    "shell",
+    "rules (1043 source-derived vectors)",
+    "presentation",
+    "live",
+    "michele"
+  ],
+  "typecheck": "pass",
+  "build": "pass",
+  "runtimeFilesVerified": 9,
+  "focusedTests": 12,
+  "browser": {
+    "realBattle": "Michele vs Matteo, citt\u00e0; synthetic existing fixture; initial first enemy hit; two base attacks; natural transformation32/155\u2192129/155; SS3 attack and recovery",
+    "desktop": [
+      1280,
+      1500
+    ],
+    "mobile": [
+      319,
+      897
+    ],
+    "rendererHarness": "actual runtime, held transformation/attack/reaction/defeat; 1280x900 and319x897",
+    "realBattleConsoleWarningsErrors": []
+  },
+  "review": {
+    "critical": 0,
+    "important": 0,
+    "minor": 1,
+    "minorDescription": "Transformation AudioContext sound can continue while hidden-tab presentation clock pauses."
+  },
+  "artReview": "pending user animation approval; all WARN/FAIL retained in ../frames24/qa-findings.json"
+}

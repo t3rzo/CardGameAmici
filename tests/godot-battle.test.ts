@@ -16,10 +16,24 @@ test('scene metadata retains the real zone/boss and legacy snapshots default to 
   assert.deepEqual(selectGodotSnapshot({...input,scene:{zoneId:'foresta',isBoss:true}},300).scene,{zoneId:'foresta',isBoss:true});
   assert.deepEqual(selectGodotSnapshot(input,300).scene,{zoneId:'foresta',isBoss:false});
 });
-test('only existing naturally selected Ugo/Matteo forest/city pairs support2D',()=>{
+test('only completed cast pairs in forest/city support2D',()=>{
   assert.equal(supportsGodotBattle('Ugo e Cesarini','Matteo Iazzetta','foresta'),true);
   assert.equal(supportsGodotBattle('Ugo e Cesarini','Matteo Iazzetta','città'),true);
-  for(const args of [['Ugo e Cesarini','Mario Postongino','foresta'],['Michele Castaldo','Matteo Iazzetta','foresta'],['Ugo e Cesarini','Matteo Iazzetta','prova']])assert.equal(supportsGodotBattle(...args as [string,string,string]),false);
+  assert.equal(supportsGodotBattle('Michele Castaldo','Matteo Iazzetta','foresta'),true);
+  assert.equal(supportsGodotBattle('Michele Castaldo','Matteo Iazzetta','città'),true);
+  for(const args of [['Ugo e Cesarini','Mario Postongino','foresta'],['Michele Castaldo','Mario Postongino','foresta'],['Ugo e Cesarini','Matteo Iazzetta','prova']])assert.equal(supportsGodotBattle(...args as [string,string,string]),false);
+});
+test('Michele visual form and transformation cue follow authoritative state without leaking passive internals',()=>{
+  const before=structuredClone(input);
+  for(const form of ['base','charging','ssj3'] as const){
+    const s=selectGodotSnapshot({...input,player:{...input.player,name:'Michele Castaldo'},playerForm:form,
+      cues:[{id:3,kind:'transformation',side:'player',at:0,duration:5000}]},2500);
+    assert.equal(s.playerForm,form);
+    assert.equal(s.cues[0].kind,'transformation');assert.equal(s.cues[0].duration,5000);
+    assert.equal('founderUsed' in s,false);
+  }
+  assert.equal(selectGodotSnapshot(input,0).playerForm,'base');
+  assert.deepEqual(input,before);
 });
 test('visible adapter retains real equipment/zone stats and masks future coin/slot payloads',()=>{
   const before=structuredClone(input);

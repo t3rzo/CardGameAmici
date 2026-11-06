@@ -32,10 +32,20 @@ export const GODOT_ACTION_MS=800;
 const displayDuration=(cue:LiveCue)=>cue.kind==='attack'||cue.kind==='skill'?Math.max(cue.duration,GODOT_ACTION_MS):cue.kind==='impact'?Math.max(cue.duration,600):cue.duration;
 /** Select only currently displayed data; never receive a save/store or calculate an outcome. */
 export function selectGodotSnapshot(input:LiveBattleInput,nowMs:number):LiveBattleSnapshot {
+  // Authoritative events can arrive together. Only presentation waits for contact.
+  const cues=input.cues.slice(-24);
+  const contactAt=(cue:LiveCue)=>{
+    if(cue.kind!=='impact')return cue.at;
+    const attack=cues.findLast(c=>c.kind==='attack'&&c.side!==cue.side&&c.at<=cue.at&&cue.at-c.at<=80);
+    if(!attack)return cue.at;
+    const ranged=attack.side==='player'&&input.player.name==='Michele Castaldo'&&input.playerForm==='ssj3'&&!('passive' in attack&&attack.passive);
+    return attack.at+Math.round(displayDuration(attack)*(ranged?0.80625:0.5));
+  };
+  const settleAt=Math.max(0,...cues.filter(c=>c.kind==='impact').map(c=>contactAt(c)+120));
   return {playerForm:input.playerForm??'base',scene:input.scene?{...input.scene}:{zoneId:'foresta',isBoss:false},player:fighter(input.player),enemy:fighter(input.enemy),phase:input.phase,turn:input.turn,luck:input.luck,
-    skill:{name:input.skill.name,cooldown:input.skill.cooldown},paused:input.paused,outcome:input.outcome,nowMs,
-    cues:input.cues.slice(-24).filter(c=>nowMs>=c.at&&nowMs-c.at<=Math.max(displayDuration(c),600)).map(c=>{
-      const shown:DisplayCue={id:c.id,kind:c.kind,at:c.at,duration:displayDuration(c)};
+    skill:{name:input.skill.name,cooldown:input.skill.cooldown},paused:input.paused,outcome:input.outcome==='fled'||nowMs>=settleAt?input.outcome:'',nowMs,
+    cues:cues.filter(c=>nowMs>=c.at&&nowMs-(c.kind==='death'?Math.max(c.at,settleAt):contactAt(c))<=Math.max(displayDuration(c),600)).map(c=>{
+      const shown:DisplayCue={id:c.id,kind:c.kind,at:c.kind==='death'?Math.max(c.at,settleAt):contactAt(c),duration:displayDuration(c)};
       if(c.side)shown.side=c.side;
       if(c.kind==='attack'&&c.side==='player'&&input.player.name==='Michele Castaldo'&&'passive' in c&&c.passive==='michele-il-terzo')shown.passive=c.passive;
       if('face' in c&&c.face!==undefined)shown.face=c.face;

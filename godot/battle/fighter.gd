@@ -13,6 +13,7 @@ var _host_sampled := false
 var companion: Node2D
 var _active_member := 0
 var _next_member := 0
+var _shadow_drop := 0.0
 @onready var sprite: Sprite2D = $Sprite
 
 func configure(info: Dictionary) -> void:
@@ -59,7 +60,11 @@ func begin_attack() -> void:
 
 # Keep the supporting character at home while the other actor advances.
 func apply_travel(home: Vector2, amount: float) -> void:
+	_shadow_drop = maxf(0,home.y-position.y)/scale.y
+	queue_redraw()
 	if companion == null: return
+	companion._shadow_drop = _shadow_drop if _active_member == 1 else 0.0
+	companion.queue_redraw()
 	var local_travel := (position-home)/scale
 	sprite.position = Vector2(36,0) - (local_travel if _active_member == 1 else Vector2.ZERO)
 	companion.position = Vector2(-36+72*amount if _active_member == 1 else -36,0) - (local_travel if _active_member == 0 else Vector2.ZERO)
@@ -72,7 +77,7 @@ func _draw() -> void:
 	var points := PackedVector2Array()
 	for index in 24:
 		var angle := TAU * index / 24.0
-		points.append(Vector2(cos(angle) * minf(62,_base_height*0.24) + sprite.position.x, sin(angle) * 7))
+		points.append(Vector2(cos(angle) * minf(62,_base_height*0.24) + sprite.position.x, sin(angle) * 7 + _shadow_drop))
 	draw_colored_polygon(points, Color(0.02, 0.025, 0.02, 0.38))
 
 func set_display_height(height: float) -> void:

@@ -8,6 +8,31 @@ const input: LiveBattleInput = {
   phase:'normal',turn:6,luck:75,skill:{name:'Scudo',cooldown:2},paused:false,outcome:'',
   cues:[{id:1,kind:'coin',at:100,duration:450,heads:true},{id:2,kind:'slot',at:0,duration:3000,reels:[5,5,5]}],
 };
+test('defender reacts at contact, including ranged releases and the finishing blow',()=>{
+  for(const [name,form,passive,contact] of [
+    ['Ugo e Cesarini','base',undefined,400],
+    ['Michele Castaldo','ssj3',undefined,645],
+    ['Michele Castaldo','base','michele-il-terzo',400],
+  ] as const){
+    const source:LiveBattleInput={...input,player:{...input.player,name},playerForm:form,outcome:'victory',cues:[
+      {id:20,kind:'attack',side:'player',at:0,duration:350,...(passive?{passive}:{})},
+      {id:21,kind:'impact',side:'enemy',at:0,duration:350},
+    ]};
+    const before=structuredClone(source);
+    assert.equal(selectGodotSnapshot(source,0).cues.find(c=>c.id===21)?.at,contact);
+    assert.equal(selectGodotSnapshot(source,contact-1).outcome,'');
+    assert.equal(selectGodotSnapshot(source,contact+120).outcome,'victory');
+    assert.ok(selectGodotSnapshot(source,contact+599).cues.some(c=>c.id===21),'reaction must survive the original cue expiry');
+    assert.deepEqual(source,before);
+  }
+  const enemyAttack:LiveBattleInput={...input,cues:[
+    {id:30,kind:'attack',side:'enemy',at:100,duration:350},
+    {id:31,kind:'impact',side:'player',at:100,duration:350},
+    {id:32,kind:'impact',side:'enemy',at:1800,duration:350},
+  ]};
+  assert.equal(selectGodotSnapshot(enemyAttack,100).cues.find(c=>c.id===31)?.at,500);
+  assert.equal(selectGodotSnapshot(enemyAttack,1800).cues.find(c=>c.id===32)?.at,1800,'unpaired damage must remain immediate');
+});
 test('scene metadata retains the real zone/boss and legacy snapshots default to forest normal',()=>{
   const scene={zoneId:'città',isBoss:false};
   const shown=selectGodotSnapshot({...input,scene},300);

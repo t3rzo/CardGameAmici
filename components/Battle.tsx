@@ -467,6 +467,7 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry, transformati
     const revealOutcome = (value: Outcome) => {
       // Settlement is already complete; let Mario's1.5s defeat remain visible before the dialog.
       if (victory && liveActiveRef.current && enemy.nome === 'Mario Postongino') later(() => setOutcome(value), 1500);
+      else if (liveActiveRef.current) later(() => setOutcome(value), GODOT_ACTION_MS);
       else setOutcome(value);
     };
     if ('training' in settled) {

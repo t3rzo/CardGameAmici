@@ -40,6 +40,9 @@ func run(tree: SceneTree) -> Array[String]:
 	movement.accept_packet(motion_packet)
 	var support_home: Vector2 = movement.fighters.player.companion.global_position
 	var lead_home: Vector2 = movement.fighters.player.sprite.global_position
+	movement._now = 120
+	movement._draw_cues()
+	if movement.fighters.player.position.y >= movement._homes.player.y-1: failures.append("Approach must lift the feet for a bound instead of sliding on the floor")
 	movement._now = 175
 	movement._draw_cues()
 	if movement.fighters.player.companion.global_position.distance_to(support_home)>0.01: failures.append("Supporting Cesarini must remain at home while Ugo attacks")
@@ -67,6 +70,24 @@ func run(tree: SceneTree) -> Array[String]:
 	if movement.fighters.player.companion._kind != "attack" or movement.fighters.player._kind != "idle": failures.append("The second attack must animate Cesarini independently")
 	if movement.fighters.player.companion.global_position.distance_to(support_home)<20: failures.append("Cesarini must advance independently toward the enemy")
 	movement.queue_free()
+	var contact = script.new()
+	tree.root.add_child(contact)
+	await tree.process_frame
+	contact.session = "contact"
+	var contact_packet := {"protocol":1,"type":"snapshot","session":"contact","revision":1,"snapshot":s.duplicate(true)}
+	contact_packet.snapshot.nowMs = 0
+	contact_packet.snapshot.cues = [{"id":40,"kind":"attack","side":"player","at":0,"duration":800},{"id":41,"kind":"impact","side":"enemy","at":400,"duration":600}]
+	contact.accept_packet(contact_packet)
+	if contact.fighters.enemy._kind == "hit": failures.append("Future impact must not start the defender reaction during wind-up")
+	contact_packet.revision = 2
+	contact_packet.snapshot.nowMs = 400
+	contact.accept_packet(contact_packet)
+	if contact.fighters.enemy._kind != "hit": failures.append("Deferred impact must start once at contact, not be discarded as already seen")
+	var strike_texture = contact.fighters.player.sprite.texture
+	contact._now = 440
+	contact._draw_cues()
+	if contact.fighters.player.sprite.texture.region != strike_texture.region: failures.append("Strike pose must hold briefly at contact before recovery")
+	contact.queue_free()
 	packet.revision = -1
 	if scene.accept_packet(packet): failures.append("Negative revisions must be rejected")
 	packet.revision = 4
@@ -81,7 +102,7 @@ func run(tree: SceneTree) -> Array[String]:
 	resume_packet.snapshot.cues = [{"id":8,"kind":"attack","side":"player","at":0,"duration":350}]
 	resumed.accept_packet(resume_packet)
 	var meta = JSON.parse_string(FileAccess.get_file_as_string("res://assets/battle/manifest.json"))
-	if resumed.fighters.player.sprite.texture.region.position.x != (meta.fighters.ugo.animations.attack.frames[17].region[0] if meta.fighters.ugo.animations.attack.frames.size() == 24 else -1): failures.append("Reconnect must restore the elapsed attack pose instead of replaying frame zero")
+	if resumed.fighters.player.sprite.texture.region.position.x != (meta.fighters.ugo.animations.attack.frames[16].region[0] if meta.fighters.ugo.animations.attack.frames.size() == 24 else -1): failures.append("Reconnect must restore the elapsed attack pose with contact hold instead of replaying frame zero")
 	resumed.queue_free()
 	var opening = script.new()
 	tree.root.add_child(opening)

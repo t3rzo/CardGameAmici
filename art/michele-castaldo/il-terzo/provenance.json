@@ -19,5 +19,5 @@
   ],
   "acceptedMasters": "../base-master and ../ss3-master (already approved)",
   "boundaries": "Frames0 and23 are byte-identical approved idle guards; no new drawings claimed for these two boundaries.",
-  "status": "needs-visual-review"
+  "status": "animation-approved-integration-authorized"
 }

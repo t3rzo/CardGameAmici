@@ -4,6 +4,8 @@ Ogni task va verificato sul codice corrente prima di implementarlo: le note potr
 
 ## Strada Godot web — richiesta del 2026-10-31, checkout dedicato
 
+-2026-11-06: Kamehameha di «Il terzo» base/SS3 approvato; integrazione del lotto dd0e396 su main/GitHub autorizzata. Bonus+33% e rilievi QA conservati; nessun nuovo deploy Vercel richiesto. Dopo la pubblicazione verificata segue il design di un solo incontro tattico.
+
 - Priorità2026-11-06: «Il terzo» di Michele → Kamehameha base/SS3,bonus+33% preservato per conferma dell'utente. Nuova azione/FX24frame e collegamento al resolver verificati localmente; revisione artistica prima dell'integrazione. Da ora le passive future hanno presentazione sprite specifica tramite eventi autorevoli,riutilizzando [standard e pipeline](docs/SPRITE-STANDARD.md),senza rifare set già accettati. Poi proposta di un singolo incontro tattico.
 
 -2026-11-06: animazioni Michele base/SS3 approvate dall'utente; integrazione autorizzata. Nuove preferenze tattiche registrate: varietà delle contromisure,cambio carta/equipaggiamento senza farming obbligatorio dopo la sconfitta,scontri normali2–4minuti. Nessuna regola tattica nuova implementata in questo lotto.

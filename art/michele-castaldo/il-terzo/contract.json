@@ -20,9 +20,10 @@
   ],
   "effectsSeparate": true,
   "animationSource": "user-approved raster24 project standard",
-  "status": "verified-local-needs-visual-review",
+  "status": "animation-approved-integration-authorized",
   "runtime": "761dd3c3bb3a50ee",
   "bonusPercent": 33,
   "bonusDecision": "User confirmed preserve33percent; presentation only",
-  "durationMs": 350
+  "durationMs": 350,
+  "approval": "User: Approvo l’animazione, integra il lotto (2026-11-06)"
 }

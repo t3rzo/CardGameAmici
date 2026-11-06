@@ -1,5 +1,5 @@
 {
-  "status": "technical-checks-pass-visual-review-pending",
+  "status": "technical-checks-pass-animation-approved",
   "nodeTests": 478,
   "typecheck": "pass",
   "build": "pass",
@@ -42,5 +42,6 @@
   },
   "artFindingsFile": "qa-findings.json",
   "artFindingsCount": 27,
-  "release": "local-only"
+  "release": "integration-authorized-github-only",
+  "visualApproval": "User approved2026-11-06; original numerical findings retained"
 }

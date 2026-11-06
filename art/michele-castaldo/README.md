@@ -27,4 +27,4 @@ Il rapporto `frames24/qa-findings.json` riporta ogni check WARN/FAIL con id,valo
 - Minor differito: nascondendo la scheda a metà trasformazione,la timeline grafica si ferma ma AudioContext può continuare il suono e terminarlo prima della ripresa. Forma/effetti/regole restano sincronizzati al clock; il motore audio non è modificato in questo lotto.
 - L'ambiente Godot sandbox emette l'errore macOS CA di sistema e non può salvare editor_settings fuori workspace; import/export e test producono gli artefatti verificati. Safari/iPhone fisici non certificati.
 
-Le animazioni di Michele restano locali fino alla revisione visiva richiesta da AGENTS.md e dal design approvato. Il rilascio pubblico precedente (duo/Matteo/mappe) è separato e già verificato.
+Revisione visiva conclusa: l'utente approva esplicitamente tutte le animazioni il2026-11-06 e autorizza l'integrazione. I WARN/FAIL e il Minor audio restano documentati; l'approvazione non modifica i risultati dei controlli. Il rilascio pubblico precedente (duo/Matteo/mappe) è separato e già verificato; esito della nuova integrazione nella risposta di rilascio.

@@ -28,6 +28,6 @@
 - [x] Generare e far approvare base e SS3 dalla foto e dai riferimenti forniti.
 - [x] Preparare master e sequenze24frame coerenti; QA,anteprima e documentazione.264pose corpo+48FX; avvisi e FAIL nel rapporto integrale,non riclassificati.
 - [x] Collegare identità/forma/ki alle regole esistenti senza cambiarle; test e browser.476Node,5suiteGodot/1043vettori,typecheck/build; renderer818cc217ce772ffa.
-- [ ] Revisione visiva dell'utente prima del rilascio di nuove animazioni.
+- [x] Revisione visiva dell'utente prima del rilascio di nuove animazioni. Approvazione esplicita delle animazioni base/SS3,trasformazione,aura e ki blast ricevuta il2026-11-06; integrazione autorizzata.
 
 Review indipendente del diff di apertura automatica: nessun rilievo Critical/Important/Minor; verificati lifecycle,pausa,StrictMode e recupero.473test/typecheck/build e browser PASS. File Desktop dirty inventariati e lasciati intatti; integrazione in checkout temporaneo.

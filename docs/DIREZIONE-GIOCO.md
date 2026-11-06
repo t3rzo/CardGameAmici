@@ -8,7 +8,7 @@ Il primo cast animato completo è Ugo/Cesarini contro Matteo Iazzetta: due corpi
 
 ## Passaggio in corso
 
-Michele Castaldo è integrato localmente nello stesso standard: identità dalla foto, gi arancione/blu, aureola, idle eretto minaccioso, trasformazione SS3 e ki blast. Undici sequenze del corpo e due effetti separati,24frame ciascuno; revisione delle animazioni prima del rilascio. Le regole di trasformazione già esistenti restano la fonte dei tempi e dei bonus. Ogni personaggio deve mantenere scala, appoggio e raccordi coerenti; il numero di frame da solo non certifica la fluidità.
+Michele Castaldo è integrato localmente nello stesso standard: identità dalla foto, gi arancione/blu, aureola, idle eretto minaccioso, trasformazione SS3 e ki blast. Undici sequenze del corpo e due effetti separati,24frame ciascuno; animazioni approvate dall’utente il2026-11-06,integrazione autorizzata. Le regole di trasformazione già esistenti restano la fonte dei tempi e dei bonus. Ogni personaggio deve mantenere scala, appoggio e raccordi coerenti; il numero di frame da solo non certifica la fluidità.
 
 ## Possibili evoluzioni
 
@@ -24,5 +24,8 @@ L'utente sceglie decisioni tattiche come centro del gioco e chiede scelte divers
 - Sopportare un debuff per preparare una combo è la risposta preferita; difesa preventiva e purificazione restano alternative interessanti.
 - Spendere una risorsa consumabile per purificarsi non deve diventare obbligatorio.
 - Preparazione e buona strategia possono compensare differenze di rarità entro una fascia di potenza; non annullano qualsiasi divario.
+- Evitare il debuff, consumarlo con una mossa meno importante o sfruttarlo attraverso una passiva devono restare strategie valide: nessuna risposta universalmente obbligata.
+- Dopo una sconfitta si deve poter riprovare cambiando carta ed equipaggiamento senza farming preliminare obbligatorio.
+- Uno scontro normale ben giocato deve durare circa2–4minuti, con poche decisioni importanti.
 
 Queste sono preferenze di design, non nuove regole già implementate. Prossima proposta consigliata: un solo nemico con intenzione leggibile e debuff riconoscibile, almeno due risposte praticabili senza consumabili obbligatori e un riepilogo che spieghi perché una scelta ha funzionato. Prima servono approvazione del design e criteri di bilanciamento; nessuna modifica a economia o salvataggi in questo lotto.

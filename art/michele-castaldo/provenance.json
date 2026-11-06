@@ -3,7 +3,7 @@
   "route": "host-image_gen",
   "model": null,
   "estimateUsd": null,
-  "approval": "Both base and SS3 masters approved by user; animation review pending.",
+  "approval": "Both masters and all completed animations explicitly approved by user2026-11-06; integration authorized.",
   "animationMethod": "24-frame raster sheets; established user-authorized exception to video route. No video generation or PixelLab.",
   "rawImages": [
     {

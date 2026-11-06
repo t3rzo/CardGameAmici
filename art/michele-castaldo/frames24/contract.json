@@ -1,5 +1,5 @@
 {
-  "status": "integrated-locally-awaiting-animation-review",
+  "status": "animations-approved-integration-authorized",
   "art_source": "host_image",
   "route": "host-image_gen",
   "model": null,
@@ -28,7 +28,7 @@
   ],
   "animationSource": "raster image sheets, user-authorized established project exception to video route",
   "effectsSeparate": true,
-  "productionRelease": "approved existing cast/maps first; Michele animations local until visual review",
+  "productionRelease": "User approved completed Michele animations2026-11-06; integration authorized; remote result verified separately.",
   "runtime": "818cc217ce772ffa",
   "bodyClips": 11,
   "separateFxClips": 2

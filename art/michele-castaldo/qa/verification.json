@@ -31,5 +31,5 @@
     "minor": 1,
     "minorDescription": "Transformation AudioContext sound can continue while hidden-tab presentation clock pauses."
   },
-  "artReview": "pending user animation approval; all WARN/FAIL retained in ../frames24/qa-findings.json"
+  "artReview": "User approved all animations2026-11-06; numeric WARN/FAIL retained unchanged."
 }

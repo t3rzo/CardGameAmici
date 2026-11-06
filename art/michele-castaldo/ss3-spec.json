@@ -1,0 +1,25 @@
+{
+  "schema": "generate2dsprite.master_spec.v1",
+  "name": "michele-castaldo-ss3",
+  "subject": "a young adult male martial artist, full body",
+  "identity": "Michele from the FIRST photograph: light olive skin, blue-grey eyes, thick dark eyebrows, wavy tousled brown hair with ash-blond highlighted tips, distinct dark moustache and short chin beard, small silver stud earrings. Recognizable slim oval face and lean athletic adult physique. Orange sleeveless martial arts gi, cobalt blue undershirt, blue fabric sash, blue wristbands and blue boots with red trim. A separate horizontal golden halo floats above his head. Transformed Super Saiyan 3: very long luminous golden spiked hair descending behind him to the calves, golden heavy brow ridge and turquoise eyes. Preserve his moustache and chin beard.",
+  "pose": "Standing menacingly at complete ease, torso upright, shoulders open, legs planted shoulder-width, both arms hanging low by his sides with relaxed loosely closed hands. Quiet intimidating confidence inspired by the supplied Hanayama standing reference, no raised boxing guard. Head and gaze turned to the opponent on the right.",
+  "facing": "right",
+  "view": "fixed eye-level side view, slight three-quarter chest, full face profile readable",
+  "class": "hero",
+  "finish": "pixel",
+  "key": "#FF00FF",
+  "genre": "the existing turn-based side-view CardGameAmici battle",
+  "pronoun": "he",
+  "identity_ref": {
+    "path": "refs/identity.jpg",
+    "what": "Michele real facial identity, eyes, hair, facial hair and earrings",
+    "copy": "facial structure, moustache, chin beard, eyes, hair texture and stud earrings; replace his clothes as specified"
+  },
+  "style_ref": {
+    "path": "../ugo-cesarini/ugo-master/master.png",
+    "what": "approved peer sprite for rendering, adult proportions, outline weight and framing only",
+    "do_not_copy": "identity, stance, clothing or hair"
+  },
+  "extra": "Exactly the approved transformed source, same body position and scale as the base. Crisp outlines; opaque golden highlights. Effects and projectiles remain separate."
+}

@@ -11,3 +11,7 @@ Errore simulato temporaneamente nel solo HTML runtime locale: messaggio error au
 Screenshot: [mobile](automatic-mobile.png),[errore](error-recovery.png),[desktop](automatic-desktop.png). Produzione e SHA registrati nel resoconto del rilascio dopo verifica remota.
 
 Primo tentativo remoto fermato prima della pubblicazione: esclusione `godot/` troppo ampia eliminava anche `tools/godot/package_core.mjs`. Corretto con pattern ancorati alla root. `vercel deploy --dry --json` prima riproduce l'esclusione,poi include il validatore; build eseguita su fixture dei295file effettivi di upload PASS. Nessuna regressione delle regole; correzione del solo packaging richiede un commit/push aggiuntivo al lotto.
+
+## Esito pubblico verificato
+
+Main06c0d7e; deploymentdpl_AXnv9jB4jdQS9XUjoSv9KVwwdmoH READY,aliashttps://gachamico.vercel.app.7routeHTTP200,20asset identici byte per byte,13bundle con arena automatica e senza i vecchi selettori. [Rapporto completo](production-verification.json). [Hub pubblico osservato](production-hub.png). Git deploymentEnabled=false; nessun file locale Desktop sovrascritto.

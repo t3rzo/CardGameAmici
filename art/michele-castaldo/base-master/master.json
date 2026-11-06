@@ -1,0 +1,176 @@
+{
+  "schema": "generate2dsprite.master.v1",
+  "tool": {
+    "name": "master_still",
+    "version": "0.4.0"
+  },
+  "created": "2026-11-05T21:39:18.085Z",
+  "name": "michele-castaldo",
+  "subject": "a young adult male martial artist, full body",
+  "identity_recap": "young adult male martial artist, full body (Michele from the FIRST photograph: light olive skin, blue-grey eyes, thick dark eyebrows, wavy tousled brown hair with ash-blond highlighted tips, distinct dark moustache and short chin beard, small silver stud earrings. Recognizable slim oval face and lean athletic adult physique. Orange sleeveless martial arts gi, cobalt blue undershirt, blue fabric sash, blue wristbands and blue boots with red trim. A separate horizontal golden halo floats above his head. Base form: his own short wavy hair, no long golden hair yet)",
+  "facing": "right",
+  "view": "fixed eye-level side view, slight three-quarter chest, full face profile readable",
+  "finish": "pixel",
+  "class": "hero",
+  "framing": {
+    "canvas": [
+      1024,
+      1024
+    ],
+    "subject_height_px": 788,
+    "top_margin_px": 138,
+    "lead_px": 0,
+    "preset": "hero",
+    "subject_bbox": [
+      355,
+      138,
+      669,
+      926
+    ],
+    "anchor": [
+      512.0,
+      926.0
+    ],
+    "opaque_area_px": 148941,
+    "width_limited": false
+  },
+  "key": "#FF00FF",
+  "files": {
+    "master": {
+      "path": "master.png",
+      "sha256": "115bf93edf3d2c54fae9a299079352584c3879e369e10a09bee3b9ad97e33025",
+      "bytes": 292316,
+      "size": [
+        1024,
+        1024
+      ]
+    },
+    "cutout": {
+      "path": "master_rgba.png",
+      "sha256": "0a519dac5c957183c16bc9a1e90151b49d7b7bb2b672e684fc71660a9afb74ed",
+      "bytes": 344236,
+      "size": [
+        1024,
+        1024
+      ]
+    },
+    "source": {
+      "path": "source.png",
+      "sha256": "ef1f3cee96718f2baecd4078479bd35ea31f3ed248f1f2bdabf113beceb01d15",
+      "bytes": 1420725,
+      "size": [
+        1254,
+        1254
+      ]
+    },
+    "spec": {
+      "path": "spec.json",
+      "sha256": "8af63b94559a705a636728ca545544da91991083931142b51d2cf65975366d32",
+      "bytes": 3110
+    },
+    "prompt": {
+      "path": "prompt.txt",
+      "sha256": "bb2593fb33650fbe11fdcc2c9e122016220c7811a20c6b041359ae2ba602536d",
+      "bytes": 3186
+    }
+  },
+  "references": [
+    {
+      "role": "identity",
+      "path": "../refs/identity.jpg",
+      "sha256": "3d6ed7b687b898b0657dbb38c2a9c3182b478dea22f86fb36449e88cc86c676c",
+      "bytes": 213399,
+      "what": "Michele real facial identity, eyes, hair, facial hair and earrings"
+    },
+    {
+      "role": "style",
+      "path": "../../ugo-cesarini/ugo-master/master.png",
+      "sha256": "bdb4f93276e9d969e07b79e1b73624fac05ba8c9692b1f64f7e23d6c5a6b3f89",
+      "bytes": 273912,
+      "what": "approved peer sprite for rendering, adult proportions, outline weight and framing only"
+    }
+  ],
+  "transform": {
+    "mapping": "master = scale * source + offset (continuous pixel coordinates: pixel i spans [i, i + 1))",
+    "source_size": [
+      1254,
+      1254
+    ],
+    "source_subject_bbox": [
+      414,
+      121,
+      817,
+      1136
+    ],
+    "crop_box": [
+      408,
+      115,
+      823,
+      1142
+    ],
+    "crop_margin_px": 6,
+    "scale": 0.7763546798029557,
+    "offset": [
+      34.153694581280774,
+      44.06108374384236
+    ],
+    "canvas": [
+      1024,
+      1024
+    ],
+    "resampler": "lanczos",
+    "premultiplied": true,
+    "alpha_floor_px": 2560,
+    "subject_parts": 2,
+    "ignored_parts": 0,
+    "ignored_px": 0,
+    "source_touches": [],
+    "key_rgb": [
+      255,
+      0,
+      255
+    ]
+  },
+  "route": "host-image_gen",
+  "provenance": {
+    "command": "prompt",
+    "run": "../master-prompt",
+    "take": null,
+    "source_name": "base-source.png",
+    "source_sha256": "ef1f3cee96718f2baecd4078479bd35ea31f3ed248f1f2bdabf113beceb01d15",
+    "media": null,
+    "media_cli_source": null,
+    "edit": null
+  },
+  "matte": {
+    "requested": "soft",
+    "key_estimate": {
+      "key": [
+        252.0,
+        4.0,
+        251.0
+      ],
+      "source": "border_median",
+      "valid": true,
+      "ring_share": 1.0,
+      "coverage": 0.8410222853058411,
+      "distance_from_declared": 6.4
+    },
+    "quality": "soft",
+    "interior_despill": true,
+    "qa": {
+      "opaque_key_px": 0,
+      "outer_ring_spill_fraction": 0.0,
+      "semitransparent_fraction": 0.02436410489008056,
+      "enclosed_key_pockets": 0,
+      "key_hued_px": 0,
+      "visible_px": 249137
+    },
+    "key_choice": {
+      "status": "ok",
+      "overlap_share": 0.0,
+      "rule": "reject a key when more than 0.5% of subject pixels have key dominance >= 40; first acceptable candidate wins"
+    }
+  },
+  "warnings": []
+}

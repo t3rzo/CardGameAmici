@@ -1,0 +1,32 @@
+{
+  "schema": "generate2dsprite.master_spec.v1",
+  "name": "michele-castaldo",
+  "subject": "a young adult male martial artist, full body",
+  "identity": "Michele from the FIRST photograph: light olive skin, blue-grey eyes, thick dark eyebrows, wavy tousled brown hair with ash-blond highlighted tips, distinct dark moustache and short chin beard, small silver stud earrings. Recognizable slim oval face and lean athletic adult physique. Orange sleeveless martial arts gi, cobalt blue undershirt, blue fabric sash, blue wristbands and blue boots with red trim. A separate horizontal golden halo floats above his head. Base form: his own short wavy hair, no long golden hair yet.",
+  "pose": "Standing menacingly at complete ease, torso upright, shoulders open, legs planted shoulder-width, both arms hanging low by his sides with relaxed loosely closed hands. Quiet intimidating confidence inspired by the supplied Hanayama standing reference, no raised boxing guard. Head and gaze turned to the opponent on the right.",
+  "recap": "young adult male martial artist, full body (Michele from the FIRST photograph: light olive skin, blue-grey eyes, thick dark eyebrows, wavy tousled brown hair with ash-blond highlighted tips, distinct dark moustache and short chin beard, small silver stud earrings. Recognizable slim oval face and lean athletic adult physique. Orange sleeveless martial arts gi, cobalt blue undershirt, blue fabric sash, blue wristbands and blue boots with red trim. A separate horizontal golden halo floats above his head. Base form: his own short wavy hair, no long golden hair yet)",
+  "facing": "right",
+  "facing_parts": null,
+  "view": "fixed eye-level side view, slight three-quarter chest, full face profile readable",
+  "class": "hero",
+  "finish": "pixel",
+  "key": "#FF00FF",
+  "genre": "the existing turn-based side-view CardGameAmici battle",
+  "pronoun": "he",
+  "identity_ref": {
+    "path": "../refs/identity.jpg",
+    "sha256": "3d6ed7b687b898b0657dbb38c2a9c3182b478dea22f86fb36449e88cc86c676c",
+    "what": "Michele real facial identity, eyes, hair, facial hair and earrings",
+    "copy": "facial structure, moustache, chin beard, eyes, hair texture and stud earrings; replace his clothes as specified"
+  },
+  "style_ref": {
+    "path": "../../ugo-cesarini/ugo-master/master.png",
+    "sha256": "bdb4f93276e9d969e07b79e1b73624fac05ba8c9692b1f64f7e23d6c5a6b3f89",
+    "what": "approved peer sprite for rendering, adult proportions, outline weight and framing only",
+    "do_not_copy": "identity, stance, clothing or hair"
+  },
+  "allowed_text": null,
+  "extra_bans": [],
+  "opaque_parts": null,
+  "extra": "Additional attached references show the orange and blue Goku Super Saiyan 3 gi and halo, and Hanayama relaxed menacing upright stance. Do not copy their faces. Base form only: short hair matching Michele photo. Full body and halo entirely in frame, ample margin. No ground shadow, no aura yet, no projectiles, no environment, no text or emblems. Crisp detailed shaded raster master designed for the established 128px body finish; do not simulate a coarse pixel grid."
+}

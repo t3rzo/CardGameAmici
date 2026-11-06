@@ -1,0 +1,143 @@
+{
+  "commit": "06c0d7ecd4dc4c400c4bf301527436b8834e3dc9",
+  "deployment": "dpl_AXnv9jB4jdQS9XUjoSv9KVwwdmoH",
+  "production": "https://gachamico.vercel.app",
+  "routes": {
+    "/": 200,
+    "/hub": 200,
+    "/gallery": 200,
+    "/collection": 200,
+    "/summon": 200,
+    "/gacha": 200,
+    "/battle": 200
+  },
+  "assets": [
+    {
+      "path": "/battle-2d/2a1c4123657fe83e/index.apple-touch-icon.png",
+      "bytes": 11944,
+      "sha256": "01d4f63e525941e06ce74f5187dad030d20a8d52a07ce365ae4e94af97a3b1f5",
+      "pass": true
+    },
+    {
+      "path": "/battle-2d/2a1c4123657fe83e/index.audio.position.worklet.js",
+      "bytes": 2973,
+      "sha256": "be33985bc7160d6bf9646f259cd86b259cd67b02ccb297ee5c44f8ac84327bc8",
+      "pass": true
+    },
+    {
+      "path": "/battle-2d/2a1c4123657fe83e/index.audio.worklet.js",
+      "bytes": 7298,
+      "sha256": "5b476a9c9ce642c0ee4256436d1bc31d9c38f868aca0f9a8e2a57c18d2dec2a3",
+      "pass": true
+    },
+    {
+      "path": "/battle-2d/2a1c4123657fe83e/index.html",
+      "bytes": 3023,
+      "sha256": "2a008719a6831a337b86ef985d709e4bbec9570bcb48994a2d79c17fc44d728d",
+      "pass": true
+    },
+    {
+      "path": "/battle-2d/2a1c4123657fe83e/index.icon.png",
+      "bytes": 5700,
+      "sha256": "ad3c35ad0facf487c618204bd98db543034fc95224eadc7f08c7a9ff38d5b3b5",
+      "pass": true
+    },
+    {
+      "path": "/battle-2d/2a1c4123657fe83e/index.js",
+      "bytes": 279815,
+      "sha256": "33c94cb3175f3333b82e2a3be5e8e86f77986f0aa2042b1631f6367a4e5bb6ba",
+      "pass": true
+    },
+    {
+      "path": "/battle-2d/2a1c4123657fe83e/index.pck",
+      "bytes": 11344644,
+      "sha256": "0cd5e30548e8df3126007420396d5547a74f322f9037f543244908e4ba8cbfaf",
+      "pass": true
+    },
+    {
+      "path": "/battle-2d/2a1c4123657fe83e/index.png",
+      "bytes": 21443,
+      "sha256": "3cb4495c0b98dfbe4b663cbf2b6836473572339beb66d902367893162a70be0e",
+      "pass": true
+    },
+    {
+      "path": "/battle-2d/2a1c4123657fe83e/index.wasm",
+      "bytes": 39514754,
+      "sha256": "fc74679e3b97f76878947fcd4fbe1268cbfa6188182a2e33bbc3f5dc9bfa57d0",
+      "pass": true
+    },
+    {
+      "path": "/images/battle-maps/foresta-normal.png",
+      "bytes": 558511,
+      "sha256": "b9a246e6499322227c0d12311b12e24e8a5089b609244302902a4a10587331ca",
+      "pass": true
+    },
+    {
+      "path": "/images/battle-maps/foresta-boss.png",
+      "bytes": 545986,
+      "sha256": "9cbede9c75b719f9e0bf6ad45fc813454b3ca42376c372047cdd357feba4c649",
+      "pass": true
+    },
+    {
+      "path": "/images/battle-maps/citta-normal.png",
+      "bytes": 530881,
+      "sha256": "7ee94e4f891f91b8e36d5cfac1705e41111695279e15ede11ce8525a78e61107",
+      "pass": true
+    },
+    {
+      "path": "/images/battle-maps/citta-boss.png",
+      "bytes": 512492,
+      "sha256": "d83920f450bd620d11e9d4602121a9bbe2c3223e3ba12e8d093bcf1c9e9887a7",
+      "pass": true
+    },
+    {
+      "path": "/images/battle-maps/torre-normal.png",
+      "bytes": 497782,
+      "sha256": "297c9e982ebd7c583139c0637323205f3402859c18ab612d3c9e65c6734ab819",
+      "pass": true
+    },
+    {
+      "path": "/images/battle-maps/torre-boss.png",
+      "bytes": 510657,
+      "sha256": "70811dfc75fea12c427031f7748b05c729e55e12f74640e174a9842e2b5a32cf",
+      "pass": true
+    },
+    {
+      "path": "/images/battle-maps/lungomare-normal.png",
+      "bytes": 498298,
+      "sha256": "83f79b886fd4755181071eac3d22ea66918a71726fa7b86bf692fb960e22105f",
+      "pass": true
+    },
+    {
+      "path": "/images/battle-maps/lungomare-boss.png",
+      "bytes": 533773,
+      "sha256": "45a85a25e7f3c5215dc79c9377933cb08fec9553553908a04c3404666cb8fa60",
+      "pass": true
+    },
+    {
+      "path": "/images/battle-maps/trono-normal.png",
+      "bytes": 388164,
+      "sha256": "ef7d9cfcec28574664217ca04094311bd98a8ff25e71ee03161f85d36eea9f34",
+      "pass": true
+    },
+    {
+      "path": "/images/battle-maps/trono-boss.png",
+      "bytes": 368015,
+      "sha256": "8e06addee339908fd425e2a5ec81311effd8cd6d06f001dcf0b6d44c3429a25f",
+      "pass": true
+    },
+    {
+      "path": "/images/battle-maps/prova-normal.png",
+      "bytes": 536036,
+      "sha256": "0db9344c08b471e2f205ae40d0deac3256dc7719e0efe40334d6f0ae8d02fe2f",
+      "pass": true
+    }
+  ],
+  "runtime": "2a1c4123657fe83e",
+  "bundles": {
+    "count": 13,
+    "retryPresent": true,
+    "ordinaryOptInAbsent": true,
+    "ordinaryOptOutAbsent": true
+  }
+}

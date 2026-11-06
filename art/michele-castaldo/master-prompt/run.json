@@ -1,0 +1,44 @@
+{
+  "schema": "generate2dsprite.master_run.v1",
+  "tool": {
+    "name": "master_still",
+    "version": "0.4.0"
+  },
+  "command": "prompt",
+  "created": "2026-11-05T21:34:22.168Z",
+  "name": "michele-castaldo",
+  "class": "hero",
+  "finish": "pixel",
+  "facing": "right",
+  "key": "#FF00FF",
+  "prompt": {
+    "path": "prompt.txt",
+    "sha256": "bb2593fb33650fbe11fdcc2c9e122016220c7811a20c6b041359ae2ba602536d",
+    "bytes": 3186
+  },
+  "spec": {
+    "path": "spec.json",
+    "sha256": "8d3ac093f4cb17aadd6c4cb41f3b7eac01a8f21a3d7a2602b9f928f9a2de08db",
+    "bytes": 2545
+  },
+  "references": [
+    {
+      "role": "identity",
+      "ordinal": "FIRST",
+      "path": "../refs/identity.jpg",
+      "sha256": "3d6ed7b687b898b0657dbb38c2a9c3182b478dea22f86fb36449e88cc86c676c",
+      "bytes": 213399
+    },
+    {
+      "role": "style",
+      "ordinal": "SECOND",
+      "path": "../../ugo-cesarini/ugo-master/master.png",
+      "sha256": "bdb4f93276e9d969e07b79e1b73624fac05ba8c9692b1f64f7e23d6c5a6b3f89",
+      "bytes": 273912
+    }
+  ],
+  "media": null,
+  "takes": [],
+  "status": "ok",
+  "warnings": []
+}

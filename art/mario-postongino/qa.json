@@ -1,0 +1,45 @@
+{
+  "route": "host-image_gen",
+  "art_source": "host_image",
+  "model": "not exposed by host tool",
+  "estimateUsd": null,
+  "billing_note": "Generation cost not exposed; adoption receipt zero counts adoption only.",
+  "source_size": [
+    1254,
+    1254
+  ],
+  "master_size": [
+    1024,
+    1024
+  ],
+  "master_body_height": 788,
+  "runtime_canvas": [
+    234,
+    234
+  ],
+  "runtime_body_height": 179,
+  "runtime_body_target": 180,
+  "runtime_palette_colors": 63,
+  "runtime_alpha_values": [
+    0,
+    255
+  ],
+  "runtime_bbox": [
+    55,
+    32,
+    179,
+    211
+  ],
+  "master_matte_qa": {
+    "opaque_key_px": 0,
+    "outer_ring_spill_fraction": 0.0,
+    "semitransparent_fraction": 0.017796911204460798,
+    "enclosed_key_pockets": 0,
+    "key_hued_px": 0,
+    "visible_px": 306851
+  },
+  "warnings": [],
+  "status": "master approved by user 2026-11-06",
+  "animations": "five 24-frame action candidates; see frames24/qa-summary.json",
+  "game_integration": false
+}

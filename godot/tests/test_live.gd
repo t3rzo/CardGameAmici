@@ -128,6 +128,33 @@ func run(tree: SceneTree) -> Array[String]:
 	var legacy_texture = maps._arena.get_node("Backdrop").texture
 	if legacy_texture.resource_path != "res://assets/battle/maps/foresta-normal.png": failures.append("Legacy scene must restore forest normal")
 	maps.queue_free()
+	var mario = script.new()
+	tree.root.add_child(mario)
+	await tree.process_frame
+	mario.session = "mario"
+	var mario_packet := {"protocol":1,"type":"snapshot","session":"mario","revision":1,"snapshot":s.duplicate(true)}
+	mario_packet.snapshot.enemy.name = "Mario Postongino"
+	mario_packet.snapshot.nowMs = 250
+	mario_packet.snapshot.cues = [{"id":30,"kind":"attack","side":"enemy","at":0,"duration":500}]
+	if not mario.accept_packet(mario_packet):
+		failures.append("Mario must accept a real host snapshot")
+	else:
+		var mario_meta: Dictionary = meta.fighters.get("mario",{})
+		if mario_meta.is_empty(): failures.append("Mario sprite metadata is missing")
+		else:
+			if not mario.fighters.enemy.sprite.texture.atlas.resource_path.ends_with("mario-fighter-24f.png"): failures.append("Mario must use his own fighter atlas")
+			if mario.fighters.enemy.sprite.texture.region != Rect2(mario_meta.animations.attack.frames[12].region[0],mario_meta.animations.attack.frames[12].region[1],200,180): failures.append("Mario must show the middle attack pose after250ms of500ms")
+			if mario_meta.animations.idle.fps != 10 or mario_meta.animations.defeat.fps != 16: failures.append("Mario idle and defeat must use the requested moderate slowdown")
+		mario._now = 499
+		mario._draw_cues()
+		if mario.fighters.enemy._kind != "attack": failures.append("Mario attack must remain visible until500ms")
+		mario._now = 500
+		mario._draw_cues()
+		if mario.fighters.enemy._kind != "idle" or mario.fighters.enemy.position != mario._homes.enemy: failures.append("Mario must recover to home and idle at500ms")
+		mario_packet.revision = 2
+		mario_packet.snapshot.enemy.name = "Unknown"
+		if mario.accept_packet(mario_packet): failures.append("Unlisted enemies must remain rejected")
+	mario.queue_free()
 	scene.queue_free()
 	await tree.process_frame
 	return failures

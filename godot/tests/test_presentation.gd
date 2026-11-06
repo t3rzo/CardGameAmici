@@ -47,7 +47,7 @@ func run(tree: SceneTree) -> Array[String]:
 			if texture == null:
 				failures.append("Fighter texture must decode")
 				continue
-			for name in (["idle", "attack", "skill", "hit", "defeat"] + (["transformation"] if identity == "michele_base" else []) if identity in ["matteo","michele_base","michele_ss3"] else ["idle", "attack", "skill", "domain", "hit", "defeat"]):
+			for name in (["idle", "attack", "skill", "hit", "defeat"] + (["transformation"] if identity == "michele_base" else []) if identity in ["matteo","mario","michele_base","michele_ss3"] else ["idle", "attack", "skill", "domain", "hit", "defeat"]):
 				var animation: Dictionary = fighter.animations.get(name, {})
 				var expected := 24
 				if animation.get("frames", []).size() != expected:
@@ -59,6 +59,9 @@ func run(tree: SceneTree) -> Array[String]:
 		var matteo: Dictionary = manifest.fighters.matteo
 		if matteo.base_height != 128 or matteo.animations.has("domain"):
 			failures.append("Matteo must use the shared body scale without gaining an enemy domain")
+		var mario: Dictionary = manifest.fighters.get("mario",{})
+		if mario.get("base_height") != 128 or mario.get("animations",{}).has("domain"):
+			failures.append("Mario must keep the shared body scale and ordinary enemy actions")
 	# Both renderers must put the foot pivot on the visible stone floor after cropping.
 	for renderer in ["res://battle/battle_scene.gd", "res://live/main.gd"]:
 		var grounded = load(renderer).new()

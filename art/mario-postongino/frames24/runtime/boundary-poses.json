@@ -1,0 +1,44 @@
+[
+  {
+    "action": "attack",
+    "frame": 0,
+    "source": "../idle-pixel/frames/00.png",
+    "reason": "shared guard at state boundary; no extra frames"
+  },
+  {
+    "action": "attack",
+    "frame": 23,
+    "source": "../idle-pixel/frames/00.png",
+    "reason": "shared guard at state boundary; no extra frames"
+  },
+  {
+    "action": "skill",
+    "frame": 0,
+    "source": "../idle-pixel/frames/00.png",
+    "reason": "shared guard at state boundary; no extra frames"
+  },
+  {
+    "action": "skill",
+    "frame": 23,
+    "source": "../idle-pixel/frames/00.png",
+    "reason": "shared guard at state boundary; no extra frames"
+  },
+  {
+    "action": "hit",
+    "frame": 0,
+    "source": "../idle-pixel/frames/00.png",
+    "reason": "shared guard at state boundary; no extra frames"
+  },
+  {
+    "action": "hit",
+    "frame": 23,
+    "source": "../idle-pixel/frames/00.png",
+    "reason": "shared guard at state boundary; no extra frames"
+  },
+  {
+    "action": "defeat",
+    "frame": 0,
+    "source": "../idle-pixel/frames/00.png",
+    "reason": "shared guard at state boundary; no extra frames"
+  }
+]

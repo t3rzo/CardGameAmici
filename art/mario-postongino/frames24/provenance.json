@@ -1,0 +1,97 @@
+{
+  "approved_master": "../master/master.json",
+  "user_approved": "2026-11-06",
+  "pipeline": "project SPRITE-STANDARD raster route; no video or external paid API",
+  "sources": [
+    {
+      "action": "idle",
+      "file": "raw/mario-idle.png",
+      "sha256": "b0d538bf9f98805b8e35babb453f7ab3197b15ec771d73ecb8b42fdb43aa5c2c",
+      "size": [
+        1536,
+        1024
+      ],
+      "prompt": "prompts/mario-idle.txt",
+      "route": "host-image_gen",
+      "art_source": "host_image",
+      "model": null,
+      "estimateUsd": null,
+      "references": [
+        "../master/master.png",
+        "guides/mario.png"
+      ]
+    },
+    {
+      "action": "attack",
+      "file": "raw/mario-attack.png",
+      "sha256": "2f746eb41c41b2a9d56f551e6a47e21a0d85cb4db658e861396b37fad97b266f",
+      "size": [
+        1536,
+        1024
+      ],
+      "prompt": "prompts/mario-attack.txt",
+      "route": "host-image_gen",
+      "art_source": "host_image",
+      "model": null,
+      "estimateUsd": null,
+      "references": [
+        "../master/master.png",
+        "guides/mario.png"
+      ]
+    },
+    {
+      "action": "skill",
+      "file": "raw/mario-skill.png",
+      "sha256": "996386151133ece8f4efc55fd367fef7c59e84192f5e1643a4918a68e4e8f45a",
+      "size": [
+        1536,
+        1024
+      ],
+      "prompt": "prompts/mario-skill.txt",
+      "route": "host-image_gen",
+      "art_source": "host_image",
+      "model": null,
+      "estimateUsd": null,
+      "references": [
+        "../master/master.png",
+        "guides/mario.png"
+      ]
+    },
+    {
+      "action": "hit",
+      "file": "raw/mario-hit.png",
+      "sha256": "11a5c7c84312a38f7441b2f04add8ac53e8c7dedb0464dcd2b3c1e610c0a6352",
+      "size": [
+        1536,
+        1024
+      ],
+      "prompt": "prompts/mario-hit.txt",
+      "route": "host-image_gen",
+      "art_source": "host_image",
+      "model": null,
+      "estimateUsd": null,
+      "references": [
+        "../master/master.png",
+        "guides/mario.png"
+      ]
+    },
+    {
+      "action": "defeat",
+      "file": "raw/mario-defeat.png",
+      "sha256": "43fe1214dd77eb272153663a96c9517027c7dcf1fec3cf1f5a8bbb5c83a3a266",
+      "size": [
+        1536,
+        1024
+      ],
+      "prompt": "prompts/mario-defeat.txt",
+      "route": "host-image_gen",
+      "art_source": "host_image",
+      "model": null,
+      "estimateUsd": null,
+      "references": [
+        "../master/master.png",
+        "guides/mario.png"
+      ]
+    }
+  ]
+}

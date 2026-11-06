@@ -24,3 +24,8 @@ Mappa dei punti d'ingresso: `lib/game/michele-passives.ts` (esito), `components/
 Riferimenti: [duo](../art/ugo-cesarini/frames24/README.md),[Matteo](../art/matteo-iazzetta/README.md).
 
 Ordine richiesto dopo Matteo: mappa,poi nemici iniziando da Michele Castaldo. Nessuna estensione automatica dell'ambito corrente.
+
+## Leggibilità dei tempi — correzione utente2026-11-06
+
+- Il numero di frame non determina la durata: nel renderer reale attacco/skill durano almeno800ms,reazione almeno600ms; cinematiche già più lunghe mantengono i propri tempi. Cue sorgente intatti,tempi più leggibili nell’adattatore di presentazione. Le azioni successive attendono il gesto per non tagliarlo.
+- Mario usa idle10fps e sconfitta16fps; il riepilogo della sua sconfitta attende1.5s dopo la risoluzione unica dei premi. Nessuna nuova percentuale,danno,ricarica o formato salvataggio. Questi tempi sono il riferimento per i prossimi sprite.

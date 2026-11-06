@@ -1,0 +1,361 @@
+{
+  "schema": "generate2dsprite.palette.v1",
+  "name": "mario-cast-extension",
+  "colors": [
+    {
+      "hex": "#030203",
+      "reserved": true
+    },
+    {
+      "hex": "#090807",
+      "reserved": true
+    },
+    {
+      "hex": "#0f0d0d",
+      "reserved": true
+    },
+    {
+      "hex": "#141311",
+      "reserved": true
+    },
+    {
+      "hex": "#1a1716",
+      "reserved": true
+    },
+    {
+      "hex": "#271812",
+      "reserved": true
+    },
+    {
+      "hex": "#242021",
+      "reserved": true
+    },
+    {
+      "hex": "#2b272b",
+      "reserved": true
+    },
+    {
+      "hex": "#332c32",
+      "reserved": true
+    },
+    {
+      "hex": "#3f2a1f",
+      "reserved": true
+    },
+    {
+      "hex": "#363136",
+      "reserved": true
+    },
+    {
+      "hex": "#3b333c",
+      "reserved": true
+    },
+    {
+      "hex": "#493329",
+      "reserved": true
+    },
+    {
+      "hex": "#403541",
+      "reserved": true
+    },
+    {
+      "hex": "#403d45",
+      "reserved": true
+    },
+    {
+      "hex": "#573a2b",
+      "reserved": true
+    },
+    {
+      "hex": "#43414a",
+      "reserved": true
+    },
+    {
+      "hex": "#69422e",
+      "reserved": true
+    },
+    {
+      "hex": "#504e53",
+      "reserved": true
+    },
+    {
+      "hex": "#2a5594",
+      "reserved": true
+    },
+    {
+      "hex": "#6e5242",
+      "reserved": true
+    },
+    {
+      "hex": "#8a4524",
+      "reserved": true
+    },
+    {
+      "hex": "#63666f",
+      "reserved": true
+    },
+    {
+      "hex": "#84624c",
+      "reserved": true
+    },
+    {
+      "hex": "#a0532c",
+      "reserved": true
+    },
+    {
+      "hex": "#6f7584",
+      "reserved": true
+    },
+    {
+      "hex": "#b36032",
+      "reserved": true
+    },
+    {
+      "hex": "#9f6e4e",
+      "reserved": true
+    },
+    {
+      "hex": "#8c7b69",
+      "reserved": true
+    },
+    {
+      "hex": "#7d808b",
+      "reserved": true
+    },
+    {
+      "hex": "#c56d3c",
+      "reserved": true
+    },
+    {
+      "hex": "#8d9096",
+      "reserved": true
+    },
+    {
+      "hex": "#d6733e",
+      "reserved": true
+    },
+    {
+      "hex": "#a48e77",
+      "reserved": true
+    },
+    {
+      "hex": "#da7c40",
+      "reserved": true
+    },
+    {
+      "hex": "#c78a5d",
+      "reserved": true
+    },
+    {
+      "hex": "#df8445",
+      "reserved": true
+    },
+    {
+      "hex": "#a0a1a5",
+      "reserved": true
+    },
+    {
+      "hex": "#bfa78a",
+      "reserved": true
+    },
+    {
+      "hex": "#ea995e",
+      "reserved": true
+    },
+    {
+      "hex": "#b6b4b7",
+      "reserved": true
+    },
+    {
+      "hex": "#fba96c",
+      "reserved": true
+    },
+    {
+      "hex": "#fcb370",
+      "reserved": true
+    },
+    {
+      "hex": "#e4c7a3",
+      "reserved": true
+    },
+    {
+      "hex": "#cfced1",
+      "reserved": true
+    },
+    {
+      "hex": "#dbd9dc",
+      "reserved": true
+    },
+    {
+      "hex": "#efdbc0",
+      "reserved": true
+    },
+    {
+      "hex": "#f8f0e2",
+      "reserved": true
+    },
+    {
+      "hex": "#000000",
+      "reserved": true
+    },
+    {
+      "hex": "#220a0c",
+      "reserved": true
+    },
+    {
+      "hex": "#3c1a16",
+      "reserved": true
+    },
+    {
+      "hex": "#262919",
+      "reserved": true
+    },
+    {
+      "hex": "#582623",
+      "reserved": true
+    },
+    {
+      "hex": "#414131",
+      "reserved": true
+    },
+    {
+      "hex": "#625257",
+      "reserved": true
+    },
+    {
+      "hex": "#81494b",
+      "reserved": true
+    },
+    {
+      "hex": "#9c8255",
+      "reserved": true
+    },
+    {
+      "hex": "#b37c52",
+      "reserved": true
+    },
+    {
+      "hex": "#c49b65",
+      "reserved": true
+    },
+    {
+      "hex": "#dbac74",
+      "reserved": true
+    },
+    {
+      "hex": "#d9c080",
+      "reserved": true
+    },
+    {
+      "hex": "#fbc783",
+      "reserved": true
+    },
+    {
+      "hex": "#fbd68f",
+      "reserved": true
+    },
+    {
+      "hex": "#fceba2",
+      "reserved": true
+    },
+    {
+      "hex": "#190502"
+    },
+    {
+      "hex": "#131802"
+    },
+    {
+      "hex": "#380b04"
+    },
+    {
+      "hex": "#1d2207"
+    },
+    {
+      "hex": "#1d1c3b"
+    },
+    {
+      "hex": "#50180b"
+    },
+    {
+      "hex": "#662b17"
+    },
+    {
+      "hex": "#3f4516"
+    },
+    {
+      "hex": "#6f331e"
+    },
+    {
+      "hex": "#7e321b"
+    },
+    {
+      "hex": "#7b3c23"
+    },
+    {
+      "hex": "#595f20"
+    },
+    {
+      "hex": "#696249"
+    },
+    {
+      "hex": "#8a5433"
+    },
+    {
+      "hex": "#7c7255"
+    },
+    {
+      "hex": "#7a7f29"
+    },
+    {
+      "hex": "#b55a69"
+    },
+    {
+      "hex": "#6b87ad"
+    },
+    {
+      "hex": "#9d9562"
+    },
+    {
+      "hex": "#9b9d30"
+    },
+    {
+      "hex": "#84a1bf"
+    },
+    {
+      "hex": "#ab9d81"
+    },
+    {
+      "hex": "#eb7f73"
+    },
+    {
+      "hex": "#db946e"
+    },
+    {
+      "hex": "#99b0b8"
+    },
+    {
+      "hex": "#b9b27e"
+    },
+    {
+      "hex": "#95b7d6"
+    },
+    {
+      "hex": "#c2c23c"
+    },
+    {
+      "hex": "#c9bca3"
+    },
+    {
+      "hex": "#acc7dc"
+    },
+    {
+      "hex": "#f6ebc3"
+    },
+    {
+      "hex": "#fefde5"
+    }
+  ],
+  "transparent_index": 255,
+  "locked": false,
+  "source": "palette_tool build: OKLab k-means++ of 120 image(s), 96 colours, seed 0, extending palette.json"
+}

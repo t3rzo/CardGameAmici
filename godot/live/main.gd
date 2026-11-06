@@ -23,6 +23,7 @@ var _callback
 var _listener
 var _outcome := ""
 var _player_key := "ugo"
+var _enemy_key := "matteo"
 var _aura: Sprite2D
 var _blast: Sprite2D
 var _beam: Sprite2D
@@ -102,7 +103,7 @@ func accept_packet(packet: Dictionary) -> bool:
 	if not (revision is int or revision is float) or not is_finite(float(revision)) or float(revision) != floorf(float(revision)) or revision <= _revision: return false
 	var s = packet.get("snapshot")
 	if not s is Dictionary or not s.get("player") is Dictionary or not s.get("enemy") is Dictionary: return false
-	if not s.player.get("name") in ["Ugo e Cesarini","Michele Castaldo"] or s.enemy.get("name") != "Matteo Iazzetta": return false
+	if not s.player.get("name") in ["Ugo e Cesarini","Michele Castaldo"] or not s.enemy.get("name") in ["Matteo Iazzetta","Mario Postongino"]: return false
 	var form = s.get("playerForm","base")
 	if not form in ["base","charging","ssj3"]: return false
 	var is_michele: bool = s.player.name == "Michele Castaldo"
@@ -149,6 +150,13 @@ func accept_packet(packet: Dictionary) -> bool:
 		if player_key == "ugo": fighters.player.add_partner(_meta.fighters.cesarini)
 		_player_key = player_key
 		_pose_cues.erase("player")
+		_attack = {}
+		layout_for_size(get_viewport_rect().size)
+	var enemy_key: String = "mario" if s.enemy.name == "Mario Postongino" else "matteo"
+	if enemy_key != _enemy_key:
+		fighters.enemy.configure(_meta.fighters[enemy_key])
+		_enemy_key = enemy_key
+		_pose_cues.erase("enemy")
 		_attack = {}
 		layout_for_size(get_viewport_rect().size)
 	set_hidden(_hidden)

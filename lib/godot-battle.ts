@@ -25,15 +25,17 @@ export function recordGodotOutcome(current:LiveBattleInput['outcome'],settled:bo
 }
 
 export function supportsGodotBattle(cardName:string,enemyName:string,zoneId:string) {
-  return ['Ugo e Cesarini','Michele Castaldo'].includes(cardName)&&enemyName==='Matteo Iazzetta'&&['foresta','città'].includes(zoneId);
+  return ['Ugo e Cesarini','Michele Castaldo'].includes(cardName)&&['Matteo Iazzetta','Mario Postongino'].includes(enemyName)&&['foresta','città'].includes(zoneId);
 }
 const fighter=(f:LiveFighter):LiveFighter=>({name:f.name,hp:Math.max(0,f.hp),maxHp:f.maxHp,attack:f.attack,defense:f.defense,speed:f.speed});
+export const GODOT_ACTION_MS=800;
+const displayDuration=(cue:LiveCue)=>cue.kind==='attack'||cue.kind==='skill'?Math.max(cue.duration,GODOT_ACTION_MS):cue.kind==='impact'?Math.max(cue.duration,600):cue.duration;
 /** Select only currently displayed data; never receive a save/store or calculate an outcome. */
 export function selectGodotSnapshot(input:LiveBattleInput,nowMs:number):LiveBattleSnapshot {
   return {playerForm:input.playerForm??'base',scene:input.scene?{...input.scene}:{zoneId:'foresta',isBoss:false},player:fighter(input.player),enemy:fighter(input.enemy),phase:input.phase,turn:input.turn,luck:input.luck,
     skill:{name:input.skill.name,cooldown:input.skill.cooldown},paused:input.paused,outcome:input.outcome,nowMs,
-    cues:input.cues.slice(-24).filter(c=>nowMs>=c.at&&nowMs-c.at<=Math.max(c.duration,600)).map(c=>{
-      const shown:DisplayCue={id:c.id,kind:c.kind,at:c.at,duration:c.duration};
+    cues:input.cues.slice(-24).filter(c=>nowMs>=c.at&&nowMs-c.at<=Math.max(displayDuration(c),600)).map(c=>{
+      const shown:DisplayCue={id:c.id,kind:c.kind,at:c.at,duration:displayDuration(c)};
       if(c.side)shown.side=c.side;
       if(c.kind==='attack'&&c.side==='player'&&input.player.name==='Michele Castaldo'&&'passive' in c&&c.passive==='michele-il-terzo')shown.passive=c.passive;
       if('face' in c&&c.face!==undefined)shown.face=c.face;

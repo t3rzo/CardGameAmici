@@ -3,7 +3,7 @@
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import GodotBattleView from './GodotBattleView';
-import { PauseReasons, recordGodotOutcome, selectGodotSnapshot, supportsGodotBattle, type LiveCue, type LiveBattleInput } from '@/lib/godot-battle';
+import { GODOT_ACTION_MS, PauseReasons, recordGodotOutcome, selectGodotSnapshot, supportsGodotBattle, type LiveCue, type LiveBattleInput } from '@/lib/godot-battle';
 import { BattleTimeline } from '@/lib/battle-timeline';
 import { createUgoPassives, ugoStats, ugoCritChance, beginUgoTurn, rollUgoDie, recordUgoHit, recoverUgoDamage, useUltima, canUseUltima, markUgoAction, ugoPhase, ugoTurns, isUgoDomain, isUgoJackpot, isUgoRest } from '@/lib/game/ugo-cesarini-passives';
 import { createUgoAudio } from '@/lib/ugo-audio';
@@ -144,6 +144,7 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry, transformati
   const [skillKeys] = useState<readonly string[]>(() => CARD_SKILLS[name] ?? randomSkillKeys());
   const liveSession = useId();
   const [liveActive,setLiveActive] = useState(false);
+  const liveActiveRef = useRef(false);
   const pauseReasons = useRef(new PauseReasons());
   const liveCues = useRef<LiveCue[]>([]);
   const b = useRef({
@@ -463,18 +464,23 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry, transformati
     b.current.actionsRemaining = 0;
     render();
     const settled = applyBattleOutcome(game, enemy, zone, victory);
+    const revealOutcome = (value: Outcome) => {
+      // Settlement is already complete; let Mario's1.5s defeat remain visible before the dialog.
+      if (victory && liveActiveRef.current && enemy.nome === 'Mario Postongino') later(() => setOutcome(value), 1500);
+      else setOutcome(value);
+    };
     if ('training' in settled) {
       addLog('Prova conclusa. Nessuna ricompensa, perdita di XP o modifica alle giornaliere.');
-      setOutcome({ training: true, victory, next: null });
+      revealOutcome({ training: true, victory, next: null });
     } else if (settled.victory) {
       playBattleSound('victory');
       const r = settled.result;
       addLog(`🏆 VITTORIA! +${r.xpGain} XP, +${r.ffGain} Fragment${r.potion ? ' 🧪 +1 Pozione' : ''}${r.drop ? ` 🎁 ${r.drop.nome}` : ''}`);
-      setOutcome({ victory: true, result: r, next: nextZone(r.save.level, zone.id) });
+      revealOutcome({ victory: true, result: r, next: nextZone(r.save.level, zone.id) });
     } else {
       if (!ugoDeath.current) playBattleSound('defeat');
       addLog(`💀 SCONFITTO! Perdi ${settled.lostXp} XP.`);
-      setOutcome({ victory: false, next: null });
+      revealOutcome({ victory: false, next: null });
     }
   }
 
@@ -660,7 +666,9 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry, transformati
       // La continuazione apre il turno una sola volta, dopo la sequenza.
     } else if (b.current.duo) {
       // Mostra il recupero in attesa durante l'impatto, poi apre un solo turno.
-      later(() => { beginPlayerTurn(); render(); }, 650);
+      later(() => { beginPlayerTurn(); render(); }, liveActiveRef.current ? GODOT_ACTION_MS : 650);
+    } else if (liveActiveRef.current) {
+      later(() => { beginPlayerTurn(); render(); }, GODOT_ACTION_MS);
     } else beginPlayerTurn();
     render();
   }
@@ -724,10 +732,10 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry, transformati
         if (b.current.over || b.current.playerHp <= 0 || b.current.enemyHp <= 0) return;
         b.current.playerTurn = true;
         render();
-      }, 350);
+      }, liveActiveRef.current ? GODOT_ACTION_MS : 350);
     } else {
       if (b.current.rapidity === 'active') b.current.rapidity = null;
-      later(enemyTurn, 700);
+      later(enemyTurn, liveActiveRef.current ? GODOT_ACTION_MS + 100 : 700);
     }
     render();
   }
@@ -933,7 +941,7 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry, transformati
         <BattleScenery zone={zone.id} isBoss={rewards.isBoss} />
         {b.current.ugo && !liveActive && <UgoFeverCanvas events={ugoEvents.current} phase={ugoPhase(b.current.ugo)} charge={b.current.ugo.charge} luck={b.current.ugo.luck} turns={ugoTurns(b.current.ugo)} turn={b.current.ugo.turn} getTime={() => ugoClock.current?.now() ?? 0} over={over} />}
         <div className="rs-arena-heading"><span className="rs-arena-rule"><Glyph name="sword" size={16} />Duello a turni</span><div className="rs-turn-status" role="status" data-ready={ready}><span />{turnText}</div><span className="rs-arena-rule">{player.speed >= enemy.stats.speed ? 'Prima mossa: tua' : 'Prima mossa: nemico'}</span></div>
-        {supportsGodotBattle(name,enemy.nome,zone.id)&&<GodotBattleView session={liveSession} getSnapshot={liveSnapshot} getNow={()=>ugoClock.current?.now()??0} onPauseChange={pauseLive} onActiveChange={setLiveActive} />}
+        {supportsGodotBattle(name,enemy.nome,zone.id)&&<GodotBattleView session={liveSession} getSnapshot={liveSnapshot} getNow={()=>ugoClock.current?.now()??0} onPauseChange={pauseLive} onActiveChange={active=>{liveActiveRef.current=active;setLiveActive(active);}} />}
         <div className="rs-duel">
           <article className={`rs-fighter rs-fighter-player${shaking === 'player' ? ' is-hit' : ''}${shaking === 'enemy' ? ' is-attacking' : ''}`} data-confusion={popups.some(p => p.side === 'player' && p.tone === 'confusion')} data-healing={popups.some(p => p.side === 'player' && p.tone === 'heal')}>
             {b.current.ugo && <UgoHakariAura phase={ugoPresentationPhase} over={over} getTime={() => ugoClock.current?.now() ?? 0} />}

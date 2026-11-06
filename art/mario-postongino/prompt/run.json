@@ -1,0 +1,44 @@
+{
+  "schema": "generate2dsprite.master_run.v1",
+  "tool": {
+    "name": "master_still",
+    "version": "0.4.0"
+  },
+  "command": "prompt",
+  "created": "2026-11-06T10:45:03.975Z",
+  "name": "mario-postongino",
+  "class": "mob",
+  "finish": "pixel",
+  "facing": "left",
+  "key": "#FF00FF",
+  "prompt": {
+    "path": "prompt.txt",
+    "sha256": "aebd12fd3305ac62889f8d9f768c278ae74f58bc7c152509b6f12090709c018f",
+    "bytes": 3476
+  },
+  "spec": {
+    "path": "spec.json",
+    "sha256": "96af27c7689206085ca6d006f74530cb12ae780253f45d45586a30a33c0339fe",
+    "bytes": 2741
+  },
+  "references": [
+    {
+      "role": "identity",
+      "ordinal": "FIRST",
+      "path": "../refs/identity.png",
+      "sha256": "3b8e8b39714f43bd23938e7c7d1205b5bfd67569f02ea366502155d6d8daf116",
+      "bytes": 2873070
+    },
+    {
+      "role": "style",
+      "ordinal": "SECOND",
+      "path": "../refs/matteo-style.png",
+      "sha256": "73de72d6c202b94660b2c4677304b85da4b9baca19bc2e67b07535a2cf66c3eb",
+      "bytes": 372583
+    }
+  ],
+  "media": null,
+  "takes": [],
+  "status": "ok",
+  "warnings": []
+}

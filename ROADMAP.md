@@ -1,5 +1,7 @@
 # Roadmap del Gacha Game
 
+- Priorità corrente2026-11-06: Mario approvato → integrazione/rilascio con attacchi800ms e reazioni600ms per gli sprite2D; mantenere i gesti leggibili anche con pochi frame. Poi prossimo nemico,senza anticiparne il design.
+
 Ogni task va verificato sul codice corrente prima di implementarlo: le note potrebbero non riflettere più lo stato del repository.
 
 ## Strada Godot web — richiesta del 2026-10-31, checkout dedicato

@@ -21,7 +21,24 @@ test('only completed cast pairs in forest/city support2D',()=>{
   assert.equal(supportsGodotBattle('Ugo e Cesarini','Matteo Iazzetta','città'),true);
   assert.equal(supportsGodotBattle('Michele Castaldo','Matteo Iazzetta','foresta'),true);
   assert.equal(supportsGodotBattle('Michele Castaldo','Matteo Iazzetta','città'),true);
-  for(const args of [['Ugo e Cesarini','Mario Postongino','foresta'],['Michele Castaldo','Mario Postongino','foresta'],['Ugo e Cesarini','Matteo Iazzetta','prova']])assert.equal(supportsGodotBattle(...args as [string,string,string]),false);
+  for(const card of ['Ugo e Cesarini','Michele Castaldo'])for(const zone of ['foresta','città'])assert.equal(supportsGodotBattle(card,'Mario Postongino',zone),true);
+  for(const args of [['Antonio Marino','Mario Postongino','foresta'],['Ugo e Cesarini','Unknown','foresta'],['Ugo e Cesarini','Matteo Iazzetta','prova']])assert.equal(supportsGodotBattle(...args as [string,string,string]),false);
+});
+test('sprite body gestures stay readable without changing source events or cinematic timings',()=>{
+  const cues:LiveBattleInput['cues']=[
+    {id:10,kind:'attack',side:'enemy',at:0,duration:350},
+    {id:11,kind:'impact',side:'enemy',at:0,duration:350},
+    {id:12,kind:'skill',side:'enemy',at:0,duration:350},
+    {id:13,kind:'attack',side:'player',at:0,duration:350},
+    {id:14,kind:'domain',at:0,duration:2500},
+  ];
+  const source={...input,enemy:{...input.enemy,name:'Mario Postongino'},cues};
+  const before=structuredClone(source);
+  assert.deepEqual(selectGodotSnapshot(source,450).cues.map(c=>c.duration),[800,600,800,800,2500]);
+  assert.deepEqual(source,before);
+  assert.equal(selectGodotSnapshot({...input,cues},450).cues[0].duration,800);
+  assert.equal(selectGodotSnapshot(source,750).cues.find(c=>c.id===10)?.duration,800);
+  assert.equal(selectGodotSnapshot(source,801).cues.some(c=>c.id===10),false);
 });
 test('Michele visual form and transformation cue follow authoritative state without leaking passive internals',()=>{
   const before=structuredClone(input);

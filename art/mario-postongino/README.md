@@ -1,4 +1,4 @@
-# Mario Postongino — master approvato, animazioni in revisione
+# Mario Postongino — sprite integrati e tempi leggibili
 
 Master approvato esplicitamente dall'utente il 2026-11-06. Berretto verde, volto maturo rasato, felpa bianca con ortensie azzurre sopra camicia/cravatta, pantaloni e scarponi marroni, piccola patch USA. Nemico della prima isola rivolto a sinistra. La nuova richiesta riguarda le animazioni di questo solo personaggio.
 
@@ -19,4 +19,12 @@ I **21WARN/4FAIL artistici non sono accettati automaticamente**. Comprendono `sa
 
 Riproduzione con Pillow/NumPy/SciPy già disponibili: `python art/mario-postongino/frames24/build_bundle.py`, poi `python art/mario-postongino/frames24/review_bundle.py`. La prima elaborazione idle è documentata anche in `scale-profile.json` e `idle-keyed/pipeline-meta.json`; gli intermedi si possono rigenerare. I comandi successivi sono in `frames24/commands.json`.
 
-**Stato:** asset locali pronti per revisione, non integrati nel renderer del gioco. Nessun codice applicativo, regola, salvataggio, altro personaggio o pacchetto pubblico modificato. Test/build del prodotto e prove browser/dispositivi non eseguiti: appartengono al successivo collegamento nel gioco, dopo la revisione artistica. Nessun merge/push/deploy.
+**Stato della prima consegna (superato dall’integrazione sotto):** asset locali pronti per revisione, non integrati nel renderer del gioco. Nessun codice applicativo, regola, salvataggio, altro personaggio o pacchetto pubblico modificato. Test/build del prodotto e prove browser/dispositivi non eseguiti: appartengono al successivo collegamento nel gioco, dopo la revisione artistica. Nessun merge/push/deploy.
+
+## Integrazione e rilascio richiesti2026-11-06
+
+Utente richiede esplicitamente di procedere al deploy e conclude che le animazioni sono ancora troppo veloci. Mario è ora collegato al renderer reale con Ugo/Cesarini e Michele in Foresta/Città. Gli altri atlas e le loro definizioni rimangono identici. L’adattatore rende attacco/skill di tutti gli sprite almeno800ms e reazione600ms; gli eventi originali e le cinematiche più lunghe restano intatti. Le attese UI evitano che il gesto successivo tagli quello corrente. Mario idle10fps,KO16fps; il riepilogo attende1.5s dopo il settlement unico e immediato.
+
+479test Node,typecheck/build,6suiteGodot/1043vettori,export Integrated Web e pacchetto9file`a0b29a18a7be8e31` PASS. Browser con componente reale e salvataggio in memoria: Mario presente,attacco/risposta,premio+35XP/+10FF e saldo1000→1010 prima del dialogo; screenshot e rapporto in `qa/`. I21WARN/4FAIL artistici restano integralmente documentati. Nessun telefono fisico verificato. Rilascio manuale autorizzato sul progetto esistente; esiti remoti nel rapporto post-rilascio e nella risposta,senza secondo push di sole note.
+
+Revisione indipendente del codice: nessun Critical/Important. Corretto il Minor della fixture QA, il cui override del ritardo nemico doveva seguire la nuova espressione dei tempi.

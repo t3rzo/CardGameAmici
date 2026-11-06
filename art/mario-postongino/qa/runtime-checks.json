@@ -1,0 +1,93 @@
+{
+  "node_tests": {
+    "passed": 479,
+    "failed": 0
+  },
+  "typecheck": "pass",
+  "build": "pass",
+  "godot_suites": [
+    "shell",
+    "rules",
+    "presentation",
+    "live",
+    "michele",
+    "passive_sprite"
+  ],
+  "rule_vectors": 1043,
+  "runtime": {
+    "version": 1,
+    "id": "a0b29a18a7be8e31",
+    "entry": "/battle-2d/a0b29a18a7be8e31/index.html",
+    "files": {
+      "index.apple-touch-icon.png": {
+        "sha256": "01d4f63e525941e06ce74f5187dad030d20a8d52a07ce365ae4e94af97a3b1f5",
+        "bytes": 11944
+      },
+      "index.audio.position.worklet.js": {
+        "sha256": "be33985bc7160d6bf9646f259cd86b259cd67b02ccb297ee5c44f8ac84327bc8",
+        "bytes": 2973
+      },
+      "index.audio.worklet.js": {
+        "sha256": "5b476a9c9ce642c0ee4256436d1bc31d9c38f868aca0f9a8e2a57c18d2dec2a3",
+        "bytes": 7298
+      },
+      "index.html": {
+        "sha256": "1e52e9a959f709466858ad0f9e21007a41b39d9688279f738d54a05b989b1ae0",
+        "bytes": 3023
+      },
+      "index.icon.png": {
+        "sha256": "ad3c35ad0facf487c618204bd98db543034fc95224eadc7f08c7a9ff38d5b3b5",
+        "bytes": 5700
+      },
+      "index.js": {
+        "sha256": "33c94cb3175f3333b82e2a3be5e8e86f77986f0aa2042b1631f6367a4e5bb6ba",
+        "bytes": 279815
+      },
+      "index.pck": {
+        "sha256": "fc48ef4e437ad3cbf7f3827d4b305ec0f601ac7220843c916cc0f51e28df0f77",
+        "bytes": 12926588
+      },
+      "index.png": {
+        "sha256": "3cb4495c0b98dfbe4b663cbf2b6836473572339beb66d902367893162a70be0e",
+        "bytes": 21443
+      },
+      "index.wasm": {
+        "sha256": "fc74679e3b97f76878947fcd4fbe1268cbfa6188182a2e33bbc3f5dc9bfa57d0",
+        "bytes": 39514754
+      }
+    }
+  },
+  "presentation_ms": {
+    "attack": 800,
+    "skill": 800,
+    "impact": 600,
+    "mario_result_reveal_after_settlement": 1500
+  },
+  "mario_fps": {
+    "idle": 10,
+    "defeat": 16
+  },
+  "prior_fighter_metadata_unchanged": true,
+  "prior_effect_metadata_unchanged": true,
+  "browser": {
+    "fixture": "real Battle component, in-memory synthetic save",
+    "observed": [
+      "Mario appears in actual Godot renderer",
+      "attacks and enemy reply",
+      "settlement+35XP/+10FF, balance1000to1010 before result dialog",
+      "commands disabled during sequence"
+    ],
+    "screenshot": "in-game.jpg",
+    "no_personal_save_touched": true
+  },
+  "artist_findings_preserved": {
+    "warn": 21,
+    "fail": 4,
+    "file": "../frames24/WARNINGS.md"
+  },
+  "limits": [
+    "physical Safari/iPhone/Android not tested",
+    "no new sprite regeneration",
+    "remote release verification follows push/deploy"
+  ]
+}

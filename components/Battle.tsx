@@ -3,7 +3,7 @@
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import GodotBattleView from './GodotBattleView';
-import { GODOT_ACTION_MS, PauseReasons, recordGodotOutcome, selectGodotSnapshot, supportsGodotBattle, type LiveCue, type LiveBattleInput } from '@/lib/godot-battle';
+import { GODOT_ACTION_MS, godotAttackContact, godotResultDelay, PauseReasons, recordGodotOutcome, selectGodotSnapshot, supportsGodotBattle, type LiveCue, type LiveBattleInput } from '@/lib/godot-battle';
 import { BattleTimeline } from '@/lib/battle-timeline';
 import { createUgoPassives, ugoStats, ugoCritChance, beginUgoTurn, rollUgoDie, recordUgoHit, recoverUgoDamage, useUltima, canUseUltima, markUgoAction, ugoPhase, ugoTurns, isUgoDomain, isUgoJackpot, isUgoRest } from '@/lib/game/ugo-cesarini-passives';
 import { createUgoAudio } from '@/lib/ugo-audio';
@@ -248,24 +248,37 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry, transformati
     ugoEvents.current.push({ ...data, id: ++seq.current, kind, duration, at: ugoClock.current.now() });
     if (ugoEvents.current.length > 18) ugoEvents.current.shift();
   };
+  function liveImpactDelay() {
+    if(!liveActiveRef.current)return 0;
+    const snapshot=liveSnapshot();
+    const attack=snapshot.cues.findLast(c=>c.kind==='attack');
+    return attack?Math.max(0,godotAttackContact(attack,name,snapshot.playerForm)-snapshot.nowMs):0;
+  }
   const playBattleSound = (cue: keyof typeof COMBAT_SOUNDS) => {
+    const play = () => {
     if (b.current.ugo) {
       if (cue==='hit') ugoAudio.current?.play('battle-hit');
       if (cue==='skill') ugoAudio.current?.play('battle-skill');
       if (cue==='victory') ugoAudio.current?.play('battle-victory');
       if (cue==='defeat') ugoAudio.current?.play('battle-defeat');
     } else combatAudio.current?.play(cue);
+    };
+    const delay=cue==='hit'?liveImpactDelay():liveActiveRef.current&&(cue==='victory'||cue==='defeat')?godotResultDelay(liveSnapshot(),cue==='victory'&&enemy.nome==='Mario Postongino'?1500:GODOT_ACTION_MS):0;
+    if(delay)later(play,delay);else play();
   };
   const addLog = (text: string) => setLog((l) => [{ id: ++seq.current, text }, ...l].slice(0, 10));
   const popup = (side: Popup['side'], text: string, tone: Popup['tone']) => {
     const id = ++seq.current;
-    setPopups((p) => [...p, { id, side, text, tone }]);
-    later(() => setPopups((p) => p.filter((x) => x.id !== id)), 1100);
+    const show=()=>{
+      setPopups((p) => [...p, { id, side, text, tone }]);
+      later(() => setPopups((p) => p.filter((x) => x.id !== id)), 1100);
+    };
+    const delay=liveImpactDelay();if(delay)later(show,delay);else show();
   };
   const hit = (side: 'player' | 'enemy') => {
     emitLive('impact',side);
-    setShaking(side);
-    later(() => setShaking(null), 350);
+    const show=()=>{setShaking(side);later(() => setShaking(null),350);};
+    const delay=liveImpactDelay();if(delay)later(show,delay);else show();
   };
 
   const skill: SkillDef | null = skillKeys.length ? SKILLS[skillKeys[b.current.skillIdx % skillKeys.length]] ?? null : null;
@@ -384,7 +397,8 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry, transformati
       atkGain: gain.attackGain,
       luckGain: gain.luckGain,
     });
-    ugoAudio.current?.play(critical ? "critical" : "normal", 120);
+    const impactSound=()=>ugoAudio.current?.play(critical ? "critical" : "normal",liveActiveRef.current?0:120);
+    const delay=liveImpactDelay();if(delay)later(impactSound,delay);else impactSound();
     addLog(
       `Volontà Ludopatica: ATK +${gain.attackGain}%, Fortuna +${gain.luckGain}%${gain.healed ? `, recupero ${gain.healed} HP` : ""}.`,
     );
@@ -465,8 +479,8 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry, transformati
     render();
     const settled = applyBattleOutcome(game, enemy, zone, victory);
     const revealOutcome = (value: Outcome) => {
-      // Settlement is already complete; let Mario's1.5s defeat remain visible before the dialog.
-      if (victory && liveActiveRef.current && enemy.nome === 'Mario Postongino') later(() => setOutcome(value), 1500);
+      // Settlement is complete; the dialog waits for contact and the full defeat.
+      if (liveActiveRef.current) later(() => setOutcome(value),godotResultDelay(liveSnapshot(),victory&&enemy.nome==='Mario Postongino'?1500:GODOT_ACTION_MS));
       else setOutcome(value);
     };
     if ('training' in settled) {
@@ -767,7 +781,10 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry, transformati
     const dmg = applyStepanAttack(direct.damage);
     const { isCrit } = hitResult;
     b.current.guaranteedCrit = false;
-    if (!b.current.ugo) combatAudio.current?.play('attack');
+    if (!b.current.ugo) {
+      const delay=Math.max(0,liveImpactDelay()-120);
+      if(delay)later(()=>combatAudio.current?.play('attack'),delay);else combatAudio.current?.play('attack');
+    }
     settleUgoHit(isCrit);
     hit('enemy');
     popup('enemy', `-${dmg}${isCrit ? '!' : ''}`, isCrit ? 'crit' : 'normal');

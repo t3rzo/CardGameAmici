@@ -164,8 +164,22 @@ func accept_packet(packet: Dictionary) -> bool:
 	var stage: Dictionary = s.get("scene",{"zoneId":"foresta","isBoss":false})
 	if _arena.show_scene(stage.zoneId,stage.isBoss,s.phase if s.outcome.is_empty() else "normal"):
 		layout_for_size(get_viewport_rect().size)
-	for cue in s.cues:
-		if _seen.has(cue.id): continue
+	_start_cues()
+	if s.outcome != _outcome:
+		_outcome = s.outcome
+		if _outcome in ["victory","defeat"]:
+			var defeated := "enemy" if _outcome=="victory" else "player"
+			_pose_cues.erase(defeated)
+			fighters[defeated].play_action("defeat",{})
+	_draw_cues()
+	summary_changed.emit("%s %d/%d HP; %s %d/%d HP; %s; %s" % [s.player.name,s.player.hp,s.player.maxHp,s.enemy.name,s.enemy.hp,s.enemy.maxHp,s.phase,s.outcome])
+	return true
+
+func _start_cues() -> void:
+	if snapshot.is_empty(): return
+	var form: String = snapshot.get("playerForm","base")
+	for cue in snapshot.cues:
+		if _now<float(cue.at) or _seen.has(cue.id): continue
 		_seen[cue.id] = true
 		if _seen.size()>128: _seen.erase(_seen.keys()[0])
 		if _now-cue.at >=cue.duration: continue
@@ -183,15 +197,6 @@ func accept_packet(packet: Dictionary) -> bool:
 			fighters.player.play_action("defeat",{})
 		elif cue.kind == "domain":
 			_pose_cues.player = cue.duplicate()
-	if s.outcome != _outcome:
-		_outcome = s.outcome
-		if _outcome in ["victory","defeat"]:
-			var defeated := "enemy" if _outcome=="victory" else "player"
-			_pose_cues.erase(defeated)
-			fighters[defeated].play_action("defeat",{})
-	_draw_cues()
-	summary_changed.emit("%s %d/%d HP; %s %d/%d HP; %s; %s" % [s.player.name,s.player.hp,s.player.maxHp,s.enemy.name,s.enemy.hp,s.enemy.maxHp,s.phase,s.outcome])
-	return true
 
 func _show_kamehameha(progress: float) -> void:
 	var info: Dictionary = _meta.effects.kamehameha
@@ -254,6 +259,7 @@ func _process(delta: float) -> void:
 	_draw_cues()
 
 func _draw_cues() -> void:
+	_start_cues()
 	_badge.text = ""
 	_title.text = ""
 	_aura.hide()
@@ -263,24 +269,40 @@ func _draw_cues() -> void:
 	for side in _pose_cues.keys():
 		var pose: Dictionary = _pose_cues[side]
 		var elapsed := _now-float(pose.at)
+		if elapsed>=float(pose.duration):
+			fighters[side].finish_sampled_action()
+			_pose_cues.erase(side)
+			continue
 		var action: String = "kamehameha" if pose.get("passive") == "michele-il-terzo" else "hit" if pose.kind == "impact" else pose.kind
+		if pose.kind == "attack" and not pose.has("passive") and not (side=="player" and _player_key=="michele_ss3"):
+			# Run into a planted wind-up, strike, contact hold, then recover.
+			var t := elapsed/maxf(1,float(pose.duration))
+			var progress := 0.5*clampf((t-0.4)/0.15,0,1) if t<0.55 else 0.5 if t<0.585 else 0.5+0.499*clampf((t-0.585)/0.115,0,1)
+			elapsed = progress*float(pose.duration)
 		fighters[side].sample_action(action,elapsed,float(pose.duration))
-		if elapsed >= float(pose.duration): _pose_cues.erase(side)
 	for side in _homes:
+		if _is_defeated(side): continue
 		fighters[side].position = _homes[side]
 		fighters[side].apply_travel(_homes[side],0)
 	var ranged: bool = _player_key == "michele_ss3"
-	if not _attack.is_empty():
+	if not _attack.is_empty() and not _is_defeated(_attack.side):
 		var t := (_now-float(_attack.at))/maxf(1,float(_attack.duration))
 		if t>=0 and t<1:
 			var side: String = _attack.side
 			var target: String = "enemy" if side=="player" else "player"
-			var amount := smoothstep(0.15,0.45,t) if t < 0.6 else 1.0-smoothstep(0.6,1.0,t)
+			var approach := clampf((t-0.08)/0.32,0,1)
+			var recovery := clampf((t-0.70)/0.28,0,1)
+			var amount := smoothstep(0,1,approach) if t<0.70 else 1.0-smoothstep(0,1,recovery)
 			if _attack.get("passive") == "michele-il-terzo":
 				_show_kamehameha(t)
 			elif not (ranged and side == "player"):
-				fighters[side].position = _homes[side].lerp(_homes[target]+fighters[target].contact_offset()+Vector2(-65 if target=="enemy" else 65,0)-fighters[side].contact_offset(),amount)
+				var reach: float = 70*fighters[side].scale.x
+				fighters[side].position = _homes[side].lerp(_homes[target]+fighters[target].contact_offset()+Vector2(-reach if target=="enemy" else reach,0)-fighters[side].contact_offset(),amount)
 				fighters[side].apply_travel(_homes[side],amount)
+				if (t>0.08 and t<0.4) or (t>0.70 and t<0.98):
+					var end: Vector2 = _homes[target]+fighters[target].contact_offset()+Vector2(-reach if target=="enemy" else reach,0)-fighters[side].contact_offset()
+					var total: float = _homes[side].distance_to(end)/fighters[side].scale.x
+					fighters[side].sample_locomotion((1.0-amount if t>0.70 else amount)*total,total,t>0.70)
 			elif t >= 0.28:
 				var progress := clampf((t-0.28)/0.72,0,0.999)
 				_blast.texture = _effect_textures.ki_blast[mini(int(progress*24),23)]
@@ -315,6 +337,9 @@ func _show_aura(index: int, opacity: float) -> void:
 	_aura.position = _homes.player + Vector2(0,-78)*fighters.player.scale
 	_aura.modulate.a = opacity
 	_aura.show()
+
+func _is_defeated(side: String) -> bool:
+	return (_outcome=="victory" and side=="enemy") or (_outcome=="defeat" and side=="player")
 
 func _exit_tree() -> void:
 	if _window != null: _window.removeEventListener("message",_listener)

@@ -28,14 +28,31 @@ export function supportsGodotBattle(cardName:string,enemyName:string,zoneId:stri
   return ['Ugo e Cesarini','Michele Castaldo'].includes(cardName)&&['Matteo Iazzetta','Mario Postongino'].includes(enemyName)&&['foresta','città'].includes(zoneId);
 }
 const fighter=(f:LiveFighter):LiveFighter=>({name:f.name,hp:Math.max(0,f.hp),maxHp:f.maxHp,attack:f.attack,defense:f.defense,speed:f.speed});
-export const GODOT_ACTION_MS=800;
+export const GODOT_ACTION_MS=1600;
 const displayDuration=(cue:LiveCue)=>cue.kind==='attack'||cue.kind==='skill'?Math.max(cue.duration,GODOT_ACTION_MS):cue.kind==='impact'?Math.max(cue.duration,600):cue.duration;
+export function godotAttackContact(cue:Pick<DisplayCue,'at'|'duration'|'side'|'passive'>,playerName:string,form='base') {
+  const ranged=cue.side==='player'&&playerName==='Michele Castaldo'&&form==='ssj3'&&!cue.passive;
+  return cue.at+Math.round(Math.max(cue.duration,GODOT_ACTION_MS)*(ranged?0.80625:cue.passive?0.5:0.55));
+}
+export function godotResultDelay(snapshot:Pick<LiveBattleSnapshot,'cues'|'nowMs'>,defeatMs:number) {
+  const defeatAt=Math.max(snapshot.nowMs,...snapshot.cues.filter(c=>c.kind==='impact').map(c=>c.at+120));
+  return defeatAt-snapshot.nowMs+defeatMs;
+}
 /** Select only currently displayed data; never receive a save/store or calculate an outcome. */
 export function selectGodotSnapshot(input:LiveBattleInput,nowMs:number):LiveBattleSnapshot {
+  // Authoritative events can arrive together. Only presentation waits for contact.
+  const cues=input.cues.slice(-24);
+  const contactAt=(cue:LiveCue)=>{
+    if(cue.kind!=='impact')return cue.at;
+    const attack=cues.findLast(c=>c.kind==='attack'&&c.side!==cue.side&&c.at<=cue.at&&cue.at-c.at<=80);
+    if(!attack)return cue.at;
+    return godotAttackContact(attack,input.player.name,input.playerForm);
+  };
+  const settleAt=Math.max(0,...cues.filter(c=>c.kind==='impact').map(c=>contactAt(c)+120));
   return {playerForm:input.playerForm??'base',scene:input.scene?{...input.scene}:{zoneId:'foresta',isBoss:false},player:fighter(input.player),enemy:fighter(input.enemy),phase:input.phase,turn:input.turn,luck:input.luck,
-    skill:{name:input.skill.name,cooldown:input.skill.cooldown},paused:input.paused,outcome:input.outcome,nowMs,
-    cues:input.cues.slice(-24).filter(c=>nowMs>=c.at&&nowMs-c.at<=Math.max(displayDuration(c),600)).map(c=>{
-      const shown:DisplayCue={id:c.id,kind:c.kind,at:c.at,duration:displayDuration(c)};
+    skill:{name:input.skill.name,cooldown:input.skill.cooldown},paused:input.paused,outcome:input.outcome==='fled'||nowMs>=settleAt?input.outcome:'',nowMs,
+    cues:cues.filter(c=>nowMs>=c.at&&nowMs-(c.kind==='death'?Math.max(c.at,settleAt):contactAt(c))<=Math.max(displayDuration(c),600)).map(c=>{
+      const shown:DisplayCue={id:c.id,kind:c.kind,at:c.kind==='death'?Math.max(c.at,settleAt):contactAt(c),duration:displayDuration(c)};
       if(c.side)shown.side=c.side;
       if(c.kind==='attack'&&c.side==='player'&&input.player.name==='Michele Castaldo'&&'passive' in c&&c.passive==='michele-il-terzo')shown.passive=c.passive;
       if('face' in c&&c.face!==undefined)shown.face=c.face;

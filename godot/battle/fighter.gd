@@ -13,6 +13,7 @@ var _host_sampled := false
 var companion: Node2D
 var _active_member := 0
 var _next_member := 0
+var _shadow_drop := 0.0
 @onready var sprite: Sprite2D = $Sprite
 
 func configure(info: Dictionary) -> void:
@@ -21,10 +22,11 @@ func configure(info: Dictionary) -> void:
 	_animations = info.animations
 	var texture: Texture2D = load(info.texture)
 	for kind in _animations:
+		var action_texture: Texture2D = load(_animations[kind].texture) if _animations[kind].has("texture") else texture
 		var textures: Array = []
 		for frame in _animations[kind].frames:
 			var atlas := AtlasTexture.new()
-			atlas.atlas = texture
+			atlas.atlas = action_texture
 			atlas.region = Rect2(frame.region[0], frame.region[1], frame.region[2], frame.region[3])
 			textures.append(atlas)
 		_textures[kind] = textures
@@ -59,7 +61,11 @@ func begin_attack() -> void:
 
 # Keep the supporting character at home while the other actor advances.
 func apply_travel(home: Vector2, amount: float) -> void:
+	_shadow_drop = maxf(0,home.y-position.y)/scale.y
+	queue_redraw()
 	if companion == null: return
+	companion._shadow_drop = _shadow_drop if _active_member == 1 else 0.0
+	companion.queue_redraw()
 	var local_travel := (position-home)/scale
 	sprite.position = Vector2(36,0) - (local_travel if _active_member == 1 else Vector2.ZERO)
 	companion.position = Vector2(-36+72*amount if _active_member == 1 else -36,0) - (local_travel if _active_member == 0 else Vector2.ZERO)
@@ -68,11 +74,27 @@ func apply_travel(home: Vector2, amount: float) -> void:
 func contact_offset() -> Vector2:
 	return Vector2(36*scale.x,0) if companion != null else Vector2.ZERO
 
+# Distance drives footfalls, so slowing the approach cannot make the feet skate.
+func sample_locomotion(distance: float, total_distance: float, returning: bool) -> void:
+	if companion != null and _active_member == 1:
+		var ratio := distance/maxf(1,total_distance)
+		companion.sample_locomotion(distance+72*ratio,total_distance+72,returning)
+		return
+	if not _animations.has("run"): return
+	var animation: Dictionary = _animations.run
+	var stride: float = animation.get("stride",72.0)
+	var phase := fposmod(distance/maxf(1,stride),1.0)
+	_host_sampled = true
+	_kind = "run"
+	_finished = false
+	_render(mini(int(phase*animation.frames.size()),animation.frames.size()-1))
+	sprite.flip_h = returning
+
 func _draw() -> void:
 	var points := PackedVector2Array()
 	for index in 24:
 		var angle := TAU * index / 24.0
-		points.append(Vector2(cos(angle) * minf(62,_base_height*0.24) + sprite.position.x, sin(angle) * 7))
+		points.append(Vector2(cos(angle) * minf(62,_base_height*0.24) + sprite.position.x, sin(angle) * 7 + _shadow_drop))
 	draw_colored_polygon(points, Color(0.02, 0.025, 0.02, 0.38))
 
 func set_display_height(height: float) -> void:
@@ -122,6 +144,7 @@ func finish_sampled_action() -> void:
 
 func _render(index: int) -> void:
 	if not _textures.has(_kind): return
+	sprite.flip_h = false
 	sprite.texture = _textures[_kind][index]
 	var offset_data: Array = _animations[_kind].frames[index].offset
 	sprite.offset = Vector2(offset_data[0], offset_data[1])

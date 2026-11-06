@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { supportsGodotBattle, selectGodotSnapshot, isGodotReply, PauseReasons, GodotViewLifecycle, recordGodotOutcome, type LiveBattleInput } from '../lib/godot-battle';
+import { supportsGodotBattle, selectGodotSnapshot, godotResultDelay, isGodotReply, PauseReasons, GodotViewLifecycle, recordGodotOutcome, type LiveBattleInput } from '../lib/godot-battle';
 
 const input: LiveBattleInput = {
   player:{name:'Ugo e Cesarini',hp:410,maxHp:450,attack:91,defense:80,speed:81},
@@ -8,6 +8,33 @@ const input: LiveBattleInput = {
   phase:'normal',turn:6,luck:75,skill:{name:'Scudo',cooldown:2},paused:false,outcome:'',
   cues:[{id:1,kind:'coin',at:100,duration:450,heads:true},{id:2,kind:'slot',at:0,duration:3000,reels:[5,5,5]}],
 };
+test('defender reacts at contact, including ranged releases and the finishing blow',()=>{
+  for(const [name,form,passive,contact] of [
+    ['Ugo e Cesarini','base',undefined,880],
+    ['Michele Castaldo','ssj3',undefined,1290],
+    ['Michele Castaldo','base','michele-il-terzo',800],
+  ] as const){
+    const source:LiveBattleInput={...input,player:{...input.player,name},playerForm:form,outcome:'victory',cues:[
+      {id:20,kind:'attack',side:'player',at:0,duration:350,...(passive?{passive}:{})},
+      {id:21,kind:'impact',side:'enemy',at:0,duration:350},
+    ]};
+    const before=structuredClone(source);
+    assert.equal(selectGodotSnapshot(source,0).cues.find(c=>c.id===21)?.at,contact);
+    assert.equal(selectGodotSnapshot(source,contact-1).outcome,'');
+    assert.equal(selectGodotSnapshot(source,contact+120).outcome,'victory');
+    const settled=selectGodotSnapshot(source,400);
+    assert.equal(400+godotResultDelay(settled,1500),contact+120+1500,'result must allow the full defeat after visible contact');
+    assert.ok(selectGodotSnapshot(source,contact+599).cues.some(c=>c.id===21),'reaction must survive the original cue expiry');
+    assert.deepEqual(source,before);
+  }
+  const enemyAttack:LiveBattleInput={...input,cues:[
+    {id:30,kind:'attack',side:'enemy',at:100,duration:350},
+    {id:31,kind:'impact',side:'player',at:100,duration:350},
+    {id:32,kind:'impact',side:'enemy',at:1800,duration:350},
+  ]};
+  assert.equal(selectGodotSnapshot(enemyAttack,100).cues.find(c=>c.id===31)?.at,980);
+  assert.equal(selectGodotSnapshot(enemyAttack,1800).cues.find(c=>c.id===32)?.at,1800,'unpaired damage must remain immediate');
+});
 test('scene metadata retains the real zone/boss and legacy snapshots default to forest normal',()=>{
   const scene={zoneId:'città',isBoss:false};
   const shown=selectGodotSnapshot({...input,scene},300);
@@ -34,11 +61,11 @@ test('sprite body gestures stay readable without changing source events or cinem
   ];
   const source={...input,enemy:{...input.enemy,name:'Mario Postongino'},cues};
   const before=structuredClone(source);
-  assert.deepEqual(selectGodotSnapshot(source,450).cues.map(c=>c.duration),[800,600,800,800,2500]);
+  assert.deepEqual(selectGodotSnapshot(source,450).cues.map(c=>c.duration),[1600,600,1600,1600,2500]);
   assert.deepEqual(source,before);
-  assert.equal(selectGodotSnapshot({...input,cues},450).cues[0].duration,800);
-  assert.equal(selectGodotSnapshot(source,750).cues.find(c=>c.id===10)?.duration,800);
-  assert.equal(selectGodotSnapshot(source,801).cues.some(c=>c.id===10),false);
+  assert.equal(selectGodotSnapshot({...input,cues},450).cues[0].duration,1600);
+  assert.equal(selectGodotSnapshot(source,1500).cues.find(c=>c.id===10)?.duration,1600);
+  assert.equal(selectGodotSnapshot(source,1601).cues.some(c=>c.id===10),false);
 });
 test('Michele visual form and transformation cue follow authoritative state without leaking passive internals',()=>{
   const before=structuredClone(input);

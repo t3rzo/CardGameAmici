@@ -1,0 +1,93 @@
+{
+  "art_source": "existing",
+  "route": "local continuous raster mesh / inverse kinematics",
+  "new_art_generation": false,
+  "frames": {
+    "ugo": {
+      "count": 16,
+      "canvas": [
+        200,
+        180
+      ],
+      "stride": 88,
+      "source": "res://assets/battle/ugo-fighter-24f.png",
+      "source_animation": "idle",
+      "source_frame": 0,
+      "root": [
+        100,
+        170
+      ],
+      "alpha_partial_pixels": 0,
+      "border_touches": 0
+    },
+    "cesarini": {
+      "count": 16,
+      "canvas": [
+        200,
+        180
+      ],
+      "stride": 88,
+      "source": "res://assets/battle/umberto-fighter-24f.png",
+      "source_animation": "idle",
+      "source_frame": 0,
+      "root": [
+        100,
+        170
+      ],
+      "alpha_partial_pixels": 0,
+      "border_touches": 0
+    },
+    "matteo": {
+      "count": 16,
+      "canvas": [
+        200,
+        180
+      ],
+      "stride": 88,
+      "source": "res://assets/battle/matteo-fighter-24f.png",
+      "source_animation": "idle",
+      "source_frame": 0,
+      "root": [
+        100,
+        170
+      ],
+      "alpha_partial_pixels": 0,
+      "border_touches": 0
+    },
+    "mario": {
+      "count": 16,
+      "canvas": [
+        200,
+        180
+      ],
+      "stride": 88,
+      "source": "res://assets/battle/mario-fighter-24f.png",
+      "source_animation": "idle",
+      "source_frame": 0,
+      "root": [
+        100,
+        170
+      ],
+      "alpha_partial_pixels": 0,
+      "border_touches": 0
+    },
+    "michele_base": {
+      "count": 16,
+      "canvas": [
+        200,
+        180
+      ],
+      "stride": 88,
+      "source": "res://assets/battle/michele-base-24f.png",
+      "source_animation": "idle",
+      "source_frame": 0,
+      "root": [
+        100,
+        170
+      ],
+      "alpha_partial_pixels": 0,
+      "border_touches": 0
+    }
+  },
+  "warnings": []
+}

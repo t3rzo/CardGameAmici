@@ -40,6 +40,10 @@ func run(tree: SceneTree) -> Array[String]:
 	movement.accept_packet(motion_packet)
 	var support_home: Vector2 = movement.fighters.player.companion.global_position
 	var lead_home: Vector2 = movement.fighters.player.sprite.global_position
+	movement._now = 120
+	movement._draw_cues()
+	if absf(movement.fighters.player.position.y-movement._homes.player.y)>0.01: failures.append("Approach root must stay grounded instead of hopping into the attack")
+	if movement.fighters.player._kind != "run": failures.append("Approach must use locomotion before the punch rather than transporting an attack pose")
 	movement._now = 175
 	movement._draw_cues()
 	if movement.fighters.player.companion.global_position.distance_to(support_home)>0.01: failures.append("Supporting Cesarini must remain at home while Ugo attacks")
@@ -67,6 +71,43 @@ func run(tree: SceneTree) -> Array[String]:
 	if movement.fighters.player.companion._kind != "attack" or movement.fighters.player._kind != "idle": failures.append("The second attack must animate Cesarini independently")
 	if movement.fighters.player.companion.global_position.distance_to(support_home)<20: failures.append("Cesarini must advance independently toward the enemy")
 	movement.queue_free()
+	var contact = script.new()
+	tree.root.add_child(contact)
+	await tree.process_frame
+	contact.session = "contact"
+	var contact_packet := {"protocol":1,"type":"snapshot","session":"contact","revision":1,"snapshot":s.duplicate(true)}
+	contact_packet.snapshot.nowMs = 0
+	contact_packet.snapshot.cues = [{"id":40,"kind":"attack","side":"player","at":0,"duration":1600},{"id":41,"kind":"impact","side":"enemy","at":880,"duration":600}]
+	contact.accept_packet(contact_packet)
+	if contact.fighters.enemy._kind == "hit": failures.append("Future impact must not start the defender reaction during wind-up")
+	contact_packet.revision = 2
+	contact_packet.snapshot.nowMs = 880
+	contact.accept_packet(contact_packet)
+	if contact.fighters.enemy._kind != "hit": failures.append("Deferred impact must start once at contact, not be discarded as already seen")
+	var strike_texture = contact.fighters.player.sprite.texture
+	contact._now = 920
+	contact._draw_cues()
+	if contact.fighters.player.sprite.texture.region != strike_texture.region: failures.append("Strike pose must hold briefly at contact before recovery")
+	contact.queue_free()
+	var reflected = script.new()
+	tree.root.add_child(reflected)
+	await tree.process_frame
+	reflected.session = "reflected"
+	var reflected_packet := {"protocol":1,"type":"snapshot","session":"reflected","revision":1,"snapshot":s.duplicate(true)}
+	reflected_packet.snapshot.nowMs = 880
+	reflected_packet.snapshot.cues = [{"id":50,"kind":"attack","side":"enemy","at":0,"duration":1600}]
+	reflected.accept_packet(reflected_packet)
+	var fall_position: Vector2 = reflected.fighters.enemy.position
+	reflected_packet.revision = 2
+	reflected_packet.snapshot.nowMs = 1000
+	reflected_packet.snapshot.enemy.hp = 0
+	reflected_packet.snapshot.outcome = "victory"
+	reflected.accept_packet(reflected_packet)
+	reflected._now = 1300
+	reflected._draw_cues()
+	if reflected.fighters.enemy._kind != "defeat": failures.append("Reflected lethal damage must not turn the defeated attacker back into a runner")
+	if reflected.fighters.enemy.position.distance_to(fall_position)>0.01: failures.append("Defeated attacker must fall at contact instead of returning or snapping home")
+	reflected.queue_free()
 	packet.revision = -1
 	if scene.accept_packet(packet): failures.append("Negative revisions must be rejected")
 	packet.revision = 4
@@ -81,7 +122,7 @@ func run(tree: SceneTree) -> Array[String]:
 	resume_packet.snapshot.cues = [{"id":8,"kind":"attack","side":"player","at":0,"duration":350}]
 	resumed.accept_packet(resume_packet)
 	var meta = JSON.parse_string(FileAccess.get_file_as_string("res://assets/battle/manifest.json"))
-	if resumed.fighters.player.sprite.texture.region.position.x != (meta.fighters.ugo.animations.attack.frames[17].region[0] if meta.fighters.ugo.animations.attack.frames.size() == 24 else -1): failures.append("Reconnect must restore the elapsed attack pose instead of replaying frame zero")
+	if resumed.fighters.player._kind != "run" or not resumed.fighters.player.sprite.flip_h: failures.append("Reconnect during recovery must restore the distance-driven return gait instead of replaying the attack")
 	resumed.queue_free()
 	var opening = script.new()
 	tree.root.add_child(opening)
@@ -143,7 +184,7 @@ func run(tree: SceneTree) -> Array[String]:
 		if mario_meta.is_empty(): failures.append("Mario sprite metadata is missing")
 		else:
 			if not mario.fighters.enemy.sprite.texture.atlas.resource_path.ends_with("mario-fighter-24f.png"): failures.append("Mario must use his own fighter atlas")
-			if mario.fighters.enemy.sprite.texture.region != Rect2(mario_meta.animations.attack.frames[12].region[0],mario_meta.animations.attack.frames[12].region[1],200,180): failures.append("Mario must show the middle attack pose after250ms of500ms")
+			if mario.fighters.enemy.sprite.texture.region != Rect2(mario_meta.animations.attack.frames[7].region[0],mario_meta.animations.attack.frames[7].region[1],200,180): failures.append("Mario must wind up after locomotion and before contact")
 			if mario_meta.animations.idle.fps != 10 or mario_meta.animations.defeat.fps != 16: failures.append("Mario idle and defeat must use the requested moderate slowdown")
 		mario._now = 499
 		mario._draw_cues()

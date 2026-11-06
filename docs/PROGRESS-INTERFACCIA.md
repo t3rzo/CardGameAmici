@@ -89,3 +89,16 @@ Galleria sempre presente: fix verificato, pubblicazione solo GitHub. Il blocco d
 - Aggiornare solo questo file per gli avanzamenti ordinari. PROGRESS.md è indice/storico comune; AGENTS/ROADMAP/BUG-RILEVATI non si riscrivono in parallelo.
 - Superpowers: systematic-debugging prima dei fix, TDD e verification-before-completion per implementazione e prove; brainstorming/writing-plans se nasce una decisione di comportamento. Nessun subagente automatico.
 - Successo del prossimo lotto: problema riprodotto o motivatamente non confermato, modifica minima se necessaria, controlli proporzionati e salvataggi intatti. Nuovi lotti visivi richiedono revisione dell’utente; nessun Vercel.
+
+## 2026-11-06 — Mario Postongino, master candidato
+- Richiesta diretta: prossimo nemico prima isola dalla foto fornita. Creati solo asset; nessuna regola o integrazione runtime modificata.
+- File: `art/mario-postongino/` (riferimenti, specifica/prompt, sorgente, master, PNG statico e preview). Berretto verde, felpa floreale/camicia/cravatta, dito puntato a sinistra e patch USA.
+- Route `host-image_gen`; modello/costo generazione non esposti. Master1024px, corpo788px come Matteo; PNG234px, corpo179px su target180,63colori visibili, alpha binario/no dither.
+- Verifiche: master_still approve senza warning; alpha/margini/dimensioni/palette controllati con Pillow/NumPy; anteprima su chiaro/scuro ispezionata. Test/build prodotto non pertinenti: nessun codice modificato.
+- Locale su `work/mario-postongino`, nessun merge/push/deploy. Master candidato da rivedere visivamente; prossima azione: revisione utente prima delle animazioni.
+
+## 2026-11-06 — Mario Postongino, cinque animazioni
+- Master approvato dall’utente («perfetto mi piace, procedi»); completati cinque set raster da24frame,PNG200×180/root100,170/corpo128px,scala unica,palette96colori.
+- Asset e note in `art/mario-postongino/README.md`; prompt,sorgenti,provenienza,QA,anteprimaGIF,clip e exportGodot/Aseprite conservati.
+- Verifiche tecniche120frame/alpha/margini/palette/scala/raccordi ed export round-trip PASS;21WARN e4FAIL artistici integralmente registrati,non accettati automaticamente.
+- Solo asset locali,nessun collegamento al gioco o pubblicazione. Prossimo passo singolo: revisione utente delle animazioni prima dell’integrazione.

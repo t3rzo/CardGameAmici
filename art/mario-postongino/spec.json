@@ -1,0 +1,25 @@
+{
+  "schema": "generate2dsprite.master_spec.v1",
+  "name": "mario-postongino",
+  "subject": "Mario Postongino, an eccentric American middle-aged male enemy fighter, full body",
+  "identity": "The foreground man in the FIRST reference: light warm skin, broad square clean-shaven face, prominent cheekbones, short silver-grey hair, confident slightly mischievous smile, olive green military beret tilted to one side. Sturdy average adult build, not a bodybuilder. Off-white hooded windbreaker covered in clearly readable powder-blue hydrangea flower clusters, olive leaves and thin tan branches; hood down. Pale blue formal shirt and brown patterned necktie visible through the partly unzipped collar. Brown straight trousers, dark brown belt with brass buckle, brown sturdy lace-up boots. A small stars-and-stripes fabric patch on his upper sleeve is the only added patriotic costume detail. No weapon, no flagpole, no extra person or background portrait.",
+  "pose": "grounded battle-ready stance facing the enemy at the LEFT, knees slightly flexed, feet apart on the same baseline. Front arm extends with index finger pointing toward the opponent to the LEFT, not toward the viewer; rear hand held in a loose fist near chest. Confident teasing grin. Both hands and boots fully visible.",
+  "facing": "left",
+  "view": "eye-level side view, slight three-quarter chest preserving recognizable face, same camera as the second reference",
+  "class": "mob",
+  "finish": "pixel",
+  "genre": "a turn-based side-view battle game",
+  "pronoun": "he",
+  "key": "#FF00FF",
+  "identity_ref": {
+    "path": "refs/identity.png",
+    "what": "Mario Postongino identity and costume reference, foreground man only",
+    "copy": "face, grey hair, green beret, blue-floral off-white hoodie, blue shirt and brown tie"
+  },
+  "style_ref": {
+    "path": "refs/matteo-style.png",
+    "what": "approved first-island enemy Matteo: adult fighter proportions, outline, shading density, crisp sprite finish and camera only",
+    "do_not_copy": "face, glasses, body shape, plaid clothing or colour scheme"
+  },
+  "extra": "Match the SECOND reference style closely. Detailed adult fighting-game sprite, no chibi proportions. Make the floral pattern readable as a few strong blue flower clusters at 100-180px body height. The pointing gesture is compact enough for a battle idle. Exactly one person, fully contained in the canvas. No surrounding stars, ribbons, poster montage or effects."
+}

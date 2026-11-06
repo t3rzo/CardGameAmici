@@ -1,0 +1,127 @@
+{
+  "status": "needs-user-visual-review",
+  "actions": {
+    "idle": {
+      "frames": 24,
+      "unique_images": 24,
+      "first_bbox": [
+        46,
+        42,
+        135,
+        170
+      ],
+      "last_bbox": [
+        46,
+        43,
+        135,
+        170
+      ],
+      "alpha_binary": true,
+      "edge_contacts": 0,
+      "off_palette_colors": 0,
+      "scale": 0.8456375838926175
+    },
+    "attack": {
+      "frames": 24,
+      "unique_images": 23,
+      "first_bbox": [
+        46,
+        42,
+        135,
+        170
+      ],
+      "last_bbox": [
+        46,
+        42,
+        135,
+        170
+      ],
+      "alpha_binary": true,
+      "edge_contacts": 0,
+      "off_palette_colors": 0,
+      "scale": 0.8456375838926175
+    },
+    "skill": {
+      "frames": 24,
+      "unique_images": 23,
+      "first_bbox": [
+        46,
+        42,
+        135,
+        170
+      ],
+      "last_bbox": [
+        46,
+        42,
+        135,
+        170
+      ],
+      "alpha_binary": true,
+      "edge_contacts": 0,
+      "off_palette_colors": 0,
+      "scale": 0.8456375838926175
+    },
+    "hit": {
+      "frames": 24,
+      "unique_images": 23,
+      "first_bbox": [
+        46,
+        42,
+        135,
+        170
+      ],
+      "last_bbox": [
+        46,
+        42,
+        135,
+        170
+      ],
+      "alpha_binary": true,
+      "edge_contacts": 0,
+      "off_palette_colors": 0,
+      "scale": 0.8456375838926175
+    },
+    "defeat": {
+      "frames": 24,
+      "unique_images": 24,
+      "first_bbox": [
+        46,
+        42,
+        135,
+        170
+      ],
+      "last_bbox": [
+        47,
+        81,
+        141,
+        172
+      ],
+      "alpha_binary": true,
+      "edge_contacts": 0,
+      "off_palette_colors": 0,
+      "scale": 0.8456375838926175
+    }
+  },
+  "total_frames": 120,
+  "anchor": [
+    100,
+    170
+  ],
+  "canvas": [
+    200,
+    180
+  ],
+  "body_rest_height": 128,
+  "palette_colors": 96,
+  "technical_checks": "pass",
+  "engine_roundtrip": "pass",
+  "published_warning_count": 21,
+  "published_failure_count": 4,
+  "all_published_findings": "warnings.json",
+  "game_integration": false,
+  "limitations": [
+    "no game-runtime or physical-device verification",
+    "pixel reduction is moderate because source poses are already small",
+    "near-duplicate poses, head/torso variation and seam findings require visual review"
+  ]
+}

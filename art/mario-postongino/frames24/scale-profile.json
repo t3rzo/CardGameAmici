@@ -1,0 +1,48 @@
+{
+  "version": 2,
+  "schema": "generate2dsprite.scale_profile.v2",
+  "name": "mario",
+  "processing": {
+    "cell_size": 256,
+    "fit_scale": 0.85,
+    "trim_border": 4,
+    "edge_clean_depth": 3,
+    "align": "feet",
+    "shared_scale": false,
+    "scale_strategy": "registered",
+    "component_mode": "all",
+    "component_padding": 0,
+    "min_component_area": 1,
+    "edge_touch_margin": 0,
+    "background_mode": "chroma_key",
+    "resampler": "lanczos",
+    "despill_radius": 0,
+    "key_quality": "auto",
+    "key": "magenta",
+    "alpha_geometry_threshold": 16,
+    "connectivity": 8,
+    "anchor_mode": "feet",
+    "alpha_hygiene": "none",
+    "alpha_floor": 4,
+    "pixel_scale": null,
+    "logical_pixel": 1
+  },
+  "output_origin": [
+    128.0,
+    237.0
+  ],
+  "reference": {
+    "target": "asset",
+    "mode": "sheet",
+    "rows": 4,
+    "cols": 6,
+    "body_scale_mean": 0.5896809895833334,
+    "body_scale_cv": 0.004867566129878111,
+    "anchor_y_mean": 0.8508064516129034,
+    "output_subject_height_px": 151.0,
+    "legacy_body_scale_mean": 0.3886468448046501
+  },
+  "qc": {
+    "max_body_scale_drift": 0.1
+  }
+}

@@ -1,0 +1,1991 @@
+{
+  "status": "pass",
+  "method": "forge_palette.build_palette (weighted k-means++ in OKLab over unique colours, reserved colours fixed, coverage skipping) then forge_palette.fit_report of every input: OKLab dE of each pixel with alpha >= the threshold to its nearest palette colour",
+  "notProven": [
+    "Visual quality of the palette: look at swatches.png and an applied frame.",
+    "Colours of pixels below the alpha threshold were not sampled or measured.",
+    "No --max-delta-e gate was set."
+  ],
+  "checks": [
+    {
+      "id": "palette_colors",
+      "status": "pass",
+      "value": 96,
+      "threshold": 96
+    },
+    {
+      "id": "inputs_without_samples",
+      "status": "pass",
+      "value": 0,
+      "threshold": 0,
+      "files": []
+    },
+    {
+      "id": "max_delta_e",
+      "status": "skipped",
+      "value": 0.187853,
+      "threshold": null
+    }
+  ],
+  "inputs": [
+    {
+      "path": "../idle-registered/00.png",
+      "sha256": "e8e1e93692bd3b6087f71a0163e332b081f19f1a2ce73d509238390f10b557da",
+      "bytes": 28538
+    },
+    {
+      "path": "../idle-registered/01.png",
+      "sha256": "48c7140267e12a8e2e3930d108a37c0ca7b7489e92ed01f1aaad69721c2a71c4",
+      "bytes": 28651
+    },
+    {
+      "path": "../idle-registered/02.png",
+      "sha256": "94d36db48054c1d120a067fcb44adbbb7b3ba6316e544d7ed6d0193d98886464",
+      "bytes": 28758
+    },
+    {
+      "path": "../idle-registered/03.png",
+      "sha256": "00154b0623f079fce81d1a1fcd8ab2511ceeae150aecb19d6df21498bb63ae8d",
+      "bytes": 28978
+    },
+    {
+      "path": "../idle-registered/04.png",
+      "sha256": "5bcb52c3e6e9cc79efd94946cb05a8681b8bc118162f22fe0b66ca7b0a6cc737",
+      "bytes": 29025
+    },
+    {
+      "path": "../idle-registered/05.png",
+      "sha256": "00f02ee4959d1288d765e877c8f0df15b4e58a44e210d52233a1ea9ee7b031f0",
+      "bytes": 28992
+    },
+    {
+      "path": "../idle-registered/06.png",
+      "sha256": "ed86880dabca885834f54c7f5c1da9c9bdaecc7da0148bde520ac1666ab92c8b",
+      "bytes": 29293
+    },
+    {
+      "path": "../idle-registered/07.png",
+      "sha256": "275f3bff5b12dc70a02b521ca0168cb32e2f8009ff562ade227b1adcc5686cc7",
+      "bytes": 29192
+    },
+    {
+      "path": "../idle-registered/08.png",
+      "sha256": "5420bb0e56c554856a1bd052e17eecd1525506e7e61000f899b1db8073e411fe",
+      "bytes": 29257
+    },
+    {
+      "path": "../idle-registered/09.png",
+      "sha256": "23d9fe7e62d66c6509714fedc28f4dcf40d787ce03840badb8d33c2bc83d889f",
+      "bytes": 29311
+    },
+    {
+      "path": "../idle-registered/10.png",
+      "sha256": "4aaf48b8c79e71e2dd4df8a46123392dd8e84331dfa21e3da9d58688ae1460e1",
+      "bytes": 29460
+    },
+    {
+      "path": "../idle-registered/11.png",
+      "sha256": "2615e2af7b10a1d9f4159760b92fc606404a17e294727ee8b89321ce23ee9cf5",
+      "bytes": 29203
+    },
+    {
+      "path": "../idle-registered/12.png",
+      "sha256": "e7b678595e0c7d011f4fe2673bafbf9984e2b2023e65a68fcded4636190fa13d",
+      "bytes": 28723
+    },
+    {
+      "path": "../idle-registered/13.png",
+      "sha256": "d81bf9fd78f480ffe1d925c326c135ec75d6fa9f624d36a908affe458417f23a",
+      "bytes": 28608
+    },
+    {
+      "path": "../idle-registered/14.png",
+      "sha256": "f9969177c9a98c6de9d7d55cac3da583e6533720fae9553b1592cbfbb1ddd5f2",
+      "bytes": 28726
+    },
+    {
+      "path": "../idle-registered/15.png",
+      "sha256": "ebf1e36d8f24422512dbad7dcf67b15abebd201a5dbb8bd01bb59111a061b922",
+      "bytes": 28720
+    },
+    {
+      "path": "../idle-registered/16.png",
+      "sha256": "9ee49253bc3ffa8a7d3dc978a9a05f10145cfaef0b1d55ce4befd191d5a4ed67",
+      "bytes": 28708
+    },
+    {
+      "path": "../idle-registered/17.png",
+      "sha256": "72c676a62e15a7f146c956078225c70c71cc623a9450fdfa6794b5a2d5f5ffd9",
+      "bytes": 28692
+    },
+    {
+      "path": "../idle-registered/18.png",
+      "sha256": "b5a1e8bf1d0cf77c46d1cacb646dcd7adc328c916997e407da0e508cc60d6f23",
+      "bytes": 28629
+    },
+    {
+      "path": "../idle-registered/19.png",
+      "sha256": "a8d0988e2f2e6878429d38fcf07194c9ae89be7cea385efe7c541a382c66c747",
+      "bytes": 28735
+    },
+    {
+      "path": "../idle-registered/20.png",
+      "sha256": "9334683639c1d81e55bf190e67209b0ee82b37296ff4d2e1b9e1e2d20eccb149",
+      "bytes": 28799
+    },
+    {
+      "path": "../idle-registered/21.png",
+      "sha256": "0de6cd8de6a1abf8aee866707376751eedfb3e9e4c72adf2258b49a73bcc91b2",
+      "bytes": 28784
+    },
+    {
+      "path": "../idle-registered/22.png",
+      "sha256": "88f7851bbef9504e92cfc770e6ea80304e5d674051d6e35e57adcd9f924c7488",
+      "bytes": 28725
+    },
+    {
+      "path": "../idle-registered/23.png",
+      "sha256": "0058020ba79d115c4e599d902c3e3918415be879d6cc00e0d82e078d75c71da1",
+      "bytes": 28652
+    },
+    {
+      "path": "../attack-registered/00.png",
+      "sha256": "49bf4a2d5e9303f0fc4e168ba2b8725e909257feed09821fdecc1109b4f2afec",
+      "bytes": 28434
+    },
+    {
+      "path": "../attack-registered/01.png",
+      "sha256": "96cd33f1f9141751950e8325043ce6a468343a7f6167382274476ebc9360a508",
+      "bytes": 28406
+    },
+    {
+      "path": "../attack-registered/02.png",
+      "sha256": "8e8360edd0162d39b787880052dd5ab8e400dbf765f76e1b4bf832867b92b767",
+      "bytes": 28615
+    },
+    {
+      "path": "../attack-registered/03.png",
+      "sha256": "664b65695a7bf26c8692d4166b3f1fda572bc4f85e121661b300355c55edd183",
+      "bytes": 28226
+    },
+    {
+      "path": "../attack-registered/04.png",
+      "sha256": "3b4d9a92244fea5e84a62cb06a962f83338d9602094630681ba87f0c5505b992",
+      "bytes": 27909
+    },
+    {
+      "path": "../attack-registered/05.png",
+      "sha256": "1b47702b1afe75c2bc509b2716c9c7609a087682f1a48389071ffb567f9eb6c4",
+      "bytes": 27771
+    },
+    {
+      "path": "../attack-registered/06.png",
+      "sha256": "3aac3317bb9e7e80ca2ecd590beae64acc9aadd5b110e44485540f9570ad38f3",
+      "bytes": 27764
+    },
+    {
+      "path": "../attack-registered/07.png",
+      "sha256": "167137808cb648a84283d442d4273e838b4570f95ed1d77abb5530d6e5af36bd",
+      "bytes": 28598
+    },
+    {
+      "path": "../attack-registered/08.png",
+      "sha256": "968d06f63dc4f626eba99269a1a0ef19f1e0c45a85746d0e10b301e5fa78621e",
+      "bytes": 29574
+    },
+    {
+      "path": "../attack-registered/09.png",
+      "sha256": "44c1b3de1688ce716a076d6c085081922bbc7f352a317f67ad4337a7e450343d",
+      "bytes": 30511
+    },
+    {
+      "path": "../attack-registered/10.png",
+      "sha256": "917688c7081d10e96e90d1ab94b45b15f81496fc27b4017f9d5d3a4b3077da42",
+      "bytes": 30982
+    },
+    {
+      "path": "../attack-registered/11.png",
+      "sha256": "0f8d0cfb1b4a43a9bca12a06d349dc3a3c9e2c335efffa1b44519e79e81b16bf",
+      "bytes": 31422
+    },
+    {
+      "path": "../attack-registered/12.png",
+      "sha256": "53b8555d5e3e4f5e3fb888058d9e644048c6d696808c5ba8d33f8521071b18bb",
+      "bytes": 31514
+    },
+    {
+      "path": "../attack-registered/13.png",
+      "sha256": "f6293b3b87b1828f1a6bdb876a8a8c359d080836102c0aa2ff20aa8389ffa2c1",
+      "bytes": 31106
+    },
+    {
+      "path": "../attack-registered/14.png",
+      "sha256": "33000c3a480abe23ab3f746090807ab8eddf5e2ee7277f4fea43cd532547f6ed",
+      "bytes": 30200
+    },
+    {
+      "path": "../attack-registered/15.png",
+      "sha256": "c2b39884f79cf7c8d0cd900a21be5240f60bfeccc7fc14e01fcdc5d1b49401e2",
+      "bytes": 29837
+    },
+    {
+      "path": "../attack-registered/16.png",
+      "sha256": "7f854da9281584b3a6ca0a0539993a9960268cd28f978acf42947c0c457738a8",
+      "bytes": 29529
+    },
+    {
+      "path": "../attack-registered/17.png",
+      "sha256": "0f0f57c14275fa975ab02e5e2d6037acf6b5cc2bb731994932878658c5cf36ca",
+      "bytes": 29163
+    },
+    {
+      "path": "../attack-registered/18.png",
+      "sha256": "0a6fa2b7e967afe29fea3689c5e5f1dde6e3d3debe0b3c6e771c32c7194570a5",
+      "bytes": 29323
+    },
+    {
+      "path": "../attack-registered/19.png",
+      "sha256": "a9e6308acde16aaa2cdbe6cf4ef2699aa29157b4fc95cc118c12f9cdf8ae8983",
+      "bytes": 29246
+    },
+    {
+      "path": "../attack-registered/20.png",
+      "sha256": "8121d7b1e6a10198f30fc3ddf74f7446eba136678a05dc3313d8c34532019a99",
+      "bytes": 29412
+    },
+    {
+      "path": "../attack-registered/21.png",
+      "sha256": "5beaee9bb20518ba8e18a27448d49e7edbfa242c72b22f9083c11b4d0ba8f8c3",
+      "bytes": 29504
+    },
+    {
+      "path": "../attack-registered/22.png",
+      "sha256": "d8ecf70fe12275eaaa748e2e04691d07da15ecea992a26744dae17593e9ccf3c",
+      "bytes": 29631
+    },
+    {
+      "path": "../attack-registered/23.png",
+      "sha256": "12a7ed613e7ced5888cd5148740dfa73702f869e3be89fa29557d569d58cc11d",
+      "bytes": 29416
+    },
+    {
+      "path": "../skill-registered/00.png",
+      "sha256": "47eebf3e667f4df13c41b8f7e208e4da907d6a0637823fe7f56a252a0b26db09",
+      "bytes": 28630
+    },
+    {
+      "path": "../skill-registered/01.png",
+      "sha256": "a210a48e8915045effce623f31097b2dde992e8e4c57456fd04271dc000d6263",
+      "bytes": 27869
+    },
+    {
+      "path": "../skill-registered/02.png",
+      "sha256": "f3814b826d51090f49203a5a79576c0d80200e81a3e3d68bd3e458d615ed5133",
+      "bytes": 27550
+    },
+    {
+      "path": "../skill-registered/03.png",
+      "sha256": "2c1e95a6374e1f8e530452f3d8fb875eef3b4a9042c9d6ff69078e2f2b442907",
+      "bytes": 27352
+    },
+    {
+      "path": "../skill-registered/04.png",
+      "sha256": "c15789e753e23acecf95ca39a4d77f94aa0c0772a6e54376e92071eb6d3caab3",
+      "bytes": 26887
+    },
+    {
+      "path": "../skill-registered/05.png",
+      "sha256": "87439bce1ad5a1a01db2ddcdfe53350837f98dadbac4c781383a606813ede62a",
+      "bytes": 26875
+    },
+    {
+      "path": "../skill-registered/06.png",
+      "sha256": "cfb8c41f0499a78d37b323e1957dfccf61c76313a6329e2b0d7d63c0d38c32e1",
+      "bytes": 27043
+    },
+    {
+      "path": "../skill-registered/07.png",
+      "sha256": "796a64723561df0c326e3706bc1b650c35f5d4bb837bdb6610c1ff33b3a04c56",
+      "bytes": 26056
+    },
+    {
+      "path": "../skill-registered/08.png",
+      "sha256": "5039ec7a720de3cc756d33fe4480c0e5ebaf04331e8637cde60fc9bdce3450ce",
+      "bytes": 25741
+    },
+    {
+      "path": "../skill-registered/09.png",
+      "sha256": "f037e3b42fa3f1681f2fae002fcaa6eba79417a496d31f94bb6a8cff3d8dd3a2",
+      "bytes": 25663
+    },
+    {
+      "path": "../skill-registered/10.png",
+      "sha256": "345b2f0e6f342fed23d3ecf7ce9122437bc5e24283b328e406e145fa77d39adb",
+      "bytes": 25645
+    },
+    {
+      "path": "../skill-registered/11.png",
+      "sha256": "1cf034a1e10b9c87e9856077f71ed6532c104d7aa1927235bcf317f37c5c0397",
+      "bytes": 25566
+    },
+    {
+      "path": "../skill-registered/12.png",
+      "sha256": "6e5c45beb4f4e8a06d98c6e93d97e28e2c7ad65535925e1ead9327847fb3d8d5",
+      "bytes": 25710
+    },
+    {
+      "path": "../skill-registered/13.png",
+      "sha256": "2e40f8e56d320273b8d218df4e150987629384e89c04adfa9e53a67bd4c989e1",
+      "bytes": 25692
+    },
+    {
+      "path": "../skill-registered/14.png",
+      "sha256": "c66f3ce0443bb12810cbf051e09c24ae875057cf489962b310ce3db11b8cef28",
+      "bytes": 25663
+    },
+    {
+      "path": "../skill-registered/15.png",
+      "sha256": "c6efa080a41335ef672a09e1d52a69169945a3ddfc1a2582d065698c10543f0a",
+      "bytes": 25971
+    },
+    {
+      "path": "../skill-registered/16.png",
+      "sha256": "6b4c231e990b347b3c77f02fca852b95da712b1ed50c4a3333e79f69ed39fc30",
+      "bytes": 26819
+    },
+    {
+      "path": "../skill-registered/17.png",
+      "sha256": "4a5f52be0227605d24885616af28975ae02bfdf4e9391ca11e28df5e1df7835e",
+      "bytes": 27025
+    },
+    {
+      "path": "../skill-registered/18.png",
+      "sha256": "fc64d4bc7df3650ee41538cea7cd8c8137d8ac63d6372d19eb830d9af3304270",
+      "bytes": 27547
+    },
+    {
+      "path": "../skill-registered/19.png",
+      "sha256": "dc7b05a6550dad975419232238045a8cebc0635b3b8121f4ff9624b20325b758",
+      "bytes": 27947
+    },
+    {
+      "path": "../skill-registered/20.png",
+      "sha256": "c441290a96028da5fd2892a991732fee8da8f967499247a6840934c69732db60",
+      "bytes": 28279
+    },
+    {
+      "path": "../skill-registered/21.png",
+      "sha256": "4bbb47d9ea767c20f45e87f6053c2b6cbd7c77b340d4e4ebc5e7b478699260c0",
+      "bytes": 28634
+    },
+    {
+      "path": "../skill-registered/22.png",
+      "sha256": "2553e65525edf3f241e6b7a678e7d4fa5fc896fa91cab0a7982dcfb43a3d4e35",
+      "bytes": 28553
+    },
+    {
+      "path": "../skill-registered/23.png",
+      "sha256": "5f1dfc95b5c70df1e238c2a40315d3269a04722a89fbe50d05cbba2dbee9c51f",
+      "bytes": 28495
+    },
+    {
+      "path": "../hit-registered/00.png",
+      "sha256": "669b2a6b0da2031008bfc34ce7058ef32fe2f1636874920727b0c0b13a768c60",
+      "bytes": 29221
+    },
+    {
+      "path": "../hit-registered/01.png",
+      "sha256": "bb399ea3401792422acc3c9af457d285b6fd17c3c778ffa08f928951c41ab42d",
+      "bytes": 29950
+    },
+    {
+      "path": "../hit-registered/02.png",
+      "sha256": "19c3b5462e1c5b6dc5ffb5dc5a286206daf34b900177b078ff91e4a4368fbcf6",
+      "bytes": 30671
+    },
+    {
+      "path": "../hit-registered/03.png",
+      "sha256": "0a5cd23351492d75623039a9cc3f5655d2a47394b8fbabe2716e209cf48e7c9f",
+      "bytes": 31395
+    },
+    {
+      "path": "../hit-registered/04.png",
+      "sha256": "f8ae927eca17e154fd06e6a5c2eec8e5889c677440030e232ee9a8b74200f678",
+      "bytes": 32290
+    },
+    {
+      "path": "../hit-registered/05.png",
+      "sha256": "e2e85c13c0f17e4a64e412539f4005263a10cea9c273601f61ae432405cf6ae5",
+      "bytes": 33044
+    },
+    {
+      "path": "../hit-registered/06.png",
+      "sha256": "044b90c18d65f39264994477b163085ba72672792db7c1aa0bc39d70285c9f99",
+      "bytes": 33894
+    },
+    {
+      "path": "../hit-registered/07.png",
+      "sha256": "579785593a077f81a9a57f30bf6b32aa90bf4defd115ae46b76e1b60eb25988f",
+      "bytes": 34647
+    },
+    {
+      "path": "../hit-registered/08.png",
+      "sha256": "3c72da636c21fa50c8246d8b78d33c22c102f6738ee7dcbc6e849e1d3f565903",
+      "bytes": 34476
+    },
+    {
+      "path": "../hit-registered/09.png",
+      "sha256": "2b9886e802003700bd75709880dadaef0410d98c3ce59d08aa7e28d7044b8682",
+      "bytes": 34870
+    },
+    {
+      "path": "../hit-registered/10.png",
+      "sha256": "630f53c6db206b414d3074655722e96454f438da8be178414746427eb0f1d221",
+      "bytes": 34266
+    },
+    {
+      "path": "../hit-registered/11.png",
+      "sha256": "4674cf8f88bf1a601881115b50ac8448f3bb9ede2c32001e383b9b1dd60a6c82",
+      "bytes": 33769
+    },
+    {
+      "path": "../hit-registered/12.png",
+      "sha256": "b345ee1bfbcce96da9056095b546c2b639eb4abc7d9be065aac3a5def759ead8",
+      "bytes": 33707
+    },
+    {
+      "path": "../hit-registered/13.png",
+      "sha256": "1069d1beaa49fbd4abdb3b96049e286b911e1f1e4e9dfa2044ae67aa66cc669f",
+      "bytes": 33180
+    },
+    {
+      "path": "../hit-registered/14.png",
+      "sha256": "8c7ece96472f2c05930bf5ef6b581e92c55d32b91de1603a981c3c5c6a6f9f9d",
+      "bytes": 32983
+    },
+    {
+      "path": "../hit-registered/15.png",
+      "sha256": "cb7b1d043ec060bc58b76097108585e9c1bac9d595604605bedd20f942af4708",
+      "bytes": 32883
+    },
+    {
+      "path": "../hit-registered/16.png",
+      "sha256": "3c66981400233509125d8b2a6d94e46037cb9d3ce900ae93a2f27cb57c5b0a70",
+      "bytes": 32259
+    },
+    {
+      "path": "../hit-registered/17.png",
+      "sha256": "78252021a35a5657e3415888f27591226221b4b11363f33b1a569d48160aabcd",
+      "bytes": 32036
+    },
+    {
+      "path": "../hit-registered/18.png",
+      "sha256": "ad60ccd96c07865cf15b21c3be2bf74811787bb17e864ffca05ca768c8c6c772",
+      "bytes": 31478
+    },
+    {
+      "path": "../hit-registered/19.png",
+      "sha256": "fb66cd7c7e1967cd6a2a3377b627b1f2cc0d8b886a6fad8b538b67547a638f18",
+      "bytes": 31411
+    },
+    {
+      "path": "../hit-registered/20.png",
+      "sha256": "7601a9fb2cdeaf94fab51402065a51471311c17091e369c11a2c75168c7ea6e3",
+      "bytes": 31386
+    },
+    {
+      "path": "../hit-registered/21.png",
+      "sha256": "90d0dcd12bf31d08cb52ab6b3495f7155a587802cc6131196810f75147eb51b3",
+      "bytes": 31238
+    },
+    {
+      "path": "../hit-registered/22.png",
+      "sha256": "d22ab12aa3e87678f12ff28f1334a86c02c3ea0396154aaae6b9829c69604bd9",
+      "bytes": 31331
+    },
+    {
+      "path": "../hit-registered/23.png",
+      "sha256": "85746a93b5529115a670a1bde510cb2698e9a03f305ab2d6e1fc19b22ac66d0b",
+      "bytes": 31186
+    },
+    {
+      "path": "../defeat-registered/00.png",
+      "sha256": "bb490fd2146332b711922989689e423e24f19e9958c6a6afd7a5ca348d87f52f",
+      "bytes": 28279
+    },
+    {
+      "path": "../defeat-registered/01.png",
+      "sha256": "107c9eaa6b22dd20dd7217feaa8c89ed87e1ce71bf93382bd7269295af880c0b",
+      "bytes": 28251
+    },
+    {
+      "path": "../defeat-registered/02.png",
+      "sha256": "45e05aea75f3e946d928d97dca7abd75b3a917ab4ba991b70e73d2b052960f0e",
+      "bytes": 27726
+    },
+    {
+      "path": "../defeat-registered/03.png",
+      "sha256": "05b6e0d6275154ad9e213ce65e1bca0f0a1c59d9d00853c2e2dad87ae3753d50",
+      "bytes": 28113
+    },
+    {
+      "path": "../defeat-registered/04.png",
+      "sha256": "b5801cb7db05e42e7c804fb1ad096a70eb9df7d3fea6923f072800b832b903b8",
+      "bytes": 28275
+    },
+    {
+      "path": "../defeat-registered/05.png",
+      "sha256": "45ff0a323c3fdf66c2835a99db2413691c54b62f820702e0872009100033365b",
+      "bytes": 28845
+    },
+    {
+      "path": "../defeat-registered/06.png",
+      "sha256": "ee56566ba7ee4ab3a03260f9570fd98893ecff09ac3051d886d0f96de9d7f185",
+      "bytes": 28603
+    },
+    {
+      "path": "../defeat-registered/07.png",
+      "sha256": "cb55897932a04b2988ebf88fb9c8b320c5584eb811fee0f3ba8be4c1b8a64c6e",
+      "bytes": 28510
+    },
+    {
+      "path": "../defeat-registered/08.png",
+      "sha256": "3fb27443af2e58164b531d9162ced0807675269d8483fec6b7b6cca6415d419b",
+      "bytes": 28634
+    },
+    {
+      "path": "../defeat-registered/09.png",
+      "sha256": "fab421f9c71d40257778cc417734b3a9a96c3bffb73f9526d043cb0f8747d6c6",
+      "bytes": 28692
+    },
+    {
+      "path": "../defeat-registered/10.png",
+      "sha256": "0f6d4560b65cd029ca0a0ba0c388c66fa9d7c6a4e2cd23df59a46a57b90ac34f",
+      "bytes": 28423
+    },
+    {
+      "path": "../defeat-registered/11.png",
+      "sha256": "2c71e400ec3242fa02bbb255b8f7d87561d72a68d8161553ff5879e7763d9577",
+      "bytes": 28723
+    },
+    {
+      "path": "../defeat-registered/12.png",
+      "sha256": "ecc3afa9149a7ef99c0f122952efbbf3eafadfd867dac913c54e33e0dc1c1517",
+      "bytes": 29761
+    },
+    {
+      "path": "../defeat-registered/13.png",
+      "sha256": "7c81d2e6bf0b8bb5045f503460437a4ec984e2147e5f621161cfbe6348082604",
+      "bytes": 30075
+    },
+    {
+      "path": "../defeat-registered/14.png",
+      "sha256": "85bd4304a7927ee6c1c1edff31ff07abfef43ac4bd464a8598b2d733a653d6ec",
+      "bytes": 30126
+    },
+    {
+      "path": "../defeat-registered/15.png",
+      "sha256": "b302249e37fd8053e4f5900bd1f3ce4b7857531ad97a8deb87a753df5dce1aea",
+      "bytes": 29742
+    },
+    {
+      "path": "../defeat-registered/16.png",
+      "sha256": "4668f88c992336a10e2b82fdc355fa4d448bce282b9641611c31764dbc359b2c",
+      "bytes": 28658
+    },
+    {
+      "path": "../defeat-registered/17.png",
+      "sha256": "d88bdf03e6c135ac27c08e73f9384d1af4b864f01c7bc8abcd329e0fe32cb5e6",
+      "bytes": 28172
+    },
+    {
+      "path": "../defeat-registered/18.png",
+      "sha256": "3a2c7f6b58343ebcfa601d1889c0bcc6d727c3b928c5809c46677893f6240945",
+      "bytes": 29114
+    },
+    {
+      "path": "../defeat-registered/19.png",
+      "sha256": "14a3d2807907b032387db7ede65901e8ac7a7a95a9ca17faa1ef3607dcfc41ac",
+      "bytes": 28232
+    },
+    {
+      "path": "../defeat-registered/20.png",
+      "sha256": "8cca62effa9cd1b5622bbcb9465695c1d74f2d7a99c4e0df795102eedfb69d65",
+      "bytes": 27801
+    },
+    {
+      "path": "../defeat-registered/21.png",
+      "sha256": "01ce762fd0bfa37b314ec99371a1b7429c71026e9e69c51bca9dff5077921248",
+      "bytes": 27489
+    },
+    {
+      "path": "../defeat-registered/22.png",
+      "sha256": "ea4b29b762c3aec0a5b51252aac927f90d37298beabe4c0922025d9d5923e517",
+      "bytes": 27363
+    },
+    {
+      "path": "../defeat-registered/23.png",
+      "sha256": "98f9d4bc303e343b6451dc79b18e73d7991b170fee3c9e2b5fb0fec8ee1a15d5",
+      "bytes": 27285
+    }
+  ],
+  "outputs": [
+    {
+      "path": "palette.json",
+      "sha256": "c9fc5fafcd7f16d11b72fa1cca7c49e7a07c6e22409c4b35607a06f446018c41",
+      "bytes": 5248
+    },
+    {
+      "path": "palette.gpl",
+      "sha256": "d266e0d70ffaccfd351e1c918e09e56f696f3905a0c38ca68bfe1380be44ec12",
+      "bytes": 1974
+    },
+    {
+      "path": "palette.hex",
+      "sha256": "16ef2e819a369452a257166c3f263a6a8610afbf9ee30a75cdc9f93f36ecc29a",
+      "bytes": 672
+    },
+    {
+      "path": "swatches.png",
+      "sha256": "52d34ae07a7c4d3ebbf911840533021e334fb8f401189db0bf3d11dddc87e977",
+      "bytes": 1252
+    }
+  ],
+  "tool": {
+    "name": "palette_tool",
+    "version": "0.4.0"
+  },
+  "palette": {
+    "colors": 96,
+    "reserved": 64,
+    "transparent_index": 255,
+    "seed": 0
+  },
+  "fit": {
+    "../idle-registered/00.png": {
+      "measured_px": 6886,
+      "alpha_threshold": 128,
+      "off_palette_px": 6883,
+      "partial_alpha_px": 2208,
+      "colors": 6742,
+      "palette_colors_used": 96,
+      "mean_delta_e": 0.020923,
+      "p95_delta_e": 0.036693,
+      "max_delta_e": 0.076997
+    },
+    "../idle-registered/01.png": {
+      "measured_px": 6923,
+      "alpha_threshold": 128,
+      "off_palette_px": 6920,
+      "partial_alpha_px": 2239,
+      "colors": 6777,
+      "palette_colors_used": 96,
+      "mean_delta_e": 0.02117,
+      "p95_delta_e": 0.037658,
+      "max_delta_e": 0.083274
+    },
+    "../idle-registered/02.png": {
+      "measured_px": 6982,
+      "alpha_threshold": 128,
+      "off_palette_px": 6980,
+      "partial_alpha_px": 2167,
+      "colors": 6835,
+      "palette_colors_used": 95,
+      "mean_delta_e": 0.021397,
+      "p95_delta_e": 0.038466,
+      "max_delta_e": 0.094297
+    },
+    "../idle-registered/03.png": {
+      "measured_px": 7036,
+      "alpha_threshold": 128,
+      "off_palette_px": 7033,
+      "partial_alpha_px": 2243,
+      "colors": 6898,
+      "palette_colors_used": 96,
+      "mean_delta_e": 0.021414,
+      "p95_delta_e": 0.038108,
+      "max_delta_e": 0.087544
+    },
+    "../idle-registered/04.png": {
+      "measured_px": 7043,
+      "alpha_threshold": 128,
+      "off_palette_px": 7038,
+      "partial_alpha_px": 2222,
+      "colors": 6895,
+      "palette_colors_used": 96,
+      "mean_delta_e": 0.021863,
+      "p95_delta_e": 0.038724,
+      "max_delta_e": 0.084038
+    },
+    "../idle-registered/05.png": {
+      "measured_px": 7043,
+      "alpha_threshold": 128,
+      "off_palette_px": 7041,
+      "partial_alpha_px": 2254,
+      "colors": 6902,
+      "palette_colors_used": 96,
+      "mean_delta_e": 0.02171,
+      "p95_delta_e": 0.038522,
+      "max_delta_e": 0.094674
+    },
+    "../idle-registered/06.png": {
+      "measured_px": 7039,
+      "alpha_threshold": 128,
+      "off_palette_px": 7039,
+      "partial_alpha_px": 2228,
+      "colors": 6879,
+      "palette_colors_used": 94,
+      "mean_delta_e": 0.021628,
+      "p95_delta_e": 0.03865,
+      "max_delta_e": 0.098722
+    },
+    "../idle-registered/07.png": {
+      "measured_px": 7063,
+      "alpha_threshold": 128,
+      "off_palette_px": 7062,
+      "partial_alpha_px": 2203,
+      "colors": 6904,
+      "palette_colors_used": 96,
+      "mean_delta_e": 0.021595,
+      "p95_delta_e": 0.039387,
+      "max_delta_e": 0.097922
+    },
+    "../idle-registered/08.png": {
+      "measured_px": 7094,
+      "alpha_threshold": 128,
+      "off_palette_px": 7092,
+      "partial_alpha_px": 2251,
+      "colors": 6924,
+      "palette_colors_used": 96,
+      "mean_delta_e": 0.021681,
+      "p95_delta_e": 0.039457,
+      "max_delta_e": 0.091002
+    },
+    "../idle-registered/09.png": {
+      "measured_px": 7099,
+      "alpha_threshold": 128,
+      "off_palette_px": 7099,
+      "partial_alpha_px": 2259,
+      "colors": 6953,
+      "palette_colors_used": 95,
+      "mean_delta_e": 0.021576,
+      "p95_delta_e": 0.038097,
+      "max_delta_e": 0.079812
+    },
+    "../idle-registered/10.png": {
+      "measured_px": 7127,
+      "alpha_threshold": 128,
+      "off_palette_px": 7126,
+      "partial_alpha_px": 2305,
+      "colors": 6977,
+      "palette_colors_used": 95,
+      "mean_delta_e": 0.021477,
+      "p95_delta_e": 0.038401,
+      "max_delta_e": 0.097044
+    },
+    "../idle-registered/11.png": {
+      "measured_px": 7109,
+      "alpha_threshold": 128,
+      "off_palette_px": 7106,
+      "partial_alpha_px": 2237,
+      "colors": 6961,
+      "palette_colors_used": 96,
+      "mean_delta_e": 0.021561,
+      "p95_delta_e": 0.038505,
+      "max_delta_e": 0.086335
+    },
+    "../idle-registered/12.png": {
+      "measured_px": 6930,
+      "alpha_threshold": 128,
+      "off_palette_px": 6925,
+      "partial_alpha_px": 2209,
+      "colors": 6800,
+      "palette_colors_used": 96,
+      "mean_delta_e": 0.021171,
+      "p95_delta_e": 0.037142,
+      "max_delta_e": 0.088132
+    },
+    "../idle-registered/13.png": {
+      "measured_px": 6917,
+      "alpha_threshold": 128,
+      "off_palette_px": 6916,
+      "partial_alpha_px": 2218,
+      "colors": 6756,
+      "palette_colors_used": 96,
+      "mean_delta_e": 0.021444,
+      "p95_delta_e": 0.037709,
+      "max_delta_e": 0.073445
+    },
+    "../idle-registered/14.png": {
+      "measured_px": 6941,
+      "alpha_threshold": 128,
+      "off_palette_px": 6941,
+      "partial_alpha_px": 2284,
+      "colors": 6804,
+      "palette_colors_used": 96,
+      "mean_delta_e": 0.021371,
+      "p95_delta_e": 0.038221,
+      "max_delta_e": 0.105001
+    },
+    "../idle-registered/15.png": {
+      "measured_px": 6927,
+      "alpha_threshold": 128,
+      "off_palette_px": 6926,
+      "partial_alpha_px": 2264,
+      "colors": 6805,
+      "palette_colors_used": 94,
+      "mean_delta_e": 0.021098,
+      "p95_delta_e": 0.037484,
+      "max_delta_e": 0.091569
+    },
+    "../idle-registered/16.png": {
+      "measured_px": 6930,
+      "alpha_threshold": 128,
+      "off_palette_px": 6928,
+      "partial_alpha_px": 2262,
+      "colors": 6786,
+      "palette_colors_used": 96,
+      "mean_delta_e": 0.021181,
+      "p95_delta_e": 0.036983,
+      "max_delta_e": 0.102528
+    },
+    "../idle-registered/17.png": {
+      "measured_px": 6891,
+      "alpha_threshold": 128,
+      "off_palette_px": 6887,
+      "partial_alpha_px": 2261,
+      "colors": 6742,
+      "palette_colors_used": 96,
+      "mean_delta_e": 0.021226,
+      "p95_delta_e": 0.036867,
+      "max_delta_e": 0.09662
+    },
+    "../idle-registered/18.png": {
+      "measured_px": 6856,
+      "alpha_threshold": 128,
+      "off_palette_px": 6855,
+      "partial_alpha_px": 2252,
+      "colors": 6714,
+      "palette_colors_used": 95,
+      "mean_delta_e": 0.021023,
+      "p95_delta_e": 0.036223,
+      "max_delta_e": 0.089764
+    },
+    "../idle-registered/19.png": {
+      "measured_px": 6885,
+      "alpha_threshold": 128,
+      "off_palette_px": 6882,
+      "partial_alpha_px": 2251,
+      "colors": 6769,
+      "palette_colors_used": 95,
+      "mean_delta_e": 0.021434,
+      "p95_delta_e": 0.037827,
+      "max_delta_e": 0.098978
+    },
+    "../idle-registered/20.png": {
+      "measured_px": 6906,
+      "alpha_threshold": 128,
+      "off_palette_px": 6905,
+      "partial_alpha_px": 2288,
+      "colors": 6772,
+      "palette_colors_used": 95,
+      "mean_delta_e": 0.021166,
+      "p95_delta_e": 0.037077,
+      "max_delta_e": 0.092931
+    },
+    "../idle-registered/21.png": {
+      "measured_px": 6899,
+      "alpha_threshold": 128,
+      "off_palette_px": 6897,
+      "partial_alpha_px": 2266,
+      "colors": 6759,
+      "palette_colors_used": 95,
+      "mean_delta_e": 0.021182,
+      "p95_delta_e": 0.036911,
+      "max_delta_e": 0.094797
+    },
+    "../idle-registered/22.png": {
+      "measured_px": 6920,
+      "alpha_threshold": 128,
+      "off_palette_px": 6918,
+      "partial_alpha_px": 2236,
+      "colors": 6755,
+      "palette_colors_used": 96,
+      "mean_delta_e": 0.021151,
+      "p95_delta_e": 0.036912,
+      "max_delta_e": 0.087763
+    },
+    "../idle-registered/23.png": {
+      "measured_px": 6886,
+      "alpha_threshold": 128,
+      "off_palette_px": 6886,
+      "partial_alpha_px": 2239,
+      "colors": 6760,
+      "palette_colors_used": 95,
+      "mean_delta_e": 0.021139,
+      "p95_delta_e": 0.036569,
+      "max_delta_e": 0.091023
+    },
+    "../attack-registered/00.png": {
+      "measured_px": 6801,
+      "alpha_threshold": 128,
+      "off_palette_px": 6799,
+      "partial_alpha_px": 2306,
+      "colors": 6645,
+      "palette_colors_used": 93,
+      "mean_delta_e": 0.021249,
+      "p95_delta_e": 0.037158,
+      "max_delta_e": 0.066951
+    },
+    "../attack-registered/01.png": {
+      "measured_px": 6872,
+      "alpha_threshold": 128,
+      "off_palette_px": 6872,
+      "partial_alpha_px": 2275,
+      "colors": 6729,
+      "palette_colors_used": 95,
+      "mean_delta_e": 0.020944,
+      "p95_delta_e": 0.036356,
+      "max_delta_e": 0.092642
+    },
+    "../attack-registered/02.png": {
+      "measured_px": 6900,
+      "alpha_threshold": 128,
+      "off_palette_px": 6899,
+      "partial_alpha_px": 2290,
+      "colors": 6755,
+      "palette_colors_used": 94,
+      "mean_delta_e": 0.020631,
+      "p95_delta_e": 0.035758,
+      "max_delta_e": 0.088967
+    },
+    "../attack-registered/03.png": {
+      "measured_px": 6904,
+      "alpha_threshold": 128,
+      "off_palette_px": 6903,
+      "partial_alpha_px": 2231,
+      "colors": 6727,
+      "palette_colors_used": 95,
+      "mean_delta_e": 0.021046,
+      "p95_delta_e": 0.037339,
+      "max_delta_e": 0.092613
+    },
+    "../attack-registered/04.png": {
+      "measured_px": 6830,
+      "alpha_threshold": 128,
+      "off_palette_px": 6829,
+      "partial_alpha_px": 2169,
+      "colors": 6669,
+      "palette_colors_used": 95,
+      "mean_delta_e": 0.021085,
+      "p95_delta_e": 0.036988,
+      "max_delta_e": 0.078078
+    },
+    "../attack-registered/05.png": {
+      "measured_px": 6803,
+      "alpha_threshold": 128,
+      "off_palette_px": 6802,
+      "partial_alpha_px": 2199,
+      "colors": 6639,
+      "palette_colors_used": 94,
+      "mean_delta_e": 0.021027,
+      "p95_delta_e": 0.037978,
+      "max_delta_e": 0.081661
+    },
+    "../attack-registered/06.png": {
+      "measured_px": 6824,
+      "alpha_threshold": 128,
+      "off_palette_px": 6824,
+      "partial_alpha_px": 2137,
+      "colors": 6667,
+      "palette_colors_used": 93,
+      "mean_delta_e": 0.020699,
+      "p95_delta_e": 0.036231,
+      "max_delta_e": 0.073224
+    },
+    "../attack-registered/07.png": {
+      "measured_px": 7074,
+      "alpha_threshold": 128,
+      "off_palette_px": 7073,
+      "partial_alpha_px": 2205,
+      "colors": 6894,
+      "palette_colors_used": 95,
+      "mean_delta_e": 0.021048,
+      "p95_delta_e": 0.037555,
+      "max_delta_e": 0.103054
+    },
+    "../attack-registered/08.png": {
+      "measured_px": 7363,
+      "alpha_threshold": 128,
+      "off_palette_px": 7362,
+      "partial_alpha_px": 2280,
+      "colors": 7188,
+      "palette_colors_used": 96,
+      "mean_delta_e": 0.020894,
+      "p95_delta_e": 0.036629,
+      "max_delta_e": 0.078121
+    },
+    "../attack-registered/09.png": {
+      "measured_px": 7629,
+      "alpha_threshold": 128,
+      "off_palette_px": 7625,
+      "partial_alpha_px": 2345,
+      "colors": 7405,
+      "palette_colors_used": 95,
+      "mean_delta_e": 0.020932,
+      "p95_delta_e": 0.03648,
+      "max_delta_e": 0.087788
+    },
+    "../attack-registered/10.png": {
+      "measured_px": 7802,
+      "alpha_threshold": 128,
+      "off_palette_px": 7801,
+      "partial_alpha_px": 2375,
+      "colors": 7596,
+      "palette_colors_used": 95,
+      "mean_delta_e": 0.021117,
+      "p95_delta_e": 0.037463,
+      "max_delta_e": 0.093478
+    },
+    "../attack-registered/11.png": {
+      "measured_px": 7905,
+      "alpha_threshold": 128,
+      "off_palette_px": 7903,
+      "partial_alpha_px": 2413,
+      "colors": 7678,
+      "palette_colors_used": 96,
+      "mean_delta_e": 0.020886,
+      "p95_delta_e": 0.036341,
+      "max_delta_e": 0.135208
+    },
+    "../attack-registered/12.png": {
+      "measured_px": 7917,
+      "alpha_threshold": 128,
+      "off_palette_px": 7913,
+      "partial_alpha_px": 2442,
+      "colors": 7694,
+      "palette_colors_used": 95,
+      "mean_delta_e": 0.021074,
+      "p95_delta_e": 0.036521,
+      "max_delta_e": 0.12039
+    },
+    "../attack-registered/13.png": {
+      "measured_px": 7876,
+      "alpha_threshold": 128,
+      "off_palette_px": 7874,
+      "partial_alpha_px": 2423,
+      "colors": 7620,
+      "palette_colors_used": 94,
+      "mean_delta_e": 0.021167,
+      "p95_delta_e": 0.037934,
+      "max_delta_e": 0.092459
+    },
+    "../attack-registered/14.png": {
+      "measured_px": 7626,
+      "alpha_threshold": 128,
+      "off_palette_px": 7624,
+      "partial_alpha_px": 2324,
+      "colors": 7440,
+      "palette_colors_used": 95,
+      "mean_delta_e": 0.020941,
+      "p95_delta_e": 0.036051,
+      "max_delta_e": 0.08875
+    },
+    "../attack-registered/15.png": {
+      "measured_px": 7424,
+      "alpha_threshold": 128,
+      "off_palette_px": 7422,
+      "partial_alpha_px": 2173,
+      "colors": 7242,
+      "palette_colors_used": 95,
+      "mean_delta_e": 0.020822,
+      "p95_delta_e": 0.035997,
+      "max_delta_e": 0.071459
+    },
+    "../attack-registered/16.png": {
+      "measured_px": 7313,
+      "alpha_threshold": 128,
+      "off_palette_px": 7312,
+      "partial_alpha_px": 2196,
+      "colors": 7103,
+      "palette_colors_used": 94,
+      "mean_delta_e": 0.020798,
+      "p95_delta_e": 0.035779,
+      "max_delta_e": 0.069315
+    },
+    "../attack-registered/17.png": {
+      "measured_px": 7245,
+      "alpha_threshold": 128,
+      "off_palette_px": 7243,
+      "partial_alpha_px": 2180,
+      "colors": 7060,
+      "palette_colors_used": 96,
+      "mean_delta_e": 0.020716,
+      "p95_delta_e": 0.036285,
+      "max_delta_e": 0.065351
+    },
+    "../attack-registered/18.png": {
+      "measured_px": 7211,
+      "alpha_threshold": 128,
+      "off_palette_px": 7211,
+      "partial_alpha_px": 2287,
+      "colors": 7039,
+      "palette_colors_used": 95,
+      "mean_delta_e": 0.020851,
+      "p95_delta_e": 0.03653,
+      "max_delta_e": 0.071234
+    },
+    "../attack-registered/19.png": {
+      "measured_px": 7148,
+      "alpha_threshold": 128,
+      "off_palette_px": 7147,
+      "partial_alpha_px": 2282,
+      "colors": 6989,
+      "palette_colors_used": 95,
+      "mean_delta_e": 0.02108,
+      "p95_delta_e": 0.03638,
+      "max_delta_e": 0.104582
+    },
+    "../attack-registered/20.png": {
+      "measured_px": 7131,
+      "alpha_threshold": 128,
+      "off_palette_px": 7130,
+      "partial_alpha_px": 2302,
+      "colors": 6924,
+      "palette_colors_used": 95,
+      "mean_delta_e": 0.021097,
+      "p95_delta_e": 0.037438,
+      "max_delta_e": 0.105787
+    },
+    "../attack-registered/21.png": {
+      "measured_px": 7182,
+      "alpha_threshold": 128,
+      "off_palette_px": 7179,
+      "partial_alpha_px": 2304,
+      "colors": 6996,
+      "palette_colors_used": 93,
+      "mean_delta_e": 0.021072,
+      "p95_delta_e": 0.036647,
+      "max_delta_e": 0.109796
+    },
+    "../attack-registered/22.png": {
+      "measured_px": 7154,
+      "alpha_threshold": 128,
+      "off_palette_px": 7153,
+      "partial_alpha_px": 2328,
+      "colors": 6976,
+      "palette_colors_used": 95,
+      "mean_delta_e": 0.021109,
+      "p95_delta_e": 0.036446,
+      "max_delta_e": 0.106184
+    },
+    "../attack-registered/23.png": {
+      "measured_px": 7059,
+      "alpha_threshold": 128,
+      "off_palette_px": 7058,
+      "partial_alpha_px": 2330,
+      "colors": 6906,
+      "palette_colors_used": 93,
+      "mean_delta_e": 0.021054,
+      "p95_delta_e": 0.036457,
+      "max_delta_e": 0.076858
+    },
+    "../skill-registered/00.png": {
+      "measured_px": 6798,
+      "alpha_threshold": 128,
+      "off_palette_px": 6798,
+      "partial_alpha_px": 2347,
+      "colors": 6618,
+      "palette_colors_used": 95,
+      "mean_delta_e": 0.021005,
+      "p95_delta_e": 0.036376,
+      "max_delta_e": 0.078264
+    },
+    "../skill-registered/01.png": {
+      "measured_px": 6714,
+      "alpha_threshold": 128,
+      "off_palette_px": 6712,
+      "partial_alpha_px": 2232,
+      "colors": 6540,
+      "palette_colors_used": 95,
+      "mean_delta_e": 0.020932,
+      "p95_delta_e": 0.037141,
+      "max_delta_e": 0.089174
+    },
+    "../skill-registered/02.png": {
+      "measured_px": 6695,
+      "alpha_threshold": 128,
+      "off_palette_px": 6694,
+      "partial_alpha_px": 2137,
+      "colors": 6519,
+      "palette_colors_used": 95,
+      "mean_delta_e": 0.020778,
+      "p95_delta_e": 0.035988,
+      "max_delta_e": 0.073823
+    },
+    "../skill-registered/03.png": {
+      "measured_px": 6630,
+      "alpha_threshold": 128,
+      "off_palette_px": 6628,
+      "partial_alpha_px": 2086,
+      "colors": 6438,
+      "palette_colors_used": 95,
+      "mean_delta_e": 0.020646,
+      "p95_delta_e": 0.03567,
+      "max_delta_e": 0.078822
+    },
+    "../skill-registered/04.png": {
+      "measured_px": 6565,
+      "alpha_threshold": 128,
+      "off_palette_px": 6563,
+      "partial_alpha_px": 2095,
+      "colors": 6371,
+      "palette_colors_used": 95,
+      "mean_delta_e": 0.020373,
+      "p95_delta_e": 0.036239,
+      "max_delta_e": 0.073195
+    },
+    "../skill-registered/05.png": {
+      "measured_px": 6554,
+      "alpha_threshold": 128,
+      "off_palette_px": 6552,
+      "partial_alpha_px": 2085,
+      "colors": 6383,
+      "palette_colors_used": 95,
+      "mean_delta_e": 0.020775,
+      "p95_delta_e": 0.03649,
+      "max_delta_e": 0.079565
+    },
+    "../skill-registered/06.png": {
+      "measured_px": 6539,
+      "alpha_threshold": 128,
+      "off_palette_px": 6536,
+      "partial_alpha_px": 2133,
+      "colors": 6339,
+      "palette_colors_used": 95,
+      "mean_delta_e": 0.021122,
+      "p95_delta_e": 0.038065,
+      "max_delta_e": 0.100013
+    },
+    "../skill-registered/07.png": {
+      "measured_px": 6342,
+      "alpha_threshold": 128,
+      "off_palette_px": 6341,
+      "partial_alpha_px": 2020,
+      "colors": 6142,
+      "palette_colors_used": 95,
+      "mean_delta_e": 0.020956,
+      "p95_delta_e": 0.037673,
+      "max_delta_e": 0.069831
+    },
+    "../skill-registered/08.png": {
+      "measured_px": 6274,
+      "alpha_threshold": 128,
+      "off_palette_px": 6272,
+      "partial_alpha_px": 1983,
+      "colors": 6084,
+      "palette_colors_used": 96,
+      "mean_delta_e": 0.020634,
+      "p95_delta_e": 0.037245,
+      "max_delta_e": 0.076852
+    },
+    "../skill-registered/09.png": {
+      "measured_px": 6250,
+      "alpha_threshold": 128,
+      "off_palette_px": 6249,
+      "partial_alpha_px": 2007,
+      "colors": 6067,
+      "palette_colors_used": 96,
+      "mean_delta_e": 0.020967,
+      "p95_delta_e": 0.038246,
+      "max_delta_e": 0.074207
+    },
+    "../skill-registered/10.png": {
+      "measured_px": 6238,
+      "alpha_threshold": 128,
+      "off_palette_px": 6238,
+      "partial_alpha_px": 1988,
+      "colors": 6043,
+      "palette_colors_used": 94,
+      "mean_delta_e": 0.020929,
+      "p95_delta_e": 0.037967,
+      "max_delta_e": 0.085201
+    },
+    "../skill-registered/11.png": {
+      "measured_px": 6230,
+      "alpha_threshold": 128,
+      "off_palette_px": 6228,
+      "partial_alpha_px": 1965,
+      "colors": 6051,
+      "palette_colors_used": 95,
+      "mean_delta_e": 0.02092,
+      "p95_delta_e": 0.038279,
+      "max_delta_e": 0.079261
+    },
+    "../skill-registered/12.png": {
+      "measured_px": 6231,
+      "alpha_threshold": 128,
+      "off_palette_px": 6229,
+      "partial_alpha_px": 1996,
+      "colors": 6062,
+      "palette_colors_used": 95,
+      "mean_delta_e": 0.021224,
+      "p95_delta_e": 0.038024,
+      "max_delta_e": 0.093933
+    },
+    "../skill-registered/13.png": {
+      "measured_px": 6249,
+      "alpha_threshold": 128,
+      "off_palette_px": 6247,
+      "partial_alpha_px": 1992,
+      "colors": 6064,
+      "palette_colors_used": 96,
+      "mean_delta_e": 0.020826,
+      "p95_delta_e": 0.03794,
+      "max_delta_e": 0.081829
+    },
+    "../skill-registered/14.png": {
+      "measured_px": 6232,
+      "alpha_threshold": 128,
+      "off_palette_px": 6229,
+      "partial_alpha_px": 2022,
+      "colors": 6039,
+      "palette_colors_used": 95,
+      "mean_delta_e": 0.020833,
+      "p95_delta_e": 0.038426,
+      "max_delta_e": 0.067777
+    },
+    "../skill-registered/15.png": {
+      "measured_px": 6289,
+      "alpha_threshold": 128,
+      "off_palette_px": 6288,
+      "partial_alpha_px": 2003,
+      "colors": 6097,
+      "palette_colors_used": 96,
+      "mean_delta_e": 0.020786,
+      "p95_delta_e": 0.037469,
+      "max_delta_e": 0.070021
+    },
+    "../skill-registered/16.png": {
+      "measured_px": 6513,
+      "alpha_threshold": 128,
+      "off_palette_px": 6511,
+      "partial_alpha_px": 2075,
+      "colors": 6322,
+      "palette_colors_used": 95,
+      "mean_delta_e": 0.020812,
+      "p95_delta_e": 0.037605,
+      "max_delta_e": 0.103073
+    },
+    "../skill-registered/17.png": {
+      "measured_px": 6520,
+      "alpha_threshold": 128,
+      "off_palette_px": 6520,
+      "partial_alpha_px": 2128,
+      "colors": 6336,
+      "palette_colors_used": 95,
+      "mean_delta_e": 0.020823,
+      "p95_delta_e": 0.036704,
+      "max_delta_e": 0.077233
+    },
+    "../skill-registered/18.png": {
+      "measured_px": 6662,
+      "alpha_threshold": 128,
+      "off_palette_px": 6660,
+      "partial_alpha_px": 2163,
+      "colors": 6482,
+      "palette_colors_used": 95,
+      "mean_delta_e": 0.020864,
+      "p95_delta_e": 0.036371,
+      "max_delta_e": 0.085715
+    },
+    "../skill-registered/19.png": {
+      "measured_px": 6737,
+      "alpha_threshold": 128,
+      "off_palette_px": 6737,
+      "partial_alpha_px": 2207,
+      "colors": 6561,
+      "palette_colors_used": 95,
+      "mean_delta_e": 0.020878,
+      "p95_delta_e": 0.036679,
+      "max_delta_e": 0.093434
+    },
+    "../skill-registered/20.png": {
+      "measured_px": 6770,
+      "alpha_threshold": 128,
+      "off_palette_px": 6769,
+      "partial_alpha_px": 2263,
+      "colors": 6548,
+      "palette_colors_used": 95,
+      "mean_delta_e": 0.02082,
+      "p95_delta_e": 0.036394,
+      "max_delta_e": 0.093757
+    },
+    "../skill-registered/21.png": {
+      "measured_px": 6832,
+      "alpha_threshold": 128,
+      "off_palette_px": 6831,
+      "partial_alpha_px": 2326,
+      "colors": 6659,
+      "palette_colors_used": 95,
+      "mean_delta_e": 0.020716,
+      "p95_delta_e": 0.035863,
+      "max_delta_e": 0.087104
+    },
+    "../skill-registered/22.png": {
+      "measured_px": 6826,
+      "alpha_threshold": 128,
+      "off_palette_px": 6824,
+      "partial_alpha_px": 2329,
+      "colors": 6621,
+      "palette_colors_used": 95,
+      "mean_delta_e": 0.020399,
+      "p95_delta_e": 0.035616,
+      "max_delta_e": 0.07892
+    },
+    "../skill-registered/23.png": {
+      "measured_px": 6821,
+      "alpha_threshold": 128,
+      "off_palette_px": 6819,
+      "partial_alpha_px": 2259,
+      "colors": 6613,
+      "palette_colors_used": 94,
+      "mean_delta_e": 0.020778,
+      "p95_delta_e": 0.036551,
+      "max_delta_e": 0.078803
+    },
+    "../hit-registered/00.png": {
+      "measured_px": 7000,
+      "alpha_threshold": 128,
+      "off_palette_px": 7000,
+      "partial_alpha_px": 2339,
+      "colors": 6821,
+      "palette_colors_used": 94,
+      "mean_delta_e": 0.020994,
+      "p95_delta_e": 0.037682,
+      "max_delta_e": 0.088249
+    },
+    "../hit-registered/01.png": {
+      "measured_px": 7262,
+      "alpha_threshold": 128,
+      "off_palette_px": 7262,
+      "partial_alpha_px": 2377,
+      "colors": 7060,
+      "palette_colors_used": 95,
+      "mean_delta_e": 0.020872,
+      "p95_delta_e": 0.036393,
+      "max_delta_e": 0.086197
+    },
+    "../hit-registered/02.png": {
+      "measured_px": 7428,
+      "alpha_threshold": 128,
+      "off_palette_px": 7427,
+      "partial_alpha_px": 2385,
+      "colors": 7215,
+      "palette_colors_used": 96,
+      "mean_delta_e": 0.021471,
+      "p95_delta_e": 0.039112,
+      "max_delta_e": 0.099462
+    },
+    "../hit-registered/03.png": {
+      "measured_px": 7691,
+      "alpha_threshold": 128,
+      "off_palette_px": 7691,
+      "partial_alpha_px": 2357,
+      "colors": 7465,
+      "palette_colors_used": 96,
+      "mean_delta_e": 0.021265,
+      "p95_delta_e": 0.038283,
+      "max_delta_e": 0.105921
+    },
+    "../hit-registered/04.png": {
+      "measured_px": 7908,
+      "alpha_threshold": 128,
+      "off_palette_px": 7907,
+      "partial_alpha_px": 2412,
+      "colors": 7600,
+      "palette_colors_used": 95,
+      "mean_delta_e": 0.0214,
+      "p95_delta_e": 0.039032,
+      "max_delta_e": 0.10383
+    },
+    "../hit-registered/05.png": {
+      "measured_px": 8212,
+      "alpha_threshold": 128,
+      "off_palette_px": 8211,
+      "partial_alpha_px": 2459,
+      "colors": 7932,
+      "palette_colors_used": 95,
+      "mean_delta_e": 0.021632,
+      "p95_delta_e": 0.040344,
+      "max_delta_e": 0.148443
+    },
+    "../hit-registered/06.png": {
+      "measured_px": 8380,
+      "alpha_threshold": 128,
+      "off_palette_px": 8377,
+      "partial_alpha_px": 2595,
+      "colors": 8070,
+      "palette_colors_used": 95,
+      "mean_delta_e": 0.021612,
+      "p95_delta_e": 0.039708,
+      "max_delta_e": 0.134292
+    },
+    "../hit-registered/07.png": {
+      "measured_px": 8666,
+      "alpha_threshold": 128,
+      "off_palette_px": 8666,
+      "partial_alpha_px": 2537,
+      "colors": 8315,
+      "palette_colors_used": 96,
+      "mean_delta_e": 0.021221,
+      "p95_delta_e": 0.038917,
+      "max_delta_e": 0.12538
+    },
+    "../hit-registered/08.png": {
+      "measured_px": 8746,
+      "alpha_threshold": 128,
+      "off_palette_px": 8745,
+      "partial_alpha_px": 2381,
+      "colors": 8371,
+      "palette_colors_used": 96,
+      "mean_delta_e": 0.020865,
+      "p95_delta_e": 0.036893,
+      "max_delta_e": 0.092851
+    },
+    "../hit-registered/09.png": {
+      "measured_px": 8841,
+      "alpha_threshold": 128,
+      "off_palette_px": 8840,
+      "partial_alpha_px": 2450,
+      "colors": 8476,
+      "palette_colors_used": 95,
+      "mean_delta_e": 0.020946,
+      "p95_delta_e": 0.038237,
+      "max_delta_e": 0.101626
+    },
+    "../hit-registered/10.png": {
+      "measured_px": 8778,
+      "alpha_threshold": 128,
+      "off_palette_px": 8776,
+      "partial_alpha_px": 2337,
+      "colors": 8448,
+      "palette_colors_used": 95,
+      "mean_delta_e": 0.020404,
+      "p95_delta_e": 0.035461,
+      "max_delta_e": 0.098533
+    },
+    "../hit-registered/11.png": {
+      "measured_px": 8685,
+      "alpha_threshold": 128,
+      "off_palette_px": 8684,
+      "partial_alpha_px": 2274,
+      "colors": 8336,
+      "palette_colors_used": 95,
+      "mean_delta_e": 0.020275,
+      "p95_delta_e": 0.036439,
+      "max_delta_e": 0.107262
+    },
+    "../hit-registered/12.png": {
+      "measured_px": 8667,
+      "alpha_threshold": 128,
+      "off_palette_px": 8664,
+      "partial_alpha_px": 2301,
+      "colors": 8295,
+      "palette_colors_used": 96,
+      "mean_delta_e": 0.020481,
+      "p95_delta_e": 0.036101,
+      "max_delta_e": 0.097881
+    },
+    "../hit-registered/13.png": {
+      "measured_px": 8421,
+      "alpha_threshold": 128,
+      "off_palette_px": 8418,
+      "partial_alpha_px": 2319,
+      "colors": 8120,
+      "palette_colors_used": 95,
+      "mean_delta_e": 0.020726,
+      "p95_delta_e": 0.036589,
+      "max_delta_e": 0.099575
+    },
+    "../hit-registered/14.png": {
+      "measured_px": 8254,
+      "alpha_threshold": 128,
+      "off_palette_px": 8253,
+      "partial_alpha_px": 2381,
+      "colors": 7998,
+      "palette_colors_used": 96,
+      "mean_delta_e": 0.020945,
+      "p95_delta_e": 0.037059,
+      "max_delta_e": 0.082139
+    },
+    "../hit-registered/15.png": {
+      "measured_px": 8200,
+      "alpha_threshold": 128,
+      "off_palette_px": 8199,
+      "partial_alpha_px": 2432,
+      "colors": 7949,
+      "palette_colors_used": 95,
+      "mean_delta_e": 0.021123,
+      "p95_delta_e": 0.037944,
+      "max_delta_e": 0.091371
+    },
+    "../hit-registered/16.png": {
+      "measured_px": 8027,
+      "alpha_threshold": 128,
+      "off_palette_px": 8027,
+      "partial_alpha_px": 2441,
+      "colors": 7795,
+      "palette_colors_used": 95,
+      "mean_delta_e": 0.020495,
+      "p95_delta_e": 0.03697,
+      "max_delta_e": 0.117067
+    },
+    "../hit-registered/17.png": {
+      "measured_px": 7835,
+      "alpha_threshold": 128,
+      "off_palette_px": 7834,
+      "partial_alpha_px": 2521,
+      "colors": 7589,
+      "palette_colors_used": 95,
+      "mean_delta_e": 0.020861,
+      "p95_delta_e": 0.037528,
+      "max_delta_e": 0.085236
+    },
+    "../hit-registered/18.png": {
+      "measured_px": 7636,
+      "alpha_threshold": 128,
+      "off_palette_px": 7636,
+      "partial_alpha_px": 2467,
+      "colors": 7439,
+      "palette_colors_used": 93,
+      "mean_delta_e": 0.020789,
+      "p95_delta_e": 0.03679,
+      "max_delta_e": 0.086333
+    },
+    "../hit-registered/19.png": {
+      "measured_px": 7621,
+      "alpha_threshold": 128,
+      "off_palette_px": 7621,
+      "partial_alpha_px": 2464,
+      "colors": 7396,
+      "palette_colors_used": 95,
+      "mean_delta_e": 0.021033,
+      "p95_delta_e": 0.037486,
+      "max_delta_e": 0.074485
+    },
+    "../hit-registered/20.png": {
+      "measured_px": 7629,
+      "alpha_threshold": 128,
+      "off_palette_px": 7627,
+      "partial_alpha_px": 2458,
+      "colors": 7404,
+      "palette_colors_used": 96,
+      "mean_delta_e": 0.020963,
+      "p95_delta_e": 0.037305,
+      "max_delta_e": 0.073982
+    },
+    "../hit-registered/21.png": {
+      "measured_px": 7583,
+      "alpha_threshold": 128,
+      "off_palette_px": 7581,
+      "partial_alpha_px": 2479,
+      "colors": 7347,
+      "palette_colors_used": 95,
+      "mean_delta_e": 0.020825,
+      "p95_delta_e": 0.036479,
+      "max_delta_e": 0.071436
+    },
+    "../hit-registered/22.png": {
+      "measured_px": 7594,
+      "alpha_threshold": 128,
+      "off_palette_px": 7593,
+      "partial_alpha_px": 2466,
+      "colors": 7363,
+      "palette_colors_used": 95,
+      "mean_delta_e": 0.020711,
+      "p95_delta_e": 0.036663,
+      "max_delta_e": 0.074281
+    },
+    "../hit-registered/23.png": {
+      "measured_px": 7580,
+      "alpha_threshold": 128,
+      "off_palette_px": 7579,
+      "partial_alpha_px": 2473,
+      "colors": 7344,
+      "palette_colors_used": 94,
+      "mean_delta_e": 0.02089,
+      "p95_delta_e": 0.036696,
+      "max_delta_e": 0.08067
+    },
+    "../defeat-registered/00.png": {
+      "measured_px": 6754,
+      "alpha_threshold": 128,
+      "off_palette_px": 6752,
+      "partial_alpha_px": 2310,
+      "colors": 6611,
+      "palette_colors_used": 94,
+      "mean_delta_e": 0.02164,
+      "p95_delta_e": 0.039067,
+      "max_delta_e": 0.074236
+    },
+    "../defeat-registered/01.png": {
+      "measured_px": 6679,
+      "alpha_threshold": 128,
+      "off_palette_px": 6678,
+      "partial_alpha_px": 2297,
+      "colors": 6531,
+      "palette_colors_used": 95,
+      "mean_delta_e": 0.021751,
+      "p95_delta_e": 0.038579,
+      "max_delta_e": 0.080384
+    },
+    "../defeat-registered/02.png": {
+      "measured_px": 6683,
+      "alpha_threshold": 128,
+      "off_palette_px": 6683,
+      "partial_alpha_px": 2245,
+      "colors": 6545,
+      "palette_colors_used": 96,
+      "mean_delta_e": 0.02141,
+      "p95_delta_e": 0.038845,
+      "max_delta_e": 0.084017
+    },
+    "../defeat-registered/03.png": {
+      "measured_px": 6803,
+      "alpha_threshold": 128,
+      "off_palette_px": 6802,
+      "partial_alpha_px": 2244,
+      "colors": 6687,
+      "palette_colors_used": 95,
+      "mean_delta_e": 0.021309,
+      "p95_delta_e": 0.037849,
+      "max_delta_e": 0.096457
+    },
+    "../defeat-registered/04.png": {
+      "measured_px": 6879,
+      "alpha_threshold": 128,
+      "off_palette_px": 6878,
+      "partial_alpha_px": 2206,
+      "colors": 6714,
+      "palette_colors_used": 96,
+      "mean_delta_e": 0.021424,
+      "p95_delta_e": 0.037577,
+      "max_delta_e": 0.09278
+    },
+    "../defeat-registered/05.png": {
+      "measured_px": 7011,
+      "alpha_threshold": 128,
+      "off_palette_px": 7005,
+      "partial_alpha_px": 2237,
+      "colors": 6836,
+      "palette_colors_used": 96,
+      "mean_delta_e": 0.021622,
+      "p95_delta_e": 0.037847,
+      "max_delta_e": 0.14207
+    },
+    "../defeat-registered/06.png": {
+      "measured_px": 6958,
+      "alpha_threshold": 128,
+      "off_palette_px": 6958,
+      "partial_alpha_px": 2245,
+      "colors": 6802,
+      "palette_colors_used": 96,
+      "mean_delta_e": 0.021193,
+      "p95_delta_e": 0.037137,
+      "max_delta_e": 0.10221
+    },
+    "../defeat-registered/07.png": {
+      "measured_px": 7020,
+      "alpha_threshold": 128,
+      "off_palette_px": 7018,
+      "partial_alpha_px": 2163,
+      "colors": 6897,
+      "palette_colors_used": 94,
+      "mean_delta_e": 0.021633,
+      "p95_delta_e": 0.038489,
+      "max_delta_e": 0.104521
+    },
+    "../defeat-registered/08.png": {
+      "measured_px": 7150,
+      "alpha_threshold": 128,
+      "off_palette_px": 7146,
+      "partial_alpha_px": 2118,
+      "colors": 6997,
+      "palette_colors_used": 96,
+      "mean_delta_e": 0.022473,
+      "p95_delta_e": 0.040953,
+      "max_delta_e": 0.168123
+    },
+    "../defeat-registered/09.png": {
+      "measured_px": 7263,
+      "alpha_threshold": 128,
+      "off_palette_px": 7260,
+      "partial_alpha_px": 2002,
+      "colors": 7133,
+      "palette_colors_used": 96,
+      "mean_delta_e": 0.021624,
+      "p95_delta_e": 0.038109,
+      "max_delta_e": 0.17924
+    },
+    "../defeat-registered/10.png": {
+      "measured_px": 7254,
+      "alpha_threshold": 128,
+      "off_palette_px": 7252,
+      "partial_alpha_px": 1992,
+      "colors": 7133,
+      "palette_colors_used": 96,
+      "mean_delta_e": 0.021795,
+      "p95_delta_e": 0.039685,
+      "max_delta_e": 0.125213
+    },
+    "../defeat-registered/11.png": {
+      "measured_px": 7379,
+      "alpha_threshold": 128,
+      "off_palette_px": 7375,
+      "partial_alpha_px": 1896,
+      "colors": 7252,
+      "palette_colors_used": 95,
+      "mean_delta_e": 0.021478,
+      "p95_delta_e": 0.038687,
+      "max_delta_e": 0.144105
+    },
+    "../defeat-registered/12.png": {
+      "measured_px": 7712,
+      "alpha_threshold": 128,
+      "off_palette_px": 7708,
+      "partial_alpha_px": 1978,
+      "colors": 7582,
+      "palette_colors_used": 96,
+      "mean_delta_e": 0.021523,
+      "p95_delta_e": 0.039254,
+      "max_delta_e": 0.102599
+    },
+    "../defeat-registered/13.png": {
+      "measured_px": 7968,
+      "alpha_threshold": 128,
+      "off_palette_px": 7965,
+      "partial_alpha_px": 1913,
+      "colors": 7801,
+      "palette_colors_used": 96,
+      "mean_delta_e": 0.021224,
+      "p95_delta_e": 0.037414,
+      "max_delta_e": 0.117828
+    },
+    "../defeat-registered/14.png": {
+      "measured_px": 8020,
+      "alpha_threshold": 128,
+      "off_palette_px": 8016,
+      "partial_alpha_px": 1862,
+      "colors": 7854,
+      "palette_colors_used": 96,
+      "mean_delta_e": 0.02115,
+      "p95_delta_e": 0.03742,
+      "max_delta_e": 0.093582
+    },
+    "../defeat-registered/15.png": {
+      "measured_px": 7991,
+      "alpha_threshold": 128,
+      "off_palette_px": 7989,
+      "partial_alpha_px": 1780,
+      "colors": 7817,
+      "palette_colors_used": 96,
+      "mean_delta_e": 0.021153,
+      "p95_delta_e": 0.038098,
+      "max_delta_e": 0.103783
+    },
+    "../defeat-registered/16.png": {
+      "measured_px": 7745,
+      "alpha_threshold": 128,
+      "off_palette_px": 7744,
+      "partial_alpha_px": 1661,
+      "colors": 7554,
+      "palette_colors_used": 96,
+      "mean_delta_e": 0.02156,
+      "p95_delta_e": 0.038514,
+      "max_delta_e": 0.117885
+    },
+    "../defeat-registered/17.png": {
+      "measured_px": 7633,
+      "alpha_threshold": 128,
+      "off_palette_px": 7626,
+      "partial_alpha_px": 1658,
+      "colors": 7427,
+      "palette_colors_used": 96,
+      "mean_delta_e": 0.021797,
+      "p95_delta_e": 0.040489,
+      "max_delta_e": 0.105958
+    },
+    "../defeat-registered/18.png": {
+      "measured_px": 7869,
+      "alpha_threshold": 128,
+      "off_palette_px": 7866,
+      "partial_alpha_px": 1729,
+      "colors": 7646,
+      "palette_colors_used": 96,
+      "mean_delta_e": 0.021606,
+      "p95_delta_e": 0.039099,
+      "max_delta_e": 0.151152
+    },
+    "../defeat-registered/19.png": {
+      "measured_px": 7728,
+      "alpha_threshold": 128,
+      "off_palette_px": 7718,
+      "partial_alpha_px": 1582,
+      "colors": 7540,
+      "palette_colors_used": 96,
+      "mean_delta_e": 0.022016,
+      "p95_delta_e": 0.041183,
+      "max_delta_e": 0.110035
+    },
+    "../defeat-registered/20.png": {
+      "measured_px": 7564,
+      "alpha_threshold": 128,
+      "off_palette_px": 7563,
+      "partial_alpha_px": 1545,
+      "colors": 7398,
+      "palette_colors_used": 96,
+      "mean_delta_e": 0.022345,
+      "p95_delta_e": 0.040705,
+      "max_delta_e": 0.136578
+    },
+    "../defeat-registered/21.png": {
+      "measured_px": 7524,
+      "alpha_threshold": 128,
+      "off_palette_px": 7517,
+      "partial_alpha_px": 1479,
+      "colors": 7330,
+      "palette_colors_used": 96,
+      "mean_delta_e": 0.021929,
+      "p95_delta_e": 0.039673,
+      "max_delta_e": 0.171952
+    },
+    "../defeat-registered/22.png": {
+      "measured_px": 7468,
+      "alpha_threshold": 128,
+      "off_palette_px": 7464,
+      "partial_alpha_px": 1495,
+      "colors": 7280,
+      "palette_colors_used": 96,
+      "mean_delta_e": 0.021957,
+      "p95_delta_e": 0.039783,
+      "max_delta_e": 0.187853
+    },
+    "../defeat-registered/23.png": {
+      "measured_px": 7412,
+      "alpha_threshold": 128,
+      "off_palette_px": 7407,
+      "partial_alpha_px": 1470,
+      "colors": 7222,
+      "palette_colors_used": 96,
+      "mean_delta_e": 0.022021,
+      "p95_delta_e": 0.039407,
+      "max_delta_e": 0.157871
+    }
+  },
+  "totals": {
+    "max_delta_e": 0.187853,
+    "worst_p95_delta_e": 0.041183,
+    "off_palette_px": 866726
+  }
+}

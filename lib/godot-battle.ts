@@ -1,7 +1,7 @@
 import type { UgoVisualEvent } from './ugo-fx';
 
 export type LiveCue = UgoVisualEvent & { side?: 'player'|'enemy' } | {
-  id:number; kind:'attack'|'skill'|'impact'|'transformation'; at:number; duration:number; side:'player'|'enemy';
+  id:number; kind:'attack'|'skill'|'impact'|'transformation'; at:number; duration:number; side:'player'|'enemy'; passive?:'michele-il-terzo';
 };
 export interface LiveFighter { name:string; hp:number; maxHp:number; attack:number; defense:number; speed:number }
 export interface LiveBattleScene { zoneId:string; isBoss:boolean }
@@ -15,6 +15,7 @@ export interface LiveBattleInput {
 export interface DisplayCue {
   id:number;kind:LiveCue['kind'];at:number;duration:number;side?:'player'|'enemy';
   face?:number;heads?:boolean;reels?:number[];
+  passive?:'michele-il-terzo';
 }
 export interface LiveBattleSnapshot extends Omit<LiveBattleInput,'cues'|'scene'> { scene:LiveBattleScene; nowMs:number; cues:DisplayCue[] }
 export interface GodotPacket { protocol:1;session:string;revision:number;type:'snapshot';snapshot:LiveBattleSnapshot }
@@ -34,6 +35,7 @@ export function selectGodotSnapshot(input:LiveBattleInput,nowMs:number):LiveBatt
     cues:input.cues.slice(-24).filter(c=>nowMs>=c.at&&nowMs-c.at<=Math.max(c.duration,600)).map(c=>{
       const shown:DisplayCue={id:c.id,kind:c.kind,at:c.at,duration:c.duration};
       if(c.side)shown.side=c.side;
+      if(c.kind==='attack'&&c.side==='player'&&input.player.name==='Michele Castaldo'&&'passive' in c&&c.passive==='michele-il-terzo')shown.passive=c.passive;
       if('face' in c&&c.face!==undefined)shown.face=c.face;
       if(c.kind==='coin'&&'heads' in c&&nowMs-c.at>=300)shown.heads=c.heads;
       if(c.kind==='slot'&&'reels' in c&&c.reels)shown.reels=c.reels.map((n,i)=>nowMs-c.at>=[1500,2100,2700][i]?n:-1);

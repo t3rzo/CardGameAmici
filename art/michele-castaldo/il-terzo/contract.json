@@ -1,0 +1,29 @@
+{
+  "art_source": "host_image",
+  "route": "host-image_gen",
+  "model": null,
+  "estimateUsd": null,
+  "framesPerAction": 24,
+  "canvas": [
+    200,
+    180
+  ],
+  "root": [
+    100,
+    170
+  ],
+  "bodyScale": 0.8758169934640523,
+  "trigger": "resolveMicheleAttack.empowered",
+  "forms": [
+    "base",
+    "ss3"
+  ],
+  "effectsSeparate": true,
+  "animationSource": "user-approved raster24 project standard",
+  "status": "animation-approved-integration-authorized",
+  "runtime": "761dd3c3bb3a50ee",
+  "bonusPercent": 33,
+  "bonusDecision": "User confirmed preserve33percent; presentation only",
+  "durationMs": 350,
+  "approval": "User: Approvo l’animazione, integra il lotto (2026-11-06)"
+}

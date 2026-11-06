@@ -1,5 +1,7 @@
 # Roadmap del Gacha Game
 
+- Corrente2026-11-06: passi articolati locali al posto del salto, sincronizzazione e review verificati; rilascio richiesto. GitHub autorizzato, Vercel in attesa della conferma specifica imposta dalla revisione automatica. Poi valutazione sul telefono, senza altri personaggi o regole in questo lotto.
+
 - Priorità2026-11-06, richiesta attuale: correggere scivolamento e reazione anticipata degli attacchi. Fix locale verificato su work/attack-contact-timing, revisione visiva prima dell’integrazione; nuove pose e prossimo nemico restano separati.
 
 - Priorità corrente2026-11-06: Mario approvato → integrazione/rilascio con attacchi800ms e reazioni600ms per gli sprite2D; mantenere i gesti leggibili anche con pochi frame. Poi prossimo nemico,senza anticiparne il design.

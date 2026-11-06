@@ -1,0 +1,32 @@
+{
+  "status": "PASS",
+  "node_tests": 480,
+  "godot_suites": [
+    "shell",
+    "rules",
+    "presentation",
+    "live",
+    "michele",
+    "passive_sprite"
+  ],
+  "source_rule_vectors": 1043,
+  "typecheck": "PASS",
+  "build": "PASS",
+  "runtime": "84a2cc0a83bcd52a",
+  "runtime_files": 9,
+  "review": {
+    "important_findings": 2,
+    "fixed_and_rechecked": 2,
+    "remaining_important": 0
+  },
+  "browser": {
+    "renderer": "duo approach/contact/return inspected",
+    "next_fixture": "Michele/Mario, player141/155 enemy121/150, next action enabled",
+    "captured_console_errors": 0,
+    "physical_devices": false
+  },
+  "publication": "GitHub integration requested; Vercel blocked by automatic review pending explicit destination/payload approval",
+  "art_source": "existing",
+  "route": "local continuous raster mesh / inverse kinematics",
+  "grok_video_result": "HTTP403 personal-team-blocked:spending-limit; no generated clip"
+}

@@ -1,0 +1,46 @@
+{
+  "status": "technical-checks-pass-visual-review-pending",
+  "nodeTests": 478,
+  "typecheck": "pass",
+  "build": "pass",
+  "godotSuites": [
+    "shell",
+    "rules",
+    "presentation",
+    "live",
+    "michele",
+    "passive_sprite"
+  ],
+  "ruleVectors": 1043,
+  "runtime": "761dd3c3bb3a50ee",
+  "runtimeFiles": 9,
+  "review": {
+    "critical": 0,
+    "important": 0,
+    "previousAtlasPixels": "identical"
+  },
+  "browser": {
+    "rendererSizes": [
+      [
+        1280,
+        720
+      ],
+      [
+        390,
+        844
+      ]
+    ],
+    "actualSyntheticBattle": {
+      "directHits": 3,
+      "thirdDamage": 59,
+      "counterAfterThird": 0,
+      "bonusPercent": 33,
+      "transformationPreservedCounter": true
+    },
+    "physicalDevices": false,
+    "productionActions": false
+  },
+  "artFindingsFile": "qa-findings.json",
+  "artFindingsCount": 27,
+  "release": "local-only"
+}

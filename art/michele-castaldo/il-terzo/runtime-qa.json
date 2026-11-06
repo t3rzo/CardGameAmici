@@ -1,0 +1,51 @@
+{
+  "status": "pass",
+  "checks": [
+    {
+      "form": "base",
+      "frames": 24,
+      "scale": 0.8758169934640523,
+      "canvas": [
+        200,
+        180
+      ],
+      "root": [
+        100,
+        170
+      ],
+      "edgeTouch": false,
+      "binaryAlpha": true,
+      "guardFrames": [
+        0,
+        23
+      ],
+      "sha256": "2bad9337d31fd63be981617d2aa9f234a30f2c2ff9f22cd3106de4d7949608bf"
+    },
+    {
+      "form": "ss3",
+      "frames": 24,
+      "scale": 0.8758169934640523,
+      "canvas": [
+        200,
+        180
+      ],
+      "root": [
+        100,
+        170
+      ],
+      "edgeTouch": false,
+      "binaryAlpha": true,
+      "guardFrames": [
+        0,
+        23
+      ],
+      "sha256": "6bf58c931cebc46e108ec230621f3072d198a38fabc59d38856aad21cc4b5cb2"
+    }
+  ],
+  "fxFrames": 24,
+  "fxCanvas": [
+    300,
+    180
+  ],
+  "note": "Geometry only. Visual approval and numerical art findings are separate."
+}

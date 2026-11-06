@@ -1,0 +1,23 @@
+{
+  "art_source": "host_image",
+  "route": "host-image_gen",
+  "model": null,
+  "estimateUsd": null,
+  "sources": [
+    {
+      "file": "base-source.png",
+      "sha256": "12eef789f1449593d6332ad42265132e50c474b15ebd45a80c95236037011f37"
+    },
+    {
+      "file": "beam-source.png",
+      "sha256": "025f610c378c60ac1d697232c335dbfcaded8172485aa9c88a9e722153d333a4"
+    },
+    {
+      "file": "ss3-source.png",
+      "sha256": "d52a9074f9fa3dc248484189f65dc47f302fe06fafa8fab63a9951c39c3dcbdf"
+    }
+  ],
+  "acceptedMasters": "../base-master and ../ss3-master (already approved)",
+  "boundaries": "Frames0 and23 are byte-identical approved idle guards; no new drawings claimed for these two boundaries.",
+  "status": "needs-visual-review"
+}

@@ -11,6 +11,16 @@ Standard base richiesto dall'utente il2026-11-05 dopo l'approvazione del duo Ugo
 - Accettazione: controllo visivo a dimensione di gioco,mani/piedi/occhiali,silhouette e scala,contatto/ritorno,loop,tagli e alpha su sfondo chiaro/scuro. Riportare gli avvisi quantitativi; i numeri non approvano la qualità artistica. Verificare il renderer e il pacchetto con dati sintetici.
 - L'art non governa danni,RNG,timer o premi. Gli eventi del gioco restano la fonte dei tempi; niente modifiche al salvataggio per provare gli sprite.
 
+## Passive e animazioni — richiesta permanente 2026-11-06
+
+- Ogni passiva che si attiva deve avere una presentazione sprite riconoscibile e coerente con il suo effetto. Riutilizzare questa pipeline, i master e gli strumenti esistenti; generare soltanto l'azione/FX mancanti. Non rigenerare il set completo, né aggiungere adesso animazioni alle altre carte.
+- Il resolver della regola è l'unica fonte dell'attivazione. Trasmettere nel cue del colpo un identificatore tipizzato e consentito (`passive`), dopo la risoluzione; non ricontare attacchi nel renderer, non dedurre l'evento da HP, timer o log. Un solo cue e una sola animazione per attivazione, anche per abilità offensive, pause, reinvio degli snapshot e colpi letali.
+- Primo caso: Michele, «Il terzo» → `michele-il-terzo` → corpo `kamehameha` base/SS3 e raggio azzurro separato. I primi due attacchi restano normali; cure/difese non consumano il contatore. Il renderer valida carta, lato e tipo di azione; gli altri personaggi non ereditano questa animazione.
+- Conservare24frame,canvas/root/scala e palette del personaggio; carica,rilascio e recupero alla guardia comune. Raggio/particelle su layer separati, allineati alle mani e allo stesso clock. Nessuna modifica automatica a percentuali, tempi delle regole, RNG, premi o salvataggi.
+- Test minimo riutilizzabile: cicli1–6,abilità offensive/non offensive,forme,pause/duplicati,recupero ed esito finale; controllo visivo nel renderer a dimensione reale su desktop/mobile. Salvare prompt,provenienza,QA e anteprima; riportare WARN/FAIL e richiedere la revisione grafica prima del merge.
+
+Mappa dei punti d'ingresso: `lib/game/michele-passives.ts` (esito), `components/Battle.tsx` (cue), `lib/godot-battle.ts` (snapshot), `godot/live/main.gd` (presentazione), `tools/godot/package_michele_passive.py` (nuovi asset). I percorsi futuri si cercano prima con Graphify e si verificano nel checkout corrente.
+
 Riferimenti: [duo](../art/ugo-cesarini/frames24/README.md),[Matteo](../art/matteo-iazzetta/README.md).
 
 Ordine richiesto dopo Matteo: mappa,poi nemici iniziando da Michele Castaldo. Nessuna estensione automatica dell'ambito corrente.

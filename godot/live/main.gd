@@ -25,6 +25,8 @@ var _outcome := ""
 var _player_key := "ugo"
 var _aura: Sprite2D
 var _blast: Sprite2D
+var _beam: Sprite2D
+var _beam_tail: Sprite2D
 var _effect_textures: Dictionary = {}
 
 func _ready() -> void:
@@ -36,7 +38,7 @@ func _ready() -> void:
 	fighters.player.configure(_meta.fighters.ugo)
 	fighters.player.add_partner(_meta.fighters.cesarini)
 	fighters.enemy.configure(_meta.fighters.matteo)
-	for effect_name in ["transformation_aura","ki_blast"]:
+	for effect_name in ["transformation_aura","ki_blast","kamehameha"]:
 		var info: Dictionary = _meta.effects[effect_name]
 		var texture: Texture2D = load(info.texture)
 		var textures: Array = []
@@ -49,6 +51,8 @@ func _ready() -> void:
 	_aura = _effect_sprite(0)
 	_arena.move_child(_aura,_arena.get_node("Player").get_index())
 	_blast = _effect_sprite(2)
+	_beam = _effect_sprite(2)
+	_beam_tail = _effect_sprite(2)
 	_title = _label(40)
 	_badge = _label(26)
 	layout_for_size(get_viewport_rect().size)
@@ -123,6 +127,9 @@ func accept_packet(packet: Dictionary) -> bool:
 		if not cue.get("kind") in ["attack","skill","impact","transformation","dice","hit","crit","regen","domain","slot","jackpot","coin","death","pulse"]: return false
 		if cue.kind in ["attack","skill","impact","transformation"] and not cue.get("side") in ["player","enemy"]: return false
 		if cue.kind == "transformation" and (not is_michele or cue.side != "player"): return false
+		if cue.has("passive"):
+			if not cue.passive is String: return false
+			if cue.passive != "michele-il-terzo" or not is_michele or cue.kind != "attack" or cue.side != "player": return false
 		if cue.has("heads") and not cue.heads is bool: return false
 		if cue.kind == "slot":
 			if not cue.get("reels") is Array or cue.reels.size()!=3: return false
@@ -178,6 +185,38 @@ func accept_packet(packet: Dictionary) -> bool:
 	summary_changed.emit("%s %d/%d HP; %s %d/%d HP; %s; %s" % [s.player.name,s.player.hp,s.player.maxHp,s.enemy.name,s.enemy.hp,s.enemy.maxHp,s.phase,s.outcome])
 	return true
 
+func _show_kamehameha(progress: float) -> void:
+	var info: Dictionary = _meta.effects.kamehameha
+	var frame: Texture2D = _effect_textures.kamehameha[mini(int(progress*24),23)]
+	_beam.texture = frame
+	_beam.offset = -Vector2(info.origin[0],info.origin[1])
+	# One presentation clock drives the hip charge, palm release and recovery.
+	# It consumes the host's activation cue; it never counts hits or inflicts damage.
+	var release := smoothstep(10.0/24.0,12.0/24.0,progress)
+	var hand: Vector2 = Vector2(-18,-57).lerp(Vector2(38,-86),release)
+	var start: Vector2 = _homes.player + hand*fighters.player.scale
+	var end: Vector2 = _homes.enemy + Vector2(0,-85)*fighters.enemy.scale
+	_beam.position = start
+	_beam.rotation = (end-start).angle() if progress >= 11.0/24.0 else 0.0
+	_beam.scale = fighters.player.scale
+	_beam.visible = progress >= 2.0/24.0 and progress < 21.0/24.0
+	if _beam.visible and progress >= 11.0/24.0:
+		# Keep the emitter round and attached to the hands. Stretch only the beam shaft.
+		var cap := AtlasTexture.new()
+		cap.atlas = frame
+		cap.region = Rect2(0,0,125,180)
+		_beam.texture = cap
+		var shaft := AtlasTexture.new()
+		shaft.atlas = frame
+		shaft.region = Rect2(125,0,101,180)
+		_beam_tail.texture = shaft
+		_beam_tail.offset = Vector2(0,-float(info.origin[1]))
+		_beam_tail.rotation = _beam.rotation
+		var cap_length: float = (125-float(info.origin[0]))*fighters.player.scale.x
+		_beam_tail.position = start + Vector2.RIGHT.rotated(_beam.rotation)*cap_length
+		_beam_tail.scale = Vector2(maxf(0,(end-start).length()-cap_length)/101.0,fighters.player.scale.y)
+		_beam_tail.show()
+
 func layout_for_size(view: Vector2) -> void:
 	if _arena == null: return
 	_arena.position = Vector2.ZERO
@@ -211,10 +250,13 @@ func _draw_cues() -> void:
 	_title.text = ""
 	_aura.hide()
 	_blast.hide()
+	_beam.hide()
+	_beam_tail.hide()
 	for side in _pose_cues.keys():
 		var pose: Dictionary = _pose_cues[side]
 		var elapsed := _now-float(pose.at)
-		fighters[side].sample_action("hit" if pose.kind == "impact" else pose.kind,elapsed,float(pose.duration))
+		var action: String = "kamehameha" if pose.get("passive") == "michele-il-terzo" else "hit" if pose.kind == "impact" else pose.kind
+		fighters[side].sample_action(action,elapsed,float(pose.duration))
 		if elapsed >= float(pose.duration): _pose_cues.erase(side)
 	for side in _homes:
 		fighters[side].position = _homes[side]
@@ -226,7 +268,9 @@ func _draw_cues() -> void:
 			var side: String = _attack.side
 			var target: String = "enemy" if side=="player" else "player"
 			var amount := smoothstep(0.15,0.45,t) if t < 0.6 else 1.0-smoothstep(0.6,1.0,t)
-			if not (ranged and side == "player"):
+			if _attack.get("passive") == "michele-il-terzo":
+				_show_kamehameha(t)
+			elif not (ranged and side == "player"):
 				fighters[side].position = _homes[side].lerp(_homes[target]+fighters[target].contact_offset()+Vector2(-65 if target=="enemy" else 65,0)-fighters[side].contact_offset(),amount)
 				fighters[side].apply_travel(_homes[side],amount)
 			elif t >= 0.28:

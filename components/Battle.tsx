@@ -216,9 +216,9 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry, transformati
     if (ugoClock.current) ugoClock.current.schedule(fn, ms);
     else timers.current.push(window.setTimeout(fn, ms));
   };
-  function emitLive(kind:'attack'|'skill'|'impact'|'transformation',side:'player'|'enemy',duration=350) {
+  function emitLive(kind:'attack'|'skill'|'impact'|'transformation',side:'player'|'enemy',duration=350,passive?:'michele-il-terzo') {
     if (!ugoClock.current || b.current.over) return;
-    liveCues.current.push({id:++seq.current,kind,side,at:ugoClock.current.now(),duration});
+    liveCues.current.push({id:++seq.current,kind,side,at:ugoClock.current.now(),duration,...(passive?{passive}:{})});
     if(liveCues.current.length>24)liveCues.current.shift();
   }
   function pauseLive(reason:'godot-loading',paused:boolean){
@@ -749,12 +749,12 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry, transformati
   }
 
   function performAttack() {
-    emitLive('attack','player');
     if (b.current.ugo) b.current.ugo=markUgoAction(b.current.ugo);
     b.current.playerTurn = false;
     const hpBefore = b.current.playerHp;
     const hitResult = calcDamage(combatStats().attack, enemy.stats.defense, Math.random, b.current.guaranteedCrit, ugoCritChance(player.critChance,b.current.ugo));
     const direct = resolveMicheleAttack(b.current.passives, hitResult.dmg);
+    emitLive('attack','player',350,direct.empowered?'michele-il-terzo':undefined);
     b.current.passives = direct.state;
     const dmg = applyStepanAttack(direct.damage);
     const { isCrit } = hitResult;
@@ -781,8 +781,8 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry, transformati
   }
 
   function performSkill() {
-    emitLive(skill?.multiplier?'attack':'skill','player');
     if (!skill) return;
+    if (!skill.multiplier) emitLive('skill','player');
     if (b.current.ugo) {b.current.ugo=markUgoAction(b.current.ugo);ugoAudio.current?.unlock();if(!skill.multiplier)ugoAudio.current?.cutTail();}
     b.current.playerTurn = false;
     const hpBefore = b.current.playerHp;
@@ -792,6 +792,7 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry, transformati
       const skillDamage = Math.floor(hitResult.dmg * skill.multiplier);
       b.current.antonio = consumePopolano(b.current.antonio);
       const direct = resolveMicheleAttack(b.current.passives, skillDamage);
+      emitLive('attack','player',350,direct.empowered?'michele-il-terzo':undefined);
       b.current.passives = direct.state;
       const total = applyStepanAttack(direct.damage);
       settleUgoHit(hitResult.isCrit);

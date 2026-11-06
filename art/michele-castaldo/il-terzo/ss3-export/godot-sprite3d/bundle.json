@@ -1,0 +1,15 @@
+{
+  "schema": "generate2dsprite.godot_sprite3d_bundle.v1",
+  "default_action": "kamehameha",
+  "world_height": 1.28,
+  "world_height_max_drift": 0.0,
+  "pixel_size": 0.01,
+  "pixel_size_max_drift": 0.0,
+  "actions": {
+    "kamehameha": {
+      "contract": "action-kamehameha.json",
+      "loop": false,
+      "clip": "kamehameha"
+    }
+  }
+}

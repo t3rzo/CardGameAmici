@@ -1,5 +1,7 @@
 # Michele Castaldo — base e Super Saiyan 3
 
+Aggiornamento2026-11-06: [Kamehameha collegato a «Il terzo»](il-terzo/README.md), due nuove azioni24frame e FX separato, verificati localmente e in attesa di revisione. Le quantità e il runtime descritti sotto riguardano il bundle iniziale già approvato e pubblicato.
+
 Modelli base/SS3 approvati dall'utente. Generazione reale **host-image_gen**, art_source **host_image**; modello e costo non esposti (`null`). Percorso raster24frame richiesto dall'utente come standard del cast: nessun PixelLab,video o servizio API esterno a pagamento.
 
 11 clip del corpo: idle,attacco,skill,reazione,sconfitta per entrambe le forme; più trasformazione.2clipFX separati: aura e ki blast.24posizioni temporali ciascuno:264corpo+48FX,con guardie condivise ai confini delle azioni. Corpo circa128px,aureola sopra il corpo,canvas200×180,root100,170,palette88colori con i64del cast conservati,alpha binaria. Una sola scala0.8758169934640523 per ogni clip del corpo,nessun ridimensionamento per fotogramma o per sconfitta.

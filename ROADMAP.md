@@ -1,5 +1,9 @@
 # Roadmap del Gacha Game
 
+-2026-11-08: QA nei formati mobile simulati completata; cadenza regolare e ritardo della posa di reazione25ms corretto localmente (880ms anziché905ms). Rilascio della correzione nello stesso lotto autorizzato; resta prova su telefono fisico.
+
+-2026-11-08: passi articolati e timing pubblicati su main6b4b58d e Vercel READY; runtime84a2cc0a83bcd52a verificato sul dominio pubblico. Segue controllo sul telefono reale. Esiti post-rilascio locali, nessun secondo push di sole note.
+
 - Corrente2026-11-06: passi articolati locali al posto del salto, sincronizzazione e review verificati; rilascio richiesto. GitHub autorizzato, Vercel in attesa della conferma specifica imposta dalla revisione automatica. Poi valutazione sul telefono, senza altri personaggi o regole in questo lotto.
 
 - Priorità2026-11-06, richiesta attuale: correggere scivolamento e reazione anticipata degli attacchi. Fix locale verificato su work/attack-contact-timing, revisione visiva prima dell’integrazione; nuove pose e prossimo nemico restano separati.

@@ -120,12 +120,12 @@ func play_action_at(kind: String, elapsed_ms: float) -> void:
 	if companion != null: companion.play_action_at(kind, elapsed_ms)
 
 # Pose and travel are sampled by the same presentation clock. No second timer.
-func sample_action(kind: String, elapsed_ms: float, duration_ms: float) -> void:
+func sample_action(kind: String, elapsed_ms: float, duration_ms: float, first_frame: int = 0) -> void:
 	if companion != null:
 		if kind != "attack" or _active_member == 1:
 			var lag := 0.04 if kind == "domain" else 0.0
 			var partner_elapsed := maxf(0,elapsed_ms-duration_ms*lag)/(1.0-lag)
-			companion.sample_action(kind,partner_elapsed,duration_ms)
+			companion.sample_action(kind,partner_elapsed,duration_ms,first_frame)
 		if kind == "attack" and _active_member == 1: return
 	if not _animations.has(kind): return
 	if elapsed_ms >= duration_ms or duration_ms <= 0:
@@ -136,7 +136,8 @@ func sample_action(kind: String, elapsed_ms: float, duration_ms: float) -> void:
 	_finished = false
 	var animation: Dictionary = _animations[kind]
 	var progress := clampf(elapsed_ms / duration_ms, 0, 1)
-	_render(mini(int(floorf(progress * animation.frames.size())), animation.frames.size()-1))
+	var start := clampi(first_frame,0,animation.frames.size()-1)
+	_render(mini(start+int(floorf(progress * (animation.frames.size()-start))), animation.frames.size()-1))
 
 func finish_sampled_action() -> void:
 	if companion != null: companion.finish_sampled_action()

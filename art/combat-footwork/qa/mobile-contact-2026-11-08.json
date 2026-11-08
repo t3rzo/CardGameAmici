@@ -1,0 +1,430 @@
+{
+  "date": "2026-11-08",
+  "baseline_runtime": "84a2cc0a83bcd52a",
+  "corrected_runtime": "b5df104098701380",
+  "physical_phone_tested": false,
+  "browser": "Codex IAB, desktop engine with mobile viewport",
+  "cadence_scope": "Host browser requestAnimationFrame intervals; not a measurement of physical-phone GPU presentation",
+  "cadence": {
+    "baseline": [
+      {
+        "viewport": [
+          390,
+          844
+        ],
+        "arena": [
+          316,
+          240
+        ],
+        "samples": 396,
+        "medianMs": 16.7,
+        "p95Ms": 17.3,
+        "maxMs": 17.7,
+        "over33ms": 0,
+        "over50ms": 0,
+        "scope": "host browser rAF, not phone GPU"
+      },
+      {
+        "viewport": [
+          844,
+          390
+        ],
+        "arena": [
+          702,
+          238
+        ],
+        "samples": 396,
+        "medianMs": 16.7,
+        "p95Ms": 17.3,
+        "maxMs": 17.6,
+        "over33ms": 0,
+        "over50ms": 0,
+        "scope": "host browser rAF, not phone GPU"
+      }
+    ],
+    "corrected": [
+      {
+        "viewport": [
+          390,
+          844
+        ],
+        "arena": [
+          316,
+          240
+        ],
+        "samples": 397,
+        "medianMs": 16.7,
+        "p95Ms": 16.9,
+        "maxMs": 17.7,
+        "over33ms": 0,
+        "over50ms": 0,
+        "scope": "host browser rAF, not phone GPU"
+      },
+      {
+        "viewport": [
+          844,
+          390
+        ],
+        "arena": [
+          702,
+          238
+        ],
+        "samples": 397,
+        "medianMs": 16.7,
+        "p95Ms": 17,
+        "maxMs": 17.7,
+        "over33ms": 0,
+        "over50ms": 0,
+        "scope": "host browser rAF, not phone GPU"
+      }
+    ]
+  },
+  "contact_before": {
+    "cue_ms": 880,
+    "first_non_neutral_pose_ms": 905,
+    "neutral_first_pose_ms": 25
+  },
+  "contact_corrected": {
+    "cue_ms": 880,
+    "first_non_neutral_pose_ms": 880,
+    "before_ms": 879.999,
+    "same_render_pass_as_strike": true,
+    "reaction_duration_ms": 600,
+    "cases": 12,
+    "traces": [
+      {
+        "arena": [
+          316.0,
+          240.0
+        ],
+        "attacker": "ugo",
+        "onset": [
+          [
+            879.999,
+            "idle",
+            0,
+            -1
+          ],
+          [
+            880.0,
+            "hit",
+            1,
+            -1
+          ],
+          [
+            905.0,
+            "hit",
+            1,
+            -1
+          ]
+        ]
+      },
+      {
+        "arena": [
+          316.0,
+          240.0
+        ],
+        "attacker": "cesarini",
+        "onset": [
+          [
+            879.999,
+            "idle",
+            0,
+            -1
+          ],
+          [
+            880.0,
+            "hit",
+            1,
+            -1
+          ],
+          [
+            905.0,
+            "hit",
+            1,
+            -1
+          ]
+        ]
+      },
+      {
+        "arena": [
+          316.0,
+          240.0
+        ],
+        "attacker": "mario",
+        "onset": [
+          [
+            879.999,
+            "idle",
+            0,
+            9
+          ],
+          [
+            880.0,
+            "hit",
+            1,
+            1
+          ],
+          [
+            905.0,
+            "hit",
+            1,
+            1
+          ]
+        ]
+      },
+      {
+        "arena": [
+          354.0,
+          240.0
+        ],
+        "attacker": "ugo",
+        "onset": [
+          [
+            879.999,
+            "idle",
+            0,
+            -1
+          ],
+          [
+            880.0,
+            "hit",
+            1,
+            -1
+          ],
+          [
+            905.0,
+            "hit",
+            1,
+            -1
+          ]
+        ]
+      },
+      {
+        "arena": [
+          354.0,
+          240.0
+        ],
+        "attacker": "cesarini",
+        "onset": [
+          [
+            879.999,
+            "idle",
+            0,
+            -1
+          ],
+          [
+            880.0,
+            "hit",
+            1,
+            -1
+          ],
+          [
+            905.0,
+            "hit",
+            1,
+            -1
+          ]
+        ]
+      },
+      {
+        "arena": [
+          354.0,
+          240.0
+        ],
+        "attacker": "mario",
+        "onset": [
+          [
+            879.999,
+            "idle",
+            0,
+            9
+          ],
+          [
+            880.0,
+            "hit",
+            1,
+            1
+          ],
+          [
+            905.0,
+            "hit",
+            1,
+            1
+          ]
+        ]
+      },
+      {
+        "arena": [
+          702.0,
+          238.0
+        ],
+        "attacker": "ugo",
+        "onset": [
+          [
+            879.999,
+            "idle",
+            0,
+            -1
+          ],
+          [
+            880.0,
+            "hit",
+            1,
+            -1
+          ],
+          [
+            905.0,
+            "hit",
+            1,
+            -1
+          ]
+        ]
+      },
+      {
+        "arena": [
+          702.0,
+          238.0
+        ],
+        "attacker": "cesarini",
+        "onset": [
+          [
+            879.999,
+            "idle",
+            0,
+            -1
+          ],
+          [
+            880.0,
+            "hit",
+            1,
+            -1
+          ],
+          [
+            905.0,
+            "hit",
+            1,
+            -1
+          ]
+        ]
+      },
+      {
+        "arena": [
+          702.0,
+          238.0
+        ],
+        "attacker": "mario",
+        "onset": [
+          [
+            879.999,
+            "idle",
+            0,
+            9
+          ],
+          [
+            880.0,
+            "hit",
+            1,
+            1
+          ],
+          [
+            905.0,
+            "hit",
+            1,
+            1
+          ]
+        ]
+      },
+      {
+        "arena": [
+          796.0,
+          238.0
+        ],
+        "attacker": "ugo",
+        "onset": [
+          [
+            879.999,
+            "idle",
+            0,
+            -1
+          ],
+          [
+            880.0,
+            "hit",
+            1,
+            -1
+          ],
+          [
+            905.0,
+            "hit",
+            1,
+            -1
+          ]
+        ]
+      },
+      {
+        "arena": [
+          796.0,
+          238.0
+        ],
+        "attacker": "cesarini",
+        "onset": [
+          [
+            879.999,
+            "idle",
+            0,
+            -1
+          ],
+          [
+            880.0,
+            "hit",
+            1,
+            -1
+          ],
+          [
+            905.0,
+            "hit",
+            1,
+            -1
+          ]
+        ]
+      },
+      {
+        "arena": [
+          796.0,
+          238.0
+        ],
+        "attacker": "mario",
+        "onset": [
+          [
+            879.999,
+            "idle",
+            0,
+            9
+          ],
+          [
+            880.0,
+            "hit",
+            1,
+            1
+          ],
+          [
+            905.0,
+            "hit",
+            1,
+            1
+          ]
+        ]
+      }
+    ]
+  },
+  "regression": "get_image().get_data differs from guard at contact; RED on published source, GREEN with first_frame=1 for impact only",
+  "review": "No concrete issue in the3changed code/test files",
+  "console": {
+    "godot_errors_observed": 0,
+    "unlocalized_browser_errors": 2,
+    "message": "Uncaught TypeError: Failed to execute 'observe' on 'MutationObserver': parameter 1 is not of type 'Node'."
+  },
+  "production_battle_or_save_actions": false,
+  "publication": "Pending verified integration and same-project manual deployment"
+}

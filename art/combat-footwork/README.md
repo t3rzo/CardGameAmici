@@ -15,3 +15,11 @@ Rigenera con Python/Pillow/NumPy già installati: `python tools/godot/package_fo
 Review indipendente: due casi importanti riprodotti e corretti con regressioni: un nemico sconfitto dal riflesso non può tornare a correre; dialogo e suono dell’esito attendono il contatto e l’intera sconfitta (Mario1500ms). Browser nella build Next: Michele/Mario con fixture sintetica, attacco e risposta completati,141/155 e121/150HP, comandi riabilitati e console acquisita vuota.
 
 Limiti: movimento ottenuto con deformazione di raster approvati; non è una nuova performance disegnata o generata. Le mani mantengono la guardia del frame approvato durante la corsa. Niente certificazione di fluidità su telefoni fisici. I rilievi artistici precedenti dei set originali restano nei rispettivi rapporti.
+
+## QA mobile —2026-11-08
+
+Controllati viewport390×844 e844×390 con arena316×240/702×238 in un browser desktop ridimensionato. Tre attacchi per scenario/formato, prima e dopo la correzione: mediana16.7ms, p95corretto16.9/17.0ms, massimo17.7ms, nessun intervallo>33.34ms. È una misura del requestAnimationFrame del browser host: non certifica FPS o fluidità della GPU di un telefono.
+
+La clip hit iniziava con la stessa guardia del frame idle0; il primo cambiamento non neutro compariva a905ms,25ms dopo l’impatto programmato880ms. Per i soli impact ora si parte dal primo frame di reazione effettiva, mantenendo la durata600ms. Regressione sui pixel RED→GREEN; dodici casi4formati×Ugo/Cesarini/Mario confermano guardia a879.999ms e reazione al primo draw di contatto880ms, inclusi entrambi i componenti del duo. Review mirata senza rilievi,480testNode/6suiteGodot/typecheck/build PASS.
+
+[Rapporto dettagliato](qa/mobile-contact-2026-11-08.json). Console QA:2errori browser non localizzati, messaggio «Uncaught TypeError: Failed to execute 'observe' on 'MutationObserver': parameter 1 is not of type 'Node'.»; nessun errore Godot osservato. Nessun salvataggio personale o azione in produzione durante la prova. Prova su telefono fisico ancora necessaria.

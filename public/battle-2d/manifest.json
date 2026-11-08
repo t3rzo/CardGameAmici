@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "id": "84a2cc0a83bcd52a",
-  "entry": "/battle-2d/84a2cc0a83bcd52a/index.html",
+  "id": "b5df104098701380",
+  "entry": "/battle-2d/b5df104098701380/index.html",
   "files": {
     "index.apple-touch-icon.png": {
       "sha256": "01d4f63e525941e06ce74f5187dad030d20a8d52a07ce365ae4e94af97a3b1f5",
@@ -16,7 +16,7 @@
       "bytes": 7298
     },
     "index.html": {
-      "sha256": "fe38a3f7149ab61fb8d41d76e2daf50d02cd27de81d32e218066c40e60d6abcb",
+      "sha256": "d8689501d48a88b91149c1b3994f51ac38a5d3a49eaa40c664159f692b62bd3c",
       "bytes": 3023
     },
     "index.icon.png": {
@@ -28,8 +28,8 @@
       "bytes": 279815
     },
     "index.pck": {
-      "sha256": "3f92fd5fa3bccfe2951b66155fdb3bad1a11dcac43d7df5029d142db18db4d0b",
-      "bytes": 13071976
+      "sha256": "b4a6e9fd151ddacd4996d43ff72118c9f2683a55e9431f80cad985c66fa0c810",
+      "bytes": 13072104
     },
     "index.png": {
       "sha256": "3cb4495c0b98dfbe4b663cbf2b6836473572339beb66d902367893162a70be0e",

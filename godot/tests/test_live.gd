@@ -79,11 +79,13 @@ func run(tree: SceneTree) -> Array[String]:
 	contact_packet.snapshot.nowMs = 0
 	contact_packet.snapshot.cues = [{"id":40,"kind":"attack","side":"player","at":0,"duration":1600},{"id":41,"kind":"impact","side":"enemy","at":880,"duration":600}]
 	contact.accept_packet(contact_packet)
+	var guard_pixels: PackedByteArray = contact.fighters.enemy.sprite.texture.get_image().get_data()
 	if contact.fighters.enemy._kind == "hit": failures.append("Future impact must not start the defender reaction during wind-up")
 	contact_packet.revision = 2
 	contact_packet.snapshot.nowMs = 880
 	contact.accept_packet(contact_packet)
 	if contact.fighters.enemy._kind != "hit": failures.append("Deferred impact must start once at contact, not be discarded as already seen")
+	if contact.fighters.enemy.sprite.texture.get_image().get_data() == guard_pixels: failures.append("Reaction must be visibly different from guard on the contact frame, not25ms later")
 	var strike_texture = contact.fighters.player.sprite.texture
 	contact._now = 920
 	contact._draw_cues()

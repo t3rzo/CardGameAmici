@@ -279,7 +279,8 @@ func _draw_cues() -> void:
 			var t := elapsed/maxf(1,float(pose.duration))
 			var progress := 0.5*clampf((t-0.4)/0.15,0,1) if t<0.55 else 0.5 if t<0.585 else 0.5+0.499*clampf((t-0.585)/0.115,0,1)
 			elapsed = progress*float(pose.duration)
-		fighters[side].sample_action(action,elapsed,float(pose.duration))
+		# Hit frame0 is the unchanged guard; show the first visible flinch at contact.
+		fighters[side].sample_action(action,elapsed,float(pose.duration),1 if pose.kind=="impact" else 0)
 	for side in _homes:
 		if _is_defeated(side): continue
 		fighters[side].position = _homes[side]

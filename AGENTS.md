@@ -3,6 +3,8 @@
 ## Obiettivo
 Migliorare il progetto in modo incrementale, sicuro e verificabile. Non tentare di riscrivere o sistemare tutto il gioco in una sola sessione.
 Metodo vigente adottato dall'utente: [METODO-DI-LAVORO.md](docs/METODO-DI-LAVORO.md). In caso di contrasto prevalgono quel metodo e le richieste successive dell'utente.
+Direzione confermata il 2026-11-14: mantenere il combattimento a turni originale, con mosse, mosse speciali, abilità e passive. Le precedenti richieste di combattimento in tempo reale o controllo diretto sono ritirate; le animazioni rappresentano le azioni scelte a turno.
+La direzione futura comprende multiplayer, compravendita di carte con aste/offerte, scambi tra giocatori, duelli PvP 1v1 a turni e successiva modalità classificata (ranked). Sono obiettivi futuri, non funzionalità già implementate; questa conferma non autorizza a inventarne le regole o avviarne l'implementazione.
 
 ## Prima di iniziare ogni sessione
 1. Leggi `AGENTS.md`, solo “Stato attuale” e “Prossima azione” di `PROGRESS.md`, e le righe pertinenti di `ROADMAP.md`.

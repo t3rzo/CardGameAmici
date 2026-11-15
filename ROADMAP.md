@@ -1,5 +1,16 @@
 # Roadmap del Gacha Game
 
+- 2026-11-14: passaggi di bilanciamento locali completati su delega dell'utente: valori dei cinque kit consolidati, Ultima automatica solo nella finestra finale stimata e fuori jackpot già attivo.126test/typecheck/review e browser PASS;60.500holdout più confronto16.000prima/dopo. [Consegna e limiti](docs/PASSIVE-BALANCE-COMPLETE-2026-11-14.md). Nessuna ulteriore taratura numerica pendente senza nuovo problema, nessuna pubblicazione o completamento sprite implicito.
+
+- 2026-11-14: prima taratura dopo playtest dei cinque kit, [prove e link per giocare](docs/PASSIVE-BALANCE-PLAYTEST-2026-11-14.md): Brezza40/10, Stepan50/30, canini40; Michele/Ugo invariati.16.000simulazioni prima e dopo, cinque scontri real-component con salvataggio solo in memoria, test/typecheck/review verificati. Segue feedback umano, nessuna promessa di equilibrio ranked o pubblicazione.
+
+- 2026-11-14, aggiornamento TUTTI: adattati localmente i cinque personaggi con passive ad attacchi normali/passive automatiche, con FX distinti e sequenze speciali esistenti preservate. game-feel installata/usata;114 test/typecheck e browser mirato PASS. [Regole, prove e limiti](docs/PASSIVES-ONLY-ROSTER-2026-11-14.md). Segue playtest equilibrio/revisione visiva; nessun deploy, nuovo set sprite o generazione a pagamento.
+
+- 2026-11-14, direzione finale: 2D a turni, attacco normale e SOLO PASSIVE; varietà da interazioni, animazioni e FX delle passive. Primo lotto nel combattimento principale completato localmente per Michele Castaldo: Attacca, passive/animazioni originali,66 test/typecheck e browser2D PASS ([esito](docs/PASSIVES-ONLY-MICHELE-2026-11-14.md)). Nessuna pubblicazione. Altri personaggi ancora nel flusso precedente: definire una conversione alla volta di Compiti/Popolano/Jolly prima del rollout completo. Laboratorio combo/counter superato, nessuna integrazione. Higgsfield Ultra eventuale per asset; game-feel individuata per polish, non installata.
+
+- 2026-11-14: mantenuto il combattimento a turni e ritirato il tempo reale/controllo diretto; l'ultima scelta SOLO PASSIVE sostituisce la precedente proposta di mosse/skill selezionabili. [Direzione vigente](docs/DIREZIONE-GIOCO.md).
+- 2026-11-14: confermati come obiettivi futuri multiplayer online, compravendita di carte con aste/offerte, scambi tra giocatori, duelli PvP 1v1 a turni e successiva modalità ranked. Nessuna di queste funzionalità è già implementata; pianificazione e regole restano task separati.
+
 -2026-11-08: QA nei formati mobile simulati completata; cadenza regolare e ritardo della posa di reazione25ms corretto localmente (880ms anziché905ms). Rilascio della correzione nello stesso lotto autorizzato; resta prova su telefono fisico.
 
 -2026-11-08: passi articolati e timing pubblicati su main6b4b58d e Vercel READY; runtime84a2cc0a83bcd52a verificato sul dominio pubblico. Segue controllo sul telefono reale. Esiti post-rilascio locali, nessun secondo push di sole note.
@@ -20,7 +31,7 @@ Ogni task va verificato sul codice corrente prima di implementarlo: le note potr
 
 -2026-11-06: animazioni Michele base/SS3 approvate dall'utente; integrazione autorizzata. Nuove preferenze tattiche registrate: varietà delle contromisure,cambio carta/equipaggiamento senza farming obbligatorio dopo la sconfitta,scontri normali2–4minuti. Nessuna regola tattica nuova implementata in questo lotto.
 
-- Priorità aggiornata2026-11-06: duo/Matteo/mappe e arena automatica pubblicati e verificati main06c0d7e. Michele base/SS3 completo e verificato localmente,24frame,animazioni in revisione prima del merge/rilascio; [asset e QA](art/michele-castaldo/README.md). Poi cast restante; prima delle nuove regole,proporre un singolo incontro tattico con intenzione/debuff e più risposte senza consumabili obbligatori,secondo [direzione confermata](docs/DIREZIONE-GIOCO.md). Controllo diretto futuro separato,nessuna decisione definitiva.
+- Priorità aggiornata2026-11-06: duo/Matteo/mappe e arena automatica pubblicati e verificati main06c0d7e. Michele base/SS3 completo e verificato localmente,24frame,animazioni in revisione prima del merge/rilascio; [asset e QA](art/michele-castaldo/README.md). Poi cast restante; prima delle nuove regole,proporre un singolo incontro tattico con intenzione/debuff e più risposte senza consumabili obbligatori,secondo [direzione confermata](docs/DIREZIONE-GIOCO.md). Correzione2026-11-14: mantenere il sistema a turni; controllo diretto e tempo reale ritirati.
 
 - Priorità2026-11-05: [sei ambientazioni più cinque boss](art/stage-maps/README.md) prodotti e verificati localmente secondo design approvato; tutte le zone nel classico,Godot mantiene il cast supportato. Galleria pronta per revisione artistica,19testNode/suiteGodot/typecheck/build/browser e runtime2a1c4123657fe83e verificati; limiti e13FAIL storici documentati,cinque località runtime finali PASS. Dopo revisione approfondita del set: Michele Castaldo con lo [standard base24frame](docs/SPRITE-STANDARD.md) del duo e Matteo. Nessun nuovo sottolivello,video/API a pagamento o pubblicazione di questo lotto.
 - [x] Design migrazione dell'intero gioco approvato; combattimento a turni, landscape mobile, fighter pixel per carta, entrambi i personaggi nelle carte duo (correzione2026-11-05), carte cinematiche e arena modificabile, nemici attuali senza domini.
@@ -163,6 +174,15 @@ Il gioco resta un RPG gacha a carte 2D. Direzione attuale approvata: Risonanza, 
 - [ ] Interfaccia di combattimento basata sulle carte.
 - [ ] Gacha cinematografico e più chiaro.
 - [ ] Animazioni leggere e impostazione per riduzione del movimento.
+
+## Obiettivi futuri multiplayer confermati — 2026-11-14
+
+- [ ] Multiplayer online con duelli PvP 1v1 a turni, mosse, mosse speciali, abilità e passive.
+- [ ] Compravendita di carte tra giocatori attraverso aste e offerte (bidding).
+- [ ] Scambi di carte tra giocatori.
+- [ ] Successiva modalità classificata (ranked).
+
+Direzione confermata, non sistemi già implementati. Architettura, account, proprietà delle carte, regole di transazione e bilanciamento/classifiche richiedono design separato prima dell'implementazione; nessuna data o nuova regola economica decisa in questo lotto.
 
 ## Espansioni future (proposte, non pianificate)
 Proposte conservate dalla documentazione già unita in `main`: Duello Lampo, Memory delle Carte, Torre delle Sfide, Sfida delle Rarità, Boss Rush, Puzzle Tattico, Sfida delle Coppie. Riutilizzano la collezione; non implementarle prima delle fasi precedenti e di una richiesta esplicita dell'utente.

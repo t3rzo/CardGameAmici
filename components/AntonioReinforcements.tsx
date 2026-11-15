@@ -22,7 +22,7 @@ export function CanineActivation() {
 }
 
 export function antonioPassiveStatus(id: string, state: AntonioPassives) {
-  if (id === 'popolano-di-casoria') return `Prossima abilità offensiva: ATK +${15 * (state.skillStep + 1)}%`;
+  if (id === 'popolano-di-casoria') return `Prossimo attacco normale: ATK +${15 * (state.skillStep + 1)}%`;
   if (state.reinforcements === 'ready') return 'Disponibili';
   if (state.reinforcements === 'charging') return 'Attivazione · combattimento in pausa';
   if (state.reinforcements === 'spent') return 'Consumati';

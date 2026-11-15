@@ -1,6 +1,8 @@
 import React from "react";
 import {
   canUseUltima,
+  canAutoUltimaFinisher,
+  ultimaFinisherWindow,
   isUgoDomain,
   isUgoJackpot,
   isUgoPair,
@@ -9,6 +11,7 @@ import {
   type UgoState,
 } from "../lib/game/ugo-cesarini-passives";
 import { Glyph } from "./redesign/RisonanzaUI";
+import type {Stats} from '../lib/game/stats';
 const pct = (n: number) => `${n > 0 ? "+" : ""}${n}%`;
 export function ugoPassiveStatus(id: string, s: UgoState) {
   if (id === "fortuna") return `${s.luck}% / 100%`;
@@ -22,7 +25,7 @@ export function ugoPassiveStatus(id: string, s: UgoState) {
     return s.used
       ? "ESAURITO"
       : canUseUltima(s)
-        ? "Disponibile prima della prima azione"
+        ? "Requisiti raccolti · attende finestra finale"
         : "Requisiti da completare";
   return isUgoDomain(s)
     ? `Dominio · ${ugoTurns(s)} turni`
@@ -77,19 +80,22 @@ export default function UgoPassivesHUD({
   state: s,
   maxHp,
   hp,
-  disabled,
-  onUltima,
+  stats,
+  enemyHp,
+  enemyDefense,
 }: {
   state: UgoState;
   maxHp: number;
   hp: number;
-  disabled: boolean;
-  onUltima: () => void;
+  stats: Stats;
+  enemyHp: number;
+  enemyDefense: number;
 }) {
   const cost = Math.floor(maxHp * 0.4),
     lethal = hp <= cost,
     turns = ugoTurns(s),
-    ready = canUseUltima(s);
+    ready = canAutoUltimaFinisher(s,hp,maxHp,stats,enemyHp,enemyDefense);
+  const finisherWindow=ultimaFinisherWindow(s,stats,enemyDefense);
   const phase = isUgoJackpot(s)
     ? "JACKPOT"
     : isUgoDomain(s)
@@ -149,7 +155,7 @@ export default function UgoPassivesHUD({
       <div className="rs-ugo-ultima">
         <div className="rs-ugo-ultima-copy">
           <h3>Ultima puntata</h3>
-          <p>Una volta per scontro · Prima della prima azione</p>
+          <p>Automatica · una volta per scontro</p>
         </div>
         <ul className="rs-ugo-requirements">
           <li data-met={s.luck >= 60}>
@@ -161,7 +167,9 @@ export default function UgoPassivesHUD({
           <li data-met={s.failedSlots >= 1}>
             Slot senza corrispondenze <strong>{s.failedSlots} / 1</strong>
           </li>
+          <li data-met={enemyHp>0&&enemyHp<=finisherWindow}>Finestra finale <strong>{Math.max(0,enemyHp)} / {finisherWindow} HP nemici</strong></li>
         </ul>
+        <p>Stima di due colpi jackpot senza critici e con dado neutro. Non garantisce la vittoria. Attende se il jackpot è già attivo.</p>
         <div className="rs-ugo-wager">
           <p>
             <b>TESTA · 50%</b>
@@ -178,47 +186,7 @@ export default function UgoPassivesHUD({
             </span>
           </p>
         </div>
-        <button
-          type="button"
-          className="rs-ugo-ultima-button"
-          data-ready={ready && !disabled}
-          data-used={s.used}
-          disabled={disabled || !ready}
-          onClick={onUltima}
-        >
-          <svg aria-hidden="true" viewBox="0 0 32 32" width="30" height="30">
-            <circle
-              cx="16"
-              cy="16"
-              r="12"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-            />
-            <path
-              d="M11 10h10l-7 13M9 16h14"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-            />
-          </svg>
-          <span>
-            {s.used
-              ? "ESAURITO"
-              : ready
-                ? "Ultima puntata"
-                : "Ultima puntata · bloccata"}
-            <small>
-              {s.used
-                ? "Utilizzata in questo scontro"
-                : s.acted
-                  ? "Disponibile dal prossimo turno se i requisiti restano validi"
-                  : ready
-                    ? "RISCHIO TOTALE"
-                    : "Completa i tre requisiti"}
-            </small>
-          </span>
-        </button>
+        <p role="status">{s.used ? 'ESAURITO' : ready ? 'Automatica al prossimo attacco' : lethal ? 'In attesa: HP insufficienti per il costo' : isUgoJackpot(s) ? 'Jackpot attivo · conserva la puntata' : canUseUltima(s) ? 'In attesa della finestra finale' : 'Completa i tre requisiti'}</p>
       </div>
     </section>
   );

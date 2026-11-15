@@ -11,7 +11,7 @@ export function createStepanCesariniPassives(name: string): StepanCesariniPassiv
 /** Solo attacchi diretti validi, dopo Furia e critico. Nessuna cura prima dell'autodanno. */
 export function resolveStepanAttack(state: StepanCesariniPassives | null, finalDamage: number, playerHp: number, enemyHp: number) {
   const empowered = !!state && state.attacks < 3;
-  const damage = empowered ? Math.floor(finalDamage * 130 / 100) : finalDamage;
+  const damage = empowered ? Math.floor(finalDamage * 150 / 100) : finalDamage;
   const hpLost = Math.min(Math.max(0, enemyHp), Math.max(0, damage));
   const selfDamage = empowered ? Math.floor(hpLost * 15 / 100) : 0;
   return {
@@ -26,7 +26,7 @@ export function resolveStepanAttack(state: StepanCesariniPassives | null, finalD
 export function resolveRimpatriata(state: StepanCesariniPassives | null, playerHp: number, enemyHp: number, maxHp: number, damageTaken: number) {
   const outcome = playerHp <= 0 ? 'defeat' as const : enemyHp <= 0 ? 'victory' as const : null;
   const activated = !!state && !state.reunionUsed && !outcome && damageTaken > 0 && playerHp * 2 < maxHp;
-  const nextHp = activated ? Math.min(maxHp, playerHp + Math.floor(maxHp * 20 / 100)) : playerHp;
+  const nextHp = activated ? Math.min(maxHp, playerHp + Math.floor(maxHp * 30 / 100)) : playerHp;
   return {
     state: state && { ...state, reunionUsed: state.reunionUsed || activated },
     playerHp: nextHp, healed: nextHp - playerHp, activated, outcome,

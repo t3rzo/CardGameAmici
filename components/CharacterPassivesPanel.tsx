@@ -10,7 +10,7 @@ import type { MichelePassives } from '../lib/game/michele-passives';
 
 function duoStatus(id: string, state: MicheleBrunoPassives) {
   if (id === 'leggera-brezza-amichevole') return state.pendingHeal !== null ? `Recupero al prossimo turno: ${state.pendingHeal} HP` : 'In attesa di un attacco nemico';
-  return state.completed ? 'Completati · ATT +20% · DIF +20%' : `Attacco normale ${state.normalAttacks}/1 · Abilità attive ${state.activeSkills}/2`;
+  return state.completed ? 'Completati · ATT +20% · DIF +20%' : `Attacchi normali ${state.normalAttacks}/3`;
 }
 
 export function DuoPassivesProgress({ state }: { state: MicheleBrunoPassives }) {
@@ -31,12 +31,12 @@ export function StepanPassivesProgress({ state }: { state: StepanCesariniPassive
     <div className="rs-stepan-confusion" role="status" data-completed={!active}>
       <strong>Combinazione inaspettata</strong>
       <span>{stepanStatus('combinazione-inaspettata', state)}</span>
-      {active && <span className="rs-stepan-tradeoff">+30% danni · 15% autodanno</span>}
+      {active && <span className="rs-stepan-tradeoff">+50% danni · 15% autodanno</span>}
       <div className="rs-stepan-count" aria-hidden="true">{[1, 2, 3].map(n => <i key={n} data-filled={state.attacks >= n} />)}</div>
     </div>
     <div className="rs-stepan-reunion" role="status" data-used={state.reunionUsed}>
       <strong>Rimpatriata <span>{stepanStatus('rimpatriata', state)}</span></strong>
-      <span>{state.reunionUsed ? 'Recupero già utilizzato' : '+20% HP massimi sotto il 50%'}</span>
+      <span>{state.reunionUsed ? 'Recupero già utilizzato' : '+30% HP massimi sotto il 50%'}</span>
     </div>
   </div>;
 }
@@ -71,7 +71,7 @@ export default function CharacterPassivesPanel({ name, state, duoState, stepanSt
   const liveStepan = context === 'battle' ? stepanState : null;
   const liveAntonio = context === 'battle' ? antonioState : null;
   return <section id={id} className="rs-character-passives" aria-label={`Passive di ${name}`} aria-describedby={title}>
-    <header className="rs-passives-heading"><h2 id={title}>Passive</h2><p>{name === 'Ugo e Cesarini' ? 'Fortuna, passive, dominio automatico e abilità Jolly manuale.' : 'Effetti automatici e regole di attivazione.'}</p></header>
+    <header className="rs-passives-heading"><h2 id={title}>Passive</h2><p>Effetti automatici e regole di attivazione.</p></header>
     {passives.length ? <div className="rs-passives-list">{passives.map(passive => <article key={passive.id} className="rs-passive" data-active={(liveState?.form === 'ssj3' && passive.kind === 'transformation') || (passive.id === 'compiti-da-svolgere' && liveDuo?.completed) || (passive.id === 'combinazione-inaspettata' && !!liveStepan && liveStepan.attacks < 3) || (passive.id === 'rinforzi-canini' && liveAntonio?.reinforcements === 'active')}>
       <header><h3>{passive.name}</h3><span className="rs-passive-status" role={context === 'battle' ? 'status' : undefined}>{context === 'battle' && ugoState ? ugoPassiveStatus(passive.id, ugoState) : passiveStatus(passive, liveState, liveDuo, liveStepan, liveAntonio)}</span></header>
       <dl>

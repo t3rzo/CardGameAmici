@@ -6,6 +6,17 @@ const fresh = () => createAntonioPassives('Antonio Marino')!;
 const base = { attack: 100, defense: 20, health: 165, speed: 30, critChance: .1 };
 const active = () => completeCanineActivation(checkCanineActivation(fresh(), 20, 300, 100, 80).state)!;
 
+test('normal combat Popolano alternates attack bonus and stacks with canine without extra action',()=>{
+ let state=fresh();
+ for(const pct of [115,130,115]){
+  assert.equal(antonioStats(base,state,true).attack,base.attack*pct/100);
+  state=consumePopolano(state)!;
+ }
+ const canine=active();
+ assert.equal(antonioStats(base,canine,true).attack,145);
+ assert.equal(antonioStats(base,consumePopolano(canine),true).attack,160);
+});
+
 test('Antonio singolo soltanto, stato nuovo e funzioni innocue per altri personaggi', () => {
   for (const name of ['Antonio e Bruno', 'Michele e Antonio', 'Antonio e Cesarini', 'Antonio Marino ', 'Stepan e Cesarini']) assert.equal(createAntonioPassives(name), null);
   assert.equal(antonioStats(base, null, true), base);
@@ -39,8 +50,8 @@ test('statistiche equipaggiate con decimali, bonus prima di difesa, critico e Fu
   assert.equal(base.attack, 100);
 });
 
-test('soglia stretta sotto30%, equipaggiamento incluso, solo dopo danno e con entrambi vivi', () => {
-  assert.equal(checkCanineActivation(fresh(), 30, 100, 100, 70).activated, false);
+test('soglia stretta sotto40%, equipaggiamento incluso, solo dopo danno e con entrambi vivi', () => {
+  assert.equal(checkCanineActivation(fresh(), 40, 100, 100, 60).activated, false);
   assert.equal(checkCanineActivation(fresh(), 29, 100, 100, 0).activated, false);
   assert.equal(checkCanineActivation(fresh(), 49, 100, 165, 116).activated, true);
   for (const [hp, enemy] of [[0, 100], [-1, 100], [20, 0], [0, 0]]) assert.equal(checkCanineActivation(fresh(), hp, enemy, 100, 100).activated, false);

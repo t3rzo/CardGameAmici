@@ -17,6 +17,8 @@ The existing game is a Next.js/React/TypeScript web app. On 2026-10-31 the user 
 ## Capabilities and Constraints
 
 - Preserve turn-based card combat. Each card is represented by one separate 2D fighter in battle, including duo cards; duo cards do not produce two fighters.
+- Confirmed on 2026-11-14: retain the original turn-based moves, special moves, skills and passives; previous real-time combat/direct-control requests are withdrawn.
+- Future product goals confirmed on 2026-11-14: online multiplayer, player card buying/selling through auctions and bids, player-to-player trades, turn-based 1v1 PvP and an eventual ranked mode. These are future requirements, not implemented capabilities; their mechanics and architecture need separate design and approval.
 - Fighters use detailed pixel art. Card portraits remain distinct from battlefield fighters and participate in cinematic transformation/passive effects.
 - The combat mockup places player information on the left, the arena and fighters in the centre, enemy information on the right and action controls below.
 - The arena can change through explicitly defined traits or abilities, including Ugo e Cesarini's domain. Current enemies have no domains. Rare future enemy domains are a possibility, not current implementation scope; domain-conflict rules remain undefined.
@@ -42,4 +44,4 @@ The existing game is a Next.js/React/TypeScript web app. On 2026-10-31 the user 
 
 - The migration design/first milestone/implementation plan and Native execution were approved on 2026-10-31. The user also approved the pixel-art target frame and its single light-jacket representative for Ugo e Cesarini; animation integration and device validation are still in progress.
 - Pixel-art fidelity, the representative fighter design for each duo, final UI styling and performance budgets need visual/device validation.
-- PWA installation/offline behaviour, online accounts, cloud saves and multiplayer are not agreed requirements.
+- PWA installation/offline behaviour and cloud saves remain open. Multiplayer, card auctions/bidding, trades, turn-based 1v1 and eventual ranked play are confirmed future goals as of 2026-11-14; account design, networking, ownership/transaction rules and ranking mechanics remain to be defined.

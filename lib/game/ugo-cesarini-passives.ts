@@ -1,4 +1,5 @@
 import type { Stats } from "./stats";
+import {calcDamage} from './battle';
 export type SlotKind = "miss" | "pair" | "jackpot";
 export interface UgoDie {
   face: number;
@@ -304,6 +305,29 @@ export function canUseUltima(s: UgoState): boolean {
     s.negatives >= 2 &&
     s.failedSlots >= 1
   );
+}
+/** Automatic activation must leave positive HP after a possible heads cost. */
+export function canAutoUltima(s: UgoState, hp: number, max: number): boolean {
+  return (
+    canUseUltima(s) &&
+    Number.isFinite(hp) &&
+    Number.isFinite(max) &&
+    max > 0 &&
+    hp > 0 &&
+    hp <= max &&
+    hp > Math.floor(max * 0.4)
+  );
+}
+/** Neutral-die, noncritical estimate; heads replaces domain/pair/current die. */
+export function ultimaFinisherWindow(s: UgoState, base: Stats, enemyDefense: number): number {
+  if(!Number.isFinite(base.attack)||base.attack<=0||!Number.isFinite(enemyDefense)||enemyDefense<0)return 0;
+  const projected=ugoStats(base,{...s,die:null,domainUntil:0,pairUntil:0,restUntil:0,jackpotUntil:s.turn+1});
+  const window=2*calcDamage(projected.attack,enemyDefense,()=>1).dmg;
+  return Number.isFinite(window)?window:0;
+}
+export function canAutoUltimaFinisher(s:UgoState,hp:number,max:number,base:Stats,enemyHp:number,enemyDefense:number):boolean {
+  const window=ultimaFinisherWindow(s,base,enemyDefense);
+  return canAutoUltima(s,hp,max)&&!isUgoJackpot(s)&&Number.isFinite(enemyHp)&&enemyHp>0&&window>0&&enemyHp<=window;
 }
 export function useUltima(
   state: UgoState,

@@ -20,7 +20,7 @@ test('sequenza canina: foto fornita, pausa dichiarata, aura decorativa e nessuna
 
 test('HUD: ciclo e Rinforzi disponibili, poi due turni, carica sanguinamento e consumati', () => {
   const state = createAntonioPassives('Antonio Marino')!;
-  assert.match(render(AntonioPassivesProgress, { state }), /Prossima abilità offensiva: ATK \+15%/);
+  assert.match(render(AntonioPassivesProgress, { state }), /Prossimo attacco normale: ATK \+15%/);
   assert.match(render(AntonioPassivesProgress, { state }), /Disponibili/);
   let active = completeCanineActivation(checkCanineActivation(state, 20, 300, 100, 80).state)!;
   assert.match(render(AntonioPassivesProgress, { state: active }), /2 turni/);

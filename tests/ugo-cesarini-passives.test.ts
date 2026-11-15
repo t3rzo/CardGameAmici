@@ -8,6 +8,7 @@ import {
   recoverUgoDamage,
   useUltima,
   canUseUltima,
+  canAutoUltima,
   ugoStats,
   ugoCritChance,
   ugoPhase,
@@ -249,6 +250,38 @@ test("regen90 include fonti nemiche, floor, cap, esclusioni e KO", () => {
   assert.equal(recoverUgoDamage(s, 50, 49, 100, 1000, "enemy").healed, 0);
 });
 const eligible = () => ({ ...start(), luck: 60, negatives: 2, failedSlots: 1 });
+
+test("Ultima automatica richiede HP validi superiori al costo arrotondato", () => {
+  for (const [hp, max] of [[41, 100], [40, 99], [1, 1], [100, 100]]) {
+    assert.equal(canAutoUltima(eligible(), hp, max), true);
+  }
+  for (const [hp, max] of [[0, 100], [-1, 100], [40, 100], [39, 99], [101, 100], [1, 0], [1, -1], [NaN, 100], [100, Infinity]]) {
+    assert.equal(canAutoUltima(eligible(), hp, max), false);
+  }
+  for (const state of [
+    { ...eligible(), luck: 59 },
+    { ...eligible(), negatives: 1 },
+    { ...eligible(), failedSlots: 0 },
+    { ...eligible(), used: true },
+    markUgoAction(eligible()),
+  ]) assert.equal(canAutoUltima(state, 100, 100), false);
+});
+
+test("Ultima automatica non consuma azioni e conserva esiti e probabilità della moneta", () => {
+  const state = eligible();
+  assert.ok(canAutoUltima(state, 41, 100));
+  const heads = useUltima(state, 41, 100, rng(0.499999));
+  assert.equal(heads.heads, true);
+  assert.equal(heads.cost, 40);
+  assert.equal(heads.playerHp, 81);
+  assert.equal(heads.state.acted, false);
+  assert.equal(canAutoUltima(heads.state, heads.playerHp, 100), false);
+  const tails = useUltima(state, 41, 100, rng(0.5));
+  assert.equal(tails.heads, false);
+  assert.equal(tails.playerHp, 41);
+  assert.equal(tails.state.curse, true);
+  assert.equal(tails.state.acted, false);
+});
 test("Ultima requisiti attuali, prima azione e nessun RNG su uso invalido", () => {
   assert.ok(canUseUltima(eligible()));
   for (const s of [

@@ -5,7 +5,7 @@ import Link from 'next/link';
 import GodotBattleView from './GodotBattleView';
 import { GODOT_ACTION_MS, godotAttackContact, godotResultDelay, PauseReasons, recordGodotOutcome, selectGodotSnapshot, supportsGodotBattle, type LiveCue, type LiveBattleInput } from '@/lib/godot-battle';
 import { BattleTimeline } from '@/lib/battle-timeline';
-import { createUgoPassives, ugoStats, ugoCritChance, beginUgoTurn, rollUgoDie, recordUgoHit, recoverUgoDamage, useUltima, canUseUltima, markUgoAction, ugoPhase, ugoTurns, isUgoDomain, isUgoJackpot, isUgoRest } from '@/lib/game/ugo-cesarini-passives';
+import { createUgoPassives, ugoStats, ugoCritChance, beginUgoTurn, rollUgoDie, recordUgoHit, recoverUgoDamage, useUltima, canAutoUltimaFinisher, markUgoAction, ugoPhase, ugoTurns, isUgoDomain, isUgoJackpot, isUgoRest } from '@/lib/game/ugo-cesarini-passives';
 import { createUgoAudio } from '@/lib/ugo-audio';
 import { UGO_DICE_MS, UGO_DOMAIN_MS, UGO_DOMAIN_WORDS, type UgoVisualEvent, type UgoVisualKind } from '@/lib/ugo-fx';
 import UgoFeverCanvas from './UgoFeverCanvas';
@@ -17,6 +17,8 @@ import './redesign/ugo-hakari.css';
 import { useEffect, useId, useReducer, useRef, useState } from 'react';
 import { useGame } from './GameProvider';
 import BattleRewards from './BattleRewards';
+import BattleCommands from './BattleCommands';
+import PassiveCombatFeedback, {type PassiveFeedbackEvent, type PassiveFeedbackKind} from './PassiveCombatFeedback';
 import { BattleScenery } from './BattleScenery';
 import SafeImg from './SafeImg';
 import CatalogFrame from './redesign/CatalogFrame';
@@ -31,7 +33,8 @@ import { imageUrl } from '@/lib/assets';
 import { findCard } from '@/lib/data/cards';
 import { isOwned, ownedCards } from '@/lib/game/collection';
 import type { Enemy } from '@/lib/data/enemies';
-import { CARD_SKILLS, SKILLS, type SkillDef } from '@/lib/data/skills';
+import { SKILLS, type SkillDef } from '@/lib/data/skills';
+import { battleSkillKeys, passiveOnlyCombat } from '@/lib/game/combat-mode';
 import { BOSS_CHANCE, BATTLE_ZONES, TRAINING_ZONE, type Zone } from '@/lib/data/zones';
 import { encounterRewards } from '@/lib/game/battle-rewards';
 import { createSceneAudio } from '@/lib/scene-audio';
@@ -141,7 +144,8 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry, transformati
   const training = zone.id === TRAINING_ZONE.id;
   const rewards = encounterRewards(zone, enemy);
   const secretWeight = (zone.rewards?.rarities.find(r => r.rarity === 'segreto')?.weight ?? 0) / 100;
-  const [skillKeys] = useState<readonly string[]>(() => CARD_SKILLS[name] ?? randomSkillKeys());
+  const passiveOnly = passiveOnlyCombat(name);
+  const [skillKeys] = useState<readonly string[]>(() => battleSkillKeys(name, randomSkillKeys));
   const liveSession = useId();
   const [liveActive,setLiveActive] = useState(false);
   const liveActiveRef = useRef(false);
@@ -172,6 +176,7 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry, transformati
   const [, render] = useReducer((n: number) => n + 1, 0);
   const [log, setLog] = useState<LogEntry[]>([]);
   const [popups, setPopups] = useState<Popup[]>([]);
+  const [passiveFeedback, setPassiveFeedback] = useState<PassiveFeedbackEvent|null>(null);
   const [shaking, setShaking] = useState<'player' | 'enemy' | null>(null);
   const [outcome, setOutcome] = useState<Outcome | null>(null);
   const [enemyImgFailed, setEnemyImgFailed] = useState(false);
@@ -231,14 +236,14 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry, transformati
   }
   function liveSnapshot(){
     const state=b.current,stats=combatStats();
-    const current=SKILLS[skillKeys[state.skillIdx%skillKeys.length]];
+    const current=skillKeys.length?SKILLS[skillKeys[state.skillIdx%skillKeys.length]]:null;
     return selectGodotSnapshot({
       scene:{zoneId:zone.id,isBoss:rewards.isBoss},
       playerForm:state.passives?.form??'base',
       player:{name,hp:state.playerHp,maxHp:player.health,attack:stats.attack,defense:shieldDefense(stats.defense,state.shield),speed:stats.speed},
       enemy:{name:enemy.nome,hp:state.enemyHp,maxHp:enemy.stats.health,attack:enemy.stats.attack,defense:enemy.stats.defense,speed:enemy.stats.speed},
       phase:state.ugo?ugoPhase(state.ugo):'normal',turn:state.ugo?.turn??0,luck:state.ugo?.luck??0,
-      skill:{name:current?.nome??'',cooldown:state.cooldown},paused:pauseReasons.current.paused,
+      skill:{name:current?.nome??'',cooldown:passiveOnly?0:state.cooldown},paused:pauseReasons.current.paused,
       outcome:state.liveOutcome,
       cues:[...ugoEvents.current,...liveCues.current].sort((a,b)=>a.id-b.id),
     },ugoClock.current?.now()??0);
@@ -267,6 +272,11 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry, transformati
     if(delay)later(play,delay);else play();
   };
   const addLog = (text: string) => setLog((l) => [{ id: ++seq.current, text }, ...l].slice(0, 10));
+  function feedback(kind:PassiveFeedbackKind,label:string) {
+    const event={id:++seq.current,kind,label};
+    const show=()=>{setPassiveFeedback(event);later(()=>setPassiveFeedback(current=>current?.id===event.id?null:current),900);};
+    const delay=liveImpactDelay();if(delay)later(show,delay);else show();
+  }
   const popup = (side: Popup['side'], text: string, tone: Popup['tone']) => {
     const id = ++seq.current;
     const show=()=>{
@@ -284,7 +294,7 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry, transformati
   const skill: SkillDef | null = skillKeys.length ? SKILLS[skillKeys[b.current.skillIdx % skillKeys.length]] ?? null : null;
 
   function combatStats(offensive = false) {
-    return ugoStats(antonioStats(duoStats(passiveStats(player, b.current.passives), b.current.duo), b.current.antonio, offensive), b.current.ugo);
+    return ugoStats(antonioStats(duoStats(passiveStats(player, b.current.passives), b.current.duo), b.current.antonio, offensive || !!b.current.antonio), b.current.ugo);
   }
 
   function startCanineSequence(damageTaken: number, resume: () => void) {
@@ -404,8 +414,8 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry, transformati
     );
   }
 
-  function ultimaPuntata() {
-    if(b.current.godotLoading)return;
+  function ultimaPuntata(resume:()=>void):boolean {
+    if(b.current.godotLoading)return false;
     const state = b.current.ugo;
     if (
       !state ||
@@ -417,13 +427,13 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry, transformati
         b.current.playerHp,
         b.current.enemyHp,
       ) ||
-      !canUseUltima(state)
+      !canAutoUltimaFinisher(state,b.current.playerHp,player.health,player,b.current.enemyHp,enemy.stats.defense)
     )
-      return;
+      return false;
     ugoAudio.current?.unlock();
     ugoAudio.current?.cutTail();
     const result = useUltima(state, b.current.playerHp, player.health);
-    if (!result.activated) return;
+    if (!result.activated) return false;
     b.current.ugo = { ...state, used: true };
     b.current.transforming = true;
     b.current.playerTurn = false;
@@ -456,10 +466,11 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry, transformati
       b.current.transforming = false;
       b.current.ugoScene = null;
       if (result.lethal) finish(false);
-      else b.current.playerTurn = true;
+      else {b.current.playerTurn = true;resume();}
       render();
     }, 450);
     render();
+    return true;
   }
 
   function finish(victory: boolean) {
@@ -601,6 +612,7 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry, transformati
     b.current.duo = recovery.state;
     b.current.playerHp = recovery.playerHp;
     if (recovery.healed > 0) {
+      feedback('breeze',`Leggera Brezza Amichevole · +${recovery.healed} HP`);
       popup('player', `+${recovery.healed}`, 'heal');
       addLog(`Leggera Brezza Amichevole: recuperi ${recovery.healed} HP.`);
     }
@@ -640,13 +652,14 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry, transformati
     hit('player');
     popup('player', `-${dmg}`, 'normal');
     addLog(`👾 ${enemy.nome} ti infligge ${dmg} danni!`);
-    if (response.founderActivated) addLog('Fondatore: resisti al colpo letale con 1 HP. Carica consumata.');
+    if (response.founderActivated) {feedback('founder','Fondatore · resiste a 1 HP');addLog('Fondatore: resisti al colpo letale con 1 HP. Carica consumata.');}
     if (shield && !remainingShield) addLog('🛡️ Scudo terminato.');
     if (response.reflected > 0) {
       popup('enemy', `-${response.reflected}`, 'normal');
       addLog(`🪤 Trappola riflette ${response.reflected} ${response.reflected === 1 ? 'danno' : 'danni'}!`);
     }
     if (bleeding.damage > 0) {
+      feedback('bleed',`Sanguinamento · −${bleeding.damage} HP`);
       popup('enemy', `-${bleeding.damage}`, 'bleed');
       addLog(`Sanguinamento: ${bleeding.damage} HP persi · ${bleeding.state!.bleedTurns} turni rimasti.${bleeding.state!.bleedTurns === 0 ? ' ATK nemico ripristinato.' : ''}`);
     }
@@ -692,6 +705,7 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry, transformati
     b.current.stepan = result.state;
     b.current.playerHp = result.playerHp;
     if (result.activated) {
+      feedback('reunion',`Rimpatriata · +${result.healed} HP`);
       // Se confusione e cura coincidono, separa solo i popup, mai la risoluzione degli HP.
       later(() => popup('player', `+${result.healed}`, 'heal'), 250);
       addLog(`Rimpatriata: recuperi ${result.healed} HP. Carica usata per questo scontro.`);
@@ -705,8 +719,9 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry, transformati
     b.current.playerHp = direct.playerHp;
     b.current.enemyHp = direct.enemyHp;
     if (direct.empowered) {
+      feedback('confusion',`Combinazione inaspettata · +50% · confusione −${direct.selfDamage} HP`);
       if (direct.selfDamage > 0) popup('player', `-${direct.selfDamage}`, 'confusion');
-      addLog(`Combinazione inaspettata: +30% danni, ${direct.selfDamage} HP di autodanno · ${direct.state!.attacks}/3 attacchi confusi.${direct.state!.attacks === 3 ? ' Bonus e confusione conclusi.' : ''}`);
+      addLog(`Combinazione inaspettata: +50% danni, ${direct.selfDamage} HP di autodanno · ${direct.state!.attacks}/3 attacchi confusi.${direct.state!.attacks === 3 ? ' Bonus e confusione conclusi.' : ''}`);
     }
     const waiting = b.current.antonio?.bleedReady;
     b.current.antonio = applyCanineBleed(b.current.antonio, b.current.playerHp, b.current.enemyHp);
@@ -757,7 +772,7 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry, transformati
   function recordTasks(action: 'attack' | 'skill') {
     const wasCompleted = b.current.duo?.completed;
     b.current.duo = recordDuoAction(b.current.duo, action);
-    if (!wasCompleted && b.current.duo?.completed) addLog('Compiti da svolgere completati: attacco +20%, difesa +20% fino alla fine dello scontro.');
+    if (!wasCompleted && b.current.duo?.completed) {feedback('tasks','Compiti completati · ATK/DIF +20%');addLog('Compiti da svolgere completati: attacco +20%, difesa +20% fino alla fine dello scontro.');}
   }
 
   function attack() {
@@ -766,6 +781,7 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry, transformati
     if (b.current.transforming || !actionReady(b.current.playerTurn, b.current.over, b.current.playerHp, b.current.enemyHp)) return;
     transformationAudio.current?.unlock();
     combatAudio.current?.unlock();
+    if (b.current.ugo && ultimaPuntata(attack)) return;
     if (prepareUgoAttack(performAttack)) return;
     performAttack();
   }
@@ -775,6 +791,7 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry, transformati
     b.current.playerTurn = false;
     const hpBefore = b.current.playerHp;
     const hitResult = calcDamage(combatStats().attack, enemy.stats.defense, Math.random, b.current.guaranteedCrit, ugoCritChance(player.critChance,b.current.ugo));
+    if(b.current.antonio){feedback('popolano',`Popolano di Casoria · ATK +${15*(b.current.antonio.skillStep+1)}%`);b.current.antonio=consumePopolano(b.current.antonio);}
     const direct = resolveMicheleAttack(b.current.passives, hitResult.dmg);
     emitLive('attack','player',350,direct.empowered?'michele-il-terzo':undefined);
     b.current.passives = direct.state;
@@ -796,6 +813,7 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry, transformati
   }
 
   function useSkill() {
+    if(passiveOnly)return;
     if(b.current.godotLoading)return;
     if (ugoClock.current && document.hidden) return;
     if (b.current.transforming || !actionReady(b.current.playerTurn, b.current.over, b.current.playerHp, b.current.enemyHp) || b.current.cooldown > 0 || !skill) return;
@@ -806,7 +824,7 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry, transformati
   }
 
   function performSkill() {
-    if (!skill) return;
+    if (passiveOnly || !skill) return;
     if (!skill.multiplier) emitLive('skill','player');
     if (b.current.ugo) {b.current.ugo=markUgoAction(b.current.ugo);ugoAudio.current?.unlock();if(!skill.multiplier)ugoAudio.current?.cutTail();}
     b.current.playerTurn = false;
@@ -911,12 +929,11 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry, transformati
 
   const ready = !b.current.godotLoading && !transforming && actionReady(playerTurn, over, playerHp, enemyHp);
   const defense = shieldDefense(combatPlayer.defense, b.current.shield);
-  const thirdPercent = b.current.stepan && b.current.stepan.attacks < 3 ? 130 : b.current.passives?.attacks === 2 ? 133 : 100;
+  const thirdPercent = b.current.stepan && b.current.stepan.attacks < 3 ? 150 : b.current.passives?.attacks === 2 ? 133 : 100;
   const estimate = damageRange(combatPlayer.attack, enemy.stats.defense, 1, b.current.guaranteedCrit, thirdPercent);
   const ability = skillPreview(skill, combatStats(!!skill?.multiplier), enemy.stats, playerHp, b.current.guaranteedCrit, thirdPercent);
   const reply = damageRange(canineEnemyAttack(enemy.stats.attack, b.current.antonio), defense);
   const nextSkill = skillKeys.length ? SKILLS[skillKeys[(b.current.skillIdx + 1) % skillKeys.length]] : null;
-  const cooldownLabel = `${cooldown} ${cooldown === 1 ? 'turno' : 'turni'}`;
   const ugoPresentationPhase = b.current.ugo && !over ? ugoPhase(b.current.ugo) : 'normal';
   const turnText = transforming ? `${b.current.ugoScene ?? 'Trasformazione'} · combattimento in pausa` : !canAct && !over && log.length <= 1 ? 'Prendi posizione' : over ? 'Scontro concluso' : playerHp <= 0 ? 'Scontro in risoluzione' : enemyHp <= 0 ? 'Colpo decisivo' : ready ? 'A te la mossa.' : b.current.rapidity === 'active' && b.current.actionsRemaining > 0 ? 'Risoluzione della tua azione…' : 'Il nemico sta agendo';
 
@@ -954,6 +971,7 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry, transformati
         <div><strong>È apparso il boss della zona!</strong><p>Vittoria: bonus garantito +{rewards.bossXpBonus} XP e +{rewards.bossFfBonus} Fragment</p></div>
       </div>}
       <div className="rs-combat-stage" data-godot={liveActive} data-impact={shaking ?? 'none'} data-ssj3={transformed} data-canine={canineForm} data-ugo-phase={b.current.ugo && !over ? ugoPhase(b.current.ugo) : undefined} aria-busy={transforming}>
+        <PassiveCombatFeedback event={passiveFeedback} />
         {transforming && !b.current.ugo && !liveActive && (b.current.antonio?.reinforcements === 'charging' ? <CanineActivation /> : <MicheleTransformation />)}
         <BattleScenery zone={zone.id} isBoss={rewards.isBoss} />
         {b.current.ugo && !liveActive && <UgoFeverCanvas events={ugoEvents.current} phase={ugoPhase(b.current.ugo)} charge={b.current.ugo.charge} luck={b.current.ugo.luck} turns={ugoTurns(b.current.ugo)} turn={b.current.ugo.turn} getTime={() => ugoClock.current?.now() ?? 0} over={over} />}
@@ -1004,20 +1022,12 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry, transformati
         </div>
         {b.current.ugo && <UgoCardBadges state={b.current.ugo} />}
         <div className="rs-battle-moment" role="status"><span aria-hidden="true">✦</span><p key={log[0]?.id}>{log[0]?.text ?? 'I combattenti prendono posizione.'}</p></div>
-        <div className="rs-command-deck" aria-label="Azioni di combattimento">
-          <button type="button" className="rs-command rs-command-attack" disabled={!ready} onClick={attack}>
-            <span className="rs-command-heading"><span className="rs-command-icon"><Glyph name="sword" size={26} /></span><span>Attacca<small>Attacco base</small></span><Glyph name="arrow" size={18} /></span>
-            <span className="rs-command-power">{estimate.min}–{estimate.max}<small>danni stimati</small></span><span className="rs-command-description">{b.current.guaranteedCrit ? 'Un colpo diretto. Critico garantito attivo.' : 'Un colpo diretto. Include il possibile critico.'}</span>
-          </button>
-          <button type="button" className={`rs-command rs-command-skill rs-skill-${ability.kind}`} disabled={!ready || cooldown > 0 || !skill} onClick={useSkill}>
-            <span className="rs-command-heading"><span className="rs-command-icon"><Glyph name={ability.kind === 'heal' ? 'star' : 'bolt'} size={26} /></span><span>{skill?.nome ?? 'Nessuna abilità'}<small>{cooldown > 0 ? `Ricarica: ${cooldownLabel}` : skill ? ability.kind === 'pending' ? 'Effetto non attivo' : 'Abilità pronta' : 'Non disponibile'}</small></span>{cooldown > 0 && <span className="rs-cooldown-badge" aria-label={`${cooldownLabel} di ricarica`}>{cooldown}</span>}</span>
-            <span className="rs-command-power">{ability.value}<small>{ability.label}</small></span><span className="rs-command-description">{ability.detail}</span>
-          </button>
-          <div className="rs-command-retreat">{training ? <><p>Prova senza penalità.</p><button type="button" className="rs-flee-action" disabled={over || transforming} onClick={() => finish(false)}>Termina la prova<Glyph name="arrow" size={16} /></button><span>Puoi ricominciare con un’altra carta.</span></> : <><p>Ogni mossa conta.</p><button type="button" className="rs-flee-action" disabled={!ready} onClick={flee}>Tenta la fuga<Glyph name="arrow" size={16} /></button><span>Se fallisce, il nemico risponde.</span></>}</div>
-        </div>
+        <BattleCommands passiveOnly={passiveOnly} ready={ready} over={over} transforming={transforming} training={training}
+          estimate={estimate} guaranteedCrit={b.current.guaranteedCrit} skill={skill} ability={ability} cooldown={cooldown}
+          onAttack={attack} onSkill={useSkill} onFlee={flee} onEndTraining={() => finish(false)} />
       </div>
 {!liveActive && ugoPresentationPhase === 'jackpot' && b.current.ugo && <UgoJackpotBanner turns={ugoTurns(b.current.ugo)} />}
-{b.current.ugo && <UgoPassivesHUD state={b.current.ugo} maxHp={player.health} hp={playerHp} disabled={!ready} onUltima={ultimaPuntata} />}
+{b.current.ugo && <UgoPassivesHUD state={b.current.ugo} maxHp={player.health} hp={playerHp} stats={player} enemyHp={enemyHp} enemyDefense={enemy.stats.defense} />}
       {(b.current.passives || b.current.duo || b.current.stepan || b.current.antonio || b.current.ugo) && <CharacterPassivesPanel name={name} state={b.current.passives} duoState={b.current.duo} stepanState={b.current.stepan} antonioState={b.current.antonio} ugoState={b.current.ugo} context="battle" />}
       <fieldset className="rs-transformation-audio">
         <legend>Audio combattimento</legend>
@@ -1029,7 +1039,11 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry, transformati
         }} /></label>
       </fieldset>
       <div className="rs-combat-notes">
-        <details className="rs-tactical-notes"><summary>Leggi lo scontro<span>Statistiche e abilità</span></summary><div className="rs-tactical-content"><p><strong>{skill?.nome ?? 'Abilità'}.</strong> {ability.detail}</p><p><strong>Iniziativa.</strong> {player.speed >= enemy.stats.speed ? 'La prima mossa spetta a te' : 'La prima mossa spetta al nemico'}: velocità {player.speed} contro {enemy.stats.speed}.</p><p><strong>Risposta avversaria.</strong> {reply.min}–{reply.max} danni stimati sulla tua difesa, incluso il possibile critico.</p><p><strong>Rotazione abilità.</strong> {skill?.nome ?? 'Nessuna abilità'}{nextSkill ? `, poi ${nextSkill.nome}` : ''}. Le abilità ruotano dopo l’uso; la ricarica scende dopo un attacco base o un attacco nemico.</p><p>Le stime sono indicative: gli HP possono fermarsi a zero e la cura non supera la vita massima.</p></div></details>
+        <details className="rs-tactical-notes"><summary>Leggi lo scontro<span>{passiveOnly ? 'Statistiche e passive' : 'Statistiche e abilità'}</span></summary><div className="rs-tactical-content">
+          {passiveOnly ? <p><strong>Attacco e passive.</strong> Scegli Attacca nel tuo turno. Le passive del personaggio si attivano automaticamente alle proprie condizioni, con animazioni ed effetti dedicati. Contatori e stato sono visibili nella scheda sotto.</p> : <p><strong>{skill?.nome ?? 'Abilità'}.</strong> {ability.detail}</p>}
+          <p><strong>Iniziativa.</strong> {player.speed >= enemy.stats.speed ? 'La prima mossa spetta a te' : 'La prima mossa spetta al nemico'}: velocità {player.speed} contro {enemy.stats.speed}.</p><p><strong>Risposta avversaria.</strong> {reply.min}–{reply.max} danni stimati sulla tua difesa, incluso il possibile critico.</p>
+          {!passiveOnly && <p><strong>Rotazione abilità.</strong> {skill?.nome ?? 'Nessuna abilità'}{nextSkill ? `, poi ${nextSkill.nome}` : ''}. Le abilità ruotano dopo l’uso; la ricarica scende dopo un attacco base o un attacco nemico.</p>}
+          <p>Le stime sono indicative: gli HP possono fermarsi a zero e la cura non supera la vita massima.</p></div></details>
         <details className="rs-combat-journal"><summary>Cronaca dello scontro<span>{log.length === 1 ? '1 evento' : `${log.length} eventi`}</span></summary><ol>{log.map((l) => <li key={l.id}>{l.text}</li>)}</ol></details>
       </div>
       {outcome && <BattleResult outcome={outcome} name={name} enemyName={enemy.nome} zoneName={zone.nome} onRetry={onRetry} onNavigate={(href) => router.push(href)} />}

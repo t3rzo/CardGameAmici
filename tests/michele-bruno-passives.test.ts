@@ -18,18 +18,18 @@ test('duo esclusivo, nuovo stato a ogni scontro e funzioni innocue per gli altri
   assert.equal(clearDuoPassives(null), null);
 });
 
-test('Brezza: 25% di HP persi, limite 8% massimo effettivo e nessuna mutazione', () => {
+test('Brezza: 40% di HP persi, limite 10% massimo effettivo e nessuna mutazione', () => {
   const state = fresh();
-  assert.equal(queueBreeze(state, 40, 150)!.pendingHeal, 10);
-  assert.equal(queueBreeze(state, 60, 150)!.pendingHeal, 12);
-  assert.equal(queueBreeze(state, 100, 100)!.pendingHeal, 8);
+  assert.equal(queueBreeze(state, 40, 150)!.pendingHeal, 15);
+  assert.equal(queueBreeze(state, 60, 150)!.pendingHeal, 15);
+  assert.equal(queueBreeze(state, 100, 100)!.pendingHeal, 10);
   assert.equal(state.pendingHeal, null);
 });
 
 test('Brezza: arrotondamento per difetto, zero ammesso e tetto HP', () => {
-  assert.equal(queueBreeze(fresh(), 7, 100)!.pendingHeal, 1);
-  assert.equal(queueBreeze(fresh(), 3, 100)!.pendingHeal, 0);
-  assert.equal(queueBreeze(fresh(), 40, 99)!.pendingHeal, 7);
+  assert.equal(queueBreeze(fresh(), 7, 100)!.pendingHeal, 2);
+  assert.equal(queueBreeze(fresh(), 2, 100)!.pendingHeal, 0);
+  assert.equal(queueBreeze(fresh(), 40, 99)!.pendingHeal, 9);
   const healed = consumeBreeze(queueBreeze(fresh(), 40, 150), 147, 150, 100);
   assert.equal(healed.playerHp, 150); assert.equal(healed.healed, 3);
   assert.equal(healed.state!.pendingHeal, null);
@@ -37,11 +37,11 @@ test('Brezza: arrotondamento per difetto, zero ammesso e tetto HP', () => {
 
 test('Brezza: consumo una volta prima del turno, nessun recupero alla seconda azione Rapidità', () => {
   const first = consumeBreeze(queueBreeze(fresh(), 40, 150), 100, 150, 100);
-  assert.equal(first.playerHp, 110);
+  assert.equal(first.playerHp, 115);
   const second = consumeBreeze(first.state, first.playerHp, 150, 100);
-  assert.equal(second.healed, 0); assert.equal(second.playerHp, 110);
+  assert.equal(second.healed, 0); assert.equal(second.playerHp, 115);
   const nextHit = queueBreeze(second.state, 20, 150);
-  assert.equal(consumeBreeze(nextHit, 90, 150, 100).playerHp, 95);
+  assert.equal(consumeBreeze(nextHit, 90, 150, 100).playerHp, 98);
 });
 
 test('Brezza: morte e vittoria annullano cura, nessuna resurrezione', () => {
@@ -58,28 +58,35 @@ test('Brezza: usa danno dopo Scudo; Trappola non aggiunge cura e vittoria rifles
   const hit = resolveShieldedHit(60, 17, { defenseBonus: .3, remainingTurns: 2 }, () => 1);
   const response = resolveMicheleResponse(null, hit.dmg, 150, 100, 150, .5);
   const queued = queueBreeze(fresh(), 150 - response.playerHp, 150);
-  assert.equal(queued!.pendingHeal, Math.floor(Math.min(hit.dmg * .25, 12)));
+  assert.equal(queued!.pendingHeal, Math.floor(Math.min(hit.dmg * .4, 15)));
   assert.ok(response.reflected > 0);
   const win = resolveMicheleResponse(null, hit.dmg, 150, 1, 150, .5);
   assert.equal(win.outcome, 'victory');
   assert.equal(consumeBreeze(queued, win.playerHp, 150, win.enemyHp).healed, 0);
 });
 
-test('Compiti: attacco normale + due skill, mai Furia come attacco; nessun premio anticipato', () => {
+test('Compiti: solo tre attacchi normali, nessun progresso con skill o premio anticipato', () => {
   let state = recordDuoAction(fresh(), 'skill')!;
   state = recordDuoAction(state, 'skill')!;
-  assert.equal(state.activeSkills, 2); assert.equal(state.normalAttacks, 0); assert.equal(state.completed, false);
+  assert.equal(state.activeSkills, 0); assert.equal(state.normalAttacks, 0); assert.equal(state.completed, false);
   assert.equal(duoStats(stats, state), stats);
   state = recordDuoAction(state, 'attack')!;
+  assert.equal(state.completed, false);
+  state = recordDuoAction(state, 'attack')!;
+  assert.equal(state.completed, false);
+  assert.equal(duoStats(stats, state), stats);
+  state = recordDuoAction(state, 'attack')!;
+  assert.equal(state.normalAttacks, 3);
   assert.equal(state.completed, true);
   assert.equal(duoStats(stats, state).attack, 37.2);
 });
 
-test('Compiti: skill ripetuta e qualsiasi ordine, conteggi saturi e bonus senza accumulo', () => {
+test('Compiti: skill ignorate fra gli attacchi, conteggi saturi e bonus senza accumulo', () => {
   let state = recordDuoAction(fresh(), 'attack')!;
   state = recordDuoAction(state, 'skill')!;
   assert.equal(state.completed, false);
-  state = recordDuoAction(state, 'skill')!;
+  state = recordDuoAction(state, 'attack')!;
+  state = recordDuoAction(state, 'attack')!;
   const done = { ...state };
   for (let i = 0; i < 10; i++) state = recordDuoAction(recordDuoAction(state, 'skill'), 'attack')!;
   assert.deepEqual(state, done);
@@ -87,7 +94,7 @@ test('Compiti: skill ripetuta e qualsiasi ordine, conteggi saturi e bonus senza 
 });
 
 test('Compiti: azione conclusiva usa ATT precedente, risposta già su DIF potenziata e Scudo moltiplicativo', () => {
-  const before = recordDuoAction(recordDuoAction(fresh(), 'skill'), 'skill');
+  const before = recordDuoAction(recordDuoAction(fresh(), 'attack'), 'attack');
   const damage = calcDamage(duoStats(stats, before).attack, 10, () => 1).dmg;
   const after = recordDuoAction(before, 'attack');
   assert.equal(damage, calcDamage(stats.attack, 10, () => 1).dmg);
@@ -102,7 +109,7 @@ test('Compiti: azione conclusiva usa ATT precedente, risposta già su DIF potenz
 test('le due passive mantengono stati indipendenti e non avanzano i compiti con la cura', () => {
   const progressed = recordDuoAction(recordDuoAction(fresh(), 'attack'), 'skill')!;
   const result = consumeBreeze(queueBreeze(progressed, 40, 150), 100, 150, 100);
-  assert.equal(result.healed, 10); assert.equal(result.state!.normalAttacks, 1);
-  assert.equal(result.state!.activeSkills, 1); assert.equal(result.state!.completed, false);
+  assert.equal(result.healed, 15); assert.equal(result.state!.normalAttacks, 1);
+  assert.equal(result.state!.activeSkills, 0); assert.equal(result.state!.completed, false);
   assert.equal(progressed.pendingHeal, null);
 });

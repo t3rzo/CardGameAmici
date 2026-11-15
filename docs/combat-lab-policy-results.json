@@ -1,0 +1,222 @@
+{
+  "note": "100 seeded critical-roll fixtures per row; scripted policies only; equal base stats; no persistence",
+  "matches": 2400,
+  "rows": [
+    {
+      "passives": false,
+      "first": "michele",
+      "michele": "pressure",
+      "bruno": "pressure",
+      "micheleWins": 100,
+      "unfinished": 0,
+      "meanActions": 10.74
+    },
+    {
+      "passives": false,
+      "first": "michele",
+      "michele": "pressure",
+      "bruno": "counter",
+      "micheleWins": 100,
+      "unfinished": 0,
+      "meanActions": 12.18
+    },
+    {
+      "passives": false,
+      "first": "michele",
+      "michele": "pressure",
+      "bruno": "support",
+      "micheleWins": 100,
+      "unfinished": 0,
+      "meanActions": 16.5
+    },
+    {
+      "passives": false,
+      "first": "michele",
+      "michele": "support",
+      "bruno": "pressure",
+      "micheleWins": 42,
+      "unfinished": 0,
+      "meanActions": 16.16
+    },
+    {
+      "passives": false,
+      "first": "michele",
+      "michele": "support",
+      "bruno": "counter",
+      "micheleWins": 100,
+      "unfinished": 0,
+      "meanActions": 19.76
+    },
+    {
+      "passives": false,
+      "first": "michele",
+      "michele": "support",
+      "bruno": "support",
+      "micheleWins": 99,
+      "unfinished": 0,
+      "meanActions": 28.27
+    },
+    {
+      "passives": false,
+      "first": "bruno",
+      "michele": "pressure",
+      "bruno": "pressure",
+      "micheleWins": 100,
+      "unfinished": 0,
+      "meanActions": 11.76
+    },
+    {
+      "passives": false,
+      "first": "bruno",
+      "michele": "pressure",
+      "bruno": "counter",
+      "micheleWins": 100,
+      "unfinished": 0,
+      "meanActions": 14.44
+    },
+    {
+      "passives": false,
+      "first": "bruno",
+      "michele": "pressure",
+      "bruno": "support",
+      "micheleWins": 100,
+      "unfinished": 0,
+      "meanActions": 18.66
+    },
+    {
+      "passives": false,
+      "first": "bruno",
+      "michele": "support",
+      "bruno": "pressure",
+      "micheleWins": 0,
+      "unfinished": 0,
+      "meanActions": 14.8
+    },
+    {
+      "passives": false,
+      "first": "bruno",
+      "michele": "support",
+      "bruno": "counter",
+      "micheleWins": 100,
+      "unfinished": 0,
+      "meanActions": 19.42
+    },
+    {
+      "passives": false,
+      "first": "bruno",
+      "michele": "support",
+      "bruno": "support",
+      "micheleWins": 52,
+      "unfinished": 0,
+      "meanActions": 28.82
+    },
+    {
+      "passives": true,
+      "first": "michele",
+      "michele": "pressure",
+      "bruno": "pressure",
+      "micheleWins": 100,
+      "unfinished": 0,
+      "meanActions": 10.18
+    },
+    {
+      "passives": true,
+      "first": "michele",
+      "michele": "pressure",
+      "bruno": "counter",
+      "micheleWins": 100,
+      "unfinished": 0,
+      "meanActions": 10.96
+    },
+    {
+      "passives": true,
+      "first": "michele",
+      "michele": "pressure",
+      "bruno": "support",
+      "micheleWins": 100,
+      "unfinished": 0,
+      "meanActions": 15.6
+    },
+    {
+      "passives": true,
+      "first": "michele",
+      "michele": "support",
+      "bruno": "pressure",
+      "micheleWins": 100,
+      "unfinished": 0,
+      "meanActions": 14.92
+    },
+    {
+      "passives": true,
+      "first": "michele",
+      "michele": "support",
+      "bruno": "counter",
+      "micheleWins": 100,
+      "unfinished": 0,
+      "meanActions": 17
+    },
+    {
+      "passives": true,
+      "first": "michele",
+      "michele": "support",
+      "bruno": "support",
+      "micheleWins": 100,
+      "unfinished": 0,
+      "meanActions": 25.08
+    },
+    {
+      "passives": true,
+      "first": "bruno",
+      "michele": "pressure",
+      "bruno": "pressure",
+      "micheleWins": 100,
+      "unfinished": 0,
+      "meanActions": 10.72
+    },
+    {
+      "passives": true,
+      "first": "bruno",
+      "michele": "pressure",
+      "bruno": "counter",
+      "micheleWins": 100,
+      "unfinished": 0,
+      "meanActions": 12.88
+    },
+    {
+      "passives": true,
+      "first": "bruno",
+      "michele": "pressure",
+      "bruno": "support",
+      "micheleWins": 100,
+      "unfinished": 0,
+      "meanActions": 17.5
+    },
+    {
+      "passives": true,
+      "first": "bruno",
+      "michele": "support",
+      "bruno": "pressure",
+      "micheleWins": 100,
+      "unfinished": 0,
+      "meanActions": 14.2
+    },
+    {
+      "passives": true,
+      "first": "bruno",
+      "michele": "support",
+      "bruno": "counter",
+      "micheleWins": 100,
+      "unfinished": 0,
+      "meanActions": 17.96
+    },
+    {
+      "passives": true,
+      "first": "bruno",
+      "michele": "support",
+      "bruno": "support",
+      "micheleWins": 100,
+      "unfinished": 0,
+      "meanActions": 21.96
+    }
+  ]
+}

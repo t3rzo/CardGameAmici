@@ -1,0 +1,1922 @@
+{
+  "comparison": {
+    "note": "Production helper diagnostics; no active skills, gear, rewards or storage. Different collection rarities are not normalized PvP. Not human fun evidence.",
+    "samplesPerRow": 200,
+    "matches": 16000,
+    "rows": [
+      {
+        "statsMode": "equal",
+        "profile": "sparring",
+        "first": "player",
+        "name": "Michele Castaldo",
+        "wins": 200,
+        "unfinished": 0,
+        "turns": 6.88,
+        "actions": 6.88,
+        "healing": 1.89,
+        "selfDamage": 0,
+        "triggers": {
+          "third": 200,
+          "ss3": 2
+        }
+      },
+      {
+        "statsMode": "equal",
+        "profile": "sparring",
+        "first": "player",
+        "name": "Michele e Bruno",
+        "wins": 200,
+        "unfinished": 0,
+        "turns": 6.88,
+        "actions": 6.88,
+        "healing": 63.75,
+        "selfDamage": 0,
+        "triggers": {
+          "breeze": 200,
+          "tasks": 200
+        }
+      },
+      {
+        "statsMode": "equal",
+        "profile": "sparring",
+        "first": "player",
+        "name": "Stepan e Cesarini",
+        "wins": 200,
+        "unfinished": 0,
+        "turns": 5.91,
+        "actions": 5.91,
+        "healing": 85.05,
+        "selfDamage": 28.16,
+        "triggers": {
+          "confusion": 200,
+          "reunion": 189
+        }
+      },
+      {
+        "statsMode": "equal",
+        "profile": "sparring",
+        "first": "player",
+        "name": "Antonio Marino",
+        "wins": 200,
+        "unfinished": 0,
+        "turns": 5.95,
+        "actions": 5.95,
+        "healing": 0,
+        "selfDamage": 0,
+        "triggers": {
+          "popolano": 200,
+          "canine": 1
+        }
+      },
+      {
+        "statsMode": "equal",
+        "profile": "sparring",
+        "first": "player",
+        "name": "Ugo e Cesarini",
+        "wins": 199,
+        "unfinished": 0,
+        "turns": 6.5,
+        "actions": 6.5,
+        "healing": 55.63,
+        "selfDamage": 0.6,
+        "triggers": {
+          "domain": 116,
+          "slot-miss": 14,
+          "slot-jackpot": 24,
+          "slot-pair": 36,
+          "regen": 5,
+          "ultima-tails": 1,
+          "ultima-heads": 1
+        }
+      },
+      {
+        "statsMode": "equal",
+        "profile": "sparring",
+        "first": "enemy",
+        "name": "Michele Castaldo",
+        "wins": 200,
+        "unfinished": 0,
+        "turns": 6.88,
+        "actions": 6.88,
+        "healing": 88.83,
+        "selfDamage": 0,
+        "triggers": {
+          "third": 200,
+          "ss3": 94
+        }
+      },
+      {
+        "statsMode": "equal",
+        "profile": "sparring",
+        "first": "enemy",
+        "name": "Michele e Bruno",
+        "wins": 200,
+        "unfinished": 0,
+        "turns": 6.88,
+        "actions": 6.88,
+        "healing": 75.2,
+        "selfDamage": 0,
+        "triggers": {
+          "breeze": 200,
+          "tasks": 200
+        }
+      },
+      {
+        "statsMode": "equal",
+        "profile": "sparring",
+        "first": "enemy",
+        "name": "Stepan e Cesarini",
+        "wins": 200,
+        "unfinished": 0,
+        "turns": 5.91,
+        "actions": 5.91,
+        "healing": 90,
+        "selfDamage": 28.18,
+        "triggers": {
+          "confusion": 200,
+          "reunion": 200
+        }
+      },
+      {
+        "statsMode": "equal",
+        "profile": "sparring",
+        "first": "enemy",
+        "name": "Antonio Marino",
+        "wins": 200,
+        "unfinished": 0,
+        "turns": 5.93,
+        "actions": 5.93,
+        "healing": 0,
+        "selfDamage": 0,
+        "triggers": {
+          "popolano": 200,
+          "canine": 90
+        }
+      },
+      {
+        "statsMode": "equal",
+        "profile": "sparring",
+        "first": "enemy",
+        "name": "Ugo e Cesarini",
+        "wins": 198,
+        "unfinished": 0,
+        "turns": 6.42,
+        "actions": 6.42,
+        "healing": 70.88,
+        "selfDamage": 0.6,
+        "triggers": {
+          "domain": 130,
+          "slot-miss": 22,
+          "slot-jackpot": 30,
+          "regen": 6,
+          "slot-pair": 37,
+          "ultima-tails": 1,
+          "ultima-heads": 1
+        }
+      },
+      {
+        "statsMode": "equal",
+        "profile": "pressure",
+        "first": "player",
+        "name": "Michele Castaldo",
+        "wins": 200,
+        "unfinished": 0,
+        "turns": 8.64,
+        "actions": 8.64,
+        "healing": 189,
+        "selfDamage": 0,
+        "triggers": {
+          "third": 200,
+          "ss3": 200
+        }
+      },
+      {
+        "statsMode": "equal",
+        "profile": "pressure",
+        "first": "player",
+        "name": "Michele e Bruno",
+        "wins": 102,
+        "unfinished": 0,
+        "turns": 10.18,
+        "actions": 10.18,
+        "healing": 174.71,
+        "selfDamage": 0,
+        "triggers": {
+          "breeze": 200,
+          "tasks": 200
+        }
+      },
+      {
+        "statsMode": "equal",
+        "profile": "pressure",
+        "first": "player",
+        "name": "Stepan e Cesarini",
+        "wins": 0,
+        "unfinished": 0,
+        "turns": 7.78,
+        "actions": 7.78,
+        "healing": 90,
+        "selfDamage": 28.16,
+        "triggers": {
+          "confusion": 200,
+          "reunion": 200
+        }
+      },
+      {
+        "statsMode": "equal",
+        "profile": "pressure",
+        "first": "player",
+        "name": "Antonio Marino",
+        "wins": 78,
+        "unfinished": 0,
+        "turns": 6.65,
+        "actions": 7.65,
+        "healing": 0,
+        "selfDamage": 0,
+        "triggers": {
+          "popolano": 200,
+          "canine": 200,
+          "bleed-tick": 200
+        }
+      },
+      {
+        "statsMode": "equal",
+        "profile": "pressure",
+        "first": "player",
+        "name": "Ugo e Cesarini",
+        "wins": 88,
+        "unfinished": 0,
+        "turns": 7.56,
+        "actions": 7.56,
+        "healing": 119.72,
+        "selfDamage": 0.6,
+        "triggers": {
+          "domain": 113,
+          "slot-miss": 18,
+          "slot-jackpot": 45,
+          "slot-pair": 50,
+          "regen": 36,
+          "ultima-heads": 1
+        }
+      },
+      {
+        "statsMode": "equal",
+        "profile": "pressure",
+        "first": "enemy",
+        "name": "Michele Castaldo",
+        "wins": 200,
+        "unfinished": 0,
+        "turns": 8.18,
+        "actions": 8.18,
+        "healing": 189,
+        "selfDamage": 0,
+        "triggers": {
+          "third": 200,
+          "ss3": 200
+        }
+      },
+      {
+        "statsMode": "equal",
+        "profile": "pressure",
+        "first": "enemy",
+        "name": "Michele e Bruno",
+        "wins": 20,
+        "unfinished": 0,
+        "turns": 9.28,
+        "actions": 9.28,
+        "healing": 177.56,
+        "selfDamage": 0,
+        "triggers": {
+          "breeze": 200,
+          "tasks": 200
+        }
+      },
+      {
+        "statsMode": "equal",
+        "profile": "pressure",
+        "first": "enemy",
+        "name": "Stepan e Cesarini",
+        "wins": 0,
+        "unfinished": 0,
+        "turns": 6.78,
+        "actions": 6.78,
+        "healing": 90,
+        "selfDamage": 28.18,
+        "triggers": {
+          "confusion": 200,
+          "reunion": 200
+        }
+      },
+      {
+        "statsMode": "equal",
+        "profile": "pressure",
+        "first": "enemy",
+        "name": "Antonio Marino",
+        "wins": 8,
+        "unfinished": 0,
+        "turns": 5.67,
+        "actions": 6.67,
+        "healing": 0,
+        "selfDamage": 0,
+        "triggers": {
+          "popolano": 200,
+          "canine": 200,
+          "bleed-tick": 200
+        }
+      },
+      {
+        "statsMode": "equal",
+        "profile": "pressure",
+        "first": "enemy",
+        "name": "Ugo e Cesarini",
+        "wins": 74,
+        "unfinished": 0,
+        "turns": 6.72,
+        "actions": 6.72,
+        "healing": 116.31,
+        "selfDamage": 0,
+        "triggers": {
+          "domain": 111,
+          "slot-miss": 19,
+          "slot-jackpot": 42,
+          "regen": 34,
+          "slot-pair": 43
+        }
+      },
+      {
+        "statsMode": "equal",
+        "profile": "endurance",
+        "first": "player",
+        "name": "Michele Castaldo",
+        "wins": 200,
+        "unfinished": 0,
+        "turns": 18.45,
+        "actions": 18.45,
+        "healing": 189,
+        "selfDamage": 0,
+        "triggers": {
+          "third": 200,
+          "ss3": 200
+        }
+      },
+      {
+        "statsMode": "equal",
+        "profile": "endurance",
+        "first": "player",
+        "name": "Michele e Bruno",
+        "wins": 70,
+        "unfinished": 0,
+        "turns": 23.09,
+        "actions": 23.09,
+        "healing": 187.22,
+        "selfDamage": 0,
+        "triggers": {
+          "breeze": 200,
+          "tasks": 200
+        }
+      },
+      {
+        "statsMode": "equal",
+        "profile": "endurance",
+        "first": "player",
+        "name": "Stepan e Cesarini",
+        "wins": 0,
+        "unfinished": 0,
+        "turns": 15.53,
+        "actions": 15.53,
+        "healing": 90,
+        "selfDamage": 28.16,
+        "triggers": {
+          "confusion": 200,
+          "reunion": 200
+        }
+      },
+      {
+        "statsMode": "equal",
+        "profile": "endurance",
+        "first": "player",
+        "name": "Antonio Marino",
+        "wins": 0,
+        "unfinished": 0,
+        "turns": 13.63,
+        "actions": 14.63,
+        "healing": 0,
+        "selfDamage": 0,
+        "triggers": {
+          "popolano": 200,
+          "canine": 200,
+          "bleed-tick": 200
+        }
+      },
+      {
+        "statsMode": "equal",
+        "profile": "endurance",
+        "first": "player",
+        "name": "Ugo e Cesarini",
+        "wins": 158,
+        "unfinished": 0,
+        "turns": 17,
+        "actions": 17,
+        "healing": 234.34,
+        "selfDamage": 4.2,
+        "triggers": {
+          "domain": 170,
+          "slot-miss": 18,
+          "slot-jackpot": 121,
+          "regen": 116,
+          "ultima-heads": 7,
+          "slot-pair": 96,
+          "ultima-tails": 3
+        }
+      },
+      {
+        "statsMode": "equal",
+        "profile": "endurance",
+        "first": "enemy",
+        "name": "Michele Castaldo",
+        "wins": 200,
+        "unfinished": 0,
+        "turns": 17.99,
+        "actions": 17.99,
+        "healing": 189,
+        "selfDamage": 0,
+        "triggers": {
+          "third": 200,
+          "ss3": 200
+        }
+      },
+      {
+        "statsMode": "equal",
+        "profile": "endurance",
+        "first": "enemy",
+        "name": "Michele e Bruno",
+        "wins": 17,
+        "unfinished": 0,
+        "turns": 22.11,
+        "actions": 22.11,
+        "healing": 188.3,
+        "selfDamage": 0,
+        "triggers": {
+          "breeze": 200,
+          "tasks": 200
+        }
+      },
+      {
+        "statsMode": "equal",
+        "profile": "endurance",
+        "first": "enemy",
+        "name": "Stepan e Cesarini",
+        "wins": 0,
+        "unfinished": 0,
+        "turns": 14.51,
+        "actions": 14.51,
+        "healing": 90,
+        "selfDamage": 28.18,
+        "triggers": {
+          "confusion": 200,
+          "reunion": 200
+        }
+      },
+      {
+        "statsMode": "equal",
+        "profile": "endurance",
+        "first": "enemy",
+        "name": "Antonio Marino",
+        "wins": 0,
+        "unfinished": 0,
+        "turns": 12.6,
+        "actions": 13.6,
+        "healing": 0,
+        "selfDamage": 0,
+        "triggers": {
+          "popolano": 200,
+          "canine": 200,
+          "bleed-tick": 200
+        }
+      },
+      {
+        "statsMode": "equal",
+        "profile": "endurance",
+        "first": "enemy",
+        "name": "Ugo e Cesarini",
+        "wins": 153,
+        "unfinished": 0,
+        "turns": 16.54,
+        "actions": 16.54,
+        "healing": 242.96,
+        "selfDamage": 4.8,
+        "triggers": {
+          "domain": 167,
+          "slot-miss": 22,
+          "slot-jackpot": 120,
+          "regen": 114,
+          "ultima-heads": 8,
+          "slot-pair": 96,
+          "ultima-tails": 7
+        }
+      },
+      {
+        "statsMode": "collection",
+        "profile": "sparring",
+        "first": "player",
+        "name": "Michele Castaldo",
+        "wins": 200,
+        "unfinished": 0,
+        "turns": 10.68,
+        "actions": 10.68,
+        "healing": 97,
+        "selfDamage": 0,
+        "triggers": {
+          "third": 200,
+          "ss3": 200
+        }
+      },
+      {
+        "statsMode": "collection",
+        "profile": "sparring",
+        "first": "player",
+        "name": "Michele e Bruno",
+        "wins": 0,
+        "unfinished": 0,
+        "turns": 12.16,
+        "actions": 12.16,
+        "healing": 74.88,
+        "selfDamage": 0,
+        "triggers": {
+          "breeze": 200,
+          "tasks": 200
+        }
+      },
+      {
+        "statsMode": "collection",
+        "profile": "sparring",
+        "first": "player",
+        "name": "Stepan e Cesarini",
+        "wins": 0,
+        "unfinished": 0,
+        "turns": 8.81,
+        "actions": 8.81,
+        "healing": 49,
+        "selfDamage": 12.58,
+        "triggers": {
+          "confusion": 200,
+          "reunion": 200
+        }
+      },
+      {
+        "statsMode": "collection",
+        "profile": "sparring",
+        "first": "player",
+        "name": "Antonio Marino",
+        "wins": 200,
+        "unfinished": 0,
+        "turns": 7.88,
+        "actions": 8.38,
+        "healing": 0,
+        "selfDamage": 0,
+        "triggers": {
+          "popolano": 200,
+          "canine": 200
+        }
+      },
+      {
+        "statsMode": "collection",
+        "profile": "sparring",
+        "first": "player",
+        "name": "Ugo e Cesarini",
+        "wins": 200,
+        "unfinished": 0,
+        "turns": 4.59,
+        "actions": 4.59,
+        "healing": 5.02,
+        "selfDamage": 0,
+        "triggers": {
+          "domain": 91,
+          "slot-jackpot": 4,
+          "slot-pair": 6,
+          "slot-miss": 4
+        }
+      },
+      {
+        "statsMode": "collection",
+        "profile": "sparring",
+        "first": "enemy",
+        "name": "Michele Castaldo",
+        "wins": 200,
+        "unfinished": 0,
+        "turns": 10.12,
+        "actions": 10.12,
+        "healing": 97,
+        "selfDamage": 0,
+        "triggers": {
+          "third": 200,
+          "ss3": 200
+        }
+      },
+      {
+        "statsMode": "collection",
+        "profile": "sparring",
+        "first": "enemy",
+        "name": "Michele e Bruno",
+        "wins": 0,
+        "unfinished": 0,
+        "turns": 11.06,
+        "actions": 11.06,
+        "healing": 76.46,
+        "selfDamage": 0,
+        "triggers": {
+          "breeze": 200,
+          "tasks": 200
+        }
+      },
+      {
+        "statsMode": "collection",
+        "profile": "sparring",
+        "first": "enemy",
+        "name": "Stepan e Cesarini",
+        "wins": 0,
+        "unfinished": 0,
+        "turns": 7.8,
+        "actions": 7.8,
+        "healing": 49,
+        "selfDamage": 12.59,
+        "triggers": {
+          "confusion": 200,
+          "reunion": 200
+        }
+      },
+      {
+        "statsMode": "collection",
+        "profile": "sparring",
+        "first": "enemy",
+        "name": "Antonio Marino",
+        "wins": 200,
+        "unfinished": 0,
+        "turns": 6.96,
+        "actions": 7.94,
+        "healing": 0,
+        "selfDamage": 0,
+        "triggers": {
+          "popolano": 200,
+          "canine": 200,
+          "bleed-tick": 21
+        }
+      },
+      {
+        "statsMode": "collection",
+        "profile": "sparring",
+        "first": "enemy",
+        "name": "Ugo e Cesarini",
+        "wins": 200,
+        "unfinished": 0,
+        "turns": 4.58,
+        "actions": 4.58,
+        "healing": 7.4,
+        "selfDamage": 0,
+        "triggers": {
+          "domain": 100,
+          "slot-miss": 7,
+          "slot-jackpot": 6,
+          "slot-pair": 8
+        }
+      },
+      {
+        "statsMode": "collection",
+        "profile": "pressure",
+        "first": "player",
+        "name": "Michele Castaldo",
+        "wins": 0,
+        "unfinished": 0,
+        "turns": 7.86,
+        "actions": 7.86,
+        "healing": 97,
+        "selfDamage": 0,
+        "triggers": {
+          "third": 200,
+          "ss3": 200,
+          "founder": 200
+        }
+      },
+      {
+        "statsMode": "collection",
+        "profile": "pressure",
+        "first": "player",
+        "name": "Michele e Bruno",
+        "wins": 0,
+        "unfinished": 0,
+        "turns": 5.54,
+        "actions": 5.54,
+        "healing": 63.63,
+        "selfDamage": 0,
+        "triggers": {
+          "breeze": 200,
+          "tasks": 200
+        }
+      },
+      {
+        "statsMode": "collection",
+        "profile": "pressure",
+        "first": "player",
+        "name": "Stepan e Cesarini",
+        "wins": 0,
+        "unfinished": 0,
+        "turns": 4.95,
+        "actions": 4.95,
+        "healing": 49,
+        "selfDamage": 12.58,
+        "triggers": {
+          "confusion": 200,
+          "reunion": 200
+        }
+      },
+      {
+        "statsMode": "collection",
+        "profile": "pressure",
+        "first": "player",
+        "name": "Antonio Marino",
+        "wins": 0,
+        "unfinished": 0,
+        "turns": 5.76,
+        "actions": 6.76,
+        "healing": 0,
+        "selfDamage": 0,
+        "triggers": {
+          "popolano": 200,
+          "canine": 200,
+          "bleed-tick": 200
+        }
+      },
+      {
+        "statsMode": "collection",
+        "profile": "pressure",
+        "first": "player",
+        "name": "Ugo e Cesarini",
+        "wins": 200,
+        "unfinished": 0,
+        "turns": 6.88,
+        "actions": 6.88,
+        "healing": 38.69,
+        "selfDamage": 3.16,
+        "triggers": {
+          "domain": 122,
+          "slot-miss": 17,
+          "slot-jackpot": 26,
+          "regen": 9,
+          "slot-pair": 39,
+          "ultima-tails": 2,
+          "ultima-heads": 4
+        }
+      },
+      {
+        "statsMode": "collection",
+        "profile": "pressure",
+        "first": "enemy",
+        "name": "Michele Castaldo",
+        "wins": 0,
+        "unfinished": 0,
+        "turns": 6.86,
+        "actions": 6.86,
+        "healing": 97,
+        "selfDamage": 0,
+        "triggers": {
+          "ss3": 200,
+          "third": 200,
+          "founder": 200
+        }
+      },
+      {
+        "statsMode": "collection",
+        "profile": "pressure",
+        "first": "enemy",
+        "name": "Michele e Bruno",
+        "wins": 0,
+        "unfinished": 0,
+        "turns": 4.55,
+        "actions": 4.55,
+        "healing": 63.7,
+        "selfDamage": 0,
+        "triggers": {
+          "breeze": 200,
+          "tasks": 200
+        }
+      },
+      {
+        "statsMode": "collection",
+        "profile": "pressure",
+        "first": "enemy",
+        "name": "Stepan e Cesarini",
+        "wins": 0,
+        "unfinished": 0,
+        "turns": 3.94,
+        "actions": 3.94,
+        "healing": 49,
+        "selfDamage": 12.59,
+        "triggers": {
+          "confusion": 200,
+          "reunion": 200
+        }
+      },
+      {
+        "statsMode": "collection",
+        "profile": "pressure",
+        "first": "enemy",
+        "name": "Antonio Marino",
+        "wins": 0,
+        "unfinished": 0,
+        "turns": 4.77,
+        "actions": 5.77,
+        "healing": 0,
+        "selfDamage": 0,
+        "triggers": {
+          "popolano": 200,
+          "canine": 200,
+          "bleed-tick": 200
+        }
+      },
+      {
+        "statsMode": "collection",
+        "profile": "pressure",
+        "first": "enemy",
+        "name": "Ugo e Cesarini",
+        "wins": 200,
+        "unfinished": 0,
+        "turns": 6.76,
+        "actions": 6.76,
+        "healing": 50.38,
+        "selfDamage": 1.58,
+        "triggers": {
+          "domain": 137,
+          "slot-miss": 22,
+          "ultima-tails": 2,
+          "slot-jackpot": 34,
+          "regen": 6,
+          "slot-pair": 39,
+          "ultima-heads": 2
+        }
+      },
+      {
+        "statsMode": "collection",
+        "profile": "endurance",
+        "first": "player",
+        "name": "Michele Castaldo",
+        "wins": 0,
+        "unfinished": 0,
+        "turns": 25.41,
+        "actions": 25.41,
+        "healing": 97,
+        "selfDamage": 0,
+        "triggers": {
+          "third": 200,
+          "ss3": 200,
+          "founder": 200
+        }
+      },
+      {
+        "statsMode": "collection",
+        "profile": "endurance",
+        "first": "player",
+        "name": "Michele e Bruno",
+        "wins": 0,
+        "unfinished": 0,
+        "turns": 16.8,
+        "actions": 16.8,
+        "healing": 71.62,
+        "selfDamage": 0,
+        "triggers": {
+          "breeze": 200,
+          "tasks": 200
+        }
+      },
+      {
+        "statsMode": "collection",
+        "profile": "endurance",
+        "first": "player",
+        "name": "Stepan e Cesarini",
+        "wins": 0,
+        "unfinished": 0,
+        "turns": 11.21,
+        "actions": 11.21,
+        "healing": 49,
+        "selfDamage": 12.58,
+        "triggers": {
+          "confusion": 200,
+          "reunion": 200
+        }
+      },
+      {
+        "statsMode": "collection",
+        "profile": "endurance",
+        "first": "player",
+        "name": "Antonio Marino",
+        "wins": 0,
+        "unfinished": 0,
+        "turns": 15.18,
+        "actions": 16.18,
+        "healing": 0,
+        "selfDamage": 0,
+        "triggers": {
+          "popolano": 200,
+          "canine": 200,
+          "bleed-tick": 200
+        }
+      },
+      {
+        "statsMode": "collection",
+        "profile": "endurance",
+        "first": "player",
+        "name": "Ugo e Cesarini",
+        "wins": 200,
+        "unfinished": 0,
+        "turns": 13.27,
+        "actions": 13.27,
+        "healing": 38.28,
+        "selfDamage": 8.69,
+        "triggers": {
+          "domain": 173,
+          "slot-miss": 18,
+          "slot-jackpot": 92,
+          "regen": 82,
+          "ultima-heads": 11,
+          "slot-pair": 77,
+          "ultima-tails": 6
+        }
+      },
+      {
+        "statsMode": "collection",
+        "profile": "endurance",
+        "first": "enemy",
+        "name": "Michele Castaldo",
+        "wins": 0,
+        "unfinished": 0,
+        "turns": 24.36,
+        "actions": 24.36,
+        "healing": 97,
+        "selfDamage": 0,
+        "triggers": {
+          "third": 200,
+          "ss3": 200,
+          "founder": 200
+        }
+      },
+      {
+        "statsMode": "collection",
+        "profile": "endurance",
+        "first": "enemy",
+        "name": "Michele e Bruno",
+        "wins": 0,
+        "unfinished": 0,
+        "turns": 15.4,
+        "actions": 15.4,
+        "healing": 71.88,
+        "selfDamage": 0,
+        "triggers": {
+          "breeze": 200,
+          "tasks": 200
+        }
+      },
+      {
+        "statsMode": "collection",
+        "profile": "endurance",
+        "first": "enemy",
+        "name": "Stepan e Cesarini",
+        "wins": 0,
+        "unfinished": 0,
+        "turns": 10.18,
+        "actions": 10.18,
+        "healing": 49,
+        "selfDamage": 12.59,
+        "triggers": {
+          "confusion": 200,
+          "reunion": 200
+        }
+      },
+      {
+        "statsMode": "collection",
+        "profile": "endurance",
+        "first": "enemy",
+        "name": "Antonio Marino",
+        "wins": 0,
+        "unfinished": 0,
+        "turns": 14.18,
+        "actions": 15.18,
+        "healing": 0,
+        "selfDamage": 0,
+        "triggers": {
+          "popolano": 200,
+          "canine": 200,
+          "bleed-tick": 200
+        }
+      },
+      {
+        "statsMode": "collection",
+        "profile": "endurance",
+        "first": "enemy",
+        "name": "Ugo e Cesarini",
+        "wins": 200,
+        "unfinished": 0,
+        "turns": 13.1,
+        "actions": 13.1,
+        "healing": 39.12,
+        "selfDamage": 7.11,
+        "triggers": {
+          "domain": 179,
+          "slot-miss": 22,
+          "slot-jackpot": 94,
+          "regen": 88,
+          "slot-pair": 82,
+          "ultima-tails": 10,
+          "ultima-heads": 9
+        }
+      },
+      {
+        "statsMode": "encounter",
+        "profile": "foresta/normal",
+        "first": "player",
+        "name": "Michele Castaldo",
+        "wins": 200,
+        "unfinished": 0,
+        "turns": 7.45,
+        "actions": 7.45,
+        "healing": 24.73,
+        "selfDamage": 0,
+        "triggers": {
+          "third": 200,
+          "ss3": 51
+        }
+      },
+      {
+        "statsMode": "encounter",
+        "profile": "foresta/normal",
+        "first": "player",
+        "name": "Michele e Bruno",
+        "wins": 200,
+        "unfinished": 0,
+        "turns": 7.61,
+        "actions": 7.61,
+        "healing": 31.93,
+        "selfDamage": 0,
+        "triggers": {
+          "breeze": 200,
+          "tasks": 200
+        }
+      },
+      {
+        "statsMode": "encounter",
+        "profile": "foresta/normal",
+        "first": "player",
+        "name": "Stepan e Cesarini",
+        "wins": 200,
+        "unfinished": 0,
+        "turns": 5.74,
+        "actions": 5.74,
+        "healing": 48.76,
+        "selfDamage": 12.87,
+        "triggers": {
+          "confusion": 200,
+          "reunion": 199
+        }
+      },
+      {
+        "statsMode": "encounter",
+        "profile": "foresta/normal",
+        "first": "player",
+        "name": "Antonio Marino",
+        "wins": 200,
+        "unfinished": 0,
+        "turns": 4,
+        "actions": 4,
+        "healing": 0,
+        "selfDamage": 0,
+        "triggers": {
+          "popolano": 200
+        }
+      },
+      {
+        "statsMode": "encounter",
+        "profile": "foresta/normal",
+        "first": "player",
+        "name": "Ugo e Cesarini",
+        "wins": 200,
+        "unfinished": 0,
+        "turns": 2.71,
+        "actions": 2.71,
+        "healing": 1,
+        "selfDamage": 0,
+        "triggers": {
+          "domain": 42
+        }
+      },
+      {
+        "statsMode": "encounter",
+        "profile": "foresta/boss",
+        "first": "player",
+        "name": "Michele e Bruno",
+        "wins": 200,
+        "unfinished": 0,
+        "turns": 7.46,
+        "actions": 7.46,
+        "healing": 58.22,
+        "selfDamage": 0,
+        "triggers": {
+          "breeze": 200,
+          "tasks": 200
+        }
+      },
+      {
+        "statsMode": "encounter",
+        "profile": "foresta/boss",
+        "first": "player",
+        "name": "Antonio Marino",
+        "wins": 200,
+        "unfinished": 0,
+        "turns": 4,
+        "actions": 4,
+        "healing": 0,
+        "selfDamage": 0,
+        "triggers": {
+          "popolano": 200
+        }
+      },
+      {
+        "statsMode": "encounter",
+        "profile": "foresta/boss",
+        "first": "player",
+        "name": "Ugo e Cesarini",
+        "wins": 200,
+        "unfinished": 0,
+        "turns": 2.75,
+        "actions": 2.75,
+        "healing": 1.38,
+        "selfDamage": 0,
+        "triggers": {
+          "domain": 44
+        }
+      },
+      {
+        "statsMode": "encounter",
+        "profile": "foresta/boss",
+        "first": "enemy",
+        "name": "Michele Castaldo",
+        "wins": 200,
+        "unfinished": 0,
+        "turns": 5.86,
+        "actions": 5.86,
+        "healing": 97,
+        "selfDamage": 0,
+        "triggers": {
+          "third": 200,
+          "ss3": 200
+        }
+      },
+      {
+        "statsMode": "encounter",
+        "profile": "foresta/boss",
+        "first": "enemy",
+        "name": "Stepan e Cesarini",
+        "wins": 200,
+        "unfinished": 0,
+        "turns": 5.57,
+        "actions": 5.57,
+        "healing": 49,
+        "selfDamage": 15.59,
+        "triggers": {
+          "confusion": 200,
+          "reunion": 200
+        }
+      },
+      {
+        "statsMode": "encounter",
+        "profile": "città/normal",
+        "first": "player",
+        "name": "Ugo e Cesarini",
+        "wins": 200,
+        "unfinished": 0,
+        "turns": 4.38,
+        "actions": 4.38,
+        "healing": 18.59,
+        "selfDamage": 0,
+        "triggers": {
+          "domain": 88,
+          "slot-pair": 2,
+          "slot-jackpot": 2,
+          "slot-miss": 3
+        }
+      },
+      {
+        "statsMode": "encounter",
+        "profile": "città/normal",
+        "first": "enemy",
+        "name": "Michele Castaldo",
+        "wins": 0,
+        "unfinished": 0,
+        "turns": 6.86,
+        "actions": 6.86,
+        "healing": 97,
+        "selfDamage": 0,
+        "triggers": {
+          "ss3": 200,
+          "third": 200,
+          "founder": 200
+        }
+      },
+      {
+        "statsMode": "encounter",
+        "profile": "città/normal",
+        "first": "enemy",
+        "name": "Michele e Bruno",
+        "wins": 0,
+        "unfinished": 0,
+        "turns": 3.94,
+        "actions": 3.94,
+        "healing": 55.23,
+        "selfDamage": 0,
+        "triggers": {
+          "breeze": 200,
+          "tasks": 200
+        }
+      },
+      {
+        "statsMode": "encounter",
+        "profile": "città/normal",
+        "first": "enemy",
+        "name": "Stepan e Cesarini",
+        "wins": 0,
+        "unfinished": 0,
+        "turns": 3.94,
+        "actions": 3.94,
+        "healing": 49,
+        "selfDamage": 6.59,
+        "triggers": {
+          "confusion": 200,
+          "reunion": 200
+        }
+      },
+      {
+        "statsMode": "encounter",
+        "profile": "città/normal",
+        "first": "enemy",
+        "name": "Antonio Marino",
+        "wins": 7,
+        "unfinished": 0,
+        "turns": 4.59,
+        "actions": 5.59,
+        "healing": 0,
+        "selfDamage": 0,
+        "triggers": {
+          "popolano": 200,
+          "canine": 200,
+          "bleed-tick": 200
+        }
+      },
+      {
+        "statsMode": "encounter",
+        "profile": "città/boss",
+        "first": "player",
+        "name": "Ugo e Cesarini",
+        "wins": 200,
+        "unfinished": 0,
+        "turns": 4.59,
+        "actions": 4.59,
+        "healing": 21.31,
+        "selfDamage": 0,
+        "triggers": {
+          "domain": 91,
+          "slot-jackpot": 4,
+          "slot-pair": 6,
+          "slot-miss": 4
+        }
+      },
+      {
+        "statsMode": "encounter",
+        "profile": "città/boss",
+        "first": "enemy",
+        "name": "Michele Castaldo",
+        "wins": 0,
+        "unfinished": 0,
+        "turns": 6.82,
+        "actions": 6.82,
+        "healing": 97,
+        "selfDamage": 0,
+        "triggers": {
+          "ss3": 200,
+          "third": 200,
+          "founder": 200
+        }
+      },
+      {
+        "statsMode": "encounter",
+        "profile": "città/boss",
+        "first": "enemy",
+        "name": "Michele e Bruno",
+        "wins": 0,
+        "unfinished": 0,
+        "turns": 3.63,
+        "actions": 3.63,
+        "healing": 50.89,
+        "selfDamage": 0,
+        "triggers": {
+          "breeze": 200,
+          "tasks": 193
+        }
+      },
+      {
+        "statsMode": "encounter",
+        "profile": "città/boss",
+        "first": "enemy",
+        "name": "Stepan e Cesarini",
+        "wins": 0,
+        "unfinished": 0,
+        "turns": 3.67,
+        "actions": 3.67,
+        "healing": 49,
+        "selfDamage": 12.59,
+        "triggers": {
+          "confusion": 200,
+          "reunion": 200
+        }
+      },
+      {
+        "statsMode": "encounter",
+        "profile": "città/boss",
+        "first": "enemy",
+        "name": "Antonio Marino",
+        "wins": 12,
+        "unfinished": 0,
+        "turns": 4.59,
+        "actions": 5.59,
+        "healing": 0,
+        "selfDamage": 0,
+        "triggers": {
+          "popolano": 200,
+          "canine": 200,
+          "bleed-tick": 200
+        }
+      }
+    ]
+  },
+  "holdout": {
+    "note": "Holdout seeds; synthetic equal scaling/low HP/crit stress plus every real zone encounter with unequipped collection stats. Not normalized PvP or human fun evidence.",
+    "matches": 60500,
+    "samplesPerRow": 100,
+    "syntheticRows": 540,
+    "actualRows": 65,
+    "unfinished": 0,
+    "invalid": 0,
+    "heads": 74,
+    "deadlineLosses": 0,
+    "byCharacter": [
+      {
+        "name": "Michele Castaldo",
+        "matches": 10800,
+        "unfinished": 0,
+        "invalid": 0
+      },
+      {
+        "name": "Michele e Bruno",
+        "matches": 10800,
+        "unfinished": 0,
+        "invalid": 0
+      },
+      {
+        "name": "Stepan e Cesarini",
+        "matches": 10800,
+        "unfinished": 0,
+        "invalid": 0
+      },
+      {
+        "name": "Antonio Marino",
+        "matches": 10800,
+        "unfinished": 0,
+        "invalid": 0
+      },
+      {
+        "name": "Ugo e Cesarini",
+        "matches": 10800,
+        "unfinished": 0,
+        "invalid": 0
+      }
+    ],
+    "encounters": [
+      {
+        "zone": "foresta",
+        "enemy": "Mario Postongino",
+        "name": "Michele Castaldo",
+        "first": "player",
+        "wins": 100,
+        "unfinished": 0
+      },
+      {
+        "zone": "foresta",
+        "enemy": "Mario Postongino",
+        "name": "Michele e Bruno",
+        "first": "player",
+        "wins": 100,
+        "unfinished": 0
+      },
+      {
+        "zone": "foresta",
+        "enemy": "Mario Postongino",
+        "name": "Stepan e Cesarini",
+        "first": "player",
+        "wins": 100,
+        "unfinished": 0
+      },
+      {
+        "zone": "foresta",
+        "enemy": "Mario Postongino",
+        "name": "Antonio Marino",
+        "first": "player",
+        "wins": 100,
+        "unfinished": 0
+      },
+      {
+        "zone": "foresta",
+        "enemy": "Mario Postongino",
+        "name": "Ugo e Cesarini",
+        "first": "player",
+        "wins": 100,
+        "unfinished": 0
+      },
+      {
+        "zone": "foresta",
+        "enemy": "Matteo Iazzetta",
+        "name": "Michele Castaldo",
+        "first": "enemy",
+        "wins": 100,
+        "unfinished": 0
+      },
+      {
+        "zone": "foresta",
+        "enemy": "Matteo Iazzetta",
+        "name": "Michele e Bruno",
+        "first": "player",
+        "wins": 100,
+        "unfinished": 0
+      },
+      {
+        "zone": "foresta",
+        "enemy": "Matteo Iazzetta",
+        "name": "Stepan e Cesarini",
+        "first": "enemy",
+        "wins": 99,
+        "unfinished": 0
+      },
+      {
+        "zone": "foresta",
+        "enemy": "Matteo Iazzetta",
+        "name": "Antonio Marino",
+        "first": "player",
+        "wins": 100,
+        "unfinished": 0
+      },
+      {
+        "zone": "foresta",
+        "enemy": "Matteo Iazzetta",
+        "name": "Ugo e Cesarini",
+        "first": "player",
+        "wins": 100,
+        "unfinished": 0
+      },
+      {
+        "zone": "città",
+        "enemy": "Matteo Iazzetta",
+        "name": "Michele Castaldo",
+        "first": "enemy",
+        "wins": 0,
+        "unfinished": 0
+      },
+      {
+        "zone": "città",
+        "enemy": "Matteo Iazzetta",
+        "name": "Michele e Bruno",
+        "first": "enemy",
+        "wins": 0,
+        "unfinished": 0
+      },
+      {
+        "zone": "città",
+        "enemy": "Matteo Iazzetta",
+        "name": "Stepan e Cesarini",
+        "first": "enemy",
+        "wins": 0,
+        "unfinished": 0
+      },
+      {
+        "zone": "città",
+        "enemy": "Matteo Iazzetta",
+        "name": "Antonio Marino",
+        "first": "enemy",
+        "wins": 4,
+        "unfinished": 0
+      },
+      {
+        "zone": "città",
+        "enemy": "Matteo Iazzetta",
+        "name": "Ugo e Cesarini",
+        "first": "player",
+        "wins": 100,
+        "unfinished": 0
+      },
+      {
+        "zone": "città",
+        "enemy": "Cesarini Shadow",
+        "name": "Michele Castaldo",
+        "first": "enemy",
+        "wins": 0,
+        "unfinished": 0
+      },
+      {
+        "zone": "città",
+        "enemy": "Cesarini Shadow",
+        "name": "Michele e Bruno",
+        "first": "enemy",
+        "wins": 0,
+        "unfinished": 0
+      },
+      {
+        "zone": "città",
+        "enemy": "Cesarini Shadow",
+        "name": "Stepan e Cesarini",
+        "first": "enemy",
+        "wins": 0,
+        "unfinished": 0
+      },
+      {
+        "zone": "città",
+        "enemy": "Cesarini Shadow",
+        "name": "Antonio Marino",
+        "first": "enemy",
+        "wins": 6,
+        "unfinished": 0
+      },
+      {
+        "zone": "città",
+        "enemy": "Cesarini Shadow",
+        "name": "Ugo e Cesarini",
+        "first": "player",
+        "wins": 100,
+        "unfinished": 0
+      },
+      {
+        "zone": "torre",
+        "enemy": "Bruno il Pinguino",
+        "name": "Michele Castaldo",
+        "first": "enemy",
+        "wins": 0,
+        "unfinished": 0
+      },
+      {
+        "zone": "torre",
+        "enemy": "Bruno il Pinguino",
+        "name": "Michele e Bruno",
+        "first": "enemy",
+        "wins": 0,
+        "unfinished": 0
+      },
+      {
+        "zone": "torre",
+        "enemy": "Bruno il Pinguino",
+        "name": "Stepan e Cesarini",
+        "first": "enemy",
+        "wins": 0,
+        "unfinished": 0
+      },
+      {
+        "zone": "torre",
+        "enemy": "Bruno il Pinguino",
+        "name": "Antonio Marino",
+        "first": "enemy",
+        "wins": 0,
+        "unfinished": 0
+      },
+      {
+        "zone": "torre",
+        "enemy": "Bruno il Pinguino",
+        "name": "Ugo e Cesarini",
+        "first": "player",
+        "wins": 100,
+        "unfinished": 0
+      },
+      {
+        "zone": "torre",
+        "enemy": "Umberto il Dio",
+        "name": "Michele Castaldo",
+        "first": "enemy",
+        "wins": 0,
+        "unfinished": 0
+      },
+      {
+        "zone": "torre",
+        "enemy": "Umberto il Dio",
+        "name": "Michele e Bruno",
+        "first": "enemy",
+        "wins": 0,
+        "unfinished": 0
+      },
+      {
+        "zone": "torre",
+        "enemy": "Umberto il Dio",
+        "name": "Stepan e Cesarini",
+        "first": "enemy",
+        "wins": 0,
+        "unfinished": 0
+      },
+      {
+        "zone": "torre",
+        "enemy": "Umberto il Dio",
+        "name": "Antonio Marino",
+        "first": "enemy",
+        "wins": 0,
+        "unfinished": 0
+      },
+      {
+        "zone": "torre",
+        "enemy": "Umberto il Dio",
+        "name": "Ugo e Cesarini",
+        "first": "player",
+        "wins": 100,
+        "unfinished": 0
+      },
+      {
+        "zone": "torre",
+        "enemy": "Stepan il Guerriero",
+        "name": "Michele Castaldo",
+        "first": "enemy",
+        "wins": 0,
+        "unfinished": 0
+      },
+      {
+        "zone": "torre",
+        "enemy": "Stepan il Guerriero",
+        "name": "Michele e Bruno",
+        "first": "enemy",
+        "wins": 0,
+        "unfinished": 0
+      },
+      {
+        "zone": "torre",
+        "enemy": "Stepan il Guerriero",
+        "name": "Stepan e Cesarini",
+        "first": "enemy",
+        "wins": 0,
+        "unfinished": 0
+      },
+      {
+        "zone": "torre",
+        "enemy": "Stepan il Guerriero",
+        "name": "Antonio Marino",
+        "first": "enemy",
+        "wins": 0,
+        "unfinished": 0
+      },
+      {
+        "zone": "torre",
+        "enemy": "Stepan il Guerriero",
+        "name": "Ugo e Cesarini",
+        "first": "player",
+        "wins": 100,
+        "unfinished": 0
+      },
+      {
+        "zone": "lungomare",
+        "enemy": "Cesarini Shadow",
+        "name": "Michele Castaldo",
+        "first": "enemy",
+        "wins": 0,
+        "unfinished": 0
+      },
+      {
+        "zone": "lungomare",
+        "enemy": "Cesarini Shadow",
+        "name": "Michele e Bruno",
+        "first": "enemy",
+        "wins": 0,
+        "unfinished": 0
+      },
+      {
+        "zone": "lungomare",
+        "enemy": "Cesarini Shadow",
+        "name": "Stepan e Cesarini",
+        "first": "enemy",
+        "wins": 0,
+        "unfinished": 0
+      },
+      {
+        "zone": "lungomare",
+        "enemy": "Cesarini Shadow",
+        "name": "Antonio Marino",
+        "first": "enemy",
+        "wins": 0,
+        "unfinished": 0
+      },
+      {
+        "zone": "lungomare",
+        "enemy": "Cesarini Shadow",
+        "name": "Ugo e Cesarini",
+        "first": "player",
+        "wins": 68,
+        "unfinished": 0
+      },
+      {
+        "zone": "lungomare",
+        "enemy": "Stepan il Guerriero",
+        "name": "Michele Castaldo",
+        "first": "enemy",
+        "wins": 0,
+        "unfinished": 0
+      },
+      {
+        "zone": "lungomare",
+        "enemy": "Stepan il Guerriero",
+        "name": "Michele e Bruno",
+        "first": "enemy",
+        "wins": 0,
+        "unfinished": 0
+      },
+      {
+        "zone": "lungomare",
+        "enemy": "Stepan il Guerriero",
+        "name": "Stepan e Cesarini",
+        "first": "enemy",
+        "wins": 0,
+        "unfinished": 0
+      },
+      {
+        "zone": "lungomare",
+        "enemy": "Stepan il Guerriero",
+        "name": "Antonio Marino",
+        "first": "enemy",
+        "wins": 0,
+        "unfinished": 0
+      },
+      {
+        "zone": "lungomare",
+        "enemy": "Stepan il Guerriero",
+        "name": "Ugo e Cesarini",
+        "first": "player",
+        "wins": 46,
+        "unfinished": 0
+      },
+      {
+        "zone": "lungomare",
+        "enemy": "Stepan Il Parthenopeo",
+        "name": "Michele Castaldo",
+        "first": "enemy",
+        "wins": 0,
+        "unfinished": 0
+      },
+      {
+        "zone": "lungomare",
+        "enemy": "Stepan Il Parthenopeo",
+        "name": "Michele e Bruno",
+        "first": "enemy",
+        "wins": 0,
+        "unfinished": 0
+      },
+      {
+        "zone": "lungomare",
+        "enemy": "Stepan Il Parthenopeo",
+        "name": "Stepan e Cesarini",
+        "first": "enemy",
+        "wins": 0,
+        "unfinished": 0
+      },
+      {
+        "zone": "lungomare",
+        "enemy": "Stepan Il Parthenopeo",
+        "name": "Antonio Marino",
+        "first": "enemy",
+        "wins": 0,
+        "unfinished": 0
+      },
+      {
+        "zone": "lungomare",
+        "enemy": "Stepan Il Parthenopeo",
+        "name": "Ugo e Cesarini",
+        "first": "enemy",
+        "wins": 11,
+        "unfinished": 0
+      },
+      {
+        "zone": "trono",
+        "enemy": "Bruno il Pinguino",
+        "name": "Michele Castaldo",
+        "first": "enemy",
+        "wins": 0,
+        "unfinished": 0
+      },
+      {
+        "zone": "trono",
+        "enemy": "Bruno il Pinguino",
+        "name": "Michele e Bruno",
+        "first": "enemy",
+        "wins": 0,
+        "unfinished": 0
+      },
+      {
+        "zone": "trono",
+        "enemy": "Bruno il Pinguino",
+        "name": "Stepan e Cesarini",
+        "first": "enemy",
+        "wins": 0,
+        "unfinished": 0
+      },
+      {
+        "zone": "trono",
+        "enemy": "Bruno il Pinguino",
+        "name": "Antonio Marino",
+        "first": "enemy",
+        "wins": 0,
+        "unfinished": 0
+      },
+      {
+        "zone": "trono",
+        "enemy": "Bruno il Pinguino",
+        "name": "Ugo e Cesarini",
+        "first": "player",
+        "wins": 28,
+        "unfinished": 0
+      },
+      {
+        "zone": "trono",
+        "enemy": "Umberto il Dio",
+        "name": "Michele Castaldo",
+        "first": "enemy",
+        "wins": 0,
+        "unfinished": 0
+      },
+      {
+        "zone": "trono",
+        "enemy": "Umberto il Dio",
+        "name": "Michele e Bruno",
+        "first": "enemy",
+        "wins": 0,
+        "unfinished": 0
+      },
+      {
+        "zone": "trono",
+        "enemy": "Umberto il Dio",
+        "name": "Stepan e Cesarini",
+        "first": "enemy",
+        "wins": 0,
+        "unfinished": 0
+      },
+      {
+        "zone": "trono",
+        "enemy": "Umberto il Dio",
+        "name": "Antonio Marino",
+        "first": "enemy",
+        "wins": 0,
+        "unfinished": 0
+      },
+      {
+        "zone": "trono",
+        "enemy": "Umberto il Dio",
+        "name": "Ugo e Cesarini",
+        "first": "player",
+        "wins": 11,
+        "unfinished": 0
+      },
+      {
+        "zone": "trono",
+        "enemy": "Pinguino (Posa Akainu)",
+        "name": "Michele Castaldo",
+        "first": "enemy",
+        "wins": 0,
+        "unfinished": 0
+      },
+      {
+        "zone": "trono",
+        "enemy": "Pinguino (Posa Akainu)",
+        "name": "Michele e Bruno",
+        "first": "enemy",
+        "wins": 0,
+        "unfinished": 0
+      },
+      {
+        "zone": "trono",
+        "enemy": "Pinguino (Posa Akainu)",
+        "name": "Stepan e Cesarini",
+        "first": "enemy",
+        "wins": 0,
+        "unfinished": 0
+      },
+      {
+        "zone": "trono",
+        "enemy": "Pinguino (Posa Akainu)",
+        "name": "Antonio Marino",
+        "first": "enemy",
+        "wins": 0,
+        "unfinished": 0
+      },
+      {
+        "zone": "trono",
+        "enemy": "Pinguino (Posa Akainu)",
+        "name": "Ugo e Cesarini",
+        "first": "enemy",
+        "wins": 2,
+        "unfinished": 0
+      }
+    ]
+  }
+}

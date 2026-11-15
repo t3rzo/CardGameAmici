@@ -24,7 +24,8 @@ test('scheda consultabile: tutte le regole visibili e separate, senza dettagli d
   assert.equal((html.match(/<article/g) ?? []).length, 3);
   for (const label of ['Effetto', 'Condizioni', 'Limiti']) assert.equal((html.match(new RegExp(`<dt>${label}</dt>`, 'g')) ?? []).length, 3);
   assert.doesNotMatch(html, /<details|hidden=/);
-  for (const rule of ['63%', '66%', '33%', '1 HP', 'Scudo', 'arrotond', '5 secondi', 'riflessi']) assert.ok(html.includes(rule), rule);
+  for (const rule of ['63%', '66%', '33%', '1 HP', 'attacchi normali', 'arrotond', '5 secondi', 'riflessi']) assert.ok(html.includes(rule), rule);
+  assert.doesNotMatch(html, /Furia|Scudo|Rapidità|abilità offensive/,'Michele no longer offers active-skill commands');
   assert.match(html, /Passiva iniziale/); assert.match(html, /Trasformazione/);
 });
 
@@ -38,7 +39,7 @@ test('stato live: il nuovo pannello conserva contatore, Fondatore consumata e fo
 test('duo: due regole complete, visibili nella stessa scheda condivisa', () => {
   const html = renderToStaticMarkup(createElement(CharacterPassivesPanel, { name: 'Michele e Bruno' }));
   assert.equal((html.match(/<article/g) ?? []).length, 2);
-  for (const rule of ['Leggera Brezza Amichevole', 'Compiti da svolgere', '25%', '8%', '20%', 'due', 'Scudo', 'riflessi', 'ricarica']) assert.ok(html.includes(rule), rule);
+  for (const rule of ['Leggera Brezza Amichevole', 'Compiti da svolgere', '40%', '10%', '20%', 'tre attacchi normali', 'riflessi']) assert.ok(html.includes(rule), rule);
   assert.doesNotMatch(html, /Il Terzo|Fondatore|Super Saiyan|<details|hidden=/);
 });
 
@@ -46,7 +47,7 @@ test('duo live: progressi e cura pendente, poi premio attivo; catalogo senza sta
   const state = { ...createMicheleBrunoPassives('Michele e Bruno')!, normalAttacks: 1, activeSkills: 1, pendingHeal: 8 };
   const html = renderToStaticMarkup(createElement(CharacterPassivesPanel, { name: 'Michele e Bruno', duoState: state, context: 'battle' }));
   assert.match(html, /Recupero al prossimo turno: 8 HP/);
-  assert.match(html, /Attacco normale 1\/1/); assert.match(html, /Abilità attive 1\/2/);
+  assert.match(html, /Attacchi normali 1\/3/); assert.doesNotMatch(html, /Abilità attive/);
   const done = renderToStaticMarkup(createElement(CharacterPassivesPanel, { name: 'Michele e Bruno', duoState: { ...state, activeSkills: 2, completed: true }, context: 'battle' }));
   assert.match(done, /Completati · ATT \+20% · DIF \+20%/);
   assert.match(done, /data-active="true"/);
@@ -59,7 +60,7 @@ test('Stepan e Cesarini: due passive complete e nessuna eredità dai Michele', (
   assert.deepEqual(characterPassives('Stepan e Cesarini').map(p => p.name), ['Rimpatriata', 'Combinazione inaspettata']);
   const html = renderToStaticMarkup(createElement(CharacterPassivesPanel, { name: 'Stepan e Cesarini' }));
   assert.equal((html.match(/<article/g) ?? []).length, 2);
-  for (const rule of ['20%', '50%', '30%', '15%', 'Furia', 'critici', 'Scudo', 'riflessi', 'doppio KO']) assert.ok(html.includes(rule), rule);
+  for (const rule of ['50%', '30%', '15%', 'critici', 'riflessi', 'doppio KO']) assert.ok(html.includes(rule), rule);
   assert.doesNotMatch(html, /<details|hidden=|Fondatore|Super Saiyan|Compiti da svolgere/);
 });
 
@@ -74,7 +75,7 @@ test('Stepan live: confusione 0/3…3/3, Rimpatriata disponibile/usata e catalog
   for (const attacks of [0, 1, 2, 3]) {
     const hud = renderToStaticMarkup(createElement(StepanPassivesProgress, { state: { attacks, reunionUsed: attacks === 3 } }));
     assert.match(hud, new RegExp(`Attacchi confusi: ${attacks}/3`));
-    assert.match(hud, attacks < 3 ? /\+30% danni · 15% autodanno/ : /Conclusa/);
+    assert.match(hud, attacks < 3 ? /\+50% danni · 15% autodanno/ : /Conclusa/);
     assert.match(hud, attacks < 3 ? /Disponibile/ : /Usata/);
     assert.match(hud, /role="status"/);
   }
@@ -88,7 +89,7 @@ test('Antonio: due passive complete nel pannello condiviso e stati live esclusi 
   assert.equal((html.match(/<article/g) ?? []).length, 2);
   assert.doesNotMatch(html, /<details|hidden=|Fondatore|Super Saiyan/);
   const live = renderToStaticMarkup(createElement(CharacterPassivesPanel, { name: 'Antonio Marino', antonioState: state, context: 'battle' }));
-  assert.match(live, /Prossima abilità offensiva: ATK \+30%/); assert.match(live, /1 turno/);
+  assert.match(live, /Prossimo attacco normale: ATK \+30%/); assert.match(live, /1 turno/);
   const catalog = renderToStaticMarkup(createElement(CharacterPassivesPanel, { name: 'Antonio Marino', antonioState: state }));
-  assert.doesNotMatch(catalog, /Prossima abilità offensiva: ATK/);
+  assert.doesNotMatch(catalog, /Prossimo attacco normale: ATK/);
 });

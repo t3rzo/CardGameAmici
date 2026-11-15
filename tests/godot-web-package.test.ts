@@ -29,9 +29,10 @@ test('public manifest cannot escape its version directory',async()=>{
   }finally{await rm(root,{recursive:true,force:true});}
 });
 test('Next production phase itself rejects missing PCK even when npm lifecycle is bypassed',async()=>{
-  const root=await mkdtemp(join(tmpdir(),'godot-next-phase-'));
+  // Resolve Next from the parent workspace without privileged Windows symlinks.
+  const root=await mkdtemp(join(process.cwd(),'.godot-next-phase-'));
   try{
-    const {mkdir,copyFile,symlink}=await import('node:fs/promises');
+    const {mkdir,copyFile}=await import('node:fs/promises');
     const source=join(root,'export'),destination=join(root,'public/battle-2d');await mkdir(source);
     for(const file of ['index.html','index.js','index.wasm','index.pck'])await writeFile(join(source,file),file);
     const manifest=await packageWeb(source,destination);
@@ -39,7 +40,6 @@ test('Next production phase itself rejects missing PCK even when npm lifecycle i
     await copyFile('next.config.mjs',join(root,'next.config.mjs'));
     await mkdir(join(root,'tools/godot'),{recursive:true});
     try{await copyFile('tools/godot/package_core.mjs',join(root,'tools/godot/package_core.mjs'));}catch(error){if((error as NodeJS.ErrnoException).code!=='ENOENT')throw error;}
-    await symlink(join(process.cwd(),'node_modules'),join(root,'node_modules'),'dir');
     const config=(await import(pathToFileURL(join(root,'next.config.mjs')).href)).default;
     const load=(phase:string)=>typeof config==='function'?config(phase):config;
     await load('phase-development-server');

@@ -1,0 +1,5 @@
+# Versioned Godot runtime hashes require the exact exported bytes on Windows too.
+public/battle-2d/** text eol=lf
+public/battle-2d/**/*.wasm binary
+public/battle-2d/**/*.pck binary
+public/battle-2d/**/*.png binary

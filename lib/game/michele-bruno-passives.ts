@@ -2,6 +2,7 @@ import type { Stats } from './stats';
 
 export interface MicheleBrunoPassives {
   normalAttacks: number;
+  /** Legacy state shape; passive-only combat never advances active skills. */
   activeSkills: number;
   completed: boolean;
   pendingHeal: number | null;
@@ -14,12 +15,11 @@ export function createMicheleBrunoPassives(name: string): MicheleBrunoPassives |
     : null;
 }
 
-/** Chiamare dopo l'esecuzione di un'azione valida: Furia è soltanto una skill. */
+/** Chiamare dopo un'azione eseguita: Compiti richiede tre attacchi normali. */
 export function recordDuoAction(state: MicheleBrunoPassives | null, action: 'attack' | 'skill'): MicheleBrunoPassives | null {
-  if (!state || state.completed) return state;
-  const normalAttacks = Math.min(1, state.normalAttacks + Number(action === 'attack'));
-  const activeSkills = Math.min(2, state.activeSkills + Number(action === 'skill'));
-  return { ...state, normalAttacks, activeSkills, completed: normalAttacks === 1 && activeSkills === 2 };
+  if (!state || state.completed || action !== 'attack') return state;
+  const normalAttacks = Math.min(3, state.normalAttacks + 1);
+  return { ...state, normalAttacks, activeSkills: 0, completed: normalAttacks === 3 };
 }
 
 export function duoStats<T extends Stats>(base: T, state: MicheleBrunoPassives | null): T {
@@ -28,7 +28,7 @@ export function duoStats<T extends Stats>(base: T, state: MicheleBrunoPassives |
 
 /** Solo HP realmente persi per un attacco diretto nemico, dopo difesa e Scudo. */
 export function queueBreeze(state: MicheleBrunoPassives | null, damageLost: number, maxHp: number): MicheleBrunoPassives | null {
-  return state && { ...state, pendingHeal: Math.floor(Math.min(Math.max(0, damageLost) * 25 / 100, maxHp * 8 / 100)) };
+  return state && { ...state, pendingHeal: Math.floor(Math.min(Math.max(0, damageLost) * 40 / 100, maxHp * 10 / 100)) };
 }
 
 /** Una volta a inizio turno, mai fra le azioni di Rapidità e mai dopo un esito. */

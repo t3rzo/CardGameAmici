@@ -19,10 +19,10 @@ before(async () => {
     bundle: true, write: false, platform: 'node', format: 'cjs', packages: 'external', jsx: 'automatic',
     loader: { '.css': 'empty' },
     plugins: [{ name: 'access-boundaries', setup(builder) {
-      builder.onLoad({ filter: /\/components\/GameProvider\.tsx$/ }, () => ({ contents: `export {useGame} from 'test-game'`, loader: 'ts' }));
+      builder.onLoad({ filter: /[\\/]components[\\/]GameProvider\.tsx$/ }, () => ({ contents: `export {useGame} from 'test-game'`, loader: 'ts' }));
       builder.onResolve({ filter: /^test-game$/ }, () => ({ path: 'game', namespace: 'fixture' }));
       builder.onLoad({ filter: /.*/, namespace: 'fixture' }, () => ({ contents: 'let game;export function setGame(value){game=value}export function useGame(){return game}', loader: 'js' }));
-      builder.onLoad({ filter: /\/components\/redesign\/CatalogFrame\.tsx$/ }, () => ({ contents: 'export default function Frame({children}){return children}', loader: 'js' }));
+      builder.onLoad({ filter: /[\\/]components[\\/]redesign[\\/]CatalogFrame\.tsx$/ }, () => ({ contents: 'export default function Frame({children}){return children}', loader: 'js' }));
       builder.onResolve({ filter: /^next\/navigation$/ }, () => ({ path: 'router', namespace: 'router' }));
       builder.onLoad({ filter: /.*/, namespace: 'router' }, () => ({ contents: 'export function useRouter(){return {push(){throw Error("Unexpected navigation during render")}}}', loader: 'js' }));
     } }],

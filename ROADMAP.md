@@ -1,6 +1,14 @@
 # Roadmap del Gacha Game
 
-- 2026-11-14: confermato il combattimento a turni originale, con mosse, mosse speciali, abilità e passive. Ritirate le precedenti richieste di tempo reale/controllo diretto; i prossimi miglioramenti seguono questa [direzione](docs/DIREZIONE-GIOCO.md).
+- 2026-11-14: passaggi di bilanciamento locali completati su delega dell'utente: valori dei cinque kit consolidati, Ultima automatica solo nella finestra finale stimata e fuori jackpot già attivo.126test/typecheck/review e browser PASS;60.500holdout più confronto16.000prima/dopo. [Consegna e limiti](docs/PASSIVE-BALANCE-COMPLETE-2026-11-14.md). Nessuna ulteriore taratura numerica pendente senza nuovo problema, nessuna pubblicazione o completamento sprite implicito.
+
+- 2026-11-14: prima taratura dopo playtest dei cinque kit, [prove e link per giocare](docs/PASSIVE-BALANCE-PLAYTEST-2026-11-14.md): Brezza40/10, Stepan50/30, canini40; Michele/Ugo invariati.16.000simulazioni prima e dopo, cinque scontri real-component con salvataggio solo in memoria, test/typecheck/review verificati. Segue feedback umano, nessuna promessa di equilibrio ranked o pubblicazione.
+
+- 2026-11-14, aggiornamento TUTTI: adattati localmente i cinque personaggi con passive ad attacchi normali/passive automatiche, con FX distinti e sequenze speciali esistenti preservate. game-feel installata/usata;114 test/typecheck e browser mirato PASS. [Regole, prove e limiti](docs/PASSIVES-ONLY-ROSTER-2026-11-14.md). Segue playtest equilibrio/revisione visiva; nessun deploy, nuovo set sprite o generazione a pagamento.
+
+- 2026-11-14, direzione finale: 2D a turni, attacco normale e SOLO PASSIVE; varietà da interazioni, animazioni e FX delle passive. Primo lotto nel combattimento principale completato localmente per Michele Castaldo: Attacca, passive/animazioni originali,66 test/typecheck e browser2D PASS ([esito](docs/PASSIVES-ONLY-MICHELE-2026-11-14.md)). Nessuna pubblicazione. Altri personaggi ancora nel flusso precedente: definire una conversione alla volta di Compiti/Popolano/Jolly prima del rollout completo. Laboratorio combo/counter superato, nessuna integrazione. Higgsfield Ultra eventuale per asset; game-feel individuata per polish, non installata.
+
+- 2026-11-14: mantenuto il combattimento a turni e ritirato il tempo reale/controllo diretto; l'ultima scelta SOLO PASSIVE sostituisce la precedente proposta di mosse/skill selezionabili. [Direzione vigente](docs/DIREZIONE-GIOCO.md).
 - 2026-11-14: confermati come obiettivi futuri multiplayer online, compravendita di carte con aste/offerte, scambi tra giocatori, duelli PvP 1v1 a turni e successiva modalità ranked. Nessuna di queste funzionalità è già implementata; pianificazione e regole restano task separati.
 
 -2026-11-08: QA nei formati mobile simulati completata; cadenza regolare e ritardo della posa di reazione25ms corretto localmente (880ms anziché905ms). Rilascio della correzione nello stesso lotto autorizzato; resta prova su telefono fisico.

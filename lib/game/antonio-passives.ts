@@ -30,7 +30,7 @@ export function consumePopolano(state: AntonioPassives | null): AntonioPassives 
 }
 
 export function checkCanineActivation(state: AntonioPassives | null, playerHp: number, enemyHp: number, maxHp: number, damageTaken: number) {
-  const activated = !!state && state.reinforcements === 'ready' && damageTaken > 0 && playerHp > 0 && enemyHp > 0 && playerHp * 100 < maxHp * 30;
+  const activated = !!state && state.reinforcements === 'ready' && damageTaken > 0 && playerHp > 0 && enemyHp > 0 && playerHp * 100 < maxHp * 40;
   return { activated, state: activated ? { ...state!, reinforcements: 'charging' as const, turnsRemaining: 2, rapidityPending: true, bleedReady: true } : state };
 }
 

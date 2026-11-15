@@ -31,15 +31,14 @@ test("schede condivise contengono Fortuna, dado, dominio,slot e Ultima con regol
     assert.ok(copy.includes(text), text);
   assert.equal(characterPassives("Michele e Ugo").length, 0);
 });
-test("Ultima mostra requisiti e costo esatto letale, rimane utilizzabile se pronta", () => {
+test("Ultima automatica mostra requisiti e attende HP sufficienti senza pulsanti", () => {
   const state = { ...seed(), luck: 60, negatives: 2, failedSlots: 1 };
   const html = renderToStaticMarkup(
     React.createElement(UgoHUD, {
       state,
       maxHp: 150,
       hp: 60,
-      disabled: false,
-      onUltima: () => {},
+      stats: {attack:50,defense:20,health:150,speed:40},enemyHp:100,enemyDefense:20,
     }),
   );
   assert.match(html, /Fortuna/);
@@ -48,24 +47,34 @@ test("Ultima mostra requisiti e costo esatto letale, rimane utilizzabile se pron
   assert.match(html, /Slot senza corrispondenze/);
   assert.match(html, /60 HP/);
   assert.match(html, /letale/);
-  assert.doesNotMatch(html, /<button[^>]*disabled/);
+  assert.doesNotMatch(html, /<button/);
+  assert.match(html, /HP insufficienti/);
 });
-test("stato usato e Rapidità bloccano altro uso, countdown indica turni non azioni", () => {
+test("Ultima esaurita resta senza pulsanti, countdown indica turni non azioni", () => {
   const state = { ...seed(), used: true, deathAt: 3, jackpotUntil: 2 };
   const html = renderToStaticMarkup(
     React.createElement(UgoHUD, {
       state,
       maxHp: 100,
       hp: 100,
-      disabled: false,
-      onUltima: () => {},
+      stats: {attack:50,defense:20,health:100,speed:40},enemyHp:100,enemyDefense:20,
     }),
   );
   assert.match(html, /ESAURITO/);
   assert.match(html, /2 turni/);
-  assert.match(html, /<button[^>]*disabled/);
+  assert.doesNotMatch(html, /<button/);
   assert.match(
     renderToStaticMarkup(React.createElement(UgoCardBadges, { state })),
     /0\/2/,
   );
+});
+
+test('finisher HUD uses the same target window as main combat and explains the remaining risk',()=>{
+ const state={...seed(),luck:60,negatives:2,failedSlots:1,attackBonus:24};
+ const props={state,maxHp:300,hp:200,stats:{health:300,attack:50,defense:20,speed:40},enemyDefense:20};
+ const far=renderToStaticMarkup(React.createElement(UgoHUD,{...props,enemyHp:181}));
+ assert.match(far,/181 \/ 180 HP nemici/);assert.match(far,/In attesa della finestra finale/);
+ const near=renderToStaticMarkup(React.createElement(UgoHUD,{...props,enemyHp:180}));
+ assert.match(near,/Automatica al prossimo attacco/);assert.match(near,/Non garantisce la vittoria/);
+ assert.doesNotMatch(near,/<button/);
 });

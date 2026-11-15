@@ -13,8 +13,8 @@ before(async () => {
     stdin: { contents: `export { default as List } from './components/DailyTaskList'; export { BattleResult as Result } from './components/Battle'; export { default as Home } from './components/redesign/NextAdapter'; export {setGame} from 'test-game';`, resolveDir: process.cwd(), loader: 'ts' },
     bundle: true, write: false, platform: 'node', format: 'cjs', packages: 'external', jsx: 'automatic', loader: { '.css': 'empty' },
     plugins: [{ name: 'daily-ui-boundary', setup(builder) {
-      builder.onLoad({ filter: /\/components\/GameProvider\.tsx$/ }, () => ({ contents: `export {useGame} from 'test-game'`, loader: 'ts' }));
-      builder.onLoad({ filter: /\/components\/Battle\.tsx$/ }, async args => ({ contents: (await (await import('node:fs/promises')).readFile(args.path, 'utf8')) + '\nexport {BattleResult};', loader: 'tsx', resolveDir: process.cwd() + '/components' }));
+      builder.onLoad({ filter: /[\\/]components[\\/]GameProvider\.tsx$/ }, () => ({ contents: `export {useGame} from 'test-game'`, loader: 'ts' }));
+      builder.onLoad({ filter: /[\\/]components[\\/]Battle\.tsx$/ }, async args => ({ contents: (await (await import('node:fs/promises')).readFile(args.path, 'utf8')) + '\nexport {BattleResult};', loader: 'tsx', resolveDir: process.cwd() + '/components' }));
       builder.onResolve({ filter: /^next\/navigation$/ }, () => ({ path: 'router', namespace: 'router' }));
       builder.onLoad({ filter: /.*/, namespace: 'router' }, () => ({ contents: 'export function useRouter(){return {push(){throw Error("Unexpected navigation during render")}}}', loader: 'js' }));
       builder.onResolve({ filter: /^test-game$/ }, () => ({ path: 'game', namespace: 'fixture' }));

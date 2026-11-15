@@ -1,5 +1,7 @@
 # Roadmap del Gacha Game
 
+- 2026-11-15, seguito Godot: roster25/25 approvato e merged/pushed main10ce708. Iniziati master mancanti Antonio/Bruno/Marco(v2)/Stepan e overlay nativo5famiglie; catalogo completo25carte/8nemici/54passive. [Anteprima/stato](art/passive-cast/README.md). Nuovi master da approvare prima delle animazioni24frame; eventi/live/export ancora da collegare. Nessun deploy o ampliamento del supporto Godot dichiarato da soli master.
+
 - 2026-11-15: pubblicato su GitHub main709bc5f il lotto cinque kit normali/passive,525test/typecheck/build PASS, Vercel disabilitato. Su nuova richiesta completato localmente il roster25/25: venti kit nuovi di due passive esplicite, resolver puro, contatori/anteprime condivisi e cinque famiglie FX aggiuntive. [Consegna, verifiche e limiti](docs/PASSIVE-ROSTER-COMPLETE-2026-11-15.md). Priorità: revisione umana delle nuove identità e poi asset specifici mancanti; non nuova taratura senza un problema concreto. Regole future PvP sempre a turni, normali/passive; niente menu speciali.
 
 - 2026-11-14: passaggi di bilanciamento locali completati su delega dell'utente: valori dei cinque kit consolidati, Ultima automatica solo nella finestra finale stimata e fuori jackpot già attivo.126test/typecheck/review e browser PASS;60.500holdout più confronto16.000prima/dopo. [Consegna e limiti](docs/PASSIVE-BALANCE-COMPLETE-2026-11-14.md). Nessuna ulteriore taratura numerica pendente senza nuovo problema, nessuna pubblicazione o completamento sprite implicito.

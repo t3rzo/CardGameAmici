@@ -29,7 +29,7 @@ test("schede condivise contengono Fortuna, dado, dominio,slot e Ultima con regol
     "0/2",
   ])
     assert.ok(copy.includes(text), text);
-  assert.equal(characterPassives("Michele e Ugo").length, 0);
+  assert.ok(characterPassives("Michele e Ugo").every(passive=>!['volonta-farmer','ultima-puntata'].includes(passive.id)));
 });
 test("Ultima automatica mostra requisiti e attende HP sufficienti senza pulsanti", () => {
   const state = { ...seed(), luck: 60, negatives: 2, failedSlots: 1 };

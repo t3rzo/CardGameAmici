@@ -9,6 +9,8 @@ Taratura locale2026-11-14 dopo playtest: Brezza40% perdita/cap10%HPmassimi; Step
 Completamento successivo2026-11-14: Michele invariato; Ugo conserva coefficienti/odds/costo/deadline, ma Ultima automatica attende la finestra stimata di2colpi jackpot e non sostituisce un jackpot attivo. HUD e resolver devono usare lo stesso helper. Bilanciamento locale concluso; riferimento docs/PASSIVE-BALANCE-COMPLETE-2026-11-14.md.
 
 ## Prima di iniziare ogni sessione
+Aggiornamento vigente2026-11-15: utente chiede di completare TUTTI i personaggi, superando il limite storico dei soli cinque kit già definiti. Tutte25carte ora hanno passive esplicite e soli attacchi normali nel ramo work/complete-passive-roster; venti nuovi kit di due passive tramite catalogo/resolver condivisi, coefficienti iniziali e FX procedurali. Non ereditare automaticamente passive dai componenti dei duo e non ripristinare loadout casuali. I cinque kit precedenti, Michele incluso, restano invariati. Prove/stato/limiti correnti: docs/PASSIVE-ROSTER-COMPLETE-2026-11-15.md. Non confondere completamento gameplay con nuovi set sprite dedicati o bilanciamento PvP certificato. GitHub main aggiornato709bc5f per il lotto precedente; questo nuovo lotto resta separato finché verificato e revisionato.
+
 1. Leggi `AGENTS.md`, solo “Stato attuale” e “Prossima azione” di `PROGRESS.md`, e le righe pertinenti di `ROADMAP.md`.
 2. Controlla lo stato attuale del repository e le modifiche già presenti. Non sovrascrivere modifiche dell'utente.
 3. Ispeziona solo i file necessari al task corrente. Non fare un audit completo del repository a ogni sessione.

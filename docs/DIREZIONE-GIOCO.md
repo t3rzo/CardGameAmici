@@ -1,5 +1,11 @@
 # Direzione del gioco
 
+## Aggiornamento vigente — 2026-11-15
+
+Pubblicato il lotto cinque kit e note su GitHub main709bc5f, con deploy Vercel disabilitato. L'utente richiede poi di completare tutti i personaggi: tutte25carte hanno ora un kit passivo esplicito nel ramo locale work/complete-passive-roster. Venti carte prima prive di passive ricevono due effetti automatici tematici; niente eredità implicita dai singoli, loadout casuali o comandi aggiuntivi. Michele e gli altri quattro kit già definiti conservano regole/animazioni. [Roster e verifiche](PASSIVE-ROSTER-COMPLETE-2026-11-15.md).
+
+Le note sotto sul limite cinque carte sono storiche e superate dalla nuova richiesta. Completamento del gameplay non significa completamento dei set sprite Godot individuali; FX procedurali presenti, asset dedicati futuri. Multiplayer, aste/offerte, scambi, 1v1 e ranked restano obiettivi futuri nella stessa direzione a turni, normali/passive.
+
 ## Decisione finale dell'utente — 2026-11-14
 
 Bilanciamento locale completato su delega: mantenuti i cinque kit, con Ultima Ugo automatica solo entro la finestra finale stimata di due colpi jackpot e mai durante jackpot attivo. Coefficienti, costo, moneta e deadline restano; nessuna vittoria garantita. [Consegna corrente](PASSIVE-BALANCE-COMPLETE-2026-11-14.md) con verifiche, stato locale e limiti. I resoconti sotto descrivono le fasi precedenti.

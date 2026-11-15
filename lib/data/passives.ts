@@ -1,3 +1,5 @@
+import {ROSTER_PASSIVES} from './roster-passives';
+
 export interface PassiveDescription {
   id: string;
   name: string;
@@ -188,5 +190,6 @@ export function characterPassives(name: string): readonly PassiveDescription[] {
   if (name === 'Antonio Marino') return ANTONIO_PASSIVES;
   if (name === 'Michele Castaldo') return MICHELE_PASSIVES;
   if (name === 'Michele e Bruno') return MICHELE_BRUNO_PASSIVES;
-  return name === 'Stepan e Cesarini' ? STEPAN_CESARINI_PASSIVES : [];
+  if(name === 'Stepan e Cesarini') return STEPAN_CESARINI_PASSIVES;
+  return Object.hasOwn(ROSTER_PASSIVES,name)?ROSTER_PASSIVES[name]:[];
 }

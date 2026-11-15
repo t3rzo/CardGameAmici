@@ -35,6 +35,7 @@ import { isOwned, ownedCards } from '@/lib/game/collection';
 import type { Enemy } from '@/lib/data/enemies';
 import { SKILLS, type SkillDef } from '@/lib/data/skills';
 import { battleSkillKeys, passiveOnlyCombat } from '@/lib/game/combat-mode';
+import {createRosterPassives,rosterStats,rosterAttackDamage,rosterIncomingDamage,resolveRosterAttack,resolveRosterResponse,type RosterEvent} from '@/lib/game/roster-passives';
 import { BOSS_CHANCE, BATTLE_ZONES, TRAINING_ZONE, type Zone } from '@/lib/data/zones';
 import { encounterRewards } from '@/lib/game/battle-rewards';
 import { createSceneAudio } from '@/lib/scene-audio';
@@ -170,6 +171,7 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry, transformati
     stepan: createStepanCesariniPassives(name),
     antonio: createAntonioPassives(name),
     ugo: createUgoPassives(name),
+    roster: createRosterPassives(name),
     ugoScene: null as string | null,
     transforming: false,
   });
@@ -277,6 +279,10 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry, transformati
     const show=()=>{setPassiveFeedback(event);later(()=>setPassiveFeedback(current=>current?.id===event.id?null:current),900);};
     const delay=liveImpactDelay();if(delay)later(show,delay);else show();
   }
+  function rosterFeedback(events:readonly RosterEvent[]) {
+    if(events.length)feedback(events[events.length-1].kind,events.map(event=>event.label).join(' / '));
+    for(const event of events)addLog(event.label);
+  }
   const popup = (side: Popup['side'], text: string, tone: Popup['tone']) => {
     const id = ++seq.current;
     const show=()=>{
@@ -294,7 +300,7 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry, transformati
   const skill: SkillDef | null = skillKeys.length ? SKILLS[skillKeys[b.current.skillIdx % skillKeys.length]] ?? null : null;
 
   function combatStats(offensive = false) {
-    return ugoStats(antonioStats(duoStats(passiveStats(player, b.current.passives), b.current.duo), b.current.antonio, offensive || !!b.current.antonio), b.current.ugo);
+    return rosterStats(ugoStats(antonioStats(duoStats(passiveStats(player, b.current.passives), b.current.duo), b.current.antonio, offensive || !!b.current.antonio), b.current.ugo),b.current.roster);
   }
 
   function startCanineSequence(damageTaken: number, resume: () => void) {
@@ -629,8 +635,20 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry, transformati
     if (b.current.over || b.current.transforming || b.current.playerHp <= 0 || b.current.enemyHp <= 0) return;
     const hpBeforeHit = b.current.playerHp;
     const shield = b.current.shield;
-    const { dmg, shield: remainingShield } = resolveShieldedHit(canineEnemyAttack(enemy.stats.attack, b.current.antonio), combatStats().defense, shield);
+    const incoming = resolveShieldedHit(canineEnemyAttack(enemy.stats.attack, b.current.antonio), combatStats().defense, shield);
+    let dmg=incoming.dmg;
+    const remainingShield=incoming.shield;
+    const rosterResponse=b.current.roster?resolveRosterResponse(b.current.roster,dmg,b.current.playerHp,b.current.enemyHp,player.health):null;
+    if(rosterResponse)dmg=rosterResponse.damage;
     const response = resolveMicheleResponse(b.current.passives, dmg, b.current.playerHp, b.current.enemyHp, player.health, b.current.trap);
+    if(rosterResponse){
+      b.current.roster=rosterResponse.state;
+      response.playerHp=rosterResponse.playerHp;
+      response.enemyHp=rosterResponse.enemyHp;
+      rosterFeedback(rosterResponse.events);
+      if(rosterResponse.healed)popup('player',`+${rosterResponse.healed}`,'heal');
+      if(rosterResponse.reflected)popup('enemy',`-${rosterResponse.reflected}`,'normal');
+    }
     b.current.shield = remainingShield;
     b.current.playerHp = response.playerHp;
     b.current.enemyHp = response.enemyHp;
@@ -795,7 +813,13 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry, transformati
     const direct = resolveMicheleAttack(b.current.passives, hitResult.dmg);
     emitLive('attack','player',350,direct.empowered?'michele-il-terzo':undefined);
     b.current.passives = direct.state;
-    const dmg = applyStepanAttack(direct.damage);
+    const rosterAttack=b.current.roster?resolveRosterAttack(b.current.roster,direct.damage,b.current.playerHp,b.current.enemyHp,player.health,enemy.stats.health):null;
+    let dmg:number;
+    if(rosterAttack){
+      b.current.roster=rosterAttack.state;b.current.playerHp=rosterAttack.playerHp;b.current.enemyHp=rosterAttack.enemyHp;dmg=rosterAttack.damage;
+      rosterFeedback(rosterAttack.events);
+      if(rosterAttack.healed)popup('player',`+${rosterAttack.healed}`,'heal');
+    }else dmg=applyStepanAttack(direct.damage);
     const { isCrit } = hitResult;
     b.current.guaranteedCrit = false;
     if (!b.current.ugo) {
@@ -930,9 +954,11 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry, transformati
   const ready = !b.current.godotLoading && !transforming && actionReady(playerTurn, over, playerHp, enemyHp);
   const defense = shieldDefense(combatPlayer.defense, b.current.shield);
   const thirdPercent = b.current.stepan && b.current.stepan.attacks < 3 ? 150 : b.current.passives?.attacks === 2 ? 133 : 100;
-  const estimate = damageRange(combatPlayer.attack, enemy.stats.defense, 1, b.current.guaranteedCrit, thirdPercent);
+  const rawEstimate = damageRange(combatPlayer.attack, enemy.stats.defense, 1, b.current.guaranteedCrit, thirdPercent);
+  const estimate = {min:rosterAttackDamage(b.current.roster,rawEstimate.min,enemyHp,enemy.stats.health),max:rosterAttackDamage(b.current.roster,rawEstimate.max,enemyHp,enemy.stats.health)};
   const ability = skillPreview(skill, combatStats(!!skill?.multiplier), enemy.stats, playerHp, b.current.guaranteedCrit, thirdPercent);
-  const reply = damageRange(canineEnemyAttack(enemy.stats.attack, b.current.antonio), defense);
+  const rawReply = damageRange(canineEnemyAttack(enemy.stats.attack, b.current.antonio), defense);
+  const reply = {min:rosterIncomingDamage(b.current.roster,rawReply.min),max:rosterIncomingDamage(b.current.roster,rawReply.max)};
   const nextSkill = skillKeys.length ? SKILLS[skillKeys[(b.current.skillIdx + 1) % skillKeys.length]] : null;
   const ugoPresentationPhase = b.current.ugo && !over ? ugoPhase(b.current.ugo) : 'normal';
   const turnText = transforming ? `${b.current.ugoScene ?? 'Trasformazione'} · combattimento in pausa` : !canAct && !over && log.length <= 1 ? 'Prendi posizione' : over ? 'Scontro concluso' : playerHp <= 0 ? 'Scontro in risoluzione' : enemyHp <= 0 ? 'Colpo decisivo' : ready ? 'A te la mossa.' : b.current.rapidity === 'active' && b.current.actionsRemaining > 0 ? 'Risoluzione della tua azione…' : 'Il nemico sta agendo';
@@ -1028,7 +1054,7 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry, transformati
       </div>
 {!liveActive && ugoPresentationPhase === 'jackpot' && b.current.ugo && <UgoJackpotBanner turns={ugoTurns(b.current.ugo)} />}
 {b.current.ugo && <UgoPassivesHUD state={b.current.ugo} maxHp={player.health} hp={playerHp} stats={player} enemyHp={enemyHp} enemyDefense={enemy.stats.defense} />}
-      {(b.current.passives || b.current.duo || b.current.stepan || b.current.antonio || b.current.ugo) && <CharacterPassivesPanel name={name} state={b.current.passives} duoState={b.current.duo} stepanState={b.current.stepan} antonioState={b.current.antonio} ugoState={b.current.ugo} context="battle" />}
+      <CharacterPassivesPanel name={name} state={b.current.passives} duoState={b.current.duo} stepanState={b.current.stepan} antonioState={b.current.antonio} ugoState={b.current.ugo} rosterState={b.current.roster} context="battle" />
       <fieldset className="rs-transformation-audio">
         <legend>Audio combattimento</legend>
         <button type="button" aria-pressed={transformationMuted} onClick={() => {

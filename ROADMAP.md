@@ -1,5 +1,7 @@
 # Roadmap del Gacha Game
 
+- 2026-11-15: pubblicato su GitHub main709bc5f il lotto cinque kit normali/passive,525test/typecheck/build PASS, Vercel disabilitato. Su nuova richiesta completato localmente il roster25/25: venti kit nuovi di due passive esplicite, resolver puro, contatori/anteprime condivisi e cinque famiglie FX aggiuntive. [Consegna, verifiche e limiti](docs/PASSIVE-ROSTER-COMPLETE-2026-11-15.md). Priorità: revisione umana delle nuove identità e poi asset specifici mancanti; non nuova taratura senza un problema concreto. Regole future PvP sempre a turni, normali/passive; niente menu speciali.
+
 - 2026-11-14: passaggi di bilanciamento locali completati su delega dell'utente: valori dei cinque kit consolidati, Ultima automatica solo nella finestra finale stimata e fuori jackpot già attivo.126test/typecheck/review e browser PASS;60.500holdout più confronto16.000prima/dopo. [Consegna e limiti](docs/PASSIVE-BALANCE-COMPLETE-2026-11-14.md). Nessuna ulteriore taratura numerica pendente senza nuovo problema, nessuna pubblicazione o completamento sprite implicito.
 
 - 2026-11-14: prima taratura dopo playtest dei cinque kit, [prove e link per giocare](docs/PASSIVE-BALANCE-PLAYTEST-2026-11-14.md): Brezza40/10, Stepan50/30, canini40; Michele/Ugo invariati.16.000simulazioni prima e dopo, cinque scontri real-component con salvataggio solo in memoria, test/typecheck/review verificati. Segue feedback umano, nessuna promessa di equilibrio ranked o pubblicazione.
@@ -177,7 +179,7 @@ Il gioco resta un RPG gacha a carte 2D. Direzione attuale approvata: Risonanza, 
 
 ## Obiettivi futuri multiplayer confermati — 2026-11-14
 
-- [ ] Multiplayer online con duelli PvP 1v1 a turni, mosse, mosse speciali, abilità e passive.
+- [ ] Multiplayer online con duelli PvP 1v1 a turni, attacchi normali e passive automatiche; successiva ranked. Nessuna mossa speciale o skill attiva selezionabile.
 - [ ] Compravendita di carte tra giocatori attraverso aste e offerte (bidding).
 - [ ] Scambi di carte tra giocatori.
 - [ ] Successiva modalità classificata (ranked).

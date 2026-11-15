@@ -1,0 +1,754 @@
+[
+  {
+    "name": "Antonio e Bruno (VARIANT)",
+    "profile": "sparring",
+    "expected": {
+      "winner": "player",
+      "hp": 167,
+      "enemyHp": 0,
+      "turns": 8,
+      "actions": 8,
+      "damage": 300,
+      "healing": 36,
+      "selfDamage": 0,
+      "events": {
+        "siphon": 3,
+        "ward": 3
+      },
+      "trace": []
+    }
+  },
+  {
+    "name": "Antonio e Cesarini",
+    "profile": "sparring",
+    "expected": {
+      "winner": "player",
+      "hp": 144,
+      "enemyHp": 0,
+      "turns": 7,
+      "actions": 7,
+      "damage": 300,
+      "healing": 0,
+      "selfDamage": 0,
+      "events": {
+        "ward": 2,
+        "surge": 2
+      },
+      "trace": []
+    }
+  },
+  {
+    "name": "Antonio e Bruno",
+    "profile": "sparring",
+    "expected": {
+      "winner": "player",
+      "hp": 182,
+      "enemyHp": 0,
+      "turns": 8,
+      "actions": 8,
+      "damage": 300,
+      "healing": 78,
+      "selfDamage": 0,
+      "events": {
+        "siphon": 4
+      },
+      "trace": []
+    }
+  },
+  {
+    "name": "Antonio e Stepan",
+    "profile": "sparring",
+    "expected": {
+      "winner": "player",
+      "hp": 132,
+      "enemyHp": 0,
+      "turns": 7,
+      "actions": 7,
+      "damage": 300,
+      "healing": 0,
+      "selfDamage": 0,
+      "events": {
+        "growth": 3,
+        "surge": 1
+      },
+      "trace": []
+    }
+  },
+  {
+    "name": "Marco e Antonio",
+    "profile": "sparring",
+    "expected": {
+      "winner": "player",
+      "hp": 132,
+      "enemyHp": 0,
+      "turns": 7,
+      "actions": 7,
+      "damage": 300,
+      "healing": 0,
+      "selfDamage": 0,
+      "events": {
+        "surge": 3
+      },
+      "trace": []
+    }
+  },
+  {
+    "name": "Marco e Cesarini",
+    "profile": "sparring",
+    "expected": {
+      "winner": "player",
+      "hp": 132,
+      "enemyHp": 0,
+      "turns": 7,
+      "actions": 7,
+      "damage": 300,
+      "healing": 0,
+      "selfDamage": 0,
+      "events": {
+        "counter": 3,
+        "surge": 2
+      },
+      "trace": []
+    }
+  },
+  {
+    "name": "Marco e Stepan",
+    "profile": "sparring",
+    "expected": {
+      "winner": "player",
+      "hp": 132,
+      "enemyHp": 0,
+      "turns": 7,
+      "actions": 7,
+      "damage": 300,
+      "healing": 0,
+      "selfDamage": 0,
+      "events": {
+        "surge": 2,
+        "growth": 2
+      },
+      "trace": []
+    }
+  },
+  {
+    "name": "Marco e Bruno",
+    "profile": "sparring",
+    "expected": {
+      "winner": "player",
+      "hp": 146,
+      "enemyHp": 0,
+      "turns": 7,
+      "actions": 7,
+      "damage": 300,
+      "healing": 0,
+      "selfDamage": 0,
+      "events": {
+        "ward": 2,
+        "surge": 2
+      },
+      "trace": []
+    }
+  },
+  {
+    "name": "Marco Manna",
+    "profile": "sparring",
+    "expected": {
+      "winner": "player",
+      "hp": 150,
+      "enemyHp": 0,
+      "turns": 7,
+      "actions": 7,
+      "damage": 300,
+      "healing": 0,
+      "selfDamage": 0,
+      "events": {
+        "surge": 3,
+        "ward": 2
+      },
+      "trace": []
+    }
+  },
+  {
+    "name": "Michele e Antonio",
+    "profile": "sparring",
+    "expected": {
+      "winner": "player",
+      "hp": 132,
+      "enemyHp": 0,
+      "turns": 7,
+      "actions": 7,
+      "damage": 300,
+      "healing": 0,
+      "selfDamage": 0,
+      "events": {
+        "surge": 2
+      },
+      "trace": []
+    }
+  },
+  {
+    "name": "Michele e Marco",
+    "profile": "sparring",
+    "expected": {
+      "winner": "player",
+      "hp": 159,
+      "enemyHp": 0,
+      "turns": 7,
+      "actions": 7,
+      "damage": 300,
+      "healing": 27,
+      "selfDamage": 0,
+      "events": {
+        "growth": 3,
+        "siphon": 2
+      },
+      "trace": []
+    }
+  },
+  {
+    "name": "Michele e Stepan",
+    "profile": "sparring",
+    "expected": {
+      "winner": "player",
+      "hp": 132,
+      "enemyHp": 0,
+      "turns": 7,
+      "actions": 7,
+      "damage": 300,
+      "healing": 0,
+      "selfDamage": 0,
+      "events": {
+        "surge": 1
+      },
+      "trace": []
+    }
+  },
+  {
+    "name": "Michele e Ugo",
+    "profile": "sparring",
+    "expected": {
+      "winner": "player",
+      "hp": 158,
+      "enemyHp": 0,
+      "turns": 7,
+      "actions": 7,
+      "damage": 300,
+      "healing": 26,
+      "selfDamage": 0,
+      "events": {
+        "siphon": 3,
+        "surge": 2
+      },
+      "trace": []
+    }
+  },
+  {
+    "name": "Stepan Maksyimiv",
+    "profile": "sparring",
+    "expected": {
+      "winner": "player",
+      "hp": 150,
+      "enemyHp": 0,
+      "turns": 7,
+      "actions": 7,
+      "damage": 300,
+      "healing": 0,
+      "selfDamage": 0,
+      "events": {
+        "growth": 4,
+        "ward": 2
+      },
+      "trace": []
+    }
+  },
+  {
+    "name": "Umberto Cesarini",
+    "profile": "sparring",
+    "expected": {
+      "winner": "player",
+      "hp": 132,
+      "enemyHp": 0,
+      "turns": 6,
+      "actions": 6,
+      "damage": 300,
+      "healing": 0,
+      "selfDamage": 0,
+      "events": {
+        "counter": 3,
+        "surge": 2
+      },
+      "trace": []
+    }
+  },
+  {
+    "name": "Bruno Silvati",
+    "profile": "sparring",
+    "expected": {
+      "winner": "player",
+      "hp": 162,
+      "enemyHp": 0,
+      "turns": 7,
+      "actions": 7,
+      "damage": 300,
+      "healing": 0,
+      "selfDamage": 0,
+      "events": {
+        "ward": 3,
+        "counter": 3
+      },
+      "trace": []
+    }
+  },
+  {
+    "name": "Il Trio Tarallo",
+    "profile": "sparring",
+    "expected": {
+      "winner": "player",
+      "hp": 132,
+      "enemyHp": 0,
+      "turns": 7,
+      "actions": 7,
+      "damage": 300,
+      "healing": 0,
+      "selfDamage": 0,
+      "events": {
+        "surge": 2
+      },
+      "trace": []
+    }
+  },
+  {
+    "name": "Michele e Cesarini",
+    "profile": "sparring",
+    "expected": {
+      "winner": "player",
+      "hp": 160,
+      "enemyHp": 0,
+      "turns": 7,
+      "actions": 7,
+      "damage": 300,
+      "healing": 0,
+      "selfDamage": 0,
+      "events": {
+        "surge": 2,
+        "ward": 2
+      },
+      "trace": []
+    }
+  },
+  {
+    "name": "Bruno e Stepan",
+    "profile": "sparring",
+    "expected": {
+      "winner": "player",
+      "hp": 132,
+      "enemyHp": 0,
+      "turns": 7,
+      "actions": 7,
+      "damage": 300,
+      "healing": 0,
+      "selfDamage": 0,
+      "events": {
+        "growth": 3
+      },
+      "trace": []
+    }
+  },
+  {
+    "name": "Ugo Verola",
+    "profile": "sparring",
+    "expected": {
+      "winner": "player",
+      "hp": 156,
+      "enemyHp": 0,
+      "turns": 7,
+      "actions": 7,
+      "damage": 300,
+      "healing": 24,
+      "selfDamage": 0,
+      "events": {
+        "growth": 4,
+        "siphon": 2
+      },
+      "trace": []
+    }
+  },
+  {
+    "name": "Antonio e Bruno (VARIANT)",
+    "profile": "pressure",
+    "expected": {
+      "winner": "enemy",
+      "hp": 0,
+      "enemyHp": 140,
+      "turns": 9,
+      "actions": 9,
+      "damage": 360,
+      "healing": 48,
+      "selfDamage": 0,
+      "events": {
+        "siphon": 4,
+        "ward": 4
+      },
+      "trace": []
+    }
+  },
+  {
+    "name": "Antonio e Cesarini",
+    "profile": "pressure",
+    "expected": {
+      "winner": "enemy",
+      "hp": 0,
+      "enemyHp": 192,
+      "turns": 7,
+      "actions": 7,
+      "damage": 308,
+      "healing": 0,
+      "selfDamage": 0,
+      "events": {
+        "ward": 2,
+        "surge": 2
+      },
+      "trace": []
+    }
+  },
+  {
+    "name": "Antonio e Bruno",
+    "profile": "pressure",
+    "expected": {
+      "winner": "enemy",
+      "hp": 0,
+      "enemyHp": 140,
+      "turns": 9,
+      "actions": 9,
+      "damage": 360,
+      "healing": 86,
+      "selfDamage": 0,
+      "events": {
+        "siphon": 5
+      },
+      "trace": []
+    }
+  },
+  {
+    "name": "Antonio e Stepan",
+    "profile": "pressure",
+    "expected": {
+      "winner": "enemy",
+      "hp": 0,
+      "enemyHp": 169,
+      "turns": 7,
+      "actions": 7,
+      "damage": 331,
+      "healing": 0,
+      "selfDamage": 0,
+      "events": {
+        "growth": 3,
+        "surge": 1
+      },
+      "trace": []
+    }
+  },
+  {
+    "name": "Marco e Antonio",
+    "profile": "pressure",
+    "expected": {
+      "winner": "enemy",
+      "hp": 0,
+      "enemyHp": 140,
+      "turns": 8,
+      "actions": 8,
+      "damage": 360,
+      "healing": 60,
+      "selfDamage": 0,
+      "events": {
+        "surge": 4,
+        "siphon": 1
+      },
+      "trace": []
+    }
+  },
+  {
+    "name": "Marco e Cesarini",
+    "profile": "pressure",
+    "expected": {
+      "winner": "enemy",
+      "hp": 0,
+      "enemyHp": 184,
+      "turns": 7,
+      "actions": 7,
+      "damage": 316,
+      "healing": 0,
+      "selfDamage": 0,
+      "events": {
+        "counter": 3
+      },
+      "trace": []
+    }
+  },
+  {
+    "name": "Marco e Stepan",
+    "profile": "pressure",
+    "expected": {
+      "winner": "enemy",
+      "hp": 0,
+      "enemyHp": 171,
+      "turns": 7,
+      "actions": 7,
+      "damage": 329,
+      "healing": 0,
+      "selfDamage": 0,
+      "events": {
+        "surge": 2,
+        "growth": 2
+      },
+      "trace": []
+    }
+  },
+  {
+    "name": "Marco e Bruno",
+    "profile": "pressure",
+    "expected": {
+      "winner": "enemy",
+      "hp": 0,
+      "enemyHp": 188,
+      "turns": 7,
+      "actions": 7,
+      "damage": 312,
+      "healing": 0,
+      "selfDamage": 0,
+      "events": {
+        "ward": 2,
+        "surge": 2
+      },
+      "trace": []
+    }
+  },
+  {
+    "name": "Marco Manna",
+    "profile": "pressure",
+    "expected": {
+      "winner": "enemy",
+      "hp": 0,
+      "enemyHp": 190,
+      "turns": 7,
+      "actions": 7,
+      "damage": 310,
+      "healing": 0,
+      "selfDamage": 0,
+      "events": {
+        "surge": 3,
+        "ward": 2
+      },
+      "trace": []
+    }
+  },
+  {
+    "name": "Michele e Antonio",
+    "profile": "pressure",
+    "expected": {
+      "winner": "enemy",
+      "hp": 0,
+      "enemyHp": 152,
+      "turns": 8,
+      "actions": 8,
+      "damage": 348,
+      "healing": 60,
+      "selfDamage": 0,
+      "events": {
+        "surge": 2,
+        "siphon": 1
+      },
+      "trace": []
+    }
+  },
+  {
+    "name": "Michele e Marco",
+    "profile": "pressure",
+    "expected": {
+      "winner": "enemy",
+      "hp": 0,
+      "enemyHp": 184,
+      "turns": 7,
+      "actions": 7,
+      "damage": 316,
+      "healing": 27,
+      "selfDamage": 0,
+      "events": {
+        "growth": 3,
+        "siphon": 2
+      },
+      "trace": []
+    }
+  },
+  {
+    "name": "Michele e Stepan",
+    "profile": "pressure",
+    "expected": {
+      "winner": "enemy",
+      "hp": 0,
+      "enemyHp": 124,
+      "turns": 8,
+      "actions": 8,
+      "damage": 376,
+      "healing": 75,
+      "selfDamage": 0,
+      "events": {
+        "surge": 2,
+        "siphon": 1
+      },
+      "trace": []
+    }
+  },
+  {
+    "name": "Michele e Ugo",
+    "profile": "pressure",
+    "expected": {
+      "winner": "enemy",
+      "hp": 0,
+      "enemyHp": 192,
+      "turns": 7,
+      "actions": 7,
+      "damage": 308,
+      "healing": 26,
+      "selfDamage": 0,
+      "events": {
+        "siphon": 3,
+        "surge": 2
+      },
+      "trace": []
+    }
+  },
+  {
+    "name": "Stepan Maksyimiv",
+    "profile": "pressure",
+    "expected": {
+      "winner": "enemy",
+      "hp": 0,
+      "enemyHp": 176,
+      "turns": 7,
+      "actions": 7,
+      "damage": 324,
+      "healing": 0,
+      "selfDamage": 0,
+      "events": {
+        "growth": 4,
+        "ward": 2
+      },
+      "trace": []
+    }
+  },
+  {
+    "name": "Umberto Cesarini",
+    "profile": "pressure",
+    "expected": {
+      "winner": "enemy",
+      "hp": 0,
+      "enemyHp": 142,
+      "turns": 7,
+      "actions": 7,
+      "damage": 358,
+      "healing": 0,
+      "selfDamage": 0,
+      "events": {
+        "counter": 3,
+        "surge": 2
+      },
+      "trace": []
+    }
+  },
+  {
+    "name": "Bruno Silvati",
+    "profile": "pressure",
+    "expected": {
+      "winner": "enemy",
+      "hp": 0,
+      "enemyHp": 135,
+      "turns": 8,
+      "actions": 8,
+      "damage": 365,
+      "healing": 0,
+      "selfDamage": 0,
+      "events": {
+        "ward": 4,
+        "counter": 3
+      },
+      "trace": []
+    }
+  },
+  {
+    "name": "Il Trio Tarallo",
+    "profile": "pressure",
+    "expected": {
+      "winner": "enemy",
+      "hp": 0,
+      "enemyHp": 68,
+      "turns": 9,
+      "actions": 9,
+      "damage": 432,
+      "healing": 90,
+      "selfDamage": 0,
+      "events": {
+        "surge": 3,
+        "siphon": 1
+      },
+      "trace": []
+    }
+  },
+  {
+    "name": "Michele e Cesarini",
+    "profile": "pressure",
+    "expected": {
+      "winner": "enemy",
+      "hp": 0,
+      "enemyHp": 144,
+      "turns": 8,
+      "actions": 8,
+      "damage": 356,
+      "healing": 0,
+      "selfDamage": 0,
+      "events": {
+        "surge": 2,
+        "ward": 2
+      },
+      "trace": []
+    }
+  },
+  {
+    "name": "Bruno e Stepan",
+    "profile": "pressure",
+    "expected": {
+      "winner": "enemy",
+      "hp": 0,
+      "enemyHp": 120,
+      "turns": 8,
+      "actions": 8,
+      "damage": 380,
+      "healing": 60,
+      "selfDamage": 0,
+      "events": {
+        "growth": 3,
+        "siphon": 1
+      },
+      "trace": []
+    }
+  },
+  {
+    "name": "Ugo Verola",
+    "profile": "pressure",
+    "expected": {
+      "winner": "enemy",
+      "hp": 0,
+      "enemyHp": 166,
+      "turns": 7,
+      "actions": 7,
+      "damage": 334,
+      "healing": 24,
+      "selfDamage": 0,
+      "events": {
+        "growth": 4,
+        "siphon": 2
+      },
+      "trace": []
+    }
+  }
+]

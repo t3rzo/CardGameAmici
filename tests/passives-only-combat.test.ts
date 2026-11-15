@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {battleSkillKeys, passiveOnlyCombat} from '../lib/game/combat-mode';
-import {CARD_SKILLS} from '../lib/data/skills';
 import {createMichelePassives, resolveMicheleAttack, resolveMicheleResponse, completeMicheleTransformation, passiveStats} from '../lib/game/michele-passives';
 import {calcDamage} from '../lib/game/battle';
 import {selectGodotSnapshot, type LiveBattleInput} from '../lib/godot-battle';
@@ -13,11 +12,11 @@ test('all five existing passive identities have no active loadout or fallback RN
  }
 });
 
-test('passive rollout uses exact identities and preserves other character loadouts',()=>{
- for(const name of ['Bruno Silvati','Michele Castaldo Jr','Michele e Bruno ','Stepan','Ugo Verola']){
+test('passive rollout uses exact identities, all roster kits and legacy unknown-card fallback',()=>{
+ for(const name of ['Michele Castaldo Jr','Michele e Bruno ','Stepan']){
   assert.equal(passiveOnlyCombat(name),false);
  }
- assert.deepEqual(battleSkillKeys('Bruno Silvati',()=>{throw Error('fixed skills');}),CARD_SKILLS['Bruno Silvati']);
+ assert.deepEqual(battleSkillKeys('Bruno Silvati',()=>{throw Error('unused legacy skills');}),[]);
  let draws=0;
  assert.deepEqual(battleSkillKeys('Unknown fighter',()=>{draws++;return ['potere_furia','rigenerazione'];}),['potere_furia','rigenerazione']);
  assert.equal(draws,1);

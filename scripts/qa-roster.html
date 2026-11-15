@@ -1,0 +1,37 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Passive roster · in-memory browser checks</title>
+<style>body{margin:24px;background:#101827;color:#e3e8f4;font:15px system-ui}button{padding:12px}table{width:100%;border-collapse:collapse}td,th{padding:7px;text-align:left;border-bottom:1px solid #456}section{display:flex;gap:12px}iframe{width:48%;height:640px;border:1px solid #456}pre{white-space:pre-wrap}</style>
+<h1>20 passive kits · real Battle component</h1><p>Sparring and pressure opponents, no player critical hits. Normal attack clicks include a blocked double click. Saves and rewards exist only in the fixture's memory.</p>
+<button id="run">Run complete roster fights</button><p id="status" role="status">Ready</p><table><thead><tr><th>Character / profile</th><th>Result</th><th>HP / Enemy HP</th><th>Attacks</th><th>Parity / errors</th></tr></thead><tbody id="results"></tbody></table><section id="frames"></section><pre id="errors"></pre>
+<script>
+const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+document.querySelector('#run').onclick=async()=>{
+ document.querySelector('#run').disabled=true;
+ const cases=await(await fetch('/qa-roster-cases.json')).json();let index=0,done=0,failed=0;
+ async function worker(){
+  while(index<cases.length){
+   const test=cases[index++],frame=document.createElement('iframe');document.querySelector('#frames').append(frame);
+   frame.src='/?card='+encodeURIComponent(test.name)+'&balance='+test.profile;
+   const deadline=Date.now()+60000,errors=[];let attackClicks=0,lastCount=-1,settled=false;
+   while(Date.now()<deadline){
+    await sleep(100);
+    const win=frame.contentWindow,doc=win.document,b=win.__combat?.current;if(!b)continue;
+    if(!win.__qaErrors){win.__qaErrors=errors;win.addEventListener('error',e=>errors.push(e.message));win.addEventListener('unhandledrejection',e=>errors.push(String(e.reason)));}
+    if(doc.querySelector('.rs-command-skill')){errors.push('Active skill command present');break;}
+    if(b.roster?.attacks!==lastCount){lastCount=b.roster?.attacks??0;}
+    if(b.playerHp<=0||b.enemyHp<=0||b.over){settled=true;break;}
+    const button=doc.querySelector('.rs-command-attack');
+    if(button&&!button.disabled){button.click();button.click();attackClicks++;}
+   }
+   const b=frame.contentWindow.__combat?.current;
+   const actual={winner:b?.playerHp<=0?'enemy':b?.enemyHp<=0?'player':'unfinished',hp:b?.playerHp,enemyHp:b?.enemyHp,actions:b?.roster?.attacks};
+   const parity=settled&&['winner','hp','enemyHp','actions'].every(key=>actual[key]===test.expected[key])&&errors.length===0;
+   failed+=Number(!parity);done++;
+   const row=document.createElement('tr');for(const value of [test.name+' / '+test.profile,actual.winner,actual.hp+' / '+actual.enemyHp,actual.actions,(parity?'PASS':'FAIL')+' · '+errors.length+' errors']){const td=document.createElement('td');td.textContent=value;row.append(td);}document.querySelector('#results').append(row);
+   if(!parity)document.querySelector('#errors').textContent+=JSON.stringify({name:test.name,actual,expected:test.expected,attackClicks,errors})+'\n';
+   document.querySelector('#status').textContent=done+'/'+cases.length+' complete · '+failed+' failed';
+   frame.remove();
+  }
+ }
+ await Promise.all([worker(),worker()]);document.querySelector('#status').textContent='Finished: '+done+'/'+cases.length+' · '+failed+' failed';
+};
+</script></html>

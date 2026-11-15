@@ -1,0 +1,3429 @@
+{
+  "note": "Twenty new passive identities. Equal synthetic stats and current unequipped collection cards against every real zone enemy; no gear/save/reward mutation. Rarity/initiative advantages remain. Not normalized PvP or human fun evidence.",
+  "samplesPerRow": 100,
+  "matches": 38000,
+  "rows": [
+    {
+      "profile": "sparring",
+      "first": "player",
+      "name": "Antonio e Bruno (VARIANT)",
+      "wins": 100,
+      "unfinished": 0,
+      "actions": 7.45,
+      "invalid": 0
+    },
+    {
+      "profile": "sparring",
+      "first": "player",
+      "name": "Antonio e Cesarini",
+      "wins": 100,
+      "unfinished": 0,
+      "actions": 6.89,
+      "invalid": 0
+    },
+    {
+      "profile": "sparring",
+      "first": "player",
+      "name": "Antonio e Bruno",
+      "wins": 100,
+      "unfinished": 0,
+      "actions": 7.45,
+      "invalid": 0
+    },
+    {
+      "profile": "sparring",
+      "first": "player",
+      "name": "Antonio e Stepan",
+      "wins": 100,
+      "unfinished": 0,
+      "actions": 6.66,
+      "invalid": 0
+    },
+    {
+      "profile": "sparring",
+      "first": "player",
+      "name": "Marco e Antonio",
+      "wins": 100,
+      "unfinished": 0,
+      "actions": 6.89,
+      "invalid": 0
+    },
+    {
+      "profile": "sparring",
+      "first": "player",
+      "name": "Marco e Cesarini",
+      "wins": 100,
+      "unfinished": 0,
+      "actions": 6.76,
+      "invalid": 0
+    },
+    {
+      "profile": "sparring",
+      "first": "player",
+      "name": "Marco e Stepan",
+      "wins": 100,
+      "unfinished": 0,
+      "actions": 6.6,
+      "invalid": 0
+    },
+    {
+      "profile": "sparring",
+      "first": "player",
+      "name": "Marco e Bruno",
+      "wins": 100,
+      "unfinished": 0,
+      "actions": 6.78,
+      "invalid": 0
+    },
+    {
+      "profile": "sparring",
+      "first": "player",
+      "name": "Marco Manna",
+      "wins": 100,
+      "unfinished": 0,
+      "actions": 6.89,
+      "invalid": 0
+    },
+    {
+      "profile": "sparring",
+      "first": "player",
+      "name": "Michele e Antonio",
+      "wins": 100,
+      "unfinished": 0,
+      "actions": 6.89,
+      "invalid": 0
+    },
+    {
+      "profile": "sparring",
+      "first": "player",
+      "name": "Michele e Marco",
+      "wins": 100,
+      "unfinished": 0,
+      "actions": 6.89,
+      "invalid": 0
+    },
+    {
+      "profile": "sparring",
+      "first": "player",
+      "name": "Michele e Stepan",
+      "wins": 100,
+      "unfinished": 0,
+      "actions": 6.84,
+      "invalid": 0
+    },
+    {
+      "profile": "sparring",
+      "first": "player",
+      "name": "Michele e Ugo",
+      "wins": 100,
+      "unfinished": 0,
+      "actions": 6.89,
+      "invalid": 0
+    },
+    {
+      "profile": "sparring",
+      "first": "player",
+      "name": "Stepan Maksyimiv",
+      "wins": 100,
+      "unfinished": 0,
+      "actions": 6.89,
+      "invalid": 0
+    },
+    {
+      "profile": "sparring",
+      "first": "player",
+      "name": "Umberto Cesarini",
+      "wins": 100,
+      "unfinished": 0,
+      "actions": 5.99,
+      "invalid": 0
+    },
+    {
+      "profile": "sparring",
+      "first": "player",
+      "name": "Bruno Silvati",
+      "wins": 100,
+      "unfinished": 0,
+      "actions": 6.89,
+      "invalid": 0
+    },
+    {
+      "profile": "sparring",
+      "first": "player",
+      "name": "Il Trio Tarallo",
+      "wins": 100,
+      "unfinished": 0,
+      "actions": 6.55,
+      "invalid": 0
+    },
+    {
+      "profile": "sparring",
+      "first": "player",
+      "name": "Michele e Cesarini",
+      "wins": 100,
+      "unfinished": 0,
+      "actions": 6.78,
+      "invalid": 0
+    },
+    {
+      "profile": "sparring",
+      "first": "player",
+      "name": "Bruno e Stepan",
+      "wins": 100,
+      "unfinished": 0,
+      "actions": 6.89,
+      "invalid": 0
+    },
+    {
+      "profile": "sparring",
+      "first": "player",
+      "name": "Ugo Verola",
+      "wins": 100,
+      "unfinished": 0,
+      "actions": 6.53,
+      "invalid": 0
+    },
+    {
+      "profile": "sparring",
+      "first": "enemy",
+      "name": "Antonio e Bruno (VARIANT)",
+      "wins": 100,
+      "unfinished": 0,
+      "actions": 7.5,
+      "invalid": 0
+    },
+    {
+      "profile": "sparring",
+      "first": "enemy",
+      "name": "Antonio e Cesarini",
+      "wins": 100,
+      "unfinished": 0,
+      "actions": 6.88,
+      "invalid": 0
+    },
+    {
+      "profile": "sparring",
+      "first": "enemy",
+      "name": "Antonio e Bruno",
+      "wins": 100,
+      "unfinished": 0,
+      "actions": 7.5,
+      "invalid": 0
+    },
+    {
+      "profile": "sparring",
+      "first": "enemy",
+      "name": "Antonio e Stepan",
+      "wins": 100,
+      "unfinished": 0,
+      "actions": 6.68,
+      "invalid": 0
+    },
+    {
+      "profile": "sparring",
+      "first": "enemy",
+      "name": "Marco e Antonio",
+      "wins": 100,
+      "unfinished": 0,
+      "actions": 6.88,
+      "invalid": 0
+    },
+    {
+      "profile": "sparring",
+      "first": "enemy",
+      "name": "Marco e Cesarini",
+      "wins": 100,
+      "unfinished": 0,
+      "actions": 6.83,
+      "invalid": 0
+    },
+    {
+      "profile": "sparring",
+      "first": "enemy",
+      "name": "Marco e Stepan",
+      "wins": 100,
+      "unfinished": 0,
+      "actions": 6.58,
+      "invalid": 0
+    },
+    {
+      "profile": "sparring",
+      "first": "enemy",
+      "name": "Marco e Bruno",
+      "wins": 100,
+      "unfinished": 0,
+      "actions": 6.86,
+      "invalid": 0
+    },
+    {
+      "profile": "sparring",
+      "first": "enemy",
+      "name": "Marco Manna",
+      "wins": 100,
+      "unfinished": 0,
+      "actions": 6.88,
+      "invalid": 0
+    },
+    {
+      "profile": "sparring",
+      "first": "enemy",
+      "name": "Michele e Antonio",
+      "wins": 100,
+      "unfinished": 0,
+      "actions": 6.88,
+      "invalid": 0
+    },
+    {
+      "profile": "sparring",
+      "first": "enemy",
+      "name": "Michele e Marco",
+      "wins": 100,
+      "unfinished": 0,
+      "actions": 6.88,
+      "invalid": 0
+    },
+    {
+      "profile": "sparring",
+      "first": "enemy",
+      "name": "Michele e Stepan",
+      "wins": 100,
+      "unfinished": 0,
+      "actions": 6.78,
+      "invalid": 0
+    },
+    {
+      "profile": "sparring",
+      "first": "enemy",
+      "name": "Michele e Ugo",
+      "wins": 100,
+      "unfinished": 0,
+      "actions": 6.88,
+      "invalid": 0
+    },
+    {
+      "profile": "sparring",
+      "first": "enemy",
+      "name": "Stepan Maksyimiv",
+      "wins": 100,
+      "unfinished": 0,
+      "actions": 6.88,
+      "invalid": 0
+    },
+    {
+      "profile": "sparring",
+      "first": "enemy",
+      "name": "Umberto Cesarini",
+      "wins": 100,
+      "unfinished": 0,
+      "actions": 6,
+      "invalid": 0
+    },
+    {
+      "profile": "sparring",
+      "first": "enemy",
+      "name": "Bruno Silvati",
+      "wins": 100,
+      "unfinished": 0,
+      "actions": 6.88,
+      "invalid": 0
+    },
+    {
+      "profile": "sparring",
+      "first": "enemy",
+      "name": "Il Trio Tarallo",
+      "wins": 100,
+      "unfinished": 0,
+      "actions": 6.56,
+      "invalid": 0
+    },
+    {
+      "profile": "sparring",
+      "first": "enemy",
+      "name": "Michele e Cesarini",
+      "wins": 100,
+      "unfinished": 0,
+      "actions": 6.86,
+      "invalid": 0
+    },
+    {
+      "profile": "sparring",
+      "first": "enemy",
+      "name": "Bruno e Stepan",
+      "wins": 100,
+      "unfinished": 0,
+      "actions": 6.88,
+      "invalid": 0
+    },
+    {
+      "profile": "sparring",
+      "first": "enemy",
+      "name": "Ugo Verola",
+      "wins": 100,
+      "unfinished": 0,
+      "actions": 6.56,
+      "invalid": 0
+    },
+    {
+      "profile": "pressure",
+      "first": "player",
+      "name": "Antonio e Bruno (VARIANT)",
+      "wins": 0,
+      "unfinished": 0,
+      "actions": 8.59,
+      "invalid": 0
+    },
+    {
+      "profile": "pressure",
+      "first": "player",
+      "name": "Antonio e Cesarini",
+      "wins": 0,
+      "unfinished": 0,
+      "actions": 6.88,
+      "invalid": 0
+    },
+    {
+      "profile": "pressure",
+      "first": "player",
+      "name": "Antonio e Bruno",
+      "wins": 0,
+      "unfinished": 0,
+      "actions": 8.3,
+      "invalid": 0
+    },
+    {
+      "profile": "pressure",
+      "first": "player",
+      "name": "Antonio e Stepan",
+      "wins": 0,
+      "unfinished": 0,
+      "actions": 6.56,
+      "invalid": 0
+    },
+    {
+      "profile": "pressure",
+      "first": "player",
+      "name": "Marco e Antonio",
+      "wins": 0,
+      "unfinished": 0,
+      "actions": 7.5,
+      "invalid": 0
+    },
+    {
+      "profile": "pressure",
+      "first": "player",
+      "name": "Marco e Cesarini",
+      "wins": 0,
+      "unfinished": 0,
+      "actions": 6.56,
+      "invalid": 0
+    },
+    {
+      "profile": "pressure",
+      "first": "player",
+      "name": "Marco e Stepan",
+      "wins": 0,
+      "unfinished": 0,
+      "actions": 6.56,
+      "invalid": 0
+    },
+    {
+      "profile": "pressure",
+      "first": "player",
+      "name": "Marco e Bruno",
+      "wins": 0,
+      "unfinished": 0,
+      "actions": 6.88,
+      "invalid": 0
+    },
+    {
+      "profile": "pressure",
+      "first": "player",
+      "name": "Marco Manna",
+      "wins": 0,
+      "unfinished": 0,
+      "actions": 6.95,
+      "invalid": 0
+    },
+    {
+      "profile": "pressure",
+      "first": "player",
+      "name": "Michele e Antonio",
+      "wins": 0,
+      "unfinished": 0,
+      "actions": 7.5,
+      "invalid": 0
+    },
+    {
+      "profile": "pressure",
+      "first": "player",
+      "name": "Michele e Marco",
+      "wins": 0,
+      "unfinished": 0,
+      "actions": 6.88,
+      "invalid": 0
+    },
+    {
+      "profile": "pressure",
+      "first": "player",
+      "name": "Michele e Stepan",
+      "wins": 0,
+      "unfinished": 0,
+      "actions": 7.83,
+      "invalid": 0
+    },
+    {
+      "profile": "pressure",
+      "first": "player",
+      "name": "Michele e Ugo",
+      "wins": 0,
+      "unfinished": 0,
+      "actions": 6.88,
+      "invalid": 0
+    },
+    {
+      "profile": "pressure",
+      "first": "player",
+      "name": "Stepan Maksyimiv",
+      "wins": 0,
+      "unfinished": 0,
+      "actions": 6.95,
+      "invalid": 0
+    },
+    {
+      "profile": "pressure",
+      "first": "player",
+      "name": "Umberto Cesarini",
+      "wins": 0,
+      "unfinished": 0,
+      "actions": 6.56,
+      "invalid": 0
+    },
+    {
+      "profile": "pressure",
+      "first": "player",
+      "name": "Bruno Silvati",
+      "wins": 0,
+      "unfinished": 0,
+      "actions": 7.51,
+      "invalid": 0
+    },
+    {
+      "profile": "pressure",
+      "first": "player",
+      "name": "Il Trio Tarallo",
+      "wins": 2,
+      "unfinished": 0,
+      "actions": 8.43,
+      "invalid": 0
+    },
+    {
+      "profile": "pressure",
+      "first": "player",
+      "name": "Michele e Cesarini",
+      "wins": 0,
+      "unfinished": 0,
+      "actions": 7.51,
+      "invalid": 0
+    },
+    {
+      "profile": "pressure",
+      "first": "player",
+      "name": "Bruno e Stepan",
+      "wins": 0,
+      "unfinished": 0,
+      "actions": 7.5,
+      "invalid": 0
+    },
+    {
+      "profile": "pressure",
+      "first": "player",
+      "name": "Ugo Verola",
+      "wins": 0,
+      "unfinished": 0,
+      "actions": 6.88,
+      "invalid": 0
+    },
+    {
+      "profile": "pressure",
+      "first": "enemy",
+      "name": "Antonio e Bruno (VARIANT)",
+      "wins": 0,
+      "unfinished": 0,
+      "actions": 7.38,
+      "invalid": 0
+    },
+    {
+      "profile": "pressure",
+      "first": "enemy",
+      "name": "Antonio e Cesarini",
+      "wins": 0,
+      "unfinished": 0,
+      "actions": 5.89,
+      "invalid": 0
+    },
+    {
+      "profile": "pressure",
+      "first": "enemy",
+      "name": "Antonio e Bruno",
+      "wins": 0,
+      "unfinished": 0,
+      "actions": 6.9,
+      "invalid": 0
+    },
+    {
+      "profile": "pressure",
+      "first": "enemy",
+      "name": "Antonio e Stepan",
+      "wins": 0,
+      "unfinished": 0,
+      "actions": 5.53,
+      "invalid": 0
+    },
+    {
+      "profile": "pressure",
+      "first": "enemy",
+      "name": "Marco e Antonio",
+      "wins": 0,
+      "unfinished": 0,
+      "actions": 6.45,
+      "invalid": 0
+    },
+    {
+      "profile": "pressure",
+      "first": "enemy",
+      "name": "Marco e Cesarini",
+      "wins": 0,
+      "unfinished": 0,
+      "actions": 5.53,
+      "invalid": 0
+    },
+    {
+      "profile": "pressure",
+      "first": "enemy",
+      "name": "Marco e Stepan",
+      "wins": 0,
+      "unfinished": 0,
+      "actions": 5.53,
+      "invalid": 0
+    },
+    {
+      "profile": "pressure",
+      "first": "enemy",
+      "name": "Marco e Bruno",
+      "wins": 0,
+      "unfinished": 0,
+      "actions": 5.89,
+      "invalid": 0
+    },
+    {
+      "profile": "pressure",
+      "first": "enemy",
+      "name": "Marco Manna",
+      "wins": 0,
+      "unfinished": 0,
+      "actions": 5.95,
+      "invalid": 0
+    },
+    {
+      "profile": "pressure",
+      "first": "enemy",
+      "name": "Michele e Antonio",
+      "wins": 0,
+      "unfinished": 0,
+      "actions": 6.45,
+      "invalid": 0
+    },
+    {
+      "profile": "pressure",
+      "first": "enemy",
+      "name": "Michele e Marco",
+      "wins": 0,
+      "unfinished": 0,
+      "actions": 5.89,
+      "invalid": 0
+    },
+    {
+      "profile": "pressure",
+      "first": "enemy",
+      "name": "Michele e Stepan",
+      "wins": 0,
+      "unfinished": 0,
+      "actions": 6.89,
+      "invalid": 0
+    },
+    {
+      "profile": "pressure",
+      "first": "enemy",
+      "name": "Michele e Ugo",
+      "wins": 0,
+      "unfinished": 0,
+      "actions": 5.89,
+      "invalid": 0
+    },
+    {
+      "profile": "pressure",
+      "first": "enemy",
+      "name": "Stepan Maksyimiv",
+      "wins": 0,
+      "unfinished": 0,
+      "actions": 5.95,
+      "invalid": 0
+    },
+    {
+      "profile": "pressure",
+      "first": "enemy",
+      "name": "Umberto Cesarini",
+      "wins": 0,
+      "unfinished": 0,
+      "actions": 5.53,
+      "invalid": 0
+    },
+    {
+      "profile": "pressure",
+      "first": "enemy",
+      "name": "Bruno Silvati",
+      "wins": 0,
+      "unfinished": 0,
+      "actions": 6.46,
+      "invalid": 0
+    },
+    {
+      "profile": "pressure",
+      "first": "enemy",
+      "name": "Il Trio Tarallo",
+      "wins": 0,
+      "unfinished": 0,
+      "actions": 7.38,
+      "invalid": 0
+    },
+    {
+      "profile": "pressure",
+      "first": "enemy",
+      "name": "Michele e Cesarini",
+      "wins": 0,
+      "unfinished": 0,
+      "actions": 6.45,
+      "invalid": 0
+    },
+    {
+      "profile": "pressure",
+      "first": "enemy",
+      "name": "Bruno e Stepan",
+      "wins": 0,
+      "unfinished": 0,
+      "actions": 6.45,
+      "invalid": 0
+    },
+    {
+      "profile": "pressure",
+      "first": "enemy",
+      "name": "Ugo Verola",
+      "wins": 0,
+      "unfinished": 0,
+      "actions": 5.56,
+      "invalid": 0
+    },
+    {
+      "profile": "endurance",
+      "first": "player",
+      "name": "Antonio e Bruno (VARIANT)",
+      "wins": 0,
+      "unfinished": 0,
+      "actions": 21.32,
+      "invalid": 0
+    },
+    {
+      "profile": "endurance",
+      "first": "player",
+      "name": "Antonio e Cesarini",
+      "wins": 0,
+      "unfinished": 0,
+      "actions": 13.36,
+      "invalid": 0
+    },
+    {
+      "profile": "endurance",
+      "first": "player",
+      "name": "Antonio e Bruno",
+      "wins": 0,
+      "unfinished": 0,
+      "actions": 18.28,
+      "invalid": 0
+    },
+    {
+      "profile": "endurance",
+      "first": "player",
+      "name": "Antonio e Stepan",
+      "wins": 0,
+      "unfinished": 0,
+      "actions": 13.19,
+      "invalid": 0
+    },
+    {
+      "profile": "endurance",
+      "first": "player",
+      "name": "Marco e Antonio",
+      "wins": 0,
+      "unfinished": 0,
+      "actions": 15.52,
+      "invalid": 0
+    },
+    {
+      "profile": "endurance",
+      "first": "player",
+      "name": "Marco e Cesarini",
+      "wins": 0,
+      "unfinished": 0,
+      "actions": 13.19,
+      "invalid": 0
+    },
+    {
+      "profile": "endurance",
+      "first": "player",
+      "name": "Marco e Stepan",
+      "wins": 0,
+      "unfinished": 0,
+      "actions": 13.19,
+      "invalid": 0
+    },
+    {
+      "profile": "endurance",
+      "first": "player",
+      "name": "Marco e Bruno",
+      "wins": 0,
+      "unfinished": 0,
+      "actions": 13.57,
+      "invalid": 0
+    },
+    {
+      "profile": "endurance",
+      "first": "player",
+      "name": "Marco Manna",
+      "wins": 0,
+      "unfinished": 0,
+      "actions": 14.2,
+      "invalid": 0
+    },
+    {
+      "profile": "endurance",
+      "first": "player",
+      "name": "Michele e Antonio",
+      "wins": 0,
+      "unfinished": 0,
+      "actions": 15.52,
+      "invalid": 0
+    },
+    {
+      "profile": "endurance",
+      "first": "player",
+      "name": "Michele e Marco",
+      "wins": 0,
+      "unfinished": 0,
+      "actions": 16.05,
+      "invalid": 0
+    },
+    {
+      "profile": "endurance",
+      "first": "player",
+      "name": "Michele e Stepan",
+      "wins": 0,
+      "unfinished": 0,
+      "actions": 16.08,
+      "invalid": 0
+    },
+    {
+      "profile": "endurance",
+      "first": "player",
+      "name": "Michele e Ugo",
+      "wins": 0,
+      "unfinished": 0,
+      "actions": 15.66,
+      "invalid": 0
+    },
+    {
+      "profile": "endurance",
+      "first": "player",
+      "name": "Stepan Maksyimiv",
+      "wins": 0,
+      "unfinished": 0,
+      "actions": 14.2,
+      "invalid": 0
+    },
+    {
+      "profile": "endurance",
+      "first": "player",
+      "name": "Umberto Cesarini",
+      "wins": 0,
+      "unfinished": 0,
+      "actions": 13.19,
+      "invalid": 0
+    },
+    {
+      "profile": "endurance",
+      "first": "player",
+      "name": "Bruno Silvati",
+      "wins": 0,
+      "unfinished": 0,
+      "actions": 15.83,
+      "invalid": 0
+    },
+    {
+      "profile": "endurance",
+      "first": "player",
+      "name": "Il Trio Tarallo",
+      "wins": 0,
+      "unfinished": 0,
+      "actions": 16.53,
+      "invalid": 0
+    },
+    {
+      "profile": "endurance",
+      "first": "player",
+      "name": "Michele e Cesarini",
+      "wins": 0,
+      "unfinished": 0,
+      "actions": 15.45,
+      "invalid": 0
+    },
+    {
+      "profile": "endurance",
+      "first": "player",
+      "name": "Bruno e Stepan",
+      "wins": 0,
+      "unfinished": 0,
+      "actions": 15.52,
+      "invalid": 0
+    },
+    {
+      "profile": "endurance",
+      "first": "player",
+      "name": "Ugo Verola",
+      "wins": 0,
+      "unfinished": 0,
+      "actions": 15.43,
+      "invalid": 0
+    },
+    {
+      "profile": "endurance",
+      "first": "enemy",
+      "name": "Antonio e Bruno (VARIANT)",
+      "wins": 0,
+      "unfinished": 0,
+      "actions": 19.72,
+      "invalid": 0
+    },
+    {
+      "profile": "endurance",
+      "first": "enemy",
+      "name": "Antonio e Cesarini",
+      "wins": 0,
+      "unfinished": 0,
+      "actions": 12.27,
+      "invalid": 0
+    },
+    {
+      "profile": "endurance",
+      "first": "enemy",
+      "name": "Antonio e Bruno",
+      "wins": 0,
+      "unfinished": 0,
+      "actions": 16.97,
+      "invalid": 0
+    },
+    {
+      "profile": "endurance",
+      "first": "enemy",
+      "name": "Antonio e Stepan",
+      "wins": 0,
+      "unfinished": 0,
+      "actions": 12.13,
+      "invalid": 0
+    },
+    {
+      "profile": "endurance",
+      "first": "enemy",
+      "name": "Marco e Antonio",
+      "wins": 0,
+      "unfinished": 0,
+      "actions": 14.47,
+      "invalid": 0
+    },
+    {
+      "profile": "endurance",
+      "first": "enemy",
+      "name": "Marco e Cesarini",
+      "wins": 0,
+      "unfinished": 0,
+      "actions": 12.13,
+      "invalid": 0
+    },
+    {
+      "profile": "endurance",
+      "first": "enemy",
+      "name": "Marco e Stepan",
+      "wins": 0,
+      "unfinished": 0,
+      "actions": 12.13,
+      "invalid": 0
+    },
+    {
+      "profile": "endurance",
+      "first": "enemy",
+      "name": "Marco e Bruno",
+      "wins": 0,
+      "unfinished": 0,
+      "actions": 12.58,
+      "invalid": 0
+    },
+    {
+      "profile": "endurance",
+      "first": "enemy",
+      "name": "Marco Manna",
+      "wins": 0,
+      "unfinished": 0,
+      "actions": 13.14,
+      "invalid": 0
+    },
+    {
+      "profile": "endurance",
+      "first": "enemy",
+      "name": "Michele e Antonio",
+      "wins": 0,
+      "unfinished": 0,
+      "actions": 14.47,
+      "invalid": 0
+    },
+    {
+      "profile": "endurance",
+      "first": "enemy",
+      "name": "Michele e Marco",
+      "wins": 0,
+      "unfinished": 0,
+      "actions": 14.67,
+      "invalid": 0
+    },
+    {
+      "profile": "endurance",
+      "first": "enemy",
+      "name": "Michele e Stepan",
+      "wins": 0,
+      "unfinished": 0,
+      "actions": 15.02,
+      "invalid": 0
+    },
+    {
+      "profile": "endurance",
+      "first": "enemy",
+      "name": "Michele e Ugo",
+      "wins": 0,
+      "unfinished": 0,
+      "actions": 14.43,
+      "invalid": 0
+    },
+    {
+      "profile": "endurance",
+      "first": "enemy",
+      "name": "Stepan Maksyimiv",
+      "wins": 0,
+      "unfinished": 0,
+      "actions": 13.14,
+      "invalid": 0
+    },
+    {
+      "profile": "endurance",
+      "first": "enemy",
+      "name": "Umberto Cesarini",
+      "wins": 0,
+      "unfinished": 0,
+      "actions": 12.13,
+      "invalid": 0
+    },
+    {
+      "profile": "endurance",
+      "first": "enemy",
+      "name": "Bruno Silvati",
+      "wins": 0,
+      "unfinished": 0,
+      "actions": 14.78,
+      "invalid": 0
+    },
+    {
+      "profile": "endurance",
+      "first": "enemy",
+      "name": "Il Trio Tarallo",
+      "wins": 0,
+      "unfinished": 0,
+      "actions": 15.48,
+      "invalid": 0
+    },
+    {
+      "profile": "endurance",
+      "first": "enemy",
+      "name": "Michele e Cesarini",
+      "wins": 0,
+      "unfinished": 0,
+      "actions": 14.43,
+      "invalid": 0
+    },
+    {
+      "profile": "endurance",
+      "first": "enemy",
+      "name": "Bruno e Stepan",
+      "wins": 0,
+      "unfinished": 0,
+      "actions": 14.47,
+      "invalid": 0
+    },
+    {
+      "profile": "endurance",
+      "first": "enemy",
+      "name": "Ugo Verola",
+      "wins": 0,
+      "unfinished": 0,
+      "actions": 14.07,
+      "invalid": 0
+    }
+  ],
+  "encounters": [
+    {
+      "zone": "foresta",
+      "enemy": "Mario Postongino",
+      "name": "Antonio e Bruno (VARIANT)",
+      "first": "player",
+      "wins": 100,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "foresta",
+      "enemy": "Mario Postongino",
+      "name": "Antonio e Cesarini",
+      "first": "player",
+      "wins": 100,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "foresta",
+      "enemy": "Mario Postongino",
+      "name": "Antonio e Bruno",
+      "first": "player",
+      "wins": 100,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "foresta",
+      "enemy": "Mario Postongino",
+      "name": "Antonio e Stepan",
+      "first": "player",
+      "wins": 100,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "foresta",
+      "enemy": "Mario Postongino",
+      "name": "Marco e Antonio",
+      "first": "player",
+      "wins": 100,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "foresta",
+      "enemy": "Mario Postongino",
+      "name": "Marco e Cesarini",
+      "first": "player",
+      "wins": 100,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "foresta",
+      "enemy": "Mario Postongino",
+      "name": "Marco e Stepan",
+      "first": "player",
+      "wins": 100,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "foresta",
+      "enemy": "Mario Postongino",
+      "name": "Marco e Bruno",
+      "first": "player",
+      "wins": 100,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "foresta",
+      "enemy": "Mario Postongino",
+      "name": "Marco Manna",
+      "first": "player",
+      "wins": 100,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "foresta",
+      "enemy": "Mario Postongino",
+      "name": "Michele e Antonio",
+      "first": "player",
+      "wins": 100,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "foresta",
+      "enemy": "Mario Postongino",
+      "name": "Michele e Marco",
+      "first": "player",
+      "wins": 100,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "foresta",
+      "enemy": "Mario Postongino",
+      "name": "Michele e Stepan",
+      "first": "player",
+      "wins": 100,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "foresta",
+      "enemy": "Mario Postongino",
+      "name": "Michele e Ugo",
+      "first": "player",
+      "wins": 100,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "foresta",
+      "enemy": "Mario Postongino",
+      "name": "Stepan Maksyimiv",
+      "first": "player",
+      "wins": 100,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "foresta",
+      "enemy": "Mario Postongino",
+      "name": "Umberto Cesarini",
+      "first": "player",
+      "wins": 100,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "foresta",
+      "enemy": "Mario Postongino",
+      "name": "Bruno Silvati",
+      "first": "player",
+      "wins": 100,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "foresta",
+      "enemy": "Mario Postongino",
+      "name": "Il Trio Tarallo",
+      "first": "player",
+      "wins": 100,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "foresta",
+      "enemy": "Mario Postongino",
+      "name": "Michele e Cesarini",
+      "first": "player",
+      "wins": 100,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "foresta",
+      "enemy": "Mario Postongino",
+      "name": "Bruno e Stepan",
+      "first": "player",
+      "wins": 100,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "foresta",
+      "enemy": "Mario Postongino",
+      "name": "Ugo Verola",
+      "first": "player",
+      "wins": 100,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "foresta",
+      "enemy": "Matteo Iazzetta",
+      "name": "Antonio e Bruno (VARIANT)",
+      "first": "player",
+      "wins": 100,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "foresta",
+      "enemy": "Matteo Iazzetta",
+      "name": "Antonio e Cesarini",
+      "first": "player",
+      "wins": 100,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "foresta",
+      "enemy": "Matteo Iazzetta",
+      "name": "Antonio e Bruno",
+      "first": "player",
+      "wins": 100,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "foresta",
+      "enemy": "Matteo Iazzetta",
+      "name": "Antonio e Stepan",
+      "first": "player",
+      "wins": 100,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "foresta",
+      "enemy": "Matteo Iazzetta",
+      "name": "Marco e Antonio",
+      "first": "player",
+      "wins": 100,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "foresta",
+      "enemy": "Matteo Iazzetta",
+      "name": "Marco e Cesarini",
+      "first": "player",
+      "wins": 100,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "foresta",
+      "enemy": "Matteo Iazzetta",
+      "name": "Marco e Stepan",
+      "first": "player",
+      "wins": 100,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "foresta",
+      "enemy": "Matteo Iazzetta",
+      "name": "Marco e Bruno",
+      "first": "player",
+      "wins": 100,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "foresta",
+      "enemy": "Matteo Iazzetta",
+      "name": "Marco Manna",
+      "first": "player",
+      "wins": 100,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "foresta",
+      "enemy": "Matteo Iazzetta",
+      "name": "Michele e Antonio",
+      "first": "player",
+      "wins": 100,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "foresta",
+      "enemy": "Matteo Iazzetta",
+      "name": "Michele e Marco",
+      "first": "player",
+      "wins": 100,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "foresta",
+      "enemy": "Matteo Iazzetta",
+      "name": "Michele e Stepan",
+      "first": "player",
+      "wins": 100,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "foresta",
+      "enemy": "Matteo Iazzetta",
+      "name": "Michele e Ugo",
+      "first": "player",
+      "wins": 100,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "foresta",
+      "enemy": "Matteo Iazzetta",
+      "name": "Stepan Maksyimiv",
+      "first": "player",
+      "wins": 100,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "foresta",
+      "enemy": "Matteo Iazzetta",
+      "name": "Umberto Cesarini",
+      "first": "player",
+      "wins": 100,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "foresta",
+      "enemy": "Matteo Iazzetta",
+      "name": "Bruno Silvati",
+      "first": "player",
+      "wins": 100,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "foresta",
+      "enemy": "Matteo Iazzetta",
+      "name": "Il Trio Tarallo",
+      "first": "player",
+      "wins": 100,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "foresta",
+      "enemy": "Matteo Iazzetta",
+      "name": "Michele e Cesarini",
+      "first": "player",
+      "wins": 100,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "foresta",
+      "enemy": "Matteo Iazzetta",
+      "name": "Bruno e Stepan",
+      "first": "player",
+      "wins": 100,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "foresta",
+      "enemy": "Matteo Iazzetta",
+      "name": "Ugo Verola",
+      "first": "player",
+      "wins": 100,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "città",
+      "enemy": "Matteo Iazzetta",
+      "name": "Antonio e Bruno (VARIANT)",
+      "first": "player",
+      "wins": 100,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "città",
+      "enemy": "Matteo Iazzetta",
+      "name": "Antonio e Cesarini",
+      "first": "player",
+      "wins": 100,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "città",
+      "enemy": "Matteo Iazzetta",
+      "name": "Antonio e Bruno",
+      "first": "player",
+      "wins": 44,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "città",
+      "enemy": "Matteo Iazzetta",
+      "name": "Antonio e Stepan",
+      "first": "player",
+      "wins": 100,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "città",
+      "enemy": "Matteo Iazzetta",
+      "name": "Marco e Antonio",
+      "first": "player",
+      "wins": 100,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "città",
+      "enemy": "Matteo Iazzetta",
+      "name": "Marco e Cesarini",
+      "first": "player",
+      "wins": 100,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "città",
+      "enemy": "Matteo Iazzetta",
+      "name": "Marco e Stepan",
+      "first": "enemy",
+      "wins": 9,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "città",
+      "enemy": "Matteo Iazzetta",
+      "name": "Marco e Bruno",
+      "first": "enemy",
+      "wins": 0,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "città",
+      "enemy": "Matteo Iazzetta",
+      "name": "Marco Manna",
+      "first": "enemy",
+      "wins": 7,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "città",
+      "enemy": "Matteo Iazzetta",
+      "name": "Michele e Antonio",
+      "first": "enemy",
+      "wins": 0,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "città",
+      "enemy": "Matteo Iazzetta",
+      "name": "Michele e Marco",
+      "first": "player",
+      "wins": 100,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "città",
+      "enemy": "Matteo Iazzetta",
+      "name": "Michele e Stepan",
+      "first": "player",
+      "wins": 100,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "città",
+      "enemy": "Matteo Iazzetta",
+      "name": "Michele e Ugo",
+      "first": "player",
+      "wins": 0,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "città",
+      "enemy": "Matteo Iazzetta",
+      "name": "Stepan Maksyimiv",
+      "first": "player",
+      "wins": 100,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "città",
+      "enemy": "Matteo Iazzetta",
+      "name": "Umberto Cesarini",
+      "first": "player",
+      "wins": 100,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "città",
+      "enemy": "Matteo Iazzetta",
+      "name": "Bruno Silvati",
+      "first": "player",
+      "wins": 100,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "città",
+      "enemy": "Matteo Iazzetta",
+      "name": "Il Trio Tarallo",
+      "first": "player",
+      "wins": 100,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "città",
+      "enemy": "Matteo Iazzetta",
+      "name": "Michele e Cesarini",
+      "first": "player",
+      "wins": 100,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "città",
+      "enemy": "Matteo Iazzetta",
+      "name": "Bruno e Stepan",
+      "first": "player",
+      "wins": 100,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "città",
+      "enemy": "Matteo Iazzetta",
+      "name": "Ugo Verola",
+      "first": "player",
+      "wins": 100,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "città",
+      "enemy": "Cesarini Shadow",
+      "name": "Antonio e Bruno (VARIANT)",
+      "first": "player",
+      "wins": 100,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "città",
+      "enemy": "Cesarini Shadow",
+      "name": "Antonio e Cesarini",
+      "first": "player",
+      "wins": 100,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "città",
+      "enemy": "Cesarini Shadow",
+      "name": "Antonio e Bruno",
+      "first": "enemy",
+      "wins": 21,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "città",
+      "enemy": "Cesarini Shadow",
+      "name": "Antonio e Stepan",
+      "first": "player",
+      "wins": 100,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "città",
+      "enemy": "Cesarini Shadow",
+      "name": "Marco e Antonio",
+      "first": "player",
+      "wins": 100,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "città",
+      "enemy": "Cesarini Shadow",
+      "name": "Marco e Cesarini",
+      "first": "player",
+      "wins": 100,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "città",
+      "enemy": "Cesarini Shadow",
+      "name": "Marco e Stepan",
+      "first": "enemy",
+      "wins": 5,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "città",
+      "enemy": "Cesarini Shadow",
+      "name": "Marco e Bruno",
+      "first": "enemy",
+      "wins": 0,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "città",
+      "enemy": "Cesarini Shadow",
+      "name": "Marco Manna",
+      "first": "enemy",
+      "wins": 25,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "città",
+      "enemy": "Cesarini Shadow",
+      "name": "Michele e Antonio",
+      "first": "enemy",
+      "wins": 0,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "città",
+      "enemy": "Cesarini Shadow",
+      "name": "Michele e Marco",
+      "first": "player",
+      "wins": 100,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "città",
+      "enemy": "Cesarini Shadow",
+      "name": "Michele e Stepan",
+      "first": "player",
+      "wins": 100,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "città",
+      "enemy": "Cesarini Shadow",
+      "name": "Michele e Ugo",
+      "first": "enemy",
+      "wins": 0,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "città",
+      "enemy": "Cesarini Shadow",
+      "name": "Stepan Maksyimiv",
+      "first": "player",
+      "wins": 100,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "città",
+      "enemy": "Cesarini Shadow",
+      "name": "Umberto Cesarini",
+      "first": "player",
+      "wins": 100,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "città",
+      "enemy": "Cesarini Shadow",
+      "name": "Bruno Silvati",
+      "first": "player",
+      "wins": 100,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "città",
+      "enemy": "Cesarini Shadow",
+      "name": "Il Trio Tarallo",
+      "first": "player",
+      "wins": 100,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "città",
+      "enemy": "Cesarini Shadow",
+      "name": "Michele e Cesarini",
+      "first": "player",
+      "wins": 100,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "città",
+      "enemy": "Cesarini Shadow",
+      "name": "Bruno e Stepan",
+      "first": "player",
+      "wins": 100,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "città",
+      "enemy": "Cesarini Shadow",
+      "name": "Ugo Verola",
+      "first": "player",
+      "wins": 100,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "torre",
+      "enemy": "Bruno il Pinguino",
+      "name": "Antonio e Bruno (VARIANT)",
+      "first": "player",
+      "wins": 100,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "torre",
+      "enemy": "Bruno il Pinguino",
+      "name": "Antonio e Cesarini",
+      "first": "player",
+      "wins": 64,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "torre",
+      "enemy": "Bruno il Pinguino",
+      "name": "Antonio e Bruno",
+      "first": "enemy",
+      "wins": 0,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "torre",
+      "enemy": "Bruno il Pinguino",
+      "name": "Antonio e Stepan",
+      "first": "player",
+      "wins": 100,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "torre",
+      "enemy": "Bruno il Pinguino",
+      "name": "Marco e Antonio",
+      "first": "player",
+      "wins": 100,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "torre",
+      "enemy": "Bruno il Pinguino",
+      "name": "Marco e Cesarini",
+      "first": "player",
+      "wins": 0,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "torre",
+      "enemy": "Bruno il Pinguino",
+      "name": "Marco e Stepan",
+      "first": "enemy",
+      "wins": 0,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "torre",
+      "enemy": "Bruno il Pinguino",
+      "name": "Marco e Bruno",
+      "first": "enemy",
+      "wins": 0,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "torre",
+      "enemy": "Bruno il Pinguino",
+      "name": "Marco Manna",
+      "first": "enemy",
+      "wins": 0,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "torre",
+      "enemy": "Bruno il Pinguino",
+      "name": "Michele e Antonio",
+      "first": "enemy",
+      "wins": 0,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "torre",
+      "enemy": "Bruno il Pinguino",
+      "name": "Michele e Marco",
+      "first": "player",
+      "wins": 0,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "torre",
+      "enemy": "Bruno il Pinguino",
+      "name": "Michele e Stepan",
+      "first": "player",
+      "wins": 100,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "torre",
+      "enemy": "Bruno il Pinguino",
+      "name": "Michele e Ugo",
+      "first": "player",
+      "wins": 0,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "torre",
+      "enemy": "Bruno il Pinguino",
+      "name": "Stepan Maksyimiv",
+      "first": "player",
+      "wins": 0,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "torre",
+      "enemy": "Bruno il Pinguino",
+      "name": "Umberto Cesarini",
+      "first": "player",
+      "wins": 100,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "torre",
+      "enemy": "Bruno il Pinguino",
+      "name": "Bruno Silvati",
+      "first": "player",
+      "wins": 100,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "torre",
+      "enemy": "Bruno il Pinguino",
+      "name": "Il Trio Tarallo",
+      "first": "player",
+      "wins": 100,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "torre",
+      "enemy": "Bruno il Pinguino",
+      "name": "Michele e Cesarini",
+      "first": "player",
+      "wins": 100,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "torre",
+      "enemy": "Bruno il Pinguino",
+      "name": "Bruno e Stepan",
+      "first": "player",
+      "wins": 100,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "torre",
+      "enemy": "Bruno il Pinguino",
+      "name": "Ugo Verola",
+      "first": "player",
+      "wins": 100,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "torre",
+      "enemy": "Umberto il Dio",
+      "name": "Antonio e Bruno (VARIANT)",
+      "first": "player",
+      "wins": 100,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "torre",
+      "enemy": "Umberto il Dio",
+      "name": "Antonio e Cesarini",
+      "first": "player",
+      "wins": 98,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "torre",
+      "enemy": "Umberto il Dio",
+      "name": "Antonio e Bruno",
+      "first": "enemy",
+      "wins": 0,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "torre",
+      "enemy": "Umberto il Dio",
+      "name": "Antonio e Stepan",
+      "first": "player",
+      "wins": 100,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "torre",
+      "enemy": "Umberto il Dio",
+      "name": "Marco e Antonio",
+      "first": "player",
+      "wins": 100,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "torre",
+      "enemy": "Umberto il Dio",
+      "name": "Marco e Cesarini",
+      "first": "player",
+      "wins": 0,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "torre",
+      "enemy": "Umberto il Dio",
+      "name": "Marco e Stepan",
+      "first": "enemy",
+      "wins": 0,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "torre",
+      "enemy": "Umberto il Dio",
+      "name": "Marco e Bruno",
+      "first": "enemy",
+      "wins": 0,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "torre",
+      "enemy": "Umberto il Dio",
+      "name": "Marco Manna",
+      "first": "enemy",
+      "wins": 0,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "torre",
+      "enemy": "Umberto il Dio",
+      "name": "Michele e Antonio",
+      "first": "enemy",
+      "wins": 0,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "torre",
+      "enemy": "Umberto il Dio",
+      "name": "Michele e Marco",
+      "first": "player",
+      "wins": 0,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "torre",
+      "enemy": "Umberto il Dio",
+      "name": "Michele e Stepan",
+      "first": "player",
+      "wins": 100,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "torre",
+      "enemy": "Umberto il Dio",
+      "name": "Michele e Ugo",
+      "first": "enemy",
+      "wins": 0,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "torre",
+      "enemy": "Umberto il Dio",
+      "name": "Stepan Maksyimiv",
+      "first": "enemy",
+      "wins": 0,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "torre",
+      "enemy": "Umberto il Dio",
+      "name": "Umberto Cesarini",
+      "first": "player",
+      "wins": 100,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "torre",
+      "enemy": "Umberto il Dio",
+      "name": "Bruno Silvati",
+      "first": "player",
+      "wins": 100,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "torre",
+      "enemy": "Umberto il Dio",
+      "name": "Il Trio Tarallo",
+      "first": "player",
+      "wins": 100,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "torre",
+      "enemy": "Umberto il Dio",
+      "name": "Michele e Cesarini",
+      "first": "player",
+      "wins": 100,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "torre",
+      "enemy": "Umberto il Dio",
+      "name": "Bruno e Stepan",
+      "first": "player",
+      "wins": 100,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "torre",
+      "enemy": "Umberto il Dio",
+      "name": "Ugo Verola",
+      "first": "player",
+      "wins": 100,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "torre",
+      "enemy": "Stepan il Guerriero",
+      "name": "Antonio e Bruno (VARIANT)",
+      "first": "player",
+      "wins": 100,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "torre",
+      "enemy": "Stepan il Guerriero",
+      "name": "Antonio e Cesarini",
+      "first": "player",
+      "wins": 19,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "torre",
+      "enemy": "Stepan il Guerriero",
+      "name": "Antonio e Bruno",
+      "first": "enemy",
+      "wins": 0,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "torre",
+      "enemy": "Stepan il Guerriero",
+      "name": "Antonio e Stepan",
+      "first": "player",
+      "wins": 100,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "torre",
+      "enemy": "Stepan il Guerriero",
+      "name": "Marco e Antonio",
+      "first": "player",
+      "wins": 95,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "torre",
+      "enemy": "Stepan il Guerriero",
+      "name": "Marco e Cesarini",
+      "first": "player",
+      "wins": 0,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "torre",
+      "enemy": "Stepan il Guerriero",
+      "name": "Marco e Stepan",
+      "first": "enemy",
+      "wins": 0,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "torre",
+      "enemy": "Stepan il Guerriero",
+      "name": "Marco e Bruno",
+      "first": "enemy",
+      "wins": 0,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "torre",
+      "enemy": "Stepan il Guerriero",
+      "name": "Marco Manna",
+      "first": "enemy",
+      "wins": 0,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "torre",
+      "enemy": "Stepan il Guerriero",
+      "name": "Michele e Antonio",
+      "first": "enemy",
+      "wins": 0,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "torre",
+      "enemy": "Stepan il Guerriero",
+      "name": "Michele e Marco",
+      "first": "player",
+      "wins": 0,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "torre",
+      "enemy": "Stepan il Guerriero",
+      "name": "Michele e Stepan",
+      "first": "player",
+      "wins": 100,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "torre",
+      "enemy": "Stepan il Guerriero",
+      "name": "Michele e Ugo",
+      "first": "enemy",
+      "wins": 0,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "torre",
+      "enemy": "Stepan il Guerriero",
+      "name": "Stepan Maksyimiv",
+      "first": "player",
+      "wins": 0,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "torre",
+      "enemy": "Stepan il Guerriero",
+      "name": "Umberto Cesarini",
+      "first": "player",
+      "wins": 100,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "torre",
+      "enemy": "Stepan il Guerriero",
+      "name": "Bruno Silvati",
+      "first": "player",
+      "wins": 100,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "torre",
+      "enemy": "Stepan il Guerriero",
+      "name": "Il Trio Tarallo",
+      "first": "player",
+      "wins": 100,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "torre",
+      "enemy": "Stepan il Guerriero",
+      "name": "Michele e Cesarini",
+      "first": "player",
+      "wins": 100,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "torre",
+      "enemy": "Stepan il Guerriero",
+      "name": "Bruno e Stepan",
+      "first": "player",
+      "wins": 100,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "torre",
+      "enemy": "Stepan il Guerriero",
+      "name": "Ugo Verola",
+      "first": "player",
+      "wins": 100,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "lungomare",
+      "enemy": "Cesarini Shadow",
+      "name": "Antonio e Bruno (VARIANT)",
+      "first": "enemy",
+      "wins": 0,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "lungomare",
+      "enemy": "Cesarini Shadow",
+      "name": "Antonio e Cesarini",
+      "first": "player",
+      "wins": 0,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "lungomare",
+      "enemy": "Cesarini Shadow",
+      "name": "Antonio e Bruno",
+      "first": "enemy",
+      "wins": 0,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "lungomare",
+      "enemy": "Cesarini Shadow",
+      "name": "Antonio e Stepan",
+      "first": "player",
+      "wins": 23,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "lungomare",
+      "enemy": "Cesarini Shadow",
+      "name": "Marco e Antonio",
+      "first": "player",
+      "wins": 0,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "lungomare",
+      "enemy": "Cesarini Shadow",
+      "name": "Marco e Cesarini",
+      "first": "enemy",
+      "wins": 0,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "lungomare",
+      "enemy": "Cesarini Shadow",
+      "name": "Marco e Stepan",
+      "first": "enemy",
+      "wins": 0,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "lungomare",
+      "enemy": "Cesarini Shadow",
+      "name": "Marco e Bruno",
+      "first": "enemy",
+      "wins": 0,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "lungomare",
+      "enemy": "Cesarini Shadow",
+      "name": "Marco Manna",
+      "first": "enemy",
+      "wins": 0,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "lungomare",
+      "enemy": "Cesarini Shadow",
+      "name": "Michele e Antonio",
+      "first": "enemy",
+      "wins": 0,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "lungomare",
+      "enemy": "Cesarini Shadow",
+      "name": "Michele e Marco",
+      "first": "enemy",
+      "wins": 0,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "lungomare",
+      "enemy": "Cesarini Shadow",
+      "name": "Michele e Stepan",
+      "first": "player",
+      "wins": 99,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "lungomare",
+      "enemy": "Cesarini Shadow",
+      "name": "Michele e Ugo",
+      "first": "enemy",
+      "wins": 0,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "lungomare",
+      "enemy": "Cesarini Shadow",
+      "name": "Stepan Maksyimiv",
+      "first": "enemy",
+      "wins": 0,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "lungomare",
+      "enemy": "Cesarini Shadow",
+      "name": "Umberto Cesarini",
+      "first": "player",
+      "wins": 4,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "lungomare",
+      "enemy": "Cesarini Shadow",
+      "name": "Bruno Silvati",
+      "first": "player",
+      "wins": 71,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "lungomare",
+      "enemy": "Cesarini Shadow",
+      "name": "Il Trio Tarallo",
+      "first": "player",
+      "wins": 100,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "lungomare",
+      "enemy": "Cesarini Shadow",
+      "name": "Michele e Cesarini",
+      "first": "player",
+      "wins": 100,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "lungomare",
+      "enemy": "Cesarini Shadow",
+      "name": "Bruno e Stepan",
+      "first": "player",
+      "wins": 0,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "lungomare",
+      "enemy": "Cesarini Shadow",
+      "name": "Ugo Verola",
+      "first": "enemy",
+      "wins": 0,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "lungomare",
+      "enemy": "Stepan il Guerriero",
+      "name": "Antonio e Bruno (VARIANT)",
+      "first": "enemy",
+      "wins": 0,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "lungomare",
+      "enemy": "Stepan il Guerriero",
+      "name": "Antonio e Cesarini",
+      "first": "enemy",
+      "wins": 0,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "lungomare",
+      "enemy": "Stepan il Guerriero",
+      "name": "Antonio e Bruno",
+      "first": "enemy",
+      "wins": 0,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "lungomare",
+      "enemy": "Stepan il Guerriero",
+      "name": "Antonio e Stepan",
+      "first": "player",
+      "wins": 0,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "lungomare",
+      "enemy": "Stepan il Guerriero",
+      "name": "Marco e Antonio",
+      "first": "enemy",
+      "wins": 0,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "lungomare",
+      "enemy": "Stepan il Guerriero",
+      "name": "Marco e Cesarini",
+      "first": "enemy",
+      "wins": 0,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "lungomare",
+      "enemy": "Stepan il Guerriero",
+      "name": "Marco e Stepan",
+      "first": "enemy",
+      "wins": 0,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "lungomare",
+      "enemy": "Stepan il Guerriero",
+      "name": "Marco e Bruno",
+      "first": "enemy",
+      "wins": 0,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "lungomare",
+      "enemy": "Stepan il Guerriero",
+      "name": "Marco Manna",
+      "first": "enemy",
+      "wins": 0,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "lungomare",
+      "enemy": "Stepan il Guerriero",
+      "name": "Michele e Antonio",
+      "first": "enemy",
+      "wins": 0,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "lungomare",
+      "enemy": "Stepan il Guerriero",
+      "name": "Michele e Marco",
+      "first": "enemy",
+      "wins": 0,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "lungomare",
+      "enemy": "Stepan il Guerriero",
+      "name": "Michele e Stepan",
+      "first": "player",
+      "wins": 0,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "lungomare",
+      "enemy": "Stepan il Guerriero",
+      "name": "Michele e Ugo",
+      "first": "enemy",
+      "wins": 0,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "lungomare",
+      "enemy": "Stepan il Guerriero",
+      "name": "Stepan Maksyimiv",
+      "first": "enemy",
+      "wins": 0,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "lungomare",
+      "enemy": "Stepan il Guerriero",
+      "name": "Umberto Cesarini",
+      "first": "player",
+      "wins": 0,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "lungomare",
+      "enemy": "Stepan il Guerriero",
+      "name": "Bruno Silvati",
+      "first": "player",
+      "wins": 0,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "lungomare",
+      "enemy": "Stepan il Guerriero",
+      "name": "Il Trio Tarallo",
+      "first": "player",
+      "wins": 0,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "lungomare",
+      "enemy": "Stepan il Guerriero",
+      "name": "Michele e Cesarini",
+      "first": "player",
+      "wins": 0,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "lungomare",
+      "enemy": "Stepan il Guerriero",
+      "name": "Bruno e Stepan",
+      "first": "player",
+      "wins": 0,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "lungomare",
+      "enemy": "Stepan il Guerriero",
+      "name": "Ugo Verola",
+      "first": "enemy",
+      "wins": 0,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "lungomare",
+      "enemy": "Stepan Il Parthenopeo",
+      "name": "Antonio e Bruno (VARIANT)",
+      "first": "enemy",
+      "wins": 0,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "lungomare",
+      "enemy": "Stepan Il Parthenopeo",
+      "name": "Antonio e Cesarini",
+      "first": "enemy",
+      "wins": 0,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "lungomare",
+      "enemy": "Stepan Il Parthenopeo",
+      "name": "Antonio e Bruno",
+      "first": "enemy",
+      "wins": 0,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "lungomare",
+      "enemy": "Stepan Il Parthenopeo",
+      "name": "Antonio e Stepan",
+      "first": "enemy",
+      "wins": 0,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "lungomare",
+      "enemy": "Stepan Il Parthenopeo",
+      "name": "Marco e Antonio",
+      "first": "enemy",
+      "wins": 0,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "lungomare",
+      "enemy": "Stepan Il Parthenopeo",
+      "name": "Marco e Cesarini",
+      "first": "enemy",
+      "wins": 0,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "lungomare",
+      "enemy": "Stepan Il Parthenopeo",
+      "name": "Marco e Stepan",
+      "first": "enemy",
+      "wins": 0,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "lungomare",
+      "enemy": "Stepan Il Parthenopeo",
+      "name": "Marco e Bruno",
+      "first": "enemy",
+      "wins": 0,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "lungomare",
+      "enemy": "Stepan Il Parthenopeo",
+      "name": "Marco Manna",
+      "first": "enemy",
+      "wins": 0,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "lungomare",
+      "enemy": "Stepan Il Parthenopeo",
+      "name": "Michele e Antonio",
+      "first": "enemy",
+      "wins": 0,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "lungomare",
+      "enemy": "Stepan Il Parthenopeo",
+      "name": "Michele e Marco",
+      "first": "enemy",
+      "wins": 0,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "lungomare",
+      "enemy": "Stepan Il Parthenopeo",
+      "name": "Michele e Stepan",
+      "first": "enemy",
+      "wins": 0,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "lungomare",
+      "enemy": "Stepan Il Parthenopeo",
+      "name": "Michele e Ugo",
+      "first": "enemy",
+      "wins": 0,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "lungomare",
+      "enemy": "Stepan Il Parthenopeo",
+      "name": "Stepan Maksyimiv",
+      "first": "enemy",
+      "wins": 0,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "lungomare",
+      "enemy": "Stepan Il Parthenopeo",
+      "name": "Umberto Cesarini",
+      "first": "enemy",
+      "wins": 0,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "lungomare",
+      "enemy": "Stepan Il Parthenopeo",
+      "name": "Bruno Silvati",
+      "first": "enemy",
+      "wins": 0,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "lungomare",
+      "enemy": "Stepan Il Parthenopeo",
+      "name": "Il Trio Tarallo",
+      "first": "player",
+      "wins": 0,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "lungomare",
+      "enemy": "Stepan Il Parthenopeo",
+      "name": "Michele e Cesarini",
+      "first": "player",
+      "wins": 0,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "lungomare",
+      "enemy": "Stepan Il Parthenopeo",
+      "name": "Bruno e Stepan",
+      "first": "enemy",
+      "wins": 0,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "lungomare",
+      "enemy": "Stepan Il Parthenopeo",
+      "name": "Ugo Verola",
+      "first": "enemy",
+      "wins": 0,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "trono",
+      "enemy": "Bruno il Pinguino",
+      "name": "Antonio e Bruno (VARIANT)",
+      "first": "enemy",
+      "wins": 0,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "trono",
+      "enemy": "Bruno il Pinguino",
+      "name": "Antonio e Cesarini",
+      "first": "enemy",
+      "wins": 0,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "trono",
+      "enemy": "Bruno il Pinguino",
+      "name": "Antonio e Bruno",
+      "first": "enemy",
+      "wins": 0,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "trono",
+      "enemy": "Bruno il Pinguino",
+      "name": "Antonio e Stepan",
+      "first": "player",
+      "wins": 0,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "trono",
+      "enemy": "Bruno il Pinguino",
+      "name": "Marco e Antonio",
+      "first": "enemy",
+      "wins": 0,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "trono",
+      "enemy": "Bruno il Pinguino",
+      "name": "Marco e Cesarini",
+      "first": "enemy",
+      "wins": 0,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "trono",
+      "enemy": "Bruno il Pinguino",
+      "name": "Marco e Stepan",
+      "first": "enemy",
+      "wins": 0,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "trono",
+      "enemy": "Bruno il Pinguino",
+      "name": "Marco e Bruno",
+      "first": "enemy",
+      "wins": 0,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "trono",
+      "enemy": "Bruno il Pinguino",
+      "name": "Marco Manna",
+      "first": "enemy",
+      "wins": 0,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "trono",
+      "enemy": "Bruno il Pinguino",
+      "name": "Michele e Antonio",
+      "first": "enemy",
+      "wins": 0,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "trono",
+      "enemy": "Bruno il Pinguino",
+      "name": "Michele e Marco",
+      "first": "enemy",
+      "wins": 0,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "trono",
+      "enemy": "Bruno il Pinguino",
+      "name": "Michele e Stepan",
+      "first": "player",
+      "wins": 0,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "trono",
+      "enemy": "Bruno il Pinguino",
+      "name": "Michele e Ugo",
+      "first": "enemy",
+      "wins": 0,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "trono",
+      "enemy": "Bruno il Pinguino",
+      "name": "Stepan Maksyimiv",
+      "first": "enemy",
+      "wins": 0,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "trono",
+      "enemy": "Bruno il Pinguino",
+      "name": "Umberto Cesarini",
+      "first": "player",
+      "wins": 0,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "trono",
+      "enemy": "Bruno il Pinguino",
+      "name": "Bruno Silvati",
+      "first": "player",
+      "wins": 0,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "trono",
+      "enemy": "Bruno il Pinguino",
+      "name": "Il Trio Tarallo",
+      "first": "player",
+      "wins": 0,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "trono",
+      "enemy": "Bruno il Pinguino",
+      "name": "Michele e Cesarini",
+      "first": "player",
+      "wins": 0,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "trono",
+      "enemy": "Bruno il Pinguino",
+      "name": "Bruno e Stepan",
+      "first": "enemy",
+      "wins": 0,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "trono",
+      "enemy": "Bruno il Pinguino",
+      "name": "Ugo Verola",
+      "first": "enemy",
+      "wins": 0,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "trono",
+      "enemy": "Umberto il Dio",
+      "name": "Antonio e Bruno (VARIANT)",
+      "first": "enemy",
+      "wins": 0,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "trono",
+      "enemy": "Umberto il Dio",
+      "name": "Antonio e Cesarini",
+      "first": "enemy",
+      "wins": 0,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "trono",
+      "enemy": "Umberto il Dio",
+      "name": "Antonio e Bruno",
+      "first": "enemy",
+      "wins": 0,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "trono",
+      "enemy": "Umberto il Dio",
+      "name": "Antonio e Stepan",
+      "first": "player",
+      "wins": 0,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "trono",
+      "enemy": "Umberto il Dio",
+      "name": "Marco e Antonio",
+      "first": "enemy",
+      "wins": 0,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "trono",
+      "enemy": "Umberto il Dio",
+      "name": "Marco e Cesarini",
+      "first": "enemy",
+      "wins": 0,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "trono",
+      "enemy": "Umberto il Dio",
+      "name": "Marco e Stepan",
+      "first": "enemy",
+      "wins": 0,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "trono",
+      "enemy": "Umberto il Dio",
+      "name": "Marco e Bruno",
+      "first": "enemy",
+      "wins": 0,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "trono",
+      "enemy": "Umberto il Dio",
+      "name": "Marco Manna",
+      "first": "enemy",
+      "wins": 0,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "trono",
+      "enemy": "Umberto il Dio",
+      "name": "Michele e Antonio",
+      "first": "enemy",
+      "wins": 0,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "trono",
+      "enemy": "Umberto il Dio",
+      "name": "Michele e Marco",
+      "first": "enemy",
+      "wins": 0,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "trono",
+      "enemy": "Umberto il Dio",
+      "name": "Michele e Stepan",
+      "first": "enemy",
+      "wins": 0,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "trono",
+      "enemy": "Umberto il Dio",
+      "name": "Michele e Ugo",
+      "first": "enemy",
+      "wins": 0,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "trono",
+      "enemy": "Umberto il Dio",
+      "name": "Stepan Maksyimiv",
+      "first": "enemy",
+      "wins": 0,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "trono",
+      "enemy": "Umberto il Dio",
+      "name": "Umberto Cesarini",
+      "first": "player",
+      "wins": 0,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "trono",
+      "enemy": "Umberto il Dio",
+      "name": "Bruno Silvati",
+      "first": "enemy",
+      "wins": 0,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "trono",
+      "enemy": "Umberto il Dio",
+      "name": "Il Trio Tarallo",
+      "first": "player",
+      "wins": 0,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "trono",
+      "enemy": "Umberto il Dio",
+      "name": "Michele e Cesarini",
+      "first": "player",
+      "wins": 0,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "trono",
+      "enemy": "Umberto il Dio",
+      "name": "Bruno e Stepan",
+      "first": "enemy",
+      "wins": 0,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "trono",
+      "enemy": "Umberto il Dio",
+      "name": "Ugo Verola",
+      "first": "enemy",
+      "wins": 0,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "trono",
+      "enemy": "Pinguino (Posa Akainu)",
+      "name": "Antonio e Bruno (VARIANT)",
+      "first": "enemy",
+      "wins": 0,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "trono",
+      "enemy": "Pinguino (Posa Akainu)",
+      "name": "Antonio e Cesarini",
+      "first": "enemy",
+      "wins": 0,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "trono",
+      "enemy": "Pinguino (Posa Akainu)",
+      "name": "Antonio e Bruno",
+      "first": "enemy",
+      "wins": 0,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "trono",
+      "enemy": "Pinguino (Posa Akainu)",
+      "name": "Antonio e Stepan",
+      "first": "enemy",
+      "wins": 0,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "trono",
+      "enemy": "Pinguino (Posa Akainu)",
+      "name": "Marco e Antonio",
+      "first": "enemy",
+      "wins": 0,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "trono",
+      "enemy": "Pinguino (Posa Akainu)",
+      "name": "Marco e Cesarini",
+      "first": "enemy",
+      "wins": 0,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "trono",
+      "enemy": "Pinguino (Posa Akainu)",
+      "name": "Marco e Stepan",
+      "first": "enemy",
+      "wins": 0,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "trono",
+      "enemy": "Pinguino (Posa Akainu)",
+      "name": "Marco e Bruno",
+      "first": "enemy",
+      "wins": 0,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "trono",
+      "enemy": "Pinguino (Posa Akainu)",
+      "name": "Marco Manna",
+      "first": "enemy",
+      "wins": 0,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "trono",
+      "enemy": "Pinguino (Posa Akainu)",
+      "name": "Michele e Antonio",
+      "first": "enemy",
+      "wins": 0,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "trono",
+      "enemy": "Pinguino (Posa Akainu)",
+      "name": "Michele e Marco",
+      "first": "enemy",
+      "wins": 0,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "trono",
+      "enemy": "Pinguino (Posa Akainu)",
+      "name": "Michele e Stepan",
+      "first": "enemy",
+      "wins": 0,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "trono",
+      "enemy": "Pinguino (Posa Akainu)",
+      "name": "Michele e Ugo",
+      "first": "enemy",
+      "wins": 0,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "trono",
+      "enemy": "Pinguino (Posa Akainu)",
+      "name": "Stepan Maksyimiv",
+      "first": "enemy",
+      "wins": 0,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "trono",
+      "enemy": "Pinguino (Posa Akainu)",
+      "name": "Umberto Cesarini",
+      "first": "enemy",
+      "wins": 0,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "trono",
+      "enemy": "Pinguino (Posa Akainu)",
+      "name": "Bruno Silvati",
+      "first": "enemy",
+      "wins": 0,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "trono",
+      "enemy": "Pinguino (Posa Akainu)",
+      "name": "Il Trio Tarallo",
+      "first": "enemy",
+      "wins": 0,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "trono",
+      "enemy": "Pinguino (Posa Akainu)",
+      "name": "Michele e Cesarini",
+      "first": "enemy",
+      "wins": 0,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "trono",
+      "enemy": "Pinguino (Posa Akainu)",
+      "name": "Bruno e Stepan",
+      "first": "enemy",
+      "wins": 0,
+      "unfinished": 0,
+      "invalid": 0
+    },
+    {
+      "zone": "trono",
+      "enemy": "Pinguino (Posa Akainu)",
+      "name": "Ugo Verola",
+      "first": "enemy",
+      "wins": 0,
+      "unfinished": 0,
+      "invalid": 0
+    }
+  ]
+}

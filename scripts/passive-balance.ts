@@ -8,6 +8,7 @@ import * as d from '../lib/game/michele-bruno-passives';
 import * as s from '../lib/game/stepan-cesarini-passives';
 import * as a from '../lib/game/antonio-passives';
 import * as u from '../lib/game/ugo-cesarini-passives';
+import * as r from '../lib/game/roster-passives';
 
 export const PASSIVE_CAST=['Michele Castaldo','Michele e Bruno','Stepan e Cesarini','Antonio Marino','Ugo e Cesarini'] as const;
 export const PROFILES={sparring:{health:300,attack:40,defense:20,speed:40},pressure:{health:500,attack:60,defense:20,speed:40},endurance:{health:1200,attack:35,defense:20,speed:40}} satisfies Record<string,Stats>;
@@ -16,12 +17,13 @@ export function passiveTrial(o:TrialOptions){
  const base=o.player??{health:300,attack:52,defense:20,speed:40}, enemy=o.enemy??PROFILES.sparring;
  let hp=o.startHp??base.health,ehp=enemy.health,seed=o.seed??1,actions=0,turns=0,damage=0,healing=0,selfDamage=0;
  let M=m.createMichelePassives(o.name),D=d.createMicheleBrunoPassives(o.name),S=s.createStepanCesariniPassives(o.name),A=a.createAntonioPassives(o.name),U=u.createUgoPassives(o.name);
+ let R=r.createRosterPassives(o.name);
  const events:Record<string,number>={},trace:string[]=[];
  const event=(key:string)=>{events[key]=(events[key]??0)+1;};
  const heal=(before:number,after:number)=>{healing+=Math.max(0,after-before);};
  const rng=o.random??(()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;});
  const hitRng=o.crit===false?()=>1:rng;
- const stats=()=>u.ugoStats(a.antonioStats(d.duoStats(m.passiveStats(base,M),D),A,!!A),U);
+ const stats=()=>r.rosterStats(u.ugoStats(a.antonioStats(d.duoStats(m.passiveStats(base,M),D),A,!!A),U),R);
  const settle=(before:number)=>{
   const reunion=s.resolveRimpatriata(S,hp,ehp,base.health,Math.max(0,before-hp));S=reunion.state;heal(hp,reunion.playerHp);hp=reunion.playerHp;if(reunion.activated)event('reunion');
   const canine=a.checkCanineActivation(A,hp,ehp,base.health,Math.max(0,before-hp));A=canine.state;if(canine.activated){event('canine');A=a.completeCanineActivation(A);}
@@ -31,6 +33,7 @@ export function passiveTrial(o:TrialOptions){
   const before=hp;
   const hit=calcDamage(a.canineEnemyAttack(enemy.attack,A),stats().defense,hitRng);
   const response=m.resolveMicheleResponse(M,hit.dmg,hp,ehp,base.health,null);M=response.state;hp=response.playerHp;ehp=response.enemyHp;
+  if(R){const resolved=r.resolveRosterResponse(R,hit.dmg,before,ehp,base.health);R=resolved.state;hp=resolved.playerHp;ehp=resolved.enemyHp;healing+=resolved.healed;damage+=resolved.reflected;for(const e of resolved.events)event(e.kind);}
   if(response.founderActivated)event('founder');
   const bleedBefore=ehp,bleed=a.resolveCanineBleed(A,ehp,enemy.health);A=bleed.state;ehp=bleed.enemyHp;damage+=Math.min(Math.max(0,bleedBefore),bleed.damage);if(bleed.damage)event('bleed-tick');
   if(hp>0&&ehp>0){D=d.queueBreeze(D,Math.max(0,before-hp),base.health);if(U){const regen=u.recoverUgoDamage(U,before,hp,base.health,ehp,'enemy');heal(hp,regen.playerHp);hp=regen.playerHp;if(regen.healed)event('regen');}}
@@ -50,7 +53,10 @@ export function passiveTrial(o:TrialOptions){
    const before=hp,enemyBefore=ehp,hit=calcDamage(stats().attack,enemy.defense,hitRng,false,u.ugoCritChance(o.critChance??.1,U));
    const third=m.resolveMicheleAttack(M,hit.dmg);M=third.state;if(third.empowered)event('third');
    if(A){A=a.consumePopolano(A);event('popolano');}
-   const direct=s.resolveStepanAttack(S,third.damage,hp,ehp);S=direct.state;hp=direct.playerHp;ehp=direct.enemyHp;selfDamage+=direct.selfDamage;damage+=Math.min(enemyBefore,direct.damage);actions++;if(direct.empowered)event('confusion');
+   const rosterAttack=R?r.resolveRosterAttack(R,third.damage,hp,ehp,base.health,enemy.health):null;
+   const direct=rosterAttack?{...rosterAttack,state:S,selfDamage:0,empowered:false}:s.resolveStepanAttack(S,third.damage,hp,ehp);
+   if(rosterAttack){R=rosterAttack.state;healing+=rosterAttack.healed;for(const e of rosterAttack.events)event(e.kind);}
+   S=direct.state;hp=direct.playerHp;ehp=direct.enemyHp;selfDamage+=direct.selfDamage;damage+=Math.min(enemyBefore,direct.damage);actions++;if(direct.empowered)event('confusion');
    A=a.applyCanineBleed(A,hp,ehp);
    if(U){const gain=u.recordUgoHit(U,hit.isCrit,hp,base.health,ehp);U=gain.state;heal(hp,gain.playerHp);hp=gain.playerHp;}
    const completed=D?.completed;D=d.recordDuoAction(D,'attack');if(!completed&&D?.completed)event('tasks');

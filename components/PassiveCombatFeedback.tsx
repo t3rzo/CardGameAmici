@@ -1,10 +1,15 @@
 import type { CSSProperties } from 'react';
 import './redesign/passive-feedback.css';
 
-export type PassiveFeedbackKind = 'breeze' | 'tasks' | 'popolano' | 'reunion' | 'confusion' | 'bleed' | 'founder';
+export type PassiveFeedbackKind = 'breeze' | 'tasks' | 'popolano' | 'reunion' | 'confusion' | 'bleed' | 'founder' | 'surge' | 'growth' | 'siphon' | 'ward' | 'counter';
 export type PassiveFeedbackEvent = { id: number; kind: PassiveFeedbackKind; label: string };
 
 const glyphs: Record<PassiveFeedbackKind, string> = {
+  surge:'M13 2L4 14h7l-1 8 10-13h-7l0-7z',
+  growth:'M4 20h16 M7 17v-4 M12 17V9 M17 17V5 M5 8l6-5 4 1',
+  siphon:'M12 21S3 15 3 9a5 5 0 0 1 9-3 5 5 0 0 1 9 3c0 6-9 12-9 12z M8 12h8 M12 8v8',
+  ward:'M12 2l9 4v6c0 6-9 10-9 10S3 18 3 12V6l9-4z M8 12l3 3 5-6',
+  counter:'M4 6h10a6 6 0 0 1 0 12h-3 M8 2L4 6l4 4 M12 15l-3 3 3 3',
   breeze: 'M3 9h12a3 3 0 1 0-3-3 M5 13h15a2 2 0 1 1-2 2 M3 17h7a2 2 0 1 1-2 2',
   tasks: 'M9 5h10v15H5V5h1 M9 3h6v4H9z M8 12l2 2 4-4 M8 17h7',
   popolano: 'M5 19V9l3-2 3 2 3-2 3 2 2-1 2 3-2 8H5z M8 9v5 M11 9v4 M14 9v4 M17 10v4 M5 19v3h13v-3',

@@ -18,7 +18,7 @@ before(async () => {
   Feedback = (module.exports as { default: typeof Feedback }).default;
 });
 
-const kinds: PassiveFeedbackKind[] = ['breeze', 'tasks', 'popolano', 'reunion', 'confusion', 'bleed', 'founder'];
+const kinds: PassiveFeedbackKind[] = ['breeze', 'tasks', 'popolano', 'reunion', 'confusion', 'bleed', 'founder', 'surge', 'growth', 'siphon', 'ward', 'counter'];
 const css = readFileSync(new URL('../components/redesign/passive-feedback.css', import.meta.url), 'utf8');
 
 test('passive cue renders nothing without a discrete event', () => {

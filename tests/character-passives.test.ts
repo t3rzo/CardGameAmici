@@ -7,16 +7,24 @@ import { characterPassives } from '../lib/data/passives';
 import { CARDS } from '../lib/data/cards';
 import { createMicheleBrunoPassives } from '../lib/game/michele-bruno-passives';
 import { createMichelePassives } from '../lib/game/michele-passives';
+import {createRosterPassives,resolveRosterAttack} from '../lib/game/roster-passives';
 
-test('catalogo: solo i personaggi definiti hanno le passive approvate', () => {
+test('catalogo: tutte le carte hanno passive esplicite senza ereditare il kit Michele', () => {
   assert.deepEqual(characterPassives('Michele Castaldo').map(p => p.name), ['Il Terzo', 'Fondatore', 'Super Saiyan 3']);
   assert.deepEqual(characterPassives('Michele e Bruno').map(p => p.name), ['Leggera Brezza Amichevole', 'Compiti da svolgere']);
   for (const card of CARDS.filter(c => !['Michele Castaldo', 'Michele e Bruno', 'Stepan e Cesarini', 'Antonio Marino', 'Ugo e Cesarini'].includes(c.name))) {
-    assert.deepEqual(characterPassives(card.name), []);
+    assert.equal(characterPassives(card.name).length, 2);
     const html = renderToStaticMarkup(createElement(CharacterPassivesPanel, { name: card.name }));
-    assert.match(html, /Passive/); assert.match(html, /non sono ancora state definite/);
+    assert.match(html, /Passive/); assert.doesNotMatch(html, /non sono ancora state definite/);
     assert.doesNotMatch(html, /Il Terzo|Super Saiyan 3/);
   }
+});
+test('new roster live progress updates from encounter state and never leaks into collection descriptions',()=>{
+ const state=resolveRosterAttack(createRosterPassives('Ugo Verola'),20,100,1000,300).state;
+ const live=renderToStaticMarkup(createElement(CharacterPassivesPanel,{name:'Ugo Verola',rosterState:state,context:'battle'}));
+ assert.match(live,/1\/4 cariche · ATK \+6%/);
+ const catalog=renderToStaticMarkup(createElement(CharacterPassivesPanel,{name:'Ugo Verola',rosterState:state}));
+ assert.doesNotMatch(catalog,/1\/4 cariche/);assert.match(catalog,/Passiva automatica/);
 });
 
 test('scheda consultabile: tutte le regole visibili e separate, senza dettagli da espandere', () => {

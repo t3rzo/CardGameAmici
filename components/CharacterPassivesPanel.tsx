@@ -1,4 +1,5 @@
 import type { UgoState } from '../lib/game/ugo-cesarini-passives';
+import {rosterPassiveStatus,type RosterState} from '../lib/game/roster-passives';
 import { ugoPassiveStatus } from './UgoPassivesHUD';
 import React, { useId } from 'react';
 import { characterPassives, type PassiveDescription } from '../lib/data/passives';
@@ -47,14 +48,14 @@ function passiveStatus(passive: PassiveDescription, state?: MichelePassives | nu
   if (duoState) return duoStatus(passive.id, duoState);
   if (passive.kind === 'manual') return 'Abilità manuale';
   if (passive.kind === 'stat') return 'Statistica unica';
-  if (passive.kind === 'automatic') return 'Dominio automatico';
+  if (passive.kind === 'automatic') return 'Passiva automatica';
   if (!state) return passive.kind === 'transformation' ? 'Trasformazione' : 'Passiva iniziale';
   if (passive.id === 'il-terzo') return state.attacks === 2 ? 'Prossimo colpo +33%' : `${state.attacks}/3 attacchi`;
   if (passive.id === 'fondatore') return state.founderUsed ? 'Consumata' : 'Disponibile';
   return state.form === 'ssj3' ? 'Attiva' : state.form === 'charging' ? 'Trasformazione…' : 'Da sbloccare nello scontro';
 }
 
-export default function CharacterPassivesPanel({ name, state, duoState, stepanState, antonioState, ugoState, context = 'catalog', id }: {
+export default function CharacterPassivesPanel({ name, state, duoState, stepanState, antonioState, ugoState, rosterState, context = 'catalog', id }: {
   name: string;
   id?: string;
   state?: MichelePassives | null;
@@ -62,6 +63,7 @@ export default function CharacterPassivesPanel({ name, state, duoState, stepanSt
   stepanState?: StepanCesariniPassives | null;
   antonioState?: AntonioPassives | null;
   ugoState?: UgoState | null;
+  rosterState?: RosterState | null;
   context?: 'catalog' | 'battle';
 }) {
   const title = useId();
@@ -73,7 +75,7 @@ export default function CharacterPassivesPanel({ name, state, duoState, stepanSt
   return <section id={id} className="rs-character-passives" aria-label={`Passive di ${name}`} aria-describedby={title}>
     <header className="rs-passives-heading"><h2 id={title}>Passive</h2><p>Effetti automatici e regole di attivazione.</p></header>
     {passives.length ? <div className="rs-passives-list">{passives.map(passive => <article key={passive.id} className="rs-passive" data-active={(liveState?.form === 'ssj3' && passive.kind === 'transformation') || (passive.id === 'compiti-da-svolgere' && liveDuo?.completed) || (passive.id === 'combinazione-inaspettata' && !!liveStepan && liveStepan.attacks < 3) || (passive.id === 'rinforzi-canini' && liveAntonio?.reinforcements === 'active')}>
-      <header><h3>{passive.name}</h3><span className="rs-passive-status" role={context === 'battle' ? 'status' : undefined}>{context === 'battle' && ugoState ? ugoPassiveStatus(passive.id, ugoState) : passiveStatus(passive, liveState, liveDuo, liveStepan, liveAntonio)}</span></header>
+      <header><h3>{passive.name}</h3><span className="rs-passive-status" role={context === 'battle' ? 'status' : undefined}>{context === 'battle' && rosterState ? rosterPassiveStatus(rosterState,passive.id) : context === 'battle' && ugoState ? ugoPassiveStatus(passive.id, ugoState) : passiveStatus(passive, liveState, liveDuo, liveStepan, liveAntonio)}</span></header>
       <dl>
         <div className="rs-passive-effect"><dt>Effetto</dt><dd>{passive.effect}</dd></div>
         <div><dt>Condizioni</dt><dd>{passive.conditions}</dd></div>

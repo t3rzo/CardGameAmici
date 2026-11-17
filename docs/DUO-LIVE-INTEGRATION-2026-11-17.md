@@ -16,7 +16,7 @@ Il set illustrato approvato è collegato al renderer Godot usato dal componente 
 
 Prova browser sul componente reale con store/RNG sintetici in memoria: due attacchi normali,una sola barra HP per la carta,due barre HP totali,nessun comando skill attiva,esito jackpot e ritorno a Michele. Disposizione390×844 verificata senza overflow; non è una certificazione su telefono fisico. [Rapporto browser](../art/higgsfield-duo/integrated-browser-qa.json).
 
-Il pacchetto Web corrente è `f647c31c1f73d9dd`,9file verificati da SHA256. La build include i manifest illustrati ed esclude la scena di studio. L'esportazione Windows usa APPDATA e TEMP/TMP all'interno di `.tools/` per evitare i percorsi temporanei non scrivibili del sandbox.
+Il pacchetto Web corrente è `0f98b6d22a90418a`,9file verificati da SHA256. La build include i manifest illustrati ed esclude la scena di studio. L'esportazione Windows usa APPDATA e TEMP/TMP all'interno di `.tools/` per evitare i percorsi temporanei non scrivibili del sandbox.
 
 ## Limiti e ambito
 

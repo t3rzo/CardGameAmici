@@ -1,7 +1,7 @@
 import type { UgoVisualEvent } from './ugo-fx';
 
 export type LiveCue = UgoVisualEvent & { side?: 'player'|'enemy' } | {
-  id:number; kind:'attack'|'skill'|'impact'|'transformation'; at:number; duration:number; side:'player'|'enemy'; passive?:'michele-il-terzo';
+  id:number; kind:'attack'|'skill'|'impact'|'transformation'|'founder'; at:number; duration:number; side:'player'|'enemy'; passive?:'michele-il-terzo';
 };
 export interface LiveFighter { name:string; hp:number; maxHp:number; attack:number; defense:number; speed:number }
 export interface LiveBattleScene { zoneId:string; isBoss:boolean }
@@ -44,7 +44,7 @@ export function selectGodotSnapshot(input:LiveBattleInput,nowMs:number):LiveBatt
   // Authoritative events can arrive together. Only presentation waits for contact.
   const cues=input.cues.slice(-24);
   const contactAt=(cue:LiveCue)=>{
-    if(cue.kind!=='impact')return cue.at;
+    if(cue.kind!=='impact'&&cue.kind!=='founder')return cue.at;
     const attack=cues.findLast(c=>c.kind==='attack'&&c.side!==cue.side&&c.at<=cue.at&&cue.at-c.at<=80);
     if(!attack)return cue.at;
     return godotAttackContact(attack,input.player.name,input.playerForm);

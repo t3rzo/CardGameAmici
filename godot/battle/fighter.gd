@@ -29,6 +29,11 @@ func configure(info: Dictionary) -> void:
 	_layout_bounds = Vector2(bounds[0],bounds[1])
 	sprite.scale = Vector2.ONE * float(info.get("texture_scale",1.0))
 	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR if info.get("smooth",false) else CanvasItem.TEXTURE_FILTER_NEAREST
+	sprite.material = null
+	if info.get("powered_material",false):
+		var powered := ShaderMaterial.new()
+		powered.shader = preload("res://battle/original_powered.gdshader")
+		sprite.material = powered
 	var texture: Texture2D = load(info.texture)
 	for kind in _animations:
 		var action_texture: Texture2D = load(_animations[kind].texture) if _animations[kind].has("texture") else texture

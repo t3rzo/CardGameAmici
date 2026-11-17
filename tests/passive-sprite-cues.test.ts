@@ -3,6 +3,18 @@ import {test} from 'node:test';
 import {createMichelePassives,resolveMicheleAttack,type MichelePassives} from '../lib/game/michele-passives';
 import {GODOT_ACTION_MS,selectGodotSnapshot,type LiveBattleInput} from '../lib/godot-battle';
 
+test('Fondatore pose follows the enemy contact and expires from the snapshot',()=>{
+  const input:LiveBattleInput={
+    player:{name:'Michele Castaldo',hp:1,maxHp:155,attack:30,defense:20,speed:60},
+    enemy:{name:'Matteo Iazzetta',hp:200,maxHp:260,attack:61,defense:30,speed:44},
+    playerForm:'charging',phase:'normal',turn:0,luck:0,skill:{name:'',cooldown:0},paused:false,outcome:'',
+    cues:[{id:1,kind:'attack',side:'enemy',at:0,duration:350},{id:2,kind:'founder',side:'player',at:0,duration:900}],
+  };
+  assert.deepEqual(selectGodotSnapshot(input,900).cues.find(cue=>cue.kind==='founder'),
+    {id:2,kind:'founder',side:'player',at:880,duration:900});
+  assert.equal(selectGodotSnapshot(input,1781).cues.some(cue=>cue.kind==='founder'),false);
+});
+
 test('Il terzo presentation survives snapshots only on the resolved third direct hit, in either form',()=>{
   for(const form of ['base','ssj3'] as const){
     let state:MichelePassives={...createMichelePassives('Michele Castaldo')!,form};

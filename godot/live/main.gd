@@ -29,6 +29,7 @@ var _blast: Sprite2D
 var _beam: Sprite2D
 var _beam_tail: Sprite2D
 var _effect_textures: Dictionary = {}
+var _founder_cue: Dictionary = {}
 var _duo_fx: Node2D
 var _motion_fx: Node2D
 var _response_seen: Dictionary = {}
@@ -38,6 +39,7 @@ func _ready() -> void:
 	_meta = JSON.parse_string(FileAccess.get_file_as_string("res://assets/battle/manifest.json"))
 	preload("res://battle/illustrated_duo.gd").apply_to(_meta)
 	preload("res://battle/illustrated_cast.gd").apply_to(_meta)
+	preload("res://battle/illustrated_michele.gd").apply_to(_meta)
 	_arena = Arena.instantiate()
 	add_child(_arena)
 	fighters = {"player":_arena.get_node("Player"),"enemy":_arena.get_node("Enemy")}
@@ -55,8 +57,11 @@ func _ready() -> void:
 			textures.append(atlas)
 		_effect_textures[effect_name] = textures
 	_aura = _effect_sprite(0)
+	_aura.offset = -Vector2(256,256)
 	_arena.move_child(_aura,_arena.get_node("Player").get_index())
 	_blast = _effect_sprite(2)
+	var origin: Array = _meta.effects.ki_blast.origin
+	_blast.offset = -Vector2(origin[0],origin[1])
 	_beam = _effect_sprite(2)
 	_beam_tail = _effect_sprite(2)
 	_title = _label(40)
@@ -79,7 +84,7 @@ func _ready() -> void:
 
 func _effect_sprite(layer: int) -> Sprite2D:
 	var effect := Sprite2D.new()
-	effect.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	effect.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	effect.centered = false
 	effect.offset = Vector2(-100,-90)
 	effect.z_index = layer
@@ -137,9 +142,9 @@ func accept_packet(packet: Dictionary) -> bool:
 		for key in ["id","at","duration"]:
 			var number = cue.get(key)
 			if not (number is int or number is float) or not is_finite(float(number)) or number < 0: return false
-		if not cue.get("kind") in ["attack","skill","impact","transformation","dice","hit","crit","regen","domain","slot","jackpot","coin","death","pulse"]: return false
-		if cue.kind in ["attack","skill","impact","transformation"] and not cue.get("side") in ["player","enemy"]: return false
-		if cue.kind == "transformation" and (not is_michele or cue.side != "player"): return false
+		if not cue.get("kind") in ["attack","skill","impact","transformation","founder","dice","hit","crit","regen","domain","slot","jackpot","coin","death","pulse"]: return false
+		if cue.kind in ["attack","skill","impact","transformation","founder"] and not cue.get("side") in ["player","enemy"]: return false
+		if cue.kind in ["transformation","founder"] and (not is_michele or cue.side != "player"): return false
 		if cue.has("passive"):
 			if not cue.passive is String: return false
 			if cue.passive != "michele-il-terzo" or not is_michele or cue.kind != "attack" or cue.side != "player": return false
@@ -205,6 +210,7 @@ func _start_cues() -> void:
 				fighters[side].begin_attack()
 				_attack = cue.duplicate()
 		elif cue.kind == "impact" and not (side == "player" and form == "charging"): _pose_cues[side] = cue.duplicate()
+		elif cue.kind == "founder": _founder_cue = cue.duplicate()
 		elif cue.kind == "death":
 			_pose_cues.erase("player")
 			fighters.player.play_action("defeat",{})
@@ -226,9 +232,18 @@ func _start_responses() -> void:
 
 func _show_kamehameha(progress: float) -> void:
 	var info: Dictionary = _meta.effects.kamehameha
-	var frame: Texture2D = _effect_textures.kamehameha[mini(int(progress*24),23)]
+	var count: int = _effect_textures.kamehameha.size()
+	var frame: Texture2D = _effect_textures.kamehameha[mini(int(progress*count),count-1)]
 	_beam.texture = frame
 	_beam.offset = -Vector2(info.origin[0],info.origin[1])
+	if info.get("kind","") == "pressure-ripple":
+		var start: Vector2 = _homes.player+Vector2(152,-290)*fighters.player.scale
+		var end: Vector2 = _homes.enemy+Vector2(0,-85)*fighters.enemy.scale
+		_beam.position = start.lerp(end,smoothstep(0.27,0.50,progress))
+		_beam.rotation = 0
+		_beam.scale = fighters.player.scale*0.7
+		_beam.visible = progress >= 0.18 and progress < 0.9
+		return
 	# One presentation clock drives the hip charge, palm release and recovery.
 	# It consumes the host's activation cue; it never counts hits or inflicts damage.
 	var release := smoothstep(10.0/24.0,12.0/24.0,progress)
@@ -314,8 +329,22 @@ func _draw_cues() -> void:
 			var t := elapsed/maxf(1,float(pose.duration))
 			var progress := 0.5*clampf((t-0.4)/0.15,0,1) if t<0.55 else 0.5 if t<0.585 else 0.5+0.499*clampf((t-0.585)/0.115,0,1)
 			elapsed = progress*float(pose.duration)
+		elif pose.kind == "attack" and not pose.has("passive") and side=="player" and _player_key=="michele_ss3":
+			var t := elapsed/maxf(1,float(pose.duration))
+			var progress := lerpf(0,7.0/24.0,clampf(t/0.28,0,1)) if t<0.28 else lerpf(7.0/24.0,14.0/24.0,clampf((t-0.28)/0.54,0,1)) if t<0.82 else lerpf(14.0/24.0,0.999,clampf((t-0.82)/0.18,0,1))
+			elapsed = progress*float(pose.duration)
 		# Hit frame0 is the unchanged guard; show the first visible flinch at contact.
-		fighters[side].sample_action(action,elapsed,float(pose.duration),1 if pose.kind=="impact" else 0)
+		var profile: Dictionary = _meta.fighters[_player_key if side=="player" else _enemy_key]
+		var hit_start: int = profile.get("hit_start_frame",1)
+		fighters[side].sample_action(action,elapsed,float(pose.duration),hit_start if pose.kind=="impact" else 0)
+	if not _founder_cue.is_empty():
+		var elapsed: float = _now-float(_founder_cue.at)
+		if _outcome.is_empty() and _player_key.begins_with("michele") and elapsed>=0 and elapsed<float(_founder_cue.duration):
+			fighters.player.sample_action("founder",elapsed,float(_founder_cue.duration))
+			_badge.text = "FONDATORE · 1 HP"
+		else:
+			_founder_cue = {}
+			if _outcome.is_empty() and not _pose_cues.has("player"): fighters.player.finish_sampled_action()
 	for side in _homes:
 		if _is_defeated(side): continue
 		fighters[side].position = _homes[side]
@@ -347,14 +376,16 @@ func _draw_cues() -> void:
 					_duo_fx.present({"kind":"impact","origin":_duo_fx.to_local(fighters.player.strike_origin()),"member":fighters.player._active_member,"strength":1.0-(t-0.55)/0.15,"size":clampf(fighters.player.scale.x,0.6,1.4),"reduced":snapshot.get("reducedEffects",false)})
 			elif t >= 0.28:
 				var progress := clampf((t-0.28)/0.72,0,0.999)
-				_blast.texture = _effect_textures.ki_blast[mini(int(progress*24),23)]
+				var count: int = _effect_textures.ki_blast.size()
+				var frame_progress := lerpf(2.0/count,6.0/count,clampf(progress/0.73,0,1)) if progress<=0.73 else lerpf(6.0/count,0.999,clampf((progress-0.73)/0.27,0,1))
+				_blast.texture = _effect_textures.ki_blast[mini(int(frame_progress*count),count-1)]
 				_blast.scale = fighters.player.scale
-				var start: Vector2 = _homes.player + Vector2(45,-96)*fighters.player.scale
+				var start: Vector2 = _homes.player + Vector2(152,-290)*fighters.player.scale
 				var end: Vector2 = _homes.enemy + Vector2(0,-85)*fighters.enemy.scale
 				_blast.position = start.lerp(end,smoothstep(0.05,0.73,progress))
 				_blast.show()
 	if ranged and _outcome.is_empty():
-		_show_aura(10+int(_now/120.0)%6,0.32)
+		_show_aura(int(_now/120.0)%_effect_textures.transformation_aura.size(),0.32)
 	if _player_key == "ugo" and snapshot.phase == "jackpot" and _outcome.is_empty() and _duo_fx.frame.is_empty():
 		_duo_fx.present({"kind":"jackpot","extent":_arena.size,"elapsed":_now/1000.0,"reduced":snapshot.get("reducedEffects",false)})
 	for cue in snapshot.cues:
@@ -363,8 +394,9 @@ func _draw_cues() -> void:
 		match str(cue.kind):
 			"transformation":
 				if snapshot.get("playerForm","base") == "charging" and _outcome.is_empty():
-					_show_aura(mini(int(elapsed/maxf(1,float(cue.duration))*24),23),1.0)
-					_title.text = "SUPER SAIYAN 3" if elapsed >= float(cue.duration)*0.72 else ""
+					var count: int = _effect_textures.transformation_aura.size()
+					_show_aura(mini(int(elapsed/maxf(1,float(cue.duration))*count),count-1),1.0)
+					_title.text = "RISVEGLIO" if elapsed >= float(cue.duration)*0.72 else ""
 			"domain":
 				_title.text = "DOMAIN\nEXPANSION" if elapsed>=1250 else "DOMAIN" if elapsed>=600 else ""
 				if _player_key == "ugo" and _outcome.is_empty():
@@ -381,7 +413,7 @@ func _draw_cues() -> void:
 func _show_aura(index: int, opacity: float) -> void:
 	_aura.texture = _effect_textures.transformation_aura[index]
 	_aura.scale = fighters.player.scale * 1.05
-	_aura.position = _homes.player + Vector2(0,-78)*fighters.player.scale
+	_aura.position = _homes.player + Vector2(0,-78)*float(_meta.michele_original.coordinate_scale)*fighters.player.scale
 	_aura.modulate.a = opacity
 	_aura.show()
 

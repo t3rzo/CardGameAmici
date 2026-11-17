@@ -224,7 +224,7 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry, transformati
     if (ugoClock.current) ugoClock.current.schedule(fn, ms);
     else timers.current.push(window.setTimeout(fn, ms));
   };
-  function emitLive(kind:'attack'|'skill'|'impact'|'transformation',side:'player'|'enemy',duration=350,passive?:'michele-il-terzo') {
+  function emitLive(kind:'attack'|'skill'|'impact'|'transformation'|'founder',side:'player'|'enemy',duration=350,passive?:'michele-il-terzo') {
     if (!ugoClock.current || b.current.over) return;
     liveCues.current.push({id:++seq.current,kind,side,at:ugoClock.current.now(),duration,...(passive?{passive}:{})});
     if(liveCues.current.length>24)liveCues.current.shift();
@@ -670,7 +670,7 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry, transformati
     hit('player');
     popup('player', `-${dmg}`, 'normal');
     addLog(`👾 ${enemy.nome} ti infligge ${dmg} danni!`);
-    if (response.founderActivated) {feedback('founder','Fondatore · resiste a 1 HP');addLog('Fondatore: resisti al colpo letale con 1 HP. Carica consumata.');}
+    if (response.founderActivated) {emitLive('founder','player',900);feedback('founder','Fondatore · resiste a 1 HP');addLog('Fondatore: resisti al colpo letale con 1 HP. Carica consumata.');}
     if (shield && !remainingShield) addLog('🛡️ Scudo terminato.');
     if (response.reflected > 0) {
       popup('enemy', `-${response.reflected}`, 'normal');
@@ -694,7 +694,7 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry, transformati
       b.current.playerTurn = false;
       combatAudio.current?.stop();
       transformationAudio.current?.play();
-      addLog('Il ki si risveglia… trasformazione in Super Saiyan 3!');
+      addLog('Michele ritrova la sua forza… Risveglio!');
       later(() => {
         if (b.current.over || !b.current.transforming) return;
         const transformed = completeMicheleTransformation(b.current.passives, b.current.playerHp, player.health);
@@ -703,7 +703,7 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry, transformati
         b.current.transforming = false;
         transformationAudio.current?.stop();
         popup('player', `+${transformed.healed}`, 'heal');
-        addLog(`Super Saiyan 3: +${transformed.healed} HP, attacco +66%, difesa +33% fino alla fine dello scontro.`);
+        addLog(`Risveglio: +${transformed.healed} HP, attacco +66%, difesa +33% fino alla fine dello scontro.`);
         beginPlayerTurn();
         render();
       }, TRANSFORMATION_MS);
@@ -1010,10 +1010,10 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry, transformati
               {transformed && !liveActive && <MicheleKiAura />}
               {canineForm && <CanineAura />}
             <div className="rs-fighter-card">
-              <div className="rs-fighter-portrait"><SafeImg src={canineForm ? ANTONIO_IMAGE : transformed ? SSJ3_IMAGE : imageUrl(name)} alt={canineForm ? `${name} — Rinforzi canini` : transformed ? `${name} — Super Saiyan 3` : name} fetchPriority="high" /></div>
+              <div className="rs-fighter-portrait"><SafeImg src={canineForm ? ANTONIO_IMAGE : transformed ? SSJ3_IMAGE : imageUrl(name)} alt={canineForm ? `${name} — Rinforzi canini` : transformed ? `${name} — Risveglio` : name} fetchPriority="high" /></div>
               {allyCard && !canineForm && <CardAura card={allyCard} />}
               <div className="rs-fighter-edition"><Glyph name="star" size={14} /><span>{allyCard ? rarityPresentation(allyCard).label : 'Il tuo alleato'}</span></div>
-              <div className="rs-fighter-copy"><h2>{name}{canineForm && <small className="rs-canine-form">Rinforzi canini</small>}{transformed && <small className="rs-ssj3-form">Super Saiyan 3</small>}</h2><HealthBar name={name} current={playerHp} max={player.health} percent={pp} /></div>
+              <div className="rs-fighter-copy"><h2>{name}{canineForm && <small className="rs-canine-form">Rinforzi canini</small>}{transformed && <small className="rs-ssj3-form">Risveglio</small>}</h2><HealthBar name={name} current={playerHp} max={player.health} percent={pp} /></div>
               <span className="rs-hit-spark" aria-hidden="true" />
             </div>
             </div>

@@ -10,13 +10,13 @@ import { createMichelePassives } from '../lib/game/michele-passives';
 import {createRosterPassives,resolveRosterAttack} from '../lib/game/roster-passives';
 
 test('catalogo: tutte le carte hanno passive esplicite senza ereditare il kit Michele', () => {
-  assert.deepEqual(characterPassives('Michele Castaldo').map(p => p.name), ['Il Terzo', 'Fondatore', 'Super Saiyan 3']);
+  assert.deepEqual(characterPassives('Michele Castaldo').map(p => p.name), ['Il Terzo', 'Fondatore', 'Risveglio']);
   assert.deepEqual(characterPassives('Michele e Bruno').map(p => p.name), ['Leggera Brezza Amichevole', 'Compiti da svolgere']);
   for (const card of CARDS.filter(c => !['Michele Castaldo', 'Michele e Bruno', 'Stepan e Cesarini', 'Antonio Marino', 'Ugo e Cesarini'].includes(c.name))) {
     assert.equal(characterPassives(card.name).length, 2);
     const html = renderToStaticMarkup(createElement(CharacterPassivesPanel, { name: card.name }));
     assert.match(html, /Passive/); assert.doesNotMatch(html, /non sono ancora state definite/);
-    assert.doesNotMatch(html, /Il Terzo|Super Saiyan 3/);
+    assert.doesNotMatch(html, /Il Terzo|Risveglio/);
   }
 });
 test('new roster live progress updates from encounter state and never leaks into collection descriptions',()=>{

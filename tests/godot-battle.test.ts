@@ -8,6 +8,16 @@ const input: LiveBattleInput = {
   phase:'normal',turn:6,luck:75,skill:{name:'Scudo',cooldown:2},paused:false,outcome:'',
   cues:[{id:1,kind:'coin',at:100,duration:450,heads:true},{id:2,kind:'slot',at:0,duration:3000,reels:[5,5,5]}],
 };
+
+test('duo passive responses receive only the authoritative result after the final reel stops',()=>{
+  const source:LiveBattleInput={...input,cues:[{id:70,kind:'slot',at:0,duration:3000,reels:[5,5,5],result:'jackpot'}]};
+  const before=structuredClone(source);
+  assert.equal(selectGodotSnapshot(source,2699).cues[0].result,undefined);
+  assert.equal(selectGodotSnapshot(source,2700).cues[0].result,'jackpot');
+  const other={...source,player:{...source.player,name:'Michele Castaldo'}};
+  assert.equal(selectGodotSnapshot(other,2700).cues[0].result,undefined);
+  assert.deepEqual(source,before);
+});
 test('defender reacts at contact, including ranged releases and the finishing blow',()=>{
   for(const [name,form,passive,contact] of [
     ['Ugo e Cesarini','base',undefined,880],

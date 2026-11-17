@@ -13,3 +13,9 @@ next-env.d.ts
 /godot/.godot/
 /godot/build/
 /godot/assets/battle/work/
+
+# Reproducible intermediate frames and native capture scratch for the duo.
+/art/higgsfield-duo/decoded/
+/art/higgsfield-duo/*.avi
+/art/illustrated-cast/**/decoded/
+/tools/godot/__pycache__/

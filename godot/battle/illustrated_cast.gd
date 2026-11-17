@@ -1,0 +1,25 @@
+extends RefCounted
+## Each body owns its pose/contact and movement profile. Game rules stay on host.
+const PROFILES := {
+	"mario":{"bounds":[-64.0,59.5],"contact":11,"hand":[-62.5,-100.0],"color":"a9c6de"},
+	"matteo":{"bounds":[-64.0,64.0],"contact":11,"hand":[-60.0,-100.0],"color":"b8a58a"}
+}
+
+static func apply_to(metadata: Dictionary) -> void:
+	var source: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/illustrated-cast/manifest.json"))
+	for member in source.fighters:
+		if not PROFILES.has(member): continue
+		var settings: Dictionary = PROFILES[member]
+		var profile: Dictionary = source.fighters[member].duplicate(true)
+		profile.base_height = 128
+		profile.texture_scale = 0.5
+		profile.smooth = true
+		profile.layout_bounds = settings.bounds
+		profile.animations.attack.contact_frame = settings.contact
+		profile.animations.attack.hand = settings.hand
+		profile.animations.attack.reach = absf(settings.hand[0])
+		profile.locomotion = {"mode":"burst","color":settings.color}
+		profile.animations.idle.fps = 10
+		profile.animations.skill.fps = 10
+		profile.idle_cycle = ["idle","skill"]
+		metadata.fighters[member] = profile

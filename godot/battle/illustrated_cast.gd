@@ -7,6 +7,8 @@ const PROFILES := {
 
 static func apply_to(metadata: Dictionary) -> void:
 	var source: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/illustrated-cast/manifest.json"))
+	var matteo: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/illustrated-cast/matteo.json"))
+	source.fighters.merge(matteo.fighters)
 	for member in source.fighters:
 		if not PROFILES.has(member): continue
 		var settings: Dictionary = PROFILES[member]

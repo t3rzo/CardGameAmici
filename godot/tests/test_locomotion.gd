@@ -22,7 +22,12 @@ func run(tree: SceneTree) -> Array[String]:
 	if fighter.sprite.texture.region != Rect2(info.animations.advance.frames[-1].region[0],info.animations.advance.frames[-1].region[1],info.animations.advance.frames[-1].region[2],info.animations.advance.frames[-1].region[3]): failures.append("A burst must finish at its last frame instead of looping at full distance")
 	fighter.configure(metadata.fighters.ugo)
 	fighter.sample_locomotion(135,100,true)
-	if fighter._kind != "run" or not fighter.sprite.flip_h: failures.append("Legacy locomotion must remain compatible until its own replacement is ready")
+	if fighter._kind == "run" or fighter.sprite.flip_h: failures.append("A stored legacy loop must not play by default")
+	var exception: Dictionary = metadata.fighters.ugo.duplicate(true)
+	exception.locomotion = {"mode":"cycle"}
+	fighter.configure(exception)
+	fighter.sample_locomotion(135,100,true)
+	if fighter._kind != "run" or not fighter.sprite.flip_h: failures.append("An explicitly selected cycle must remain available as a per-actor exception")
 	info.idle_cycle = ["idle","mannerism"]
 	info.animations.mannerism = info.animations.hit.duplicate(true)
 	fighter.configure(info)

@@ -110,7 +110,8 @@ func sample_locomotion(distance: float, total_distance: float, returning: bool) 
 		var ratio := distance/maxf(1,total_distance)
 		companion.sample_locomotion(distance+72*ratio,total_distance+72,returning)
 		return
-	if _locomotion.get("mode") == "burst" and _animations.has("advance"):
+	if _locomotion.get("mode","burst") != "cycle":
+		if not _animations.has("advance"): return
 		var progress := clampf(distance/maxf(1,total_distance)-(1.0 if returning else 0.0),0,1)
 		var action := "retreat" if returning and _animations.has("retreat") else "advance"
 		# A single grounded step follows travel and keeps the guard toward the enemy.

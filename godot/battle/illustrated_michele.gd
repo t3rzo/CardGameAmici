@@ -11,6 +11,8 @@ static func apply_to(metadata: Dictionary) -> void:
 		profile.smooth = profile.texture_filter == "linear"
 		profile.layout_bounds = [-128.0,152.0]
 		profile.animations.attack.reach = profile.contact_reach
+		profile.locomotion = {"mode":"burst","color":"a4d2ca"}
+		profile.animations.advance = source.advance
 		metadata.fighters[FORMS[form]] = profile
 	for effect in EFFECTS:
 		metadata.effects[effect] = source.effects[EFFECTS[effect]]

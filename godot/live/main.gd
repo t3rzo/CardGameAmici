@@ -369,7 +369,7 @@ func _draw_cues() -> void:
 					var total: float = _homes[side].distance_to(end)/fighters[side].scale.x
 					fighters[side].sample_locomotion((2.0-amount if t>0.70 else amount)*total,total,t>0.70)
 					var actor: Node2D = fighters[side].active_actor()
-					if actor._locomotion.get("mode") == "burst":
+					if actor._locomotion.get("mode","burst") == "burst" and actor._animations.has("advance"):
 						var direction := signf(end.x-_homes[side].x)*(-1.0 if t>0.70 else 1.0)
 						_motion_fx.present(actor,direction,recovery if t>0.70 else approach,snapshot.get("reducedEffects",false))
 				if side == "player" and _player_key == "ugo" and t >= 0.55 and t < 0.70:

@@ -1,5 +1,7 @@
 # Standard sprite del combattimento
 
+**Locomozione predefinita: Mario Postongino.** Un solo scatto breve con abbassamento, spinta, appoggio prima del contatto e ritorno in guardia, campionato dalla distanza effettiva. Il personaggio resta rivolto all'avversario al rientro. Niente loop di corsa usato come ripiego; una movenza diversa si abilita solo se richiesta dall'utente. Matteo conserva i propri scatti irregolari e la ritirata dedicata; Ugo e Cesarini mantengono due pose indipendenti. Le fasi d'impatto e i tempi del gioco non cambiano.
+
 ## Lotto illustrato Higgsfield — richiesta 2026-11-17
 
 Ugo e Cesarini è **un'unica carta con due corpi alleati**, mai due avversari: un turno, HP e passive condivisi; attacchi normali alternati e attivazione/sconfitta con entrambi i corpi. Il renderer di produzione già segue questa struttura e non va separato in due carte.

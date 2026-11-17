@@ -27,6 +27,40 @@ func run(tree: SceneTree) -> Array[String]:
 	scene.accept_packet(packet)
 	if scene.fighters.enemy._kind != "defeat" or scene.snapshot.enemy.hp != 0: failures.append("Mario's defeat must preserve the host outcome")
 	if not scene._motion_fx.frame.is_empty(): failures.append("Movement traces must clear at the resolved outcome")
+	packet.revision += 1
+	s.enemy.name = "Matteo Iazzetta"
+	s.enemy.hp = 150
+	s.outcome = ""
+	s.nowMs = 320
+	s.cues = [{"id":2,"kind":"attack","side":"enemy","at":0,"duration":1600}]
+	if not scene.accept_packet(packet): failures.append("Matteo's live combat packet must be accepted")
+	if scene.fighters.enemy._kind != "advance" or not scene.fighters.enemy.sprite.texture.atlas.resource_path.ends_with("/matteo-advance.png"):
+		failures.append("Matteo must use his own illustrated approach rather than the legacy running loop")
+	scene._now = 1300
+	scene._draw_cues()
+	if scene.fighters.enemy._kind != "retreat" or scene.fighters.enemy.sprite.flip_h:
+		failures.append("Matteo must keep his dedicated backward movement and face his opponent")
+	packet.revision += 1
+	s.player.name = "Michele Castaldo"
+	s.playerForm = "base"
+	s.nowMs = 320
+	s.cues = [{"id":3,"kind":"attack","side":"player","at":0,"duration":1600}]
+	if not scene.accept_packet(packet): failures.append("Michele's live combat packet must be accepted")
+	if scene.fighters.player._kind != "advance" or not scene.fighters.player.sprite.texture.atlas.resource_path.ends_with("/advance.png"):
+		failures.append("Michele must advance with his own burst atlas without cycling the old footwork")
+	scene._now = 880
+	scene._draw_cues()
+	var contact_end: Vector2 = scene._homes.enemy - Vector2(scene.fighters.player.strike_reach()*scene.fighters.player.scale.x,0)
+	if scene.fighters.player.position.distance_to(contact_end) > 0.01:
+		failures.append("Michele must reach the target rather than show an attack from his home position")
+	scene._now = 1300
+	scene._draw_cues()
+	if scene.fighters.player._kind != "advance" or scene.fighters.player.sprite.flip_h:
+		failures.append("Michele must backstep without reusing his old sideways run")
+	scene._now = 1600
+	scene._draw_cues()
+	if scene.fighters.player.position != scene._homes.player or scene.fighters.player._kind != "idle":
+		failures.append("Michele must return to his original position and guard after the attack")
 	scene.queue_free()
 	await tree.process_frame
 	return failures

@@ -1,5 +1,5 @@
 {
-  "runtime": "f647c31c1f73d9dd",
+  "runtime": "0f98b6d22a90418a",
   "initial": {
     "player": 100,
     "enemy": 1000,
@@ -24,7 +24,7 @@
     {
       "id": 40,
       "result": "jackpot",
-      "elapsed": 2703.399999999907
+      "elapsed": 2750.4000000003725
     }
   ],
   "mobile": {

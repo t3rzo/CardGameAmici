@@ -14,12 +14,21 @@ var companion: Node2D
 var _active_member := 0
 var _next_member := 0
 var _shadow_drop := 0.0
+var _layout_bounds := Vector2(-64,64)
+var _locomotion: Dictionary = {}
+var _idle_cycle: Array = []
 @onready var sprite: Sprite2D = $Sprite
 
 func configure(info: Dictionary) -> void:
 	_textures.clear()
 	_base_height = float(info.base_height)
 	_animations = info.animations
+	_locomotion = info.get("locomotion",{}).duplicate(true)
+	_idle_cycle = info.get("idle_cycle",[]).duplicate()
+	var bounds: Array = info.get("layout_bounds",[-64.0,64.0])
+	_layout_bounds = Vector2(bounds[0],bounds[1])
+	sprite.scale = Vector2.ONE * float(info.get("texture_scale",1.0))
+	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR if info.get("smooth",false) else CanvasItem.TEXTURE_FILTER_NEAREST
 	var texture: Texture2D = load(info.texture)
 	for kind in _animations:
 		var action_texture: Texture2D = load(_animations[kind].texture) if _animations[kind].has("texture") else texture
@@ -74,11 +83,38 @@ func apply_travel(home: Vector2, amount: float) -> void:
 func contact_offset() -> Vector2:
 	return Vector2(36*scale.x,0) if companion != null else Vector2.ZERO
 
+func horizontal_bounds() -> Vector2:
+	if companion == null: return _layout_bounds
+	var partner_bounds: Vector2 = companion.horizontal_bounds()
+	return Vector2(minf(_layout_bounds.x+36,partner_bounds.x-36),maxf(_layout_bounds.y+36,partner_bounds.y-36))
+
+func active_actor() -> Node2D:
+	return companion if companion != null and _active_member == 1 else self
+
+func strike_reach() -> float:
+	return float(active_actor()._animations.get("attack",{}).get("reach",70.0))
+
+func strike_origin() -> Vector2:
+	var actor := active_actor()
+	var point: Array = actor._animations.get("attack",{}).get("hand",[70.0,-86.0])
+	return actor.sprite.global_position+Vector2(point[0],point[1])*scale
+
 # Distance drives footfalls, so slowing the approach cannot make the feet skate.
 func sample_locomotion(distance: float, total_distance: float, returning: bool) -> void:
 	if companion != null and _active_member == 1:
 		var ratio := distance/maxf(1,total_distance)
 		companion.sample_locomotion(distance+72*ratio,total_distance+72,returning)
+		return
+	if _locomotion.get("mode") == "burst" and _animations.has("advance"):
+		var progress := clampf(distance/maxf(1,total_distance)-(1.0 if returning else 0.0),0,1)
+		var action := "retreat" if returning and _animations.has("retreat") else "advance"
+		# A single grounded step follows travel and keeps the guard toward the enemy.
+		if returning and action == "advance": progress = 1.0-progress
+		_host_sampled = true
+		_kind = action
+		_finished = false
+		var frames: Array = _animations[action].frames
+		_render(mini(int(progress*frames.size()),frames.size()-1))
 		return
 	if not _animations.has("run"): return
 	var animation: Dictionary = _animations.run
@@ -112,6 +148,9 @@ func play_action(kind: String, _payload: Dictionary) -> void:
 func play_action_at(kind: String, elapsed_ms: float) -> void:
 	play_action(kind,{})
 	_elapsed = maxf(0,elapsed_ms)/1000.0
+	if _sample_idle_cycle():
+		if companion != null: companion.play_action_at(kind,elapsed_ms)
+		return
 	var animation: Dictionary = _animations[_kind]
 	var index := int(floorf(_elapsed*float(animation.fps)))
 	if animation.loop: index %= animation.frames.size()
@@ -136,6 +175,9 @@ func sample_action(kind: String, elapsed_ms: float, duration_ms: float, first_fr
 	_finished = false
 	var animation: Dictionary = _animations[kind]
 	var progress := clampf(elapsed_ms / duration_ms, 0, 1)
+	if kind == "attack" and animation.has("contact_frame"):
+		var contact: float = (float(animation.contact_frame)+0.1)/animation.frames.size()
+		progress = lerpf(0,contact,progress*2) if progress <= 0.5 else lerpf(contact,0.999,(progress-0.5)*2)
 	var start := clampi(first_frame,0,animation.frames.size()-1)
 	_render(mini(start+int(floorf(progress * (animation.frames.size()-start))), animation.frames.size()-1))
 
@@ -143,11 +185,28 @@ func finish_sampled_action() -> void:
 	if companion != null: companion.finish_sampled_action()
 	if _host_sampled: play_action("idle", {})
 
-func _render(index: int) -> void:
-	if not _textures.has(_kind): return
+func _sample_idle_cycle() -> bool:
+	if _kind != "idle" or _idle_cycle.is_empty(): return false
+	var duration := 0.0
+	for action in _idle_cycle:
+		if not _animations.has(action): return false
+		duration += _animations[action].frames.size()/float(_animations[action].fps)
+	var phase := fposmod(_elapsed,maxf(0.001,duration))
+	for action in _idle_cycle:
+		var info: Dictionary = _animations[action]
+		var length: float = info.frames.size()/float(info.fps)
+		if phase < length:
+			_render(mini(int(phase*info.fps),info.frames.size()-1),action)
+			return true
+		phase -= length
+	return false
+
+func _render(index: int, action_override: String = "") -> void:
+	var action := _kind if action_override.is_empty() else action_override
+	if not _textures.has(action): return
 	sprite.flip_h = false
-	sprite.texture = _textures[_kind][index]
-	var offset_data: Array = _animations[_kind].frames[index].offset
+	sprite.texture = _textures[action][index]
+	var offset_data: Array = _animations[action].frames[index].offset
 	sprite.offset = Vector2(offset_data[0], offset_data[1])
 
 func _process(delta: float) -> void:
@@ -156,6 +215,7 @@ func _process(delta: float) -> void:
 		companion.playback_speed = playback_speed
 	if suspended or _host_sampled or _animations.is_empty() or _finished: return
 	_elapsed += minf(delta, 0.1) * playback_speed
+	if _sample_idle_cycle(): return
 	var animation: Dictionary = _animations[_kind]
 	var index := int(floorf(_elapsed * float(animation.fps)))
 	if animation.loop:

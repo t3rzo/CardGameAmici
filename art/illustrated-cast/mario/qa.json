@@ -1,0 +1,68 @@
+{
+  "status": "needs-user-visual-review",
+  "actors": {
+    "mario": {
+      "scale": 0.2800875273522976,
+      "source_root": [
+        480.0,
+        934
+      ],
+      "actions": {
+        "idle": {
+          "status": "extracted",
+          "frames": 24,
+          "empty": 0,
+          "edge_contacts": 0,
+          "unique_frames": 24,
+          "guard_boundaries": false,
+          "guard_difference": 2.32205078125
+        },
+        "attack": {
+          "status": "extracted",
+          "frames": 24,
+          "empty": 0,
+          "edge_contacts": 0,
+          "unique_frames": 23,
+          "guard_boundaries": true,
+          "guard_difference": 0.0
+        },
+        "skill": {
+          "status": "extracted",
+          "frames": 24,
+          "empty": 0,
+          "edge_contacts": 0,
+          "unique_frames": 24,
+          "guard_boundaries": false,
+          "guard_difference": 2.52956298828125
+        },
+        "hit": {
+          "status": "extracted",
+          "frames": 24,
+          "empty": 0,
+          "edge_contacts": 0,
+          "unique_frames": 23,
+          "guard_boundaries": true,
+          "guard_difference": 0.0
+        },
+        "advance": {
+          "status": "extracted",
+          "frames": 24,
+          "empty": 0,
+          "edge_contacts": 0,
+          "unique_frames": 23,
+          "guard_boundaries": true,
+          "guard_difference": 0.0
+        },
+        "defeat": {
+          "status": "extracted",
+          "frames": 24,
+          "empty": 0,
+          "edge_contacts": 0,
+          "unique_frames": 24,
+          "guard_boundaries": false,
+          "guard_difference": 31.527666015625
+        }
+      }
+    }
+  }
+}

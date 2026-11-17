@@ -1,0 +1,144 @@
+{
+  "pipeline_version": 1,
+  "source": {
+    "path": "C:\\Users\\giuse\\Desktop\\michelino\\CardGameAmici\\art\\higgsfield-duo\\sources\\duo-locomotion.mp4",
+    "sha256": "6bac6abcb43463c7dd3511a562858a13c2fdeb996a7d09413d122462e2bed9fa",
+    "size": [
+      1280,
+      720
+    ],
+    "fps": 24.0,
+    "duration": 12.04
+  },
+  "segment_seconds": 4,
+  "actors": {
+    "ugo": {
+      "idle_sha256": "499d90c84ada66cd33d41cd91e0efb7656fe9b364842ffb786dda0963ab32664",
+      "calibration": {
+        "crop": [
+          0,
+          0,
+          640,
+          720
+        ],
+        "source_bounds": [
+          164,
+          102,
+          450,
+          640
+        ],
+        "idle_bounds": [
+          272,
+          142,
+          644,
+          872
+        ],
+        "source_root": [
+          320.0,
+          640
+        ],
+        "idle_root": [
+          480.0,
+          872
+        ],
+        "scale": 1.3568773234200744,
+        "scaled_size": [
+          868,
+          977
+        ],
+        "offset": [
+          46,
+          4
+        ],
+        "target_size": [
+          960,
+          960
+        ]
+      },
+      "outputs": {
+        "walk": {
+          "path": "C:\\Users\\giuse\\Desktop\\michelino\\CardGameAmici\\art\\higgsfield-duo\\sources\\ugo-walk.mp4",
+          "sha256": "70fa9ac8b460205735824648cff475e3a1c2f60a45a8f31ddb50b6d76ea1f170",
+          "start": 0,
+          "duration": 4
+        },
+        "advance": {
+          "path": "C:\\Users\\giuse\\Desktop\\michelino\\CardGameAmici\\art\\higgsfield-duo\\sources\\ugo-advance.mp4",
+          "sha256": "9b8fa0252c995d3f5cc503887c53cd1b3e3ed9946f03fdb373115b9fabc01094",
+          "start": 4,
+          "duration": 4
+        },
+        "retreat": {
+          "path": "C:\\Users\\giuse\\Desktop\\michelino\\CardGameAmici\\art\\higgsfield-duo\\sources\\ugo-retreat.mp4",
+          "sha256": "175b7421935f04f50ea7eff60f723f2bbd11063dce06253efc8705d190aa352c",
+          "start": 8,
+          "duration": 4
+        }
+      }
+    },
+    "cesarini": {
+      "idle_sha256": "7c7b2d1a6455f2509e1b9f2ead8c38e99f3571ba7f5457ca440a2b74ac67b991",
+      "calibration": {
+        "crop": [
+          640,
+          0,
+          640,
+          720
+        ],
+        "source_bounds": [
+          180,
+          100,
+          554,
+          642
+        ],
+        "idle_bounds": [
+          148,
+          144,
+          764,
+          868
+        ],
+        "source_root": [
+          320.0,
+          642
+        ],
+        "idle_root": [
+          480.0,
+          868
+        ],
+        "scale": 1.3357933579335792,
+        "scaled_size": [
+          855,
+          962
+        ],
+        "offset": [
+          53,
+          10
+        ],
+        "target_size": [
+          960,
+          960
+        ]
+      },
+      "outputs": {
+        "walk": {
+          "path": "C:\\Users\\giuse\\Desktop\\michelino\\CardGameAmici\\art\\higgsfield-duo\\sources\\cesarini-walk.mp4",
+          "sha256": "d1327ea4a17353467b99e309b78ec9a07f2e53a13ac09eadcde4ea72191941fe",
+          "start": 0,
+          "duration": 4
+        },
+        "advance": {
+          "path": "C:\\Users\\giuse\\Desktop\\michelino\\CardGameAmici\\art\\higgsfield-duo\\sources\\cesarini-advance.mp4",
+          "sha256": "aeca67df57304991eb9c73232d342c986bd9175d45f47713721c2bf40a832e38",
+          "start": 4,
+          "duration": 4
+        },
+        "retreat": {
+          "path": "C:\\Users\\giuse\\Desktop\\michelino\\CardGameAmici\\art\\higgsfield-duo\\sources\\cesarini-retreat.mp4",
+          "sha256": "88ab9f951b753cc547ec99d85f306cd1bd0227863ce7fe3b4ef09e3a784b344b",
+          "start": 8,
+          "duration": 4
+        }
+      }
+    }
+  }
+}

@@ -29,10 +29,15 @@ var _blast: Sprite2D
 var _beam: Sprite2D
 var _beam_tail: Sprite2D
 var _effect_textures: Dictionary = {}
+var _duo_fx: Node2D
+var _motion_fx: Node2D
+var _response_seen: Dictionary = {}
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_meta = JSON.parse_string(FileAccess.get_file_as_string("res://assets/battle/manifest.json"))
+	preload("res://battle/illustrated_duo.gd").apply_to(_meta)
+	preload("res://battle/illustrated_cast.gd").apply_to(_meta)
 	_arena = Arena.instantiate()
 	add_child(_arena)
 	fighters = {"player":_arena.get_node("Player"),"enemy":_arena.get_node("Enemy")}
@@ -56,6 +61,12 @@ func _ready() -> void:
 	_beam_tail = _effect_sprite(2)
 	_title = _label(40)
 	_badge = _label(26)
+	_duo_fx = preload("res://live/duo_fx.gd").new()
+	_duo_fx.z_index = 4
+	_arena.add_child(_duo_fx)
+	_motion_fx = preload("res://live/motion_fx.gd").new()
+	_arena.add_child(_motion_fx)
+	_arena.move_child(_motion_fx,_arena.get_node("Player").get_index())
 	layout_for_size(get_viewport_rect().size)
 	_arena.hide()
 	if OS.has_feature("web"):
@@ -114,6 +125,7 @@ func accept_packet(packet: Dictionary) -> bool:
 			if not (number is int or number is float) or not is_finite(float(number)) or number < 0: return false
 	if not s.get("cues") is Array or s.cues.size()>24 or not s.get("phase") in ["normal","domain","jackpot","rest"]: return false
 	if not s.get("outcome") in ["","victory","defeat","fled"] or not s.get("paused") is bool: return false
+	if s.has("reducedEffects") and not s.reducedEffects is bool: return false
 	if s.has("scene"):
 		var stage = s.scene
 		if not stage is Dictionary or not stage.get("zoneId") is String or not stage.get("isBoss") is bool: return false
@@ -132,6 +144,7 @@ func accept_packet(packet: Dictionary) -> bool:
 			if not cue.passive is String: return false
 			if cue.passive != "michele-il-terzo" or not is_michele or cue.kind != "attack" or cue.side != "player": return false
 		if cue.has("heads") and not cue.heads is bool: return false
+		if cue.has("result") and (cue.kind != "slot" or is_michele or not cue.result in ["miss","pair","jackpot"]): return false
 		if cue.kind == "slot":
 			if not cue.get("reels") is Array or cue.reels.size()!=3: return false
 			for digit in cue.reels:
@@ -197,6 +210,19 @@ func _start_cues() -> void:
 			fighters.player.play_action("defeat",{})
 		elif cue.kind == "domain":
 			_pose_cues.player = cue.duplicate()
+	_start_responses()
+
+func _start_responses() -> void:
+	if _player_key != "ugo" or _is_defeated("player"): return
+	for cue in snapshot.cues:
+		if cue.kind != "slot" or not cue.has("result") or _response_seen.has(cue.id): continue
+		var at := float(cue.at)+2700.0
+		if _now < at or _now >= at+900: continue
+		var current: Dictionary = _pose_cues.get("player",{})
+		if not current.is_empty() and current.kind in ["attack","domain","transformation"] and _now < current.at+current.duration: continue
+		_response_seen[cue.id] = true
+		if _response_seen.size()>128: _response_seen.erase(_response_seen.keys()[0])
+		_pose_cues.player = {"kind":"failure" if cue.result == "miss" else "success","at":at,"duration":900}
 
 func _show_kamehameha(progress: float) -> void:
 	var info: Dictionary = _meta.effects.kamehameha
@@ -235,10 +261,17 @@ func layout_for_size(view: Vector2) -> void:
 	_arena.position = Vector2.ZERO
 	_arena.size = view
 	var ground: float = _arena.layout_stage(view)
+	var player_bounds: Vector2 = fighters.player.horizontal_bounds()
+	var enemy_bounds: Vector2 = fighters.enemy.horizontal_bounds()
+	var width_per_height: float = (player_bounds.y-player_bounds.x)/fighters.player._base_height+(enemy_bounds.y-enemy_bounds.x)/fighters.enemy._base_height
+	var height: float = minf(minf(230,view.y*0.55),maxf(1,view.x-28)/width_per_height)
 	for side in fighters:
 		_homes[side] = Vector2(view.x*(0.25 if side=="player" else 0.75),ground)
-		fighters[side].position = _homes[side]
-		fighters[side].set_display_height(minf(230,view.y*0.55))
+		fighters[side].set_display_height(height)
+	_homes.player.x = maxf(_homes.player.x,8-player_bounds.x*fighters.player.scale.x)
+	var enemy_minimum: float = _homes.player.x+player_bounds.y*fighters.player.scale.x+12-enemy_bounds.x*fighters.enemy.scale.x
+	_homes.enemy.x = minf(maxf(_homes.enemy.x,enemy_minimum),view.x-8-enemy_bounds.y*fighters.enemy.scale.x)
+	for side in fighters: fighters[side].position = _homes[side]
 	_title.position = Vector2(0,view.y*0.02)
 	_title.size = Vector2(view.x,view.y*0.30)
 	_title.add_theme_font_size_override("font_size",int(clampf(view.y*0.10,20,44)))
@@ -260,6 +293,8 @@ func _process(delta: float) -> void:
 
 func _draw_cues() -> void:
 	_start_cues()
+	_duo_fx.present({})
+	_motion_fx.clear_frame()
 	_badge.text = ""
 	_title.text = ""
 	_aura.hide()
@@ -297,13 +332,19 @@ func _draw_cues() -> void:
 			if _attack.get("passive") == "michele-il-terzo":
 				_show_kamehameha(t)
 			elif not (ranged and side == "player"):
-				var reach: float = 70*fighters[side].scale.x
+				var reach: float = fighters[side].strike_reach()*fighters[side].scale.x
 				fighters[side].position = _homes[side].lerp(_homes[target]+fighters[target].contact_offset()+Vector2(-reach if target=="enemy" else reach,0)-fighters[side].contact_offset(),amount)
 				fighters[side].apply_travel(_homes[side],amount)
 				if (t>0.08 and t<0.4) or (t>0.70 and t<0.98):
 					var end: Vector2 = _homes[target]+fighters[target].contact_offset()+Vector2(-reach if target=="enemy" else reach,0)-fighters[side].contact_offset()
 					var total: float = _homes[side].distance_to(end)/fighters[side].scale.x
-					fighters[side].sample_locomotion((1.0-amount if t>0.70 else amount)*total,total,t>0.70)
+					fighters[side].sample_locomotion((2.0-amount if t>0.70 else amount)*total,total,t>0.70)
+					var actor: Node2D = fighters[side].active_actor()
+					if actor._locomotion.get("mode") == "burst":
+						var direction := signf(end.x-_homes[side].x)*(-1.0 if t>0.70 else 1.0)
+						_motion_fx.present(actor,direction,recovery if t>0.70 else approach,snapshot.get("reducedEffects",false))
+				if side == "player" and _player_key == "ugo" and t >= 0.55 and t < 0.70:
+					_duo_fx.present({"kind":"impact","origin":_duo_fx.to_local(fighters.player.strike_origin()),"member":fighters.player._active_member,"strength":1.0-(t-0.55)/0.15,"size":clampf(fighters.player.scale.x,0.6,1.4),"reduced":snapshot.get("reducedEffects",false)})
 			elif t >= 0.28:
 				var progress := clampf((t-0.28)/0.72,0,0.999)
 				_blast.texture = _effect_textures.ki_blast[mini(int(progress*24),23)]
@@ -314,6 +355,8 @@ func _draw_cues() -> void:
 				_blast.show()
 	if ranged and _outcome.is_empty():
 		_show_aura(10+int(_now/120.0)%6,0.32)
+	if _player_key == "ugo" and snapshot.phase == "jackpot" and _outcome.is_empty() and _duo_fx.frame.is_empty():
+		_duo_fx.present({"kind":"jackpot","extent":_arena.size,"elapsed":_now/1000.0,"reduced":snapshot.get("reducedEffects",false)})
 	for cue in snapshot.cues:
 		var elapsed: float = _now-float(cue.at)
 		if elapsed<0 or elapsed>=float(cue.duration): continue
@@ -324,6 +367,9 @@ func _draw_cues() -> void:
 					_title.text = "SUPER SAIYAN 3" if elapsed >= float(cue.duration)*0.72 else ""
 			"domain":
 				_title.text = "DOMAIN\nEXPANSION" if elapsed>=1250 else "DOMAIN" if elapsed>=600 else ""
+				if _player_key == "ugo" and _outcome.is_empty():
+					var origins := [fighters.player.sprite.global_position+Vector2(0,-80)*fighters.player.scale,fighters.player.companion.sprite.global_position+Vector2(0,-80)*fighters.player.scale]
+					_duo_fx.present({"kind":"domain","origins":origins,"progress":elapsed/float(cue.duration),"strength":sin(elapsed/float(cue.duration)*PI),"size":clampf(fighters.player.scale.x,0.6,1.4),"reduced":snapshot.get("reducedEffects",false)})
 			"dice": _badge.text = "DADO %d" % cue.get("face",0)
 			"coin": _badge.text = ("TESTA" if cue.heads else "CROCE") if cue.has("heads") else "ULTIMA PUNTATA · ?"
 			"slot":

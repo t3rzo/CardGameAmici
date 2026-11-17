@@ -1,0 +1,21 @@
+{
+  "date": "2026-11-17",
+  "plan": "Ultra",
+  "payment": "explicitly authorized unlimited free only",
+  "credits_initial": 10,
+  "credits_final": 10,
+  "free_allowance_expires_at": "2026-11-19T14:19:28Z",
+  "paid_fallback": false,
+  "completed_video_jobs": [
+    "27d87892-d9ec-4979-bcdd-bb0a89c2877e",
+    "c3a987b5-bb3d-4add-9d61-e1872d01d0b7",
+    "f8e51b29-d116-4e81-9216-e07ed952acd1"
+  ],
+  "completed_master_jobs": [
+    "e7c69981-5f50-43f1-8fcf-b82f351c7245",
+    "2691babb-9e87-4260-b8a2-69d164a08859",
+    "65828faf-3cc9-4432-a485-fd1eb5bf23f4",
+    "9208836d-6e4d-4685-b7f6-4e3568d0cd93"
+  ],
+  "note": "Rejected429 requests created no jobs; no automatic duplicate or paid retry. Nine existing Michele clips recovered without generation. Earlier duo completion jobs are recorded in art/higgsfield-duo/provenance.json."
+}

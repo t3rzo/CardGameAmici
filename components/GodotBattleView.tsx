@@ -5,7 +5,7 @@ import { GodotViewLifecycle,isGodotReply,type GodotPacket,type LiveBattleSnapsho
 import './redesign/godot-battle.css';
 
 interface Props {
-  session:string;getSnapshot:()=>LiveBattleSnapshot;getNow:()=>number;
+  session:string;cardName:string;getSnapshot:()=>LiveBattleSnapshot;getNow:()=>number;
   onPauseChange:(reason:'godot-loading',paused:boolean)=>void;
   onActiveChange:(active:boolean)=>void;
 }
@@ -32,6 +32,7 @@ export default function GodotBattleView(props:Props){
   useEffect(()=>{
     if(mode!=='loading'&&mode!=='ready')return;
     const attempt=life.current.attempt;
+    const reducedEffects=window.matchMedia('(prefers-reduced-motion: reduce)');
     const fail=()=>{
       if(!life.current.reply('error',attempt))return;
       setMode('error');latest.current.onActiveChange(false);latest.current.onPauseChange('godot-loading',false);
@@ -50,6 +51,7 @@ export default function GodotBattleView(props:Props){
       if(life.current.mode!=='ready'||!frame.current?.contentWindow)return;
       try{
         const snapshot=latest.current.getSnapshot();snapshot.nowMs=latest.current.getNow();
+        snapshot.reducedEffects=reducedEffects.matches;
         const packet:GodotPacket={protocol:1,type:'snapshot',session:token,revision:++revision.current,snapshot};
         frame.current.contentWindow.postMessage(packet,location.origin);
       }catch{fail();}
@@ -60,9 +62,11 @@ export default function GodotBattleView(props:Props){
     document.addEventListener('visibilitychange',check);
     return()=>{window.removeEventListener('message',message);document.removeEventListener('visibilitychange',check);clearTimeout(timeout);clearInterval(ticker);};
   },[mode,token]);
-  return <section className="rs-live-view" aria-label="Visuale del combattimento">
+  const duo=props.cardName==='Ugo e Cesarini';
+  return <section className="rs-live-view" data-duo={duo} aria-label="Visuale del combattimento">
     <div className="rs-live-view-actions">
-      <span role="status">{mode==='ready'?'Arena 2D · incontro reale':mode==='loading'?'Caricamento Arena 2D… Lo scontro è in pausa.':'Arena 2D non disponibile. Puoi continuare con la visuale classica.'}</span>
+      <div className="rs-live-profile"><span className="rs-live-eyebrow">{duo?'UNA CARTA · DUE ALLEATI':'COMBATTIMENTO A TURNI'}</span><strong>{props.cardName}</strong></div>
+      <span className="rs-live-status" role="status" data-mode={mode}>{mode==='ready'?(duo?'Attacchi alternati · passive condivise':'Attacco normale · passive automatiche'):mode==='loading'?'Preparazione dell’arena… Lo scontro è in pausa.':'Arena non disponibile. Puoi continuare con la visuale classica.'}</span>
       {mode==='error'&&<button type="button" onClick={start}>Riprova Arena 2D</button>}
     </div>
     {(mode==='loading'||mode==='ready')&&<div className="rs-live-frame" aria-busy={mode==='loading'}>

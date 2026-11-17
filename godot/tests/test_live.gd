@@ -43,7 +43,7 @@ func run(tree: SceneTree) -> Array[String]:
 	movement._now = 120
 	movement._draw_cues()
 	if absf(movement.fighters.player.position.y-movement._homes.player.y)>0.01: failures.append("Approach root must stay grounded instead of hopping into the attack")
-	if movement.fighters.player._kind != "run": failures.append("Approach must use locomotion before the punch rather than transporting an attack pose")
+	if movement.fighters.player._kind != "advance": failures.append("Approach must use the new grounded burst before the punch")
 	movement._now = 175
 	movement._draw_cues()
 	if movement.fighters.player.companion.global_position.distance_to(support_home)>0.01: failures.append("Supporting Cesarini must remain at home while Ugo attacks")
@@ -124,7 +124,7 @@ func run(tree: SceneTree) -> Array[String]:
 	resume_packet.snapshot.cues = [{"id":8,"kind":"attack","side":"player","at":0,"duration":350}]
 	resumed.accept_packet(resume_packet)
 	var meta = JSON.parse_string(FileAccess.get_file_as_string("res://assets/battle/manifest.json"))
-	if resumed.fighters.player._kind != "run" or not resumed.fighters.player.sprite.flip_h: failures.append("Reconnect during recovery must restore the distance-driven return gait instead of replaying the attack")
+	if resumed.fighters.player._kind != "retreat" or resumed.fighters.player.sprite.flip_h: failures.append("Reconnect during recovery must restore the guarded backstep without turning away")
 	resumed.queue_free()
 	var opening = script.new()
 	tree.root.add_child(opening)
@@ -182,11 +182,11 @@ func run(tree: SceneTree) -> Array[String]:
 	if not mario.accept_packet(mario_packet):
 		failures.append("Mario must accept a real host snapshot")
 	else:
-		var mario_meta: Dictionary = meta.fighters.get("mario",{})
+		var mario_meta: Dictionary = mario._meta.fighters.get("mario",{})
 		if mario_meta.is_empty(): failures.append("Mario sprite metadata is missing")
 		else:
-			if not mario.fighters.enemy.sprite.texture.atlas.resource_path.ends_with("mario-fighter-24f.png"): failures.append("Mario must use his own fighter atlas")
-			if mario.fighters.enemy.sprite.texture.region != Rect2(mario_meta.animations.attack.frames[7].region[0],mario_meta.animations.attack.frames[7].region[1],200,180): failures.append("Mario must wind up after locomotion and before contact")
+			if not mario.fighters.enemy.sprite.texture.atlas.resource_path.ends_with("mario-attack.png"): failures.append("Mario must use his own illustrated attack atlas")
+			if mario.fighters.enemy._kind != "attack" or mario.fighters.enemy.sprite.texture.region == Rect2(0,0,320,320): failures.append("Mario must visibly wind up after locomotion and before contact")
 			if mario_meta.animations.idle.fps != 10 or mario_meta.animations.defeat.fps != 16: failures.append("Mario idle and defeat must use the requested moderate slowdown")
 		mario._now = 499
 		mario._draw_cues()

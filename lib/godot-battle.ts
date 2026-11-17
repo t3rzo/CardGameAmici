@@ -16,8 +16,9 @@ export interface DisplayCue {
   id:number;kind:LiveCue['kind'];at:number;duration:number;side?:'player'|'enemy';
   face?:number;heads?:boolean;reels?:number[];
   passive?:'michele-il-terzo';
+  result?:'miss'|'pair'|'jackpot';
 }
-export interface LiveBattleSnapshot extends Omit<LiveBattleInput,'cues'|'scene'> { scene:LiveBattleScene; nowMs:number; cues:DisplayCue[] }
+export interface LiveBattleSnapshot extends Omit<LiveBattleInput,'cues'|'scene'> { scene:LiveBattleScene; nowMs:number; cues:DisplayCue[]; reducedEffects?:boolean }
 export interface GodotPacket { protocol:1;session:string;revision:number;type:'snapshot';snapshot:LiveBattleSnapshot }
 
 export function recordGodotOutcome(current:LiveBattleInput['outcome'],settled:boolean|'fled'):LiveBattleInput['outcome'] {
@@ -58,6 +59,7 @@ export function selectGodotSnapshot(input:LiveBattleInput,nowMs:number):LiveBatt
       if('face' in c&&c.face!==undefined)shown.face=c.face;
       if(c.kind==='coin'&&'heads' in c&&nowMs-c.at>=300)shown.heads=c.heads;
       if(c.kind==='slot'&&'reels' in c&&c.reels)shown.reels=c.reels.map((n,i)=>nowMs-c.at>=[1500,2100,2700][i]?n:-1);
+      if(c.kind==='slot'&&input.player.name==='Ugo e Cesarini'&&nowMs-c.at>=2700&&'result' in c&&['miss','pair','jackpot'].includes(c.result??''))shown.result=c.result;
       return shown;
     })};
 }

@@ -54,17 +54,20 @@ func run(tree: SceneTree) -> Array[String]:
 	if not scene.accept_packet(packet) or scene._canine.visible or scene.fighters.player._kind != "idle":
 		failures.append("Spent Rinforzi must return to Antonio's idle and hide the dog")
 	var antonio = scene.fighters.player
+	var idle: Dictionary = antonio._animations.idle
+	var duration_ms: float = idle.frames.size() * 1000.0 / float(idle.fps)
+	if not idle.loop or duration_ms < 7500 or duration_ms > 8500:
+		failures.append("Antonio must sample one continuous idle of about eight seconds")
 	antonio.play_action_at("idle",0)
-	var waiting_region: Rect2 = antonio.sprite.texture.region
-	antonio.play_action_at("idle",2200)
-	if antonio.sprite.texture.region != waiting_region:
-		failures.append("Antonio must wait before starting the idle gesture")
-	antonio.play_action_at("idle",4000)
-	if antonio.sprite.texture.region == waiting_region:
-		failures.append("Antonio should check the phone after a quiet pause")
-	antonio.play_action_at("idle",6000)
-	if antonio.sprite.texture.region != waiting_region:
-		failures.append("Antonio's idle must include a new quiet pause before repeating")
+	var first_region: Rect2 = antonio.sprite.texture.region
+	antonio.play_action_at("idle",500)
+	var early_region: Rect2 = antonio.sprite.texture.region
+	antonio.play_action_at("idle",2000)
+	if early_region == first_region or antonio.sprite.texture.region == early_region:
+		failures.append("Antonio must change poses while waiting without the phone")
+	antonio.play_action_at("idle",duration_ms + 500)
+	if antonio.sprite.texture.region != early_region:
+		failures.append("Antonio's idle must repeat after the full animation")
 
 	packet.revision += 1
 	state.nowMs = 7750

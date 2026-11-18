@@ -24,7 +24,10 @@ ENTRY_ROOT = (501, 822)
 SEATED_DOG_ROOT = (605, 806)
 STANDING_DOG_ROOT = (416, 694)
 STANDING_DOG_SCALE = NORMAL_SCALE * (806 - 605) / (694 - 262)
+IDLE_FPS = 9
+IDLE_SECONDS = 8
 FILES = {
+    "idle": "antonio-idle-720p.mp4",
     "solo": "antonio-idle-pugno-720p.mp4",
     "entry": "antonio-rinforzi-720p.mp4",
     "dog": "antonio-scatto-cane-720p.mp4",
@@ -134,7 +137,8 @@ def build(sources, output, ffmpeg, preview):
     output.mkdir(parents=True, exist_ok=True)
     if preview:
         preview.mkdir(parents=True, exist_ok=True)
-    idle = sample_range(0, 96)
+    # Seedance renders at 24 fps. Skip the final anchor, which repeats frame 0.
+    idle = [round(index * 24 / IDLE_FPS) for index in range(IDLE_SECONDS * IDLE_FPS)]
     advance = sample_range(96, 134)
     attack = [134, 135, 136, 137, 138, 139, 140, 141, 142, 144, 146, 148,
               150, 152, 154, 156, 158, 160, 163, 166, 170, 174, 180, 192]
@@ -151,16 +155,15 @@ def build(sources, output, ffmpeg, preview):
     with TemporaryDirectory() as temp:
         temp = Path(temp)
         decoded = {
-            "solo": decode(ffmpeg, source_paths["solo"], idle + advance + attack, temp / "solo"),
+            "idle": decode(ffmpeg, source_paths["idle"], idle, temp / "idle"),
+            "solo": decode(ffmpeg, source_paths["solo"], [0] + advance + attack, temp / "solo"),
             "entry": decode(ffmpeg, source_paths["entry"], entry + reinforced, temp / "entry"),
             "dog": decode(ffmpeg, source_paths["dog"], dog_attack, temp / "dog"),
             "reaction": decode(ffmpeg, source_paths["reaction"], recoil + defeat, temp / "reaction"),
         }
         get_keyed = lru_cache(maxsize=12)(key_frame)
         split = entry_dog_mask()
-        human_idle = [
-            register(get_keyed(decoded["solo"][index]), SOLO_ROOT, NORMAL_SCALE) for index in idle
-        ]
+        neutral = register(get_keyed(decoded["solo"][0]), SOLO_ROOT, NORMAL_SCALE)
         seated = [
             register(isolate_entry(get_keyed(decoded["entry"][index]), split, keep_dog=True),
                      SEATED_DOG_ROOT, NORMAL_SCALE)
@@ -168,16 +171,17 @@ def build(sources, output, ffmpeg, preview):
         ]
         frames = {
             "antonio": {
-                "idle": human_idle,
+                "idle": [register(get_keyed(decoded["idle"][index]), SOLO_ROOT, NORMAL_SCALE)
+                         for index in idle],
                 "advance": [register(get_keyed(decoded["solo"][index]), SOLO_ROOT, NORMAL_SCALE)
                             for index in advance],
                 "attack": [register(get_keyed(decoded["solo"][index]), SOLO_ROOT, NORMAL_SCALE)
                            for index in attack],
-                "hit": [human_idle[0]] + [
+                "hit": [neutral] + [
                     register(get_keyed(decoded["reaction"][index]), SOLO_ROOT, NORMAL_SCALE)
                     for index in recoil
                 ],
-                "defeat": [human_idle[0]] + [
+                "defeat": [neutral] + [
                     register(get_keyed(decoded["reaction"][index]), SOLO_ROOT, NORMAL_SCALE)
                     for index in defeat
                 ],
@@ -210,7 +214,6 @@ def build(sources, output, ffmpeg, preview):
         "antonio": {
             "layout_bounds": [-33, 35],
             "locomotion": {"mode": "burst", "color": "b49a7a"},
-            "idle_cycle": ["idle_wait", "idle"],
         },
         "antonio_dog": {"layout_bounds": [-16, 17], "home_offset": 19.5, "home_baseline": -3},
     }
@@ -223,19 +226,14 @@ def build(sources, output, ffmpeg, preview):
         for action, images in actions.items():
             loop = action in {"idle", "reinforced"}
             fps = 10 if loop else 16 if action == "defeat" else 24
+            if actor == "antonio" and action == "idle":
+                fps = IDLE_FPS
             animations[action] = write_animation(
                 output, actor, action, images, fps, loop,
                 **action_settings.get((actor, action), {}),
             )
             if preview:
                 contact_sheet(preview, f"{actor}-{action}", images)
-        if actor == "antonio":
-            idle_texture = animations["idle"]["texture"]
-            animations["idle"]["fps"] = 7
-            animations["idle_wait"] = {
-                "texture": idle_texture, "fps": 0.4, "loop": False,
-                "frames": [animations["idle"]["frames"][0]],
-            }
         manifest["fighters"][actor] = {
             "base_height": 128, "texture_scale": 0.5, "smooth": True,
             **settings[actor], "texture": animations["idle"]["texture"], "animations": animations,

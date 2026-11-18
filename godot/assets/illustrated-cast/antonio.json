@@ -1,5 +1,5 @@
 {
-  "pipeline_version": 1,
+  "pipeline_version": 2,
   "style": "illustrated",
   "source_route": "higgsfield-seedance_2_5",
   "sources": {
@@ -14,6 +14,10 @@
     "dog": {
       "file": "antonio-scatto-cane-720p.mp4",
       "sha256": "5bbd0c701f9abd0e9b8bfb652de29b9208fbf895bccdd64c5d3b40608060b053"
+    },
+    "reaction": {
+      "file": "antonio-colpo-ko-720p.mp4",
+      "sha256": "6103906ccd871d4901becd065f0dc37c495c9122c68dc7b8ffde216cc2e00464"
     }
   },
   "fighters": {
@@ -29,11 +33,15 @@
         "mode": "burst",
         "color": "b49a7a"
       },
+      "idle_cycle": [
+        "idle_wait",
+        "idle"
+      ],
       "texture": "res://assets/illustrated-cast/antonio/antonio-idle.png",
       "animations": {
         "idle": {
           "texture": "res://assets/illustrated-cast/antonio/antonio-idle.png",
-          "fps": 10,
+          "fps": 7,
           "loop": true,
           "frames": [
             {
@@ -922,6 +930,596 @@
             }
           ]
         },
+        "hit": {
+          "texture": "res://assets/illustrated-cast/antonio/antonio-hit.png",
+          "fps": 24,
+          "loop": false,
+          "frames": [
+            {
+              "region": [
+                0,
+                0,
+                320,
+                320
+              ],
+              "offset": [
+                -160,
+                -300
+              ]
+            },
+            {
+              "region": [
+                320,
+                0,
+                320,
+                320
+              ],
+              "offset": [
+                -160,
+                -300
+              ]
+            },
+            {
+              "region": [
+                640,
+                0,
+                320,
+                320
+              ],
+              "offset": [
+                -160,
+                -300
+              ]
+            },
+            {
+              "region": [
+                960,
+                0,
+                320,
+                320
+              ],
+              "offset": [
+                -160,
+                -300
+              ]
+            },
+            {
+              "region": [
+                1280,
+                0,
+                320,
+                320
+              ],
+              "offset": [
+                -160,
+                -300
+              ]
+            },
+            {
+              "region": [
+                1600,
+                0,
+                320,
+                320
+              ],
+              "offset": [
+                -160,
+                -300
+              ]
+            },
+            {
+              "region": [
+                0,
+                320,
+                320,
+                320
+              ],
+              "offset": [
+                -160,
+                -300
+              ]
+            },
+            {
+              "region": [
+                320,
+                320,
+                320,
+                320
+              ],
+              "offset": [
+                -160,
+                -300
+              ]
+            },
+            {
+              "region": [
+                640,
+                320,
+                320,
+                320
+              ],
+              "offset": [
+                -160,
+                -300
+              ]
+            },
+            {
+              "region": [
+                960,
+                320,
+                320,
+                320
+              ],
+              "offset": [
+                -160,
+                -300
+              ]
+            },
+            {
+              "region": [
+                1280,
+                320,
+                320,
+                320
+              ],
+              "offset": [
+                -160,
+                -300
+              ]
+            },
+            {
+              "region": [
+                1600,
+                320,
+                320,
+                320
+              ],
+              "offset": [
+                -160,
+                -300
+              ]
+            },
+            {
+              "region": [
+                0,
+                640,
+                320,
+                320
+              ],
+              "offset": [
+                -160,
+                -300
+              ]
+            },
+            {
+              "region": [
+                320,
+                640,
+                320,
+                320
+              ],
+              "offset": [
+                -160,
+                -300
+              ]
+            },
+            {
+              "region": [
+                640,
+                640,
+                320,
+                320
+              ],
+              "offset": [
+                -160,
+                -300
+              ]
+            },
+            {
+              "region": [
+                960,
+                640,
+                320,
+                320
+              ],
+              "offset": [
+                -160,
+                -300
+              ]
+            },
+            {
+              "region": [
+                1280,
+                640,
+                320,
+                320
+              ],
+              "offset": [
+                -160,
+                -300
+              ]
+            },
+            {
+              "region": [
+                1600,
+                640,
+                320,
+                320
+              ],
+              "offset": [
+                -160,
+                -300
+              ]
+            },
+            {
+              "region": [
+                0,
+                960,
+                320,
+                320
+              ],
+              "offset": [
+                -160,
+                -300
+              ]
+            },
+            {
+              "region": [
+                320,
+                960,
+                320,
+                320
+              ],
+              "offset": [
+                -160,
+                -300
+              ]
+            },
+            {
+              "region": [
+                640,
+                960,
+                320,
+                320
+              ],
+              "offset": [
+                -160,
+                -300
+              ]
+            },
+            {
+              "region": [
+                960,
+                960,
+                320,
+                320
+              ],
+              "offset": [
+                -160,
+                -300
+              ]
+            },
+            {
+              "region": [
+                1280,
+                960,
+                320,
+                320
+              ],
+              "offset": [
+                -160,
+                -300
+              ]
+            },
+            {
+              "region": [
+                1600,
+                960,
+                320,
+                320
+              ],
+              "offset": [
+                -160,
+                -300
+              ]
+            }
+          ]
+        },
+        "defeat": {
+          "texture": "res://assets/illustrated-cast/antonio/antonio-defeat.png",
+          "fps": 16,
+          "loop": false,
+          "frames": [
+            {
+              "region": [
+                0,
+                0,
+                320,
+                320
+              ],
+              "offset": [
+                -160,
+                -300
+              ]
+            },
+            {
+              "region": [
+                320,
+                0,
+                320,
+                320
+              ],
+              "offset": [
+                -160,
+                -300
+              ]
+            },
+            {
+              "region": [
+                640,
+                0,
+                320,
+                320
+              ],
+              "offset": [
+                -160,
+                -300
+              ]
+            },
+            {
+              "region": [
+                960,
+                0,
+                320,
+                320
+              ],
+              "offset": [
+                -160,
+                -300
+              ]
+            },
+            {
+              "region": [
+                1280,
+                0,
+                320,
+                320
+              ],
+              "offset": [
+                -160,
+                -300
+              ]
+            },
+            {
+              "region": [
+                1600,
+                0,
+                320,
+                320
+              ],
+              "offset": [
+                -160,
+                -300
+              ]
+            },
+            {
+              "region": [
+                0,
+                320,
+                320,
+                320
+              ],
+              "offset": [
+                -160,
+                -300
+              ]
+            },
+            {
+              "region": [
+                320,
+                320,
+                320,
+                320
+              ],
+              "offset": [
+                -160,
+                -300
+              ]
+            },
+            {
+              "region": [
+                640,
+                320,
+                320,
+                320
+              ],
+              "offset": [
+                -160,
+                -300
+              ]
+            },
+            {
+              "region": [
+                960,
+                320,
+                320,
+                320
+              ],
+              "offset": [
+                -160,
+                -300
+              ]
+            },
+            {
+              "region": [
+                1280,
+                320,
+                320,
+                320
+              ],
+              "offset": [
+                -160,
+                -300
+              ]
+            },
+            {
+              "region": [
+                1600,
+                320,
+                320,
+                320
+              ],
+              "offset": [
+                -160,
+                -300
+              ]
+            },
+            {
+              "region": [
+                0,
+                640,
+                320,
+                320
+              ],
+              "offset": [
+                -160,
+                -300
+              ]
+            },
+            {
+              "region": [
+                320,
+                640,
+                320,
+                320
+              ],
+              "offset": [
+                -160,
+                -300
+              ]
+            },
+            {
+              "region": [
+                640,
+                640,
+                320,
+                320
+              ],
+              "offset": [
+                -160,
+                -300
+              ]
+            },
+            {
+              "region": [
+                960,
+                640,
+                320,
+                320
+              ],
+              "offset": [
+                -160,
+                -300
+              ]
+            },
+            {
+              "region": [
+                1280,
+                640,
+                320,
+                320
+              ],
+              "offset": [
+                -160,
+                -300
+              ]
+            },
+            {
+              "region": [
+                1600,
+                640,
+                320,
+                320
+              ],
+              "offset": [
+                -160,
+                -300
+              ]
+            },
+            {
+              "region": [
+                0,
+                960,
+                320,
+                320
+              ],
+              "offset": [
+                -160,
+                -300
+              ]
+            },
+            {
+              "region": [
+                320,
+                960,
+                320,
+                320
+              ],
+              "offset": [
+                -160,
+                -300
+              ]
+            },
+            {
+              "region": [
+                640,
+                960,
+                320,
+                320
+              ],
+              "offset": [
+                -160,
+                -300
+              ]
+            },
+            {
+              "region": [
+                960,
+                960,
+                320,
+                320
+              ],
+              "offset": [
+                -160,
+                -300
+              ]
+            },
+            {
+              "region": [
+                1280,
+                960,
+                320,
+                320
+              ],
+              "offset": [
+                -160,
+                -300
+              ]
+            },
+            {
+              "region": [
+                1600,
+                960,
+                320,
+                320
+              ],
+              "offset": [
+                -160,
+                -300
+              ]
+            }
+          ]
+        },
         "rinforzi": {
           "texture": "res://assets/illustrated-cast/antonio/antonio-rinforzi.png",
           "fps": 24,
@@ -1512,28 +2110,9 @@
             }
           ]
         },
-        "hit": {
+        "idle_wait": {
           "texture": "res://assets/illustrated-cast/antonio/antonio-idle.png",
-          "fps": 16,
-          "loop": false,
-          "frames": [
-            {
-              "region": [
-                0,
-                0,
-                320,
-                320
-              ],
-              "offset": [
-                -160,
-                -300
-              ]
-            }
-          ]
-        },
-        "defeat": {
-          "texture": "res://assets/illustrated-cast/antonio/antonio-idle.png",
-          "fps": 16,
+          "fps": 0.4,
           "loop": false,
           "frames": [
             {

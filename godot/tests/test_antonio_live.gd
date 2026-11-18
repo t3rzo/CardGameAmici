@@ -53,12 +53,43 @@ func run(tree: SceneTree) -> Array[String]:
 	state.cues = []
 	if not scene.accept_packet(packet) or scene._canine.visible or scene.fighters.player._kind != "idle":
 		failures.append("Spent Rinforzi must return to Antonio's idle and hide the dog")
+	var antonio = scene.fighters.player
+	antonio.play_action_at("idle",0)
+	var waiting_region: Rect2 = antonio.sprite.texture.region
+	antonio.play_action_at("idle",2200)
+	if antonio.sprite.texture.region != waiting_region:
+		failures.append("Antonio must wait before starting the idle gesture")
+	antonio.play_action_at("idle",4000)
+	if antonio.sprite.texture.region == waiting_region:
+		failures.append("Antonio should check the phone after a quiet pause")
+	antonio.play_action_at("idle",6000)
+	if antonio.sprite.texture.region != waiting_region:
+		failures.append("Antonio's idle must include a new quiet pause before repeating")
+
 	packet.revision += 1
-	state.cues = [{"id":4,"kind":"canine-entry","side":"enemy","at":6800,"duration":3000}]
+	state.nowMs = 7750
+	state.player.hp = 19
+	state.cues = [{"id":4,"kind":"impact","side":"player","at":7500,"duration":600}]
+	if not scene.accept_packet(packet) or antonio._kind != "hit" or not antonio.sprite.texture.atlas.resource_path.ends_with("/antonio-hit.png"):
+		failures.append("A host impact must sample Antonio's own hit frames")
+	packet.revision += 1
+	state.nowMs = 8200
+	state.player.hp = 0
+	state.cues = []
+	state.outcome = "defeat"
+	if not scene.accept_packet(packet) or antonio._kind != "defeat" or not antonio.sprite.texture.atlas.resource_path.ends_with("/antonio-defeat.png"):
+		failures.append("Defeat must select Antonio's own KO sequence")
+	antonio.play_action_at("defeat",2500)
+	var last: Array = antonio._animations.defeat.frames[-1].region
+	if antonio.sprite.texture.region != Rect2(last[0],last[1],last[2],last[3]) or scene._canine.visible:
+		failures.append("Antonio must hold the final KO pose alone")
+
+	packet.revision += 1
+	state.cues = [{"id":5,"kind":"canine-entry","side":"enemy","at":8200,"duration":3000}]
 	if scene.accept_packet(packet): failures.append("The enemy cannot emit an Antonio entry")
 	state.player.name = "Michele Castaldo"
 	state.erase("canineActive")
-	state.cues = [{"id":5,"kind":"attack","side":"player","at":6800,"duration":1600,"passive":"rinforzi-canini"}]
+	state.cues = [{"id":6,"kind":"attack","side":"player","at":8200,"duration":1600,"passive":"rinforzi-canini"}]
 	if scene.accept_packet(packet): failures.append("Another character cannot emit Antonio's dog strike")
 	scene.queue_free()
 	await tree.process_frame

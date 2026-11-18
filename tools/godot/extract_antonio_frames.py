@@ -1,4 +1,4 @@
-"""Extract the three approved Antonio clips into the Godot sprite manifest.
+"""Extract the Antonio clips into the Godot sprite manifest.
 
 Run with NumPy, Pillow and FFmpeg. The preview directory is optional and is
 intended for a temporary path outside the worktree.
@@ -28,6 +28,7 @@ FILES = {
     "solo": "antonio-idle-pugno-720p.mp4",
     "entry": "antonio-rinforzi-720p.mp4",
     "dog": "antonio-scatto-cane-720p.mp4",
+    "reaction": "antonio-colpo-ko-720p.mp4",
 }
 
 
@@ -141,6 +142,11 @@ def build(sources, output, ffmpeg, preview):
     reinforced = sample_range(96, 85, 12) + sample_range(85, 96, 12)
     dog_attack = [0, 12, 16, 19, 23, 28, 30, 31, 32, 33, 34, 35, 36, 38,
                   41, 45, 50, 55, 60, 65, 72, 80]
+    # Sound and damage occur at the first recoil frame. Keep most samples
+    # around the impact instead of spending them on the source's idle lead-in.
+    recoil = [22, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 36, 38, 40, 42,
+              44, 46, 48, 51, 56, 62, 70]
+    defeat = sample_range(110, 192, 23)
     source_paths = {key: sources / name for key, name in FILES.items()}
     with TemporaryDirectory() as temp:
         temp = Path(temp)
@@ -148,6 +154,7 @@ def build(sources, output, ffmpeg, preview):
             "solo": decode(ffmpeg, source_paths["solo"], idle + advance + attack, temp / "solo"),
             "entry": decode(ffmpeg, source_paths["entry"], entry + reinforced, temp / "entry"),
             "dog": decode(ffmpeg, source_paths["dog"], dog_attack, temp / "dog"),
+            "reaction": decode(ffmpeg, source_paths["reaction"], recoil + defeat, temp / "reaction"),
         }
         get_keyed = lru_cache(maxsize=12)(key_frame)
         split = entry_dog_mask()
@@ -166,6 +173,14 @@ def build(sources, output, ffmpeg, preview):
                             for index in advance],
                 "attack": [register(get_keyed(decoded["solo"][index]), SOLO_ROOT, NORMAL_SCALE)
                            for index in attack],
+                "hit": [human_idle[0]] + [
+                    register(get_keyed(decoded["reaction"][index]), SOLO_ROOT, NORMAL_SCALE)
+                    for index in recoil
+                ],
+                "defeat": [human_idle[0]] + [
+                    register(get_keyed(decoded["reaction"][index]), SOLO_ROOT, NORMAL_SCALE)
+                    for index in defeat
+                ],
                 "rinforzi": [register(get_keyed(decoded["entry"][index]), ENTRY_ROOT, NORMAL_SCALE)
                              for index in entry],
                 "reinforced": [
@@ -184,7 +199,7 @@ def build(sources, output, ffmpeg, preview):
         }
 
     manifest = {
-        "pipeline_version": 1,
+        "pipeline_version": 2,
         "style": "illustrated",
         "source_route": "higgsfield-seedance_2_5",
         "sources": {name: {"file": path.name, "sha256": hashlib.sha256(path.read_bytes()).hexdigest()}
@@ -192,7 +207,11 @@ def build(sources, output, ffmpeg, preview):
         "fighters": {},
     }
     settings = {
-        "antonio": {"layout_bounds": [-33, 35], "locomotion": {"mode": "burst", "color": "b49a7a"}},
+        "antonio": {
+            "layout_bounds": [-33, 35],
+            "locomotion": {"mode": "burst", "color": "b49a7a"},
+            "idle_cycle": ["idle_wait", "idle"],
+        },
         "antonio_dog": {"layout_bounds": [-16, 17], "home_offset": 19.5, "home_baseline": -3},
     }
     action_settings = {
@@ -203,18 +222,20 @@ def build(sources, output, ffmpeg, preview):
         animations = {}
         for action, images in actions.items():
             loop = action in {"idle", "reinforced"}
+            fps = 10 if loop else 16 if action == "defeat" else 24
             animations[action] = write_animation(
-                output, actor, action, images, 10 if loop else 24, loop,
+                output, actor, action, images, fps, loop,
                 **action_settings.get((actor, action), {}),
             )
             if preview:
                 contact_sheet(preview, f"{actor}-{action}", images)
         if actor == "antonio":
             idle_texture = animations["idle"]["texture"]
-            for action in ("hit", "defeat"):
-                # No reaction footage was approved. Hold the neutral stance.
-                animations[action] = {"texture": idle_texture, "fps": 16, "loop": False,
-                                      "frames": [animations["idle"]["frames"][0]]}
+            animations["idle"]["fps"] = 7
+            animations["idle_wait"] = {
+                "texture": idle_texture, "fps": 0.4, "loop": False,
+                "frames": [animations["idle"]["frames"][0]],
+            }
         manifest["fighters"][actor] = {
             "base_height": 128, "texture_scale": 0.5, "smooth": True,
             **settings[actor], "texture": animations["idle"]["texture"], "animations": animations,

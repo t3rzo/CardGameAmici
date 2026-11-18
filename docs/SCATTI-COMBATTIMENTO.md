@@ -13,4 +13,4 @@ Regole, colpi, ordine dei turni e salvataggi invariati. Il controllo vale per i 
 
 Pacchetto locale `31a2eb382c68622b`: 9 file verificati, 10 suite Godot, 523 test Node. [Prova browser](../art/michele-castaldo/higgsfield/burst-review/report.json) con scatto, contatto e rientro su desktop e mobile per tutti e cinque; zero eccezioni e zero scritture al salvataggio. [Scatto Michele in arena](../art/michele-castaldo/higgsfield/burst-review/desktop-michele-scatto.png) e [clip sorgente](../art/michele-castaldo/higgsfield/advance.mp4). Saldo Higgsfield invariato a 10 crediti.
 
-Nessun deploy in questo lotto: la produzione serve ancora il pacchetto Michele precedente.
+Pubblicato dal commit `b8134d3ef5eb7a767f0e8f44d1b47df4e67e66d6`, deploy manuale Vercel `dpl_3tqEMXobMcZroutNdm2V3CPcRaQu` READY sul dominio pubblico. Verificati 9 hash del pacchetto e il riferimento usato dalla pagina combattimento. Il primo set illustrato di Matteo è online; la rifinitura dei suoi gesti personali e delle pacche è un lotto separato.

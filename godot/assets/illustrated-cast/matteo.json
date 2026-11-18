@@ -322,7 +322,11 @@
           ]
         },
         "attack": {
-          "texture": "res://assets/illustrated-cast/matteo-attack.png",
+          "texture": "res://assets/illustrated-cast/matteo-pats.png",
+          "rhythm": "three-pats",
+          "beat_frames": [6, 12, 18],
+          "contact_frame": 12,
+          "hand": [-48.5, -100.0],
           "fps": 24,
           "loop": false,
           "frames": [
@@ -617,7 +621,7 @@
           ]
         },
         "skill": {
-          "texture": "res://assets/illustrated-cast/matteo-skill.png",
+          "texture": "res://assets/illustrated-cast/matteo-palms.png",
           "fps": 24,
           "loop": false,
           "frames": [

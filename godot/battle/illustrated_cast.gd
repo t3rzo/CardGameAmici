@@ -17,9 +17,10 @@ static func apply_to(metadata: Dictionary) -> void:
 		profile.texture_scale = 0.5
 		profile.smooth = true
 		profile.layout_bounds = settings.bounds
-		profile.animations.attack.contact_frame = settings.contact
-		profile.animations.attack.hand = settings.hand
-		profile.animations.attack.reach = absf(settings.hand[0])
+		var attack: Dictionary = profile.animations.attack
+		attack.contact_frame = attack.get("contact_frame",settings.contact)
+		attack.hand = attack.get("hand",settings.hand)
+		attack.reach = absf(attack.hand[0])
 		profile.locomotion = {"mode":"burst","color":settings.color}
 		profile.animations.idle.fps = 10
 		profile.animations.skill.fps = 10

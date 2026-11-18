@@ -328,6 +328,9 @@ func _draw_cues() -> void:
 			# Run into a planted wind-up, strike, contact hold, then recover.
 			var t := elapsed/maxf(1,float(pose.duration))
 			var progress := 0.5*clampf((t-0.4)/0.15,0,1) if t<0.55 else 0.5 if t<0.585 else 0.5+0.499*clampf((t-0.585)/0.115,0,1)
+			var animation: Dictionary = fighters[side].active_actor()._animations.get("attack",{})
+			if animation.get("rhythm","") == "three-pats":
+				progress = clampf((t-0.40)/0.30,0,0.999)
 			elapsed = progress*float(pose.duration)
 		elif pose.kind == "attack" and not pose.has("passive") and side=="player" and _player_key=="michele_ss3":
 			var t := elapsed/maxf(1,float(pose.duration))

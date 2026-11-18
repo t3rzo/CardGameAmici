@@ -61,6 +61,42 @@ func run(tree: SceneTree) -> Array[String]:
 	scene._draw_cues()
 	if scene.fighters.player.position != scene._homes.player or scene.fighters.player._kind != "idle":
 		failures.append("Michele must return to his original position and guard after the attack")
+	_check_matteo_gestures(scene,packet,failures)
 	scene.queue_free()
 	await tree.process_frame
 	return failures
+
+func _check_matteo_gestures(scene, packet: Dictionary, failures: Array[String]) -> void:
+	var fighter = scene.fighters.enemy
+	var attack: Dictionary = fighter._animations.attack
+	var beats: Array = attack.get("beat_frames",[])
+	if beats.size() != 3 or attack.get("rhythm","") != "three-pats":
+		failures.append("Matteo must have three authored pat beats")
+		return
+	if beats[1] != attack.contact_frame:
+		failures.append("The middle pat must match the single authoritative contact")
+	packet.revision += 1
+	packet.snapshot.nowMs = 640
+	packet.snapshot.cues = [{"id":30,"kind":"attack","side":"enemy","at":0,"duration":1600},
+		{"id":31,"kind":"impact","side":"player","at":880,"duration":600}]
+	if not scene.accept_packet(packet):
+		failures.append("Matteo's three-pat attack must accept the ordinary host cue")
+		return
+	var count: float = attack.frames.size()
+	var contact: float = (float(attack.contact_frame)+0.1)/count
+	for beat in range(beats.size()):
+		var frame_progress: float = (float(beats[beat])+0.25)/count
+		var progress: float = frame_progress/contact*0.5 if beat==0 else 0.5+(frame_progress-contact)/(0.999-contact)*0.5
+		scene._now = 880.0 if beat==1 else lerpf(640.0,1120.0,progress)
+		scene._draw_cues()
+		var region: Array = attack.frames[beats[beat]].region
+		if fighter.sprite.texture.region != Rect2(region[0],region[1],region[2],region[3]):
+			failures.append("A pat must reach its sampled hand pose at beat " + str(beat+1))
+		if scene._seen.has(31) != (beat>=1):
+			failures.append("Only the host's contact starts the reaction, at the middle pat")
+	if scene._seen.keys().count(31) != 1:
+		failures.append("The same host impact must not replay for the other pats")
+	var idle: Dictionary = fighter._animations.idle
+	fighter.play_action_at("idle",(idle.frames.size()/float(idle.fps)+0.8)*1000)
+	if fighter._kind!="idle" or not fighter.sprite.texture.atlas.resource_path.ends_with("/matteo-palms.png"):
+		failures.append("Matteo's laugh and rubbing-hands gesture must play inside idle")

@@ -3,7 +3,7 @@
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import GodotBattleView from './GodotBattleView';
-import { GODOT_ACTION_MS, godotAttackContact, godotResultDelay, PauseReasons, recordGodotOutcome, selectGodotSnapshot, supportsGodotBattle, type LiveCue, type LiveBattleInput } from '@/lib/godot-battle';
+import { GODOT_ACTION_MS, godotAttackContact, godotResultDelay, PauseReasons, recordGodotOutcome, selectGodotSnapshot, supportsGodotBattle, type LiveAttackPassive, type LiveCue, type LiveBattleInput } from '@/lib/godot-battle';
 import { BattleTimeline } from '@/lib/battle-timeline';
 import { createUgoPassives, ugoStats, ugoCritChance, beginUgoTurn, rollUgoDie, recordUgoHit, recoverUgoDamage, useUltima, canAutoUltimaFinisher, markUgoAction, ugoPhase, ugoTurns, isUgoDomain, isUgoJackpot, isUgoRest } from '@/lib/game/ugo-cesarini-passives';
 import { createUgoAudio } from '@/lib/ugo-audio';
@@ -224,7 +224,7 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry, transformati
     if (ugoClock.current) ugoClock.current.schedule(fn, ms);
     else timers.current.push(window.setTimeout(fn, ms));
   };
-  function emitLive(kind:'attack'|'skill'|'impact'|'transformation'|'founder',side:'player'|'enemy',duration=350,passive?:'michele-il-terzo') {
+  function emitLive(kind:'attack'|'skill'|'impact'|'transformation'|'founder'|'canine-entry',side:'player'|'enemy',duration=350,passive?:LiveAttackPassive) {
     if (!ugoClock.current || b.current.over) return;
     liveCues.current.push({id:++seq.current,kind,side,at:ugoClock.current.now(),duration,...(passive?{passive}:{})});
     if(liveCues.current.length>24)liveCues.current.shift();
@@ -242,6 +242,7 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry, transformati
     return selectGodotSnapshot({
       scene:{zoneId:zone.id,isBoss:rewards.isBoss},
       playerForm:state.passives?.form??'base',
+      canineActive:state.antonio?.reinforcements==='active',
       player:{name,hp:state.playerHp,maxHp:player.health,attack:stats.attack,defense:shieldDefense(stats.defense,state.shield),speed:stats.speed},
       enemy:{name:enemy.nome,hp:state.enemyHp,maxHp:enemy.stats.health,attack:enemy.stats.attack,defense:enemy.stats.defense,speed:enemy.stats.speed},
       phase:state.ugo?ugoPhase(state.ugo):'normal',turn:state.ugo?.turn??0,luck:state.ugo?.luck??0,
@@ -309,17 +310,24 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry, transformati
     b.current.antonio = activation.state;
     b.current.transforming = true;
     b.current.playerTurn = false;
-    combatAudio.current?.stop();
-    combatAudio.current?.play('canine');
-    addLog('Rinforzi canini! Il combattimento è in pausa per 3 secondi.');
-    later(() => {
+    const start = () => {
       if (b.current.over || !b.current.transforming) return;
-      b.current.antonio = completeCanineActivation(b.current.antonio);
-      b.current.transforming = false;
-      addLog('Rinforzi attivi: ATK +30% per due tuoi turni, due azioni nel primo. Il prossimo colpo applica sanguinamento.');
-      resume();
-      render();
-    }, CANINE_TRANSFORMATION_MS);
+      if (liveActiveRef.current) emitLive('canine-entry','player',CANINE_TRANSFORMATION_MS);
+      combatAudio.current?.stop();
+      combatAudio.current?.play('canine');
+      addLog('Rinforzi canini! Il combattimento è in pausa per 3 secondi.');
+      later(() => {
+        if (b.current.over || !b.current.transforming) return;
+        b.current.antonio = completeCanineActivation(b.current.antonio);
+        b.current.transforming = false;
+        addLog('Rinforzi attivi: ATK +30% per due tuoi turni, due azioni nel primo. Il prossimo colpo applica sanguinamento.');
+        resume();
+        render();
+      }, CANINE_TRANSFORMATION_MS);
+    };
+    // Give the triggering impact time to appear before the Arena 2D entrance.
+    if (liveActiveRef.current) later(start,liveImpactDelay()+120);
+    else start();
     return true;
   }
 
@@ -808,10 +816,11 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry, transformati
     if (b.current.ugo) b.current.ugo=markUgoAction(b.current.ugo);
     b.current.playerTurn = false;
     const hpBefore = b.current.playerHp;
+    const canineAttack = b.current.antonio?.reinforcements === 'active';
     const hitResult = calcDamage(combatStats().attack, enemy.stats.defense, Math.random, b.current.guaranteedCrit, ugoCritChance(player.critChance,b.current.ugo));
     if(b.current.antonio){feedback('popolano',`Popolano di Casoria · ATK +${15*(b.current.antonio.skillStep+1)}%`);b.current.antonio=consumePopolano(b.current.antonio);}
     const direct = resolveMicheleAttack(b.current.passives, hitResult.dmg);
-    emitLive('attack','player',350,direct.empowered?'michele-il-terzo':undefined);
+    emitLive('attack','player',350,canineAttack?'rinforzi-canini':direct.empowered?'michele-il-terzo':undefined);
     b.current.passives = direct.state;
     const rosterAttack=b.current.roster?resolveRosterAttack(b.current.roster,direct.damage,b.current.playerHp,b.current.enemyHp,player.health,enemy.stats.health):null;
     let dmg:number;

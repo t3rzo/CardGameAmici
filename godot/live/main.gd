@@ -33,6 +33,7 @@ var _founder_cue: Dictionary = {}
 var _duo_fx: Node2D
 var _motion_fx: Node2D
 var _response_seen: Dictionary = {}
+var _canine: Node2D
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -40,6 +41,8 @@ func _ready() -> void:
 	preload("res://battle/illustrated_duo.gd").apply_to(_meta)
 	preload("res://battle/illustrated_cast.gd").apply_to(_meta)
 	preload("res://battle/illustrated_michele.gd").apply_to(_meta)
+	var antonio: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/illustrated-cast/antonio.json"))
+	_meta.fighters.merge(antonio.fighters)
 	_arena = Arena.instantiate()
 	add_child(_arena)
 	fighters = {"player":_arena.get_node("Player"),"enemy":_arena.get_node("Enemy")}
@@ -119,11 +122,13 @@ func accept_packet(packet: Dictionary) -> bool:
 	if not (revision is int or revision is float) or not is_finite(float(revision)) or float(revision) != floorf(float(revision)) or revision <= _revision: return false
 	var s = packet.get("snapshot")
 	if not s is Dictionary or not s.get("player") is Dictionary or not s.get("enemy") is Dictionary: return false
-	if not s.player.get("name") in ["Ugo e Cesarini","Michele Castaldo"] or not s.enemy.get("name") in ["Matteo Iazzetta","Mario Postongino"]: return false
+	if not s.player.get("name") in ["Ugo e Cesarini","Michele Castaldo","Antonio Marino"] or not s.enemy.get("name") in ["Matteo Iazzetta","Mario Postongino"]: return false
 	var form = s.get("playerForm","base")
 	if not form in ["base","charging","ssj3"]: return false
 	var is_michele: bool = s.player.name == "Michele Castaldo"
+	var is_antonio: bool = s.player.name == "Antonio Marino"
 	if not is_michele and form != "base": return false
+	if s.has("canineActive") and (not is_antonio or not s.canineActive is bool): return false
 	for side in ["player","enemy"]:
 		for key in ["hp","maxHp","attack","defense","speed"]:
 			var number = s[side].get(key)
@@ -142,12 +147,14 @@ func accept_packet(packet: Dictionary) -> bool:
 		for key in ["id","at","duration"]:
 			var number = cue.get(key)
 			if not (number is int or number is float) or not is_finite(float(number)) or number < 0: return false
-		if not cue.get("kind") in ["attack","skill","impact","transformation","founder","dice","hit","crit","regen","domain","slot","jackpot","coin","death","pulse"]: return false
+		if not cue.get("kind") in ["attack","skill","impact","transformation","founder","canine-entry","dice","hit","crit","regen","domain","slot","jackpot","coin","death","pulse"]: return false
 		if cue.kind in ["attack","skill","impact","transformation","founder"] and not cue.get("side") in ["player","enemy"]: return false
 		if cue.kind in ["transformation","founder"] and (not is_michele or cue.side != "player"): return false
+		if cue.kind == "canine-entry" and (not is_antonio or cue.get("side") != "player"): return false
 		if cue.has("passive"):
 			if not cue.passive is String: return false
-			if cue.passive != "michele-il-terzo" or not is_michele or cue.kind != "attack" or cue.side != "player": return false
+			if cue.kind != "attack" or cue.side != "player": return false
+			if not ((is_michele and cue.passive == "michele-il-terzo") or (is_antonio and cue.passive == "rinforzi-canini")): return false
 		if cue.has("heads") and not cue.heads is bool: return false
 		if cue.has("result") and (cue.kind != "slot" or is_michele or not cue.result in ["miss","pair","jackpot"]): return false
 		if cue.kind == "slot":
@@ -162,10 +169,16 @@ func accept_packet(packet: Dictionary) -> bool:
 	_now = float(now)
 	_host_paused = s.paused
 	var player_key: String = ("michele_ss3" if form == "ssj3" else "michele_base") if is_michele else "ugo"
+	if is_antonio: player_key = "antonio"
 	if player_key != _player_key:
 		fighters.player.clear_partner()
 		fighters.player.configure(_meta.fighters[player_key])
 		if player_key == "ugo": fighters.player.add_partner(_meta.fighters.cesarini)
+		if is_antonio and _canine == null:
+			_canine = preload("res://battle/fighter.tscn").instantiate()
+			_arena.add_child(_canine)
+			_canine.configure(_meta.fighters.antonio_dog)
+			_canine.hide()
 		_player_key = player_key
 		_pose_cues.erase("player")
 		_attack = {}
@@ -203,7 +216,7 @@ func _start_cues() -> void:
 		if _now-cue.at >=cue.duration: continue
 		var side: String = cue.get("side","player")
 		if not fighters.has(side): continue
-		if cue.kind in ["attack","skill","transformation"]:
+		if cue.kind in ["attack","skill","transformation","canine-entry"]:
 			if cue.kind == "transformation" and form != "charging": continue
 			_pose_cues[side] = cue.duplicate()
 			if cue.kind == "attack":
@@ -300,6 +313,7 @@ func set_host_hidden(value: bool) -> void:
 func set_hidden(value: bool) -> void:
 	_hidden = value
 	for fighter in fighters.values(): fighter.suspended = _hidden or _host_paused
+	if _canine != null: _canine.suspended = _hidden or _host_paused
 
 func _process(delta: float) -> void:
 	if snapshot.is_empty() or _hidden or _host_paused: return
@@ -324,6 +338,8 @@ func _draw_cues() -> void:
 			_pose_cues.erase(side)
 			continue
 		var action: String = "kamehameha" if pose.get("passive") == "michele-il-terzo" else "hit" if pose.kind == "impact" else pose.kind
+		if pose.kind == "canine-entry": action = "rinforzi"
+		if pose.get("passive") == "rinforzi-canini": action = "reinforced"
 		if pose.kind == "attack" and not pose.has("passive") and not (side=="player" and _player_key=="michele_ss3"):
 			# Run into a planted wind-up, strike, contact hold, then recover.
 			var t := elapsed/maxf(1,float(pose.duration))
@@ -353,7 +369,7 @@ func _draw_cues() -> void:
 		fighters[side].position = _homes[side]
 		fighters[side].apply_travel(_homes[side],0)
 	var ranged: bool = _player_key == "michele_ss3"
-	if not _attack.is_empty() and not _is_defeated(_attack.side):
+	if not _attack.is_empty() and _attack.get("passive") != "rinforzi-canini" and not _is_defeated(_attack.side):
 		var t := (_now-float(_attack.at))/maxf(1,float(_attack.duration))
 		if t>=0 and t<1:
 			var side: String = _attack.side
@@ -387,6 +403,7 @@ func _draw_cues() -> void:
 				var end: Vector2 = _homes.enemy + Vector2(0,-85)*fighters.enemy.scale
 				_blast.position = start.lerp(end,smoothstep(0.05,0.73,progress))
 				_blast.show()
+	_present_antonio_canine()
 	if ranged and _outcome.is_empty():
 		_show_aura(int(_now/120.0)%_effect_textures.transformation_aura.size(),0.32)
 	if _player_key == "ugo" and snapshot.phase == "jackpot" and _outcome.is_empty() and _duo_fx.frame.is_empty():
@@ -395,6 +412,8 @@ func _draw_cues() -> void:
 		var elapsed: float = _now-float(cue.at)
 		if elapsed<0 or elapsed>=float(cue.duration): continue
 		match str(cue.kind):
+			"canine-entry":
+				if _outcome.is_empty(): _title.text = "RINFORZI CANINI"
 			"transformation":
 				if snapshot.get("playerForm","base") == "charging" and _outcome.is_empty():
 					var count: int = _effect_textures.transformation_aura.size()
@@ -412,6 +431,40 @@ func _draw_cues() -> void:
 				for n in cue.get("reels",[-1,-1,-1]): digits.append(str(n) if n>=0 else str(int(_now/47)%10))
 				_badge.text = "  ".join(digits)
 			"jackpot": _badge.text = "JACKPOT"
+
+func _present_antonio_canine() -> void:
+	if _canine == null: return
+	if _player_key != "antonio" or _is_defeated("player"):
+		_canine.hide()
+		return
+	var player_pose: Dictionary = _pose_cues.get("player",{})
+	# The entrance atlas already contains both characters. The separate dog takes over after it ends.
+	if player_pose.get("kind") == "canine-entry":
+		_canine.hide()
+		return
+	var elapsed := _now - float(_attack.get("at",0))
+	var duration := float(_attack.get("duration",0))
+	var striking: bool = _attack.get("passive") == "rinforzi-canini" and elapsed >= 0 and elapsed < duration
+	if not striking and (not snapshot.get("canineActive",false) or not _outcome.is_empty()):
+		_canine.hide()
+		if player_pose.is_empty() and fighters.player._kind == "reinforced": fighters.player.finish_sampled_action()
+		return
+	if player_pose.is_empty(): fighters.player.sample_action("reinforced",0,1)
+	_canine.scale = fighters.player.scale
+	var profile: Dictionary = _meta.fighters.antonio_dog
+	var home: Vector2 = _homes.player + Vector2(float(profile.home_offset),float(profile.home_baseline))*_canine.scale
+	_canine.position = home
+	_canine.show()
+	if not striking:
+		_canine.finish_sampled_action()
+		return
+	var t := elapsed/duration
+	var arrival := smoothstep(0.1,0.55,t)
+	var returning := smoothstep(0.62,0.98,t)
+	var target: Vector2 = _homes.enemy + fighters.enemy.contact_offset() - Vector2(_canine.strike_reach()*_canine.scale.x,0)
+	_canine.position = home.lerp(target,arrival*(1.0-returning))
+	var progress := 0.5*t/0.55 if t <= 0.55 else 0.5+0.5*(t-0.55)/0.45
+	_canine.sample_action("attack",progress*duration,duration)
 
 func _show_aura(index: int, opacity: float) -> void:
 	_aura.texture = _effect_textures.transformation_aura[index]

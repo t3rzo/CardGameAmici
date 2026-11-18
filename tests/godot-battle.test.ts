@@ -23,6 +23,7 @@ test('defender reacts at contact, including ranged releases and the finishing bl
     ['Ugo e Cesarini','base',undefined,880],
     ['Michele Castaldo','ssj3',undefined,1290],
     ['Michele Castaldo','base','michele-il-terzo',800],
+    ['Antonio Marino','base','rinforzi-canini',880],
   ] as const){
     const source:LiveBattleInput={...input,player:{...input.player,name},playerForm:form,outcome:'victory',cues:[
       {id:20,kind:'attack',side:'player',at:0,duration:350,...(passive?{passive}:{})},
@@ -58,8 +59,33 @@ test('only completed cast pairs in forest/city support2D',()=>{
   assert.equal(supportsGodotBattle('Ugo e Cesarini','Matteo Iazzetta','città'),true);
   assert.equal(supportsGodotBattle('Michele Castaldo','Matteo Iazzetta','foresta'),true);
   assert.equal(supportsGodotBattle('Michele Castaldo','Matteo Iazzetta','città'),true);
-  for(const card of ['Ugo e Cesarini','Michele Castaldo'])for(const zone of ['foresta','città'])assert.equal(supportsGodotBattle(card,'Mario Postongino',zone),true);
-  for(const args of [['Antonio Marino','Mario Postongino','foresta'],['Ugo e Cesarini','Unknown','foresta'],['Ugo e Cesarini','Matteo Iazzetta','prova']])assert.equal(supportsGodotBattle(...args as [string,string,string]),false);
+  for(const card of ['Ugo e Cesarini','Michele Castaldo','Antonio Marino'])for(const zone of ['foresta','città'])assert.equal(supportsGodotBattle(card,'Mario Postongino',zone),true);
+  for(const zone of ['foresta','città'])assert.equal(supportsGodotBattle('Antonio Marino','Matteo Iazzetta',zone),true);
+  for(const args of [['Marco e Antonio','Mario Postongino','foresta'],['Antonio Marino','Unknown','foresta'],['Antonio Marino','Matteo Iazzetta','prova'],['Ugo e Cesarini','Unknown','foresta'],['Ugo e Cesarini','Matteo Iazzetta','prova']])assert.equal(supportsGodotBattle(...args as [string,string,string]),false);
+});
+test('only Antonio receives the host canine state and player entry cue',()=>{
+  const source:LiveBattleInput={...input,player:{...input.player,name:'Antonio Marino',hp:100},canineActive:false,cues:[
+    {id:40,kind:'canine-entry',side:'player',at:1000,duration:3000},
+    {id:41,kind:'canine-entry',side:'enemy',at:1000,duration:3000},
+  ]};
+  assert.equal(selectGodotSnapshot(source,999).cues.length,0);
+  const entry=selectGodotSnapshot(source,1000);
+  assert.equal(entry.canineActive,false);
+  assert.deepEqual(entry.cues,[{id:40,kind:'canine-entry',side:'player',at:1000,duration:3000}]);
+  assert.equal(selectGodotSnapshot({...source,canineActive:true},4000).canineActive,true);
+  const other=selectGodotSnapshot({...source,player:input.player,canineActive:true},1000);
+  assert.equal('canineActive' in other,false);
+  assert.equal(other.cues.length,0);
+});
+test('the final marked Antonio strike survives host deactivation',()=>{
+  const source:LiveBattleInput={...input,player:{...input.player,name:'Antonio Marino'},canineActive:false,cues:[
+    {id:50,kind:'attack',side:'player',at:0,duration:350,passive:'rinforzi-canini'},
+    {id:51,kind:'attack',side:'enemy',at:0,duration:350,passive:'rinforzi-canini'},
+    {id:52,kind:'attack',side:'player',at:0,duration:350},
+  ]};
+  const attackMarkers=selectGodotSnapshot(source,0).cues.map(c=>c.passive);
+  assert.deepEqual(attackMarkers,['rinforzi-canini',undefined,undefined]);
+  assert.ok(selectGodotSnapshot({...source,player:input.player},0).cues.every(c=>c.passive===undefined));
 });
 test('sprite body gestures stay readable without changing source events or cinematic timings',()=>{
   const cues:LiveBattleInput['cues']=[

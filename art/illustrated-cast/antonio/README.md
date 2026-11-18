@@ -1,0 +1,14 @@
+# Antonio Marino · Arena 2D
+
+Base illustrata approvata e sorgenti Seedance 2.5 a 720p in modalità normale, solo Unlimited. Le prove di movimento a 480p precedono questo lotto.
+
+| Sorgente | Generazione Higgsfield | Uso |
+| --- | --- | --- |
+| [Base illustrata](sources/antonio-master-cast.png) | `3c2e1830-962f-441b-85ff-d7e60490c79c` | Volto, abiti e tratto del cast |
+| [Idle e pugno](sources/antonio-idle-pugno-720p.mp4) | `e26e76aa-02d6-4444-a988-b13aab388e86` | Telefono, scatto, pugno e rientro |
+| [Rinforzi](sources/antonio-rinforzi-720p.mp4) | `19b669c1-8e7f-4777-b178-babfc0efbd8c` | Ingresso del cane, smorfia e pose a riposo |
+| [Scatto del cane](sources/antonio-scatto-cane-720p.mp4) | `71454636-af0f-4d18-ae74-187625c32b1c` | Affondo e morso |
+
+L'[estrattore](../../../tools/godot/extract_antonio_frames.py) usa tela 320 × 320, radice comune e scala fissa. Il [manifest](../../../godot/assets/illustrated-cast/antonio.json) identifica i fotogrammi di contatto del pugno e del morso e l’appoggio del cane nella posa seduta. La verifica ha controllato 170 regioni, con alpha morbida, nessun frame vuoto e nessun taglio. Per la reazione al danno e la sconfitta è usata la posa neutra perché le sorgenti approvate coprono le azioni sopra.
+
+Antonio è giocabile contro Mario Postongino e Matteo Iazzetta negli incontri compatibili di Foresta e Città. Sotto il 40% degli HP, il resolver attiva la sequenza una volta per scontro, dopo l’impatto che l’ha innescata. Durante i Rinforzi il cane sostituisce visivamente il pugno e il gioco risolve un solo attacco per azione. Il cane scompare al termine della passiva e dell’ultimo morso.

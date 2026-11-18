@@ -1,0 +1,65 @@
+extends RefCounted
+
+func run(tree: SceneTree) -> Array[String]:
+	var failures: Array[String] = []
+	var scene = load("res://live/main.gd").new()
+	tree.root.add_child(scene)
+	await tree.process_frame
+	scene.session = "antonio-live"
+	var state := {
+		"player":{"name":"Antonio Marino","hp":205,"maxHp":205,"attack":54,"defense":32,"speed":32},
+		"enemy":{"name":"Mario Postongino","hp":150,"maxHp":150,"attack":34,"defense":16,"speed":24},
+		"phase":"normal","playerForm":"base","canineActive":false,"paused":false,"outcome":"",
+		"scene":{"zoneId":"foresta","isBoss":false},"nowMs":980,
+		"cues":[{"id":1,"kind":"attack","side":"player","at":100,"duration":1600}]
+	}
+	var packet := {"protocol":1,"type":"snapshot","session":"antonio-live","revision":1,"snapshot":state}
+	if not scene.accept_packet(packet):
+		failures.append("Antonio's normal attack must accept a player snapshot")
+		scene.queue_free()
+		return failures
+	if scene.fighters.player._kind != "attack" or scene._canine.visible or scene.fighters.player.position == scene._homes.player:
+		failures.append("Base Antonio must advance and punch alone")
+
+	packet.revision += 1
+	state.nowMs = 3300
+	state.player.hp = 71
+	state.cues = [{"id":2,"kind":"canine-entry","side":"player","at":2100,"duration":3000}]
+	if not scene.accept_packet(packet) or scene.fighters.player._kind != "rinforzi" or scene._canine.visible:
+		failures.append("Rinforzi must use the composite entry without showing a second dog")
+
+	packet.revision += 1
+	state.nowMs = 5100
+	state.canineActive = true
+	state.cues = []
+	if not scene.accept_packet(packet) or not scene._canine.visible or scene.fighters.player._kind != "reinforced":
+		failures.append("Active Rinforzi must leave the dog and Antonio's grimace visible at home")
+	var dog_home: Vector2 = scene._canine.position
+
+	packet.revision += 1
+	state.nowMs = 6080
+	state.canineActive = false
+	state.cues = [{"id":3,"kind":"attack","side":"player","at":5200,"duration":1600,"passive":"rinforzi-canini"}]
+	if not scene.accept_packet(packet) or scene._canine._kind != "attack" or not scene._canine.visible:
+		failures.append("The final reinforced strike must still be sampled from the host's attack marker")
+	if scene.fighters.player.position != scene._homes.player or scene.fighters.player._kind != "reinforced" or scene._canine.position.distance_to(dog_home) < 1.0:
+		failures.append("Only the dog must travel on a reinforced strike")
+	var region: Array = scene._canine._animations.attack.frames[scene._canine._animations.attack.contact_frame].region
+	if scene._canine.sprite.texture.region != Rect2(region[0],region[1],region[2],region[3]):
+		failures.append("The dog's visible contact must match the host attack contact")
+
+	packet.revision += 1
+	state.nowMs = 6900
+	state.cues = []
+	if not scene.accept_packet(packet) or scene._canine.visible or scene.fighters.player._kind != "idle":
+		failures.append("Spent Rinforzi must return to Antonio's idle and hide the dog")
+	packet.revision += 1
+	state.cues = [{"id":4,"kind":"canine-entry","side":"enemy","at":6800,"duration":3000}]
+	if scene.accept_packet(packet): failures.append("The enemy cannot emit an Antonio entry")
+	state.player.name = "Michele Castaldo"
+	state.erase("canineActive")
+	state.cues = [{"id":5,"kind":"attack","side":"player","at":6800,"duration":1600,"passive":"rinforzi-canini"}]
+	if scene.accept_packet(packet): failures.append("Another character cannot emit Antonio's dog strike")
+	scene.queue_free()
+	await tree.process_frame
+	return failures

@@ -117,6 +117,16 @@ func run(tree: SceneTree) -> Array[String]:
 			scene._now = 14168
 			scene._draw_cues()
 			if bruno.global_position.distance_to(home) > 0.01: failures.append("Bruno waits for the first mechanical step")
+			for window in [Vector2i(14129,14640),Vector2i(15121,15568)]:
+				var poses := {}
+				var positions := {}
+				for instant in range(window.x,window.y,16):
+					scene._now = instant
+					scene._draw_cues()
+					poses[bruno.sprite.texture.region] = true
+					positions[roundi(bruno.global_position.x)] = true
+				if poses.size() != 24 or positions.size() < 10:
+					failures.append("Bruno's mechanical steps must play intermediate poses and positions in both directions")
 			scene._now = 14880
 			scene._draw_cues()
 			if group._active_member != 1 or bruno._kind != "attack" or bruno.global_position.distance_to(home) < 1:

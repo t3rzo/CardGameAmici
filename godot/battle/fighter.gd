@@ -96,11 +96,6 @@ func horizontal_bounds() -> Vector2:
 func active_actor() -> Node2D:
 	return companion if companion != null and _active_member == 1 else self
 
-func travel_progress(amount: float) -> float:
-	if active_actor()._locomotion.get("mode") == "mechanical":
-		return floorf(amount*3.0)/3.0
-	return amount
-
 func strike_reach() -> float:
 	return float(active_actor()._animations.get("attack",{}).get("reach",70.0))
 

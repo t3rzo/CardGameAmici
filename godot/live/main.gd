@@ -390,12 +390,19 @@ func _draw_cues() -> void:
 			var target: String = "enemy" if side=="player" else "player"
 			var approach := clampf((t-0.08)/0.32,0,1)
 			var recovery := clampf((t-0.70)/0.28,0,1)
-			var amount := smoothstep(0,1,approach) if t<0.70 else 1.0-smoothstep(0,1,recovery)
-			amount = fighters[side].travel_progress(amount)
 			if _attack.get("passive") == "michele-il-terzo":
 				_show_kamehameha(t)
 			elif not (ranged and side == "player"):
 				var actor: Node2D = fighters[side].active_actor()
+				var returning := t >= 0.70
+				var phase := recovery if returning else approach
+				var travel := smoothstep(0.0,1.0,phase)
+				var pose_progress := travel
+				if actor._locomotion.get("mode") == "mechanical":
+					# Two eased footfalls with a stop between them. The atlas still plays through the stop.
+					travel = 0.5*(smoothstep(0.12,0.42,phase)+smoothstep(0.55,0.90,phase))
+					pose_progress = phase
+				var amount := 1.0-travel if returning else travel
 				var reach: float = fighters[side].strike_reach()*fighters[side].scale.x
 				var padding: float = actor._animations.get("attack",{}).get("target_padding",0.0)*fighters[target].scale.x
 				var offset := (reach+padding)*(-1.0 if target=="enemy" else 1.0)
@@ -404,7 +411,7 @@ func _draw_cues() -> void:
 				fighters[side].apply_travel(_homes[side],amount)
 				if (t>0.08 and t<0.4) or (t>0.70 and t<0.98):
 					var total: float = _homes[side].distance_to(end)/fighters[side].scale.x
-					fighters[side].sample_locomotion((2.0-amount if t>0.70 else amount)*total,total,t>0.70)
+					fighters[side].sample_locomotion((1.0+pose_progress if returning else pose_progress)*total,total,returning)
 					if actor._locomotion.get("mode","burst") == "burst" and actor._animations.has("advance"):
 						var direction := signf(end.x-_homes[side].x)*(-1.0 if t>0.70 else 1.0)
 						_motion_fx.present(actor,direction,recovery if t>0.70 else approach,snapshot.get("reducedEffects",false))

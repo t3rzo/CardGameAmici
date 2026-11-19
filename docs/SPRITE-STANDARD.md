@@ -1,5 +1,7 @@
 # Standard sprite del combattimento
 
+**Mario Postongino è il riferimento per idle e attacchi.** Per ogni nuovo set, verificare alla scala dell'arena la variazione di peso e di guardia in idle, e la leggibilità di preparazione, appoggio, contatto e recupero in attacco. Dare a ogni personaggio un gesto riconoscibile. Bruno si distingue per le pause lunghe, i cambi di posa a scatto e gli arresti netti.
+
 **Locomozione predefinita: Mario Postongino.** Un solo scatto breve con abbassamento, spinta, appoggio prima del contatto e ritorno in guardia, campionato dalla distanza effettiva. Il personaggio resta rivolto all'avversario al rientro. Niente loop di corsa usato come ripiego; una movenza diversa si abilita solo se richiesta dall'utente. Matteo conserva i propri scatti irregolari e la ritirata dedicata; Ugo e Cesarini mantengono due pose indipendenti. Le fasi d'impatto e i tempi del gioco non cambiano.
 
 ## Lotto illustrato Higgsfield — richiesta 2026-11-17

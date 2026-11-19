@@ -106,7 +106,7 @@ def register(source, source_root, scale):
     return canvas
 
 
-def write_animation(output, actor, action, frames, fps, loop, **metadata):
+def write_animation(output, actor, action, frames, fps, loop, *, prefix=PREFIX, **metadata):
     texture = f"{actor}-{action}.png"
     columns = 6
     rows = (len(frames) + columns - 1) // columns
@@ -117,7 +117,7 @@ def write_animation(output, actor, action, frames, fps, loop, **metadata):
         atlas.paste(frame, (x, y))
         regions.append({"region": [x, y, SIZE, SIZE], "offset": [-ROOT[0], -ROOT[1]]})
     atlas.save(output / texture, optimize=True)
-    return {"texture": PREFIX + texture, "fps": fps, "loop": loop, **metadata, "frames": regions}
+    return {"texture": prefix + texture, "fps": fps, "loop": loop, **metadata, "frames": regions}
 
 
 def contact_sheet(preview, name, frames):

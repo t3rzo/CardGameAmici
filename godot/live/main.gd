@@ -2,6 +2,7 @@ extends Control
 ## Read-only host presentation. No combat resolver, RNG, rewards, storage or audio.
 signal summary_changed(text: String)
 const Arena = preload("res://battle/arena.tscn")
+const MICHELE_BRUNO_MANIFEST := "res://assets/illustrated-cast/michele-bruno.json"
 var safe_insets := Vector4.ZERO
 var session := ""
 var snapshot: Dictionary = {}
@@ -43,6 +44,12 @@ func _ready() -> void:
 	preload("res://battle/illustrated_michele.gd").apply_to(_meta)
 	var antonio: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/illustrated-cast/antonio.json"))
 	_meta.fighters.merge(antonio.fighters)
+	if FileAccess.file_exists(MICHELE_BRUNO_MANIFEST):
+		var duo = JSON.parse_string(FileAccess.get_file_as_string(MICHELE_BRUNO_MANIFEST))
+		if duo is Dictionary and duo.get("fighters") is Dictionary:
+			for member in ["michele","bruno"]:
+				if duo.fighters.get(member) is Dictionary:
+					_meta.fighters["duo_"+member] = duo.fighters[member]
 	_arena = Arena.instantiate()
 	add_child(_arena)
 	fighters = {"player":_arena.get_node("Player"),"enemy":_arena.get_node("Enemy")}
@@ -122,7 +129,9 @@ func accept_packet(packet: Dictionary) -> bool:
 	if not (revision is int or revision is float) or not is_finite(float(revision)) or float(revision) != floorf(float(revision)) or revision <= _revision: return false
 	var s = packet.get("snapshot")
 	if not s is Dictionary or not s.get("player") is Dictionary or not s.get("enemy") is Dictionary: return false
-	if not s.player.get("name") in ["Ugo e Cesarini","Michele Castaldo","Antonio Marino"] or not s.enemy.get("name") in ["Matteo Iazzetta","Mario Postongino"]: return false
+	var player_name = s.player.get("name")
+	var is_michele_bruno: bool = player_name == "Michele e Bruno" and _meta.fighters.has("duo_michele") and _meta.fighters.has("duo_bruno")
+	if (not is_michele_bruno and not player_name in ["Ugo e Cesarini","Michele Castaldo","Antonio Marino"]) or not s.enemy.get("name") in ["Matteo Iazzetta","Mario Postongino"]: return false
 	var form = s.get("playerForm","base")
 	if not form in ["base","charging","ssj3"]: return false
 	var is_michele: bool = s.player.name == "Michele Castaldo"
@@ -170,10 +179,12 @@ func accept_packet(packet: Dictionary) -> bool:
 	_host_paused = s.paused
 	var player_key: String = ("michele_ss3" if form == "ssj3" else "michele_base") if is_michele else "ugo"
 	if is_antonio: player_key = "antonio"
+	if is_michele_bruno: player_key = "duo_michele"
 	if player_key != _player_key:
 		fighters.player.clear_partner()
 		fighters.player.configure(_meta.fighters[player_key])
 		if player_key == "ugo": fighters.player.add_partner(_meta.fighters.cesarini)
+		if is_michele_bruno: fighters.player.add_partner(_meta.fighters.duo_bruno,"Bruno")
 		if is_antonio and _canine == null:
 			_canine = preload("res://battle/fighter.tscn").instantiate()
 			_arena.add_child(_canine)
@@ -201,6 +212,9 @@ func accept_packet(packet: Dictionary) -> bool:
 		if _outcome in ["victory","defeat"]:
 			var defeated := "enemy" if _outcome=="victory" else "player"
 			_pose_cues.erase(defeated)
+			if defeated == "player" and _player_key == "duo_michele":
+				fighters.player.position = _homes.player
+				fighters.player.apply_travel(_homes.player,0)
 			fighters[defeated].play_action("defeat",{})
 	_draw_cues()
 	summary_changed.emit("%s %d/%d HP; %s %d/%d HP; %s; %s" % [s.player.name,s.player.hp,s.player.maxHp,s.enemy.name,s.enemy.hp,s.enemy.maxHp,s.phase,s.outcome])
@@ -377,17 +391,20 @@ func _draw_cues() -> void:
 			var approach := clampf((t-0.08)/0.32,0,1)
 			var recovery := clampf((t-0.70)/0.28,0,1)
 			var amount := smoothstep(0,1,approach) if t<0.70 else 1.0-smoothstep(0,1,recovery)
+			amount = fighters[side].travel_progress(amount)
 			if _attack.get("passive") == "michele-il-terzo":
 				_show_kamehameha(t)
 			elif not (ranged and side == "player"):
+				var actor: Node2D = fighters[side].active_actor()
 				var reach: float = fighters[side].strike_reach()*fighters[side].scale.x
-				fighters[side].position = _homes[side].lerp(_homes[target]+fighters[target].contact_offset()+Vector2(-reach if target=="enemy" else reach,0)-fighters[side].contact_offset(),amount)
+				var padding: float = actor._animations.get("attack",{}).get("target_padding",0.0)*fighters[target].scale.x
+				var offset := (reach+padding)*(-1.0 if target=="enemy" else 1.0)
+				var end: Vector2 = _homes[target]+fighters[target].contact_offset()+Vector2(offset,0)-fighters[side].contact_offset()
+				fighters[side].position = _homes[side].lerp(end,amount)
 				fighters[side].apply_travel(_homes[side],amount)
 				if (t>0.08 and t<0.4) or (t>0.70 and t<0.98):
-					var end: Vector2 = _homes[target]+fighters[target].contact_offset()+Vector2(-reach if target=="enemy" else reach,0)-fighters[side].contact_offset()
 					var total: float = _homes[side].distance_to(end)/fighters[side].scale.x
 					fighters[side].sample_locomotion((2.0-amount if t>0.70 else amount)*total,total,t>0.70)
-					var actor: Node2D = fighters[side].active_actor()
 					if actor._locomotion.get("mode","burst") == "burst" and actor._animations.has("advance"):
 						var direction := signf(end.x-_homes[side].x)*(-1.0 if t>0.70 else 1.0)
 						_motion_fx.present(actor,direction,recovery if t>0.70 else approach,snapshot.get("reducedEffects",false))

@@ -79,6 +79,60 @@ func run(tree: SceneTree) -> Array[String]:
 	scene.accept_packet(packet)
 	if scene.fighters.player.companion != null or scene.fighters.player.sprite.scale != Vector2.ONE: failures.append("Switching card must restore Michele's original sprite profile")
 	if not scene._duo_fx.frame.is_empty(): failures.append("Duo effects must not leak onto another card")
+	s.player.name = "Michele e Bruno"
+	packet.revision += 1
+	var michele_profile: Dictionary = scene._meta.fighters.get("duo_michele",{})
+	var bruno_profile: Dictionary = scene._meta.fighters.get("duo_bruno",{})
+	if michele_profile.is_empty() or bruno_profile.is_empty(): failures.append("The real renderer must load both finished Michele and Bruno profiles")
+	scene._meta.fighters.erase("duo_michele")
+	scene._meta.fighters.erase("duo_bruno")
+	if scene.accept_packet(packet): failures.append("A missing duo pack must leave the arena unavailable")
+	if not michele_profile.is_empty() and not bruno_profile.is_empty():
+		scene._meta.fighters.duo_michele = michele_profile
+		scene._meta.fighters.duo_bruno = bruno_profile
+	s.cues = [{"id":20,"kind":"attack","side":"player","at":12000,"duration":1600}]
+	s.nowMs = 12000
+	if not scene.accept_packet(packet):
+		failures.append("The arena must accept Michele and Bruno when both profiles are available")
+	else:
+		var group = scene.fighters.player
+		var bruno = group.companion
+		if bruno == null or bruno.name != "Bruno" or group._active_member != 0:
+			failures.append("Michele attacks first and Bruno is a separate actor")
+		else:
+			scene.layout_for_size(Vector2(316,240))
+			scene._draw_cues()
+			var bounds: Vector2 = group.horizontal_bounds()
+			if scene._homes.player.x + bounds.x*group.scale.x < 6:
+				failures.append("The two allies must fit in the mobile arena")
+			var home: Vector2 = bruno.global_position
+			scene._now = 12880
+			scene._draw_cues()
+			if group.sprite.texture.region != Rect2(640,320,320,320): failures.append("Michele's fist must reach contact on the authored frame")
+			if bruno.global_position.distance_to(home) > 0.01: failures.append("Bruno stays planted during Michele's punch")
+			s.nowMs = 14000
+			s.cues = [{"id":21,"kind":"attack","side":"player","at":14000,"duration":1600}]
+			packet.revision += 1
+			scene.accept_packet(packet)
+			scene._now = 14168
+			scene._draw_cues()
+			if bruno.global_position.distance_to(home) > 0.01: failures.append("Bruno waits for the first mechanical step")
+			scene._now = 14880
+			scene._draw_cues()
+			if group._active_member != 1 or bruno._kind != "attack" or bruno.global_position.distance_to(home) < 1:
+				failures.append("Bruno moves in separate steps and strikes on the next attack")
+			if bruno.sprite.texture.region != Rect2(640,320,320,320): failures.append("Bruno's beak must reach contact on the authored frame")
+			var enemy = scene.fighters.enemy
+			if group.strike_origin().x >= enemy.global_position.x-20.0*enemy.scale.x:
+				failures.append("Bruno's short attack must contact the front of the defender")
+			s.player.hp = 0
+			s.outcome = "defeat"
+			s.nowMs = 2880
+			packet.revision += 1
+			scene.accept_packet(packet)
+			if bruno.global_position.distance_to(home) > 0.01:
+				failures.append("Bruno must hold the duo's defeat pose at the shared home position")
+			if scene.fighters.size() != 2 or scene.snapshot.player.hp != 0: failures.append("Michele and Bruno share one identity and HP")
 	scene.queue_free()
 	await tree.process_frame
 	return failures

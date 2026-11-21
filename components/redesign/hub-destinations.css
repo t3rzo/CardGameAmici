@@ -38,10 +38,6 @@
   text-align: left;
   cursor: pointer;
 }
-.hub-battle { --ink: #b5f994; --base: #10372e;  }
-.hub-summon { --ink: #f8cc80; --base: #4d3029;  }
-.hub-gallery { --ink: #a6dfff; --base: #17334c; }
-.hub-collection { --ink: #dfb4ff; --base: #41284f; }
 .hub-art, .hub-card::after {
   position: absolute;
   inset: 0;

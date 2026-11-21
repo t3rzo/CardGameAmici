@@ -19,11 +19,11 @@ const destinations = [
 export default function CatalogFrame({ children, activePath = '/gallery' }: { children: ReactNode; activePath?: '/gallery' | '/collection' | '/battle' }) {
   const game = useGame();
   return (
-    <div className={`rs rs-catalog${activePath === '/collection' ? ' rs-collection' : ''}${activePath === '/battle' ? ' rs-combat' : ''}`}>
+    <div data-section={activePath.slice(1)} className={`rs rs-catalog${activePath === '/collection' ? ' rs-collection' : ''}${activePath === '/battle' ? ' rs-combat' : ''}`}>
       <div id="flash-overlay" aria-hidden="true" />
       <header className="rs-header">
-        <Link className="rs-brand" href="/hub" aria-label="CardGameAmici, apri l’hub">
-          <Glyph name="star" size={30} /><span>amici<span className="rs-brand-dot">.</span><small>CardGameAmici</small></span>
+        <Link className="rs-brand" href="/hub" aria-label="Torna al menu">
+          <span aria-hidden="true">←</span> Menu
         </Link>
         <nav className="rs-top-nav" aria-label="Schermate principali">
           <Link href="/hub">Il tuo mondo</Link><Link href="/summon">Evocazioni</Link><Link href="/collection" aria-current={activePath === '/collection' ? 'page' : undefined}>Collezione</Link>

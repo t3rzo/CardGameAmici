@@ -154,10 +154,10 @@ function SummonScreen(props: RisonanzaProps) {
   const busy = phase !== 'idle';
 
   if (!portrait) return <p>Il catalogo non è disponibile.</p>;
-  return <div className="rs" data-screen={screen} data-charging={phase === 'charging'}>
+  return <div className="rs" data-section="summon" data-screen={screen} data-charging={phase === 'charging'}>
     {demo && <div className="rs-demo">Anteprima interattiva · saldo, energia e risultati dimostrativi</div>}
     <header className="rs-header">
-      <button className="rs-brand" type="button" onClick={() => onScreen('hub')} aria-label="CardGameAmici, apri l’hub"><Glyph name="star" size={30} /><span>amici<span className="rs-brand-dot">.</span><small>CardGameAmici</small></span></button>
+      <button className="rs-brand" type="button" onClick={() => onScreen('hub')} aria-label="Torna al menu"><span aria-hidden="true">←</span> Menu</button>
       <nav className="rs-top-nav" aria-label="Schermate principali"><button type="button" aria-current={screen === 'hub' ? 'page' : undefined} onClick={() => onScreen('hub')}>Il tuo mondo</button><button type="button" aria-current={screen === 'summon' ? 'page' : undefined} onClick={() => onScreen('summon')}>Evocazioni</button><button type="button" onClick={() => onNavigate('gallery')}>Galleria</button><button type="button" onClick={() => onNavigate('collection')}>Collezione</button></nav>
       <div className="rs-wallet">
         {props.energy && <div className="rs-energy" aria-label={`Energia ${props.energy.current} su ${props.energy.max}`}><Glyph name="bolt" size={16} /><span>{props.energy.current}<small>/{props.energy.max}</small></span></div>}

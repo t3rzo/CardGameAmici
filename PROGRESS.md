@@ -4,6 +4,8 @@
 
 ## Stato attuale
 
+- Continuità sezioni: colori condivisi con le carte, ingresso animato, comando «Menu» e ritorno con focus sulla carta della sezione appena chiusa. Typecheck e verifica Chrome dei quattro percorsi a 1440 e 390 px superati.
+
 - Home: oscillazione sfalsata di 4 px e ingresso di 260 ms sulla carta scelta; motivo puntinato e linea stellata nel titolo. Verificati typecheck, quattro percorsi a 1440/390 px e movimento ridotto.
 
 - Revisione home: menu autonomo a quattro carte, in fila su desktop e in griglia 2×2 su telefono. Typecheck, navigazione e movimento ridotto verificati sul layout aggiornato.

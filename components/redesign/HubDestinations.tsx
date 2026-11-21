@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState, useTransition } from 'react';
+import { LastSection } from './PresentationGate';
+import { useContext, useEffect, useRef, useState, useTransition } from 'react';
 import { Glyph } from './RisonanzaUI';
 import type { RisonanzaProps } from './Risonanza';
 import './hub-destinations.css';
@@ -15,6 +16,19 @@ type Props = Pick<RisonanzaProps, 'onNavigate' | 'onScreen' | 'ownedCount' | 'ca
 export default function HubDestinations({ onNavigate, onScreen, ownedCount, catalogCount }: Props) {
   const [entering, setEntering] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
+  const lastSection = useContext(LastSection);
+  const deck = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (!lastSection) return;
+    const card = deck.current?.querySelector<HTMLButtonElement>(`.hub-${lastSection}`);
+    if (!card) return;
+    const frame = requestAnimationFrame(() => {
+      card.focus({ preventScroll: true });
+      card.dataset.returned = 'true';
+    });
+    const timeout = window.setTimeout(() => delete card.dataset.returned, 850);
+    return () => { cancelAnimationFrame(frame); window.clearTimeout(timeout); };
+  }, [lastSection]);
   const timer = useRef<number | null>(null);
   useEffect(() => () => {
     if (timer.current !== null) window.clearTimeout(timer.current);
@@ -40,7 +54,7 @@ export default function HubDestinations({ onNavigate, onScreen, ownedCount, cata
   return (
     <section aria-labelledby="hub-heading" className="hub-lobby">
       <div className="hub-heading"><h1 id="hub-heading">Il rifugio degli Amici</h1><span aria-hidden="true">✧</span></div>
-      <nav aria-label="Scegli una sezione" className="hub-deck" data-entering={entering || undefined} aria-busy={!!entering || pending}>
+      <nav ref={deck} aria-label="Scegli una sezione" className="hub-deck" data-entering={entering || undefined} aria-busy={!!entering || pending}>
         {destinations.map(({ id, title, icon, detail }) => (
           <button key={id} type="button" className={`hub-card hub-${id}`}
             data-selected={entering === id || undefined} onClick={() => enter(id)}>

@@ -1114,7 +1114,8 @@ function BattleResult({ outcome, name, enemyName, portrait, zoneName, onRetry, o
     aria-labelledby="rs-result-title" aria-describedby="rs-result-winner" onCancel={e => e.preventDefault()}>
     <div className="result-scroll" tabIndex={0} aria-label="Riepilogo dello scontro">
       <header className="result-poster">
-        <SafeImg src={portrait} alt="" />
+        <SafeImg className="result-photo-wash" src={portrait} alt="" />
+        <SafeImg className="result-photo" src={portrait} alt="" />
         <div className="result-verdict"><p>{zoneName}</p><h2 id="rs-result-title">{title}</h2>
           <p id="rs-result-winner">{outcome.training ? name : <>Vince <strong>{winner}</strong></>}</p>
         </div>

@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react';
 import './risonanza.css';
 import './banner-characters.css';
 import { Glyph, RollingNumber } from './RisonanzaUI';
@@ -50,6 +50,16 @@ function MagneticButton({ children, onClick, disabled, secondary, label }: { chi
 }
 
 export default function Risonanza(props: RisonanzaProps) {
+  if (props.screen === 'hub') {
+    return <main className="rs hub-home">
+      <HubDestinations {...props} />
+      {props.saveWarning && <p className="rs-save-warning" role="alert">{props.saveWarning}</p>}
+    </main>;
+  }
+  return <SummonScreen {...props} />;
+}
+
+function SummonScreen(props: RisonanzaProps) {
   const { screen, onScreen, fragments, featured, onNavigate, demo } = props;
   const [selected, setSelected] = useState(0);
   const [rotationPaused, setRotationPaused] = useState(false);
@@ -142,7 +152,6 @@ export default function Risonanza(props: RisonanzaProps) {
     }
   }
   const busy = phase !== 'idle';
-  const progress = props.catalogCount ? Math.min(100, props.ownedCount / props.catalogCount * 100) : 0;
 
   if (!portrait) return <p>Il catalogo non è disponibile.</p>;
   return <div className="rs" data-screen={screen} data-charging={phase === 'charging'}>
@@ -164,10 +173,8 @@ export default function Risonanza(props: RisonanzaProps) {
       </nav>
       <main className="rs-main">
         {props.saveWarning && <p className="rs-save-warning" role="alert">{props.saveWarning}</p>}
-        {screen === 'hub'
-          ? <HubDestinations onNavigate={onNavigate} onScreen={onScreen} ownedCount={props.ownedCount} catalogCount={props.catalogCount} />
-          : <div className="rs-intro"><h1>Camera delle risonanze</h1><span className="rs-location"><i />Catalogo permanente</span></div>}
-        <section ref={stage} className="rs-stage" aria-roledescription="carosello" aria-label={screen === 'hub' ? 'Personaggio in vetrina' : 'Vetrina delle evocazioni'}>
+        <div className="rs-intro"><h1>Camera delle risonanze</h1><span className="rs-location"><i />Catalogo permanente</span></div>
+        <section ref={stage} className="rs-stage" aria-roledescription="carosello" aria-label="Vetrina delle evocazioni">
           <CardAura card={portrait} /><div className="rs-stage-grid" aria-hidden="true" />
           <div className="rs-portal" aria-hidden="true"><span /><span /><i /></div>
           <FeaturedPortrait portrait={portrait} />
@@ -176,7 +183,7 @@ export default function Risonanza(props: RisonanzaProps) {
             <span className="rs-story"><span className="rs-story-mark">✧</span> Eroi di tutti i giorni.</span>
             <div key={portrait.name} className="rs-featured-story"><h2>{portrait.name}</h2>
             <p className="rs-description">{portrait.description}</p></div>
-            {screen === 'hub' ? <><MagneticButton onClick={() => onScreen('summon')}><Glyph name="star" /> Entra nelle evocazioni <Glyph name="arrow" size={18} /></MagneticButton><button type="button" className="rs-text-button" onClick={() => onNavigate('gallery')}>Esplora tutti i personaggi <Glyph name="arrow" size={15} /></button></> : <div className="rs-banner-note">Personaggio in vetrina.<br />Le probabilità del catalogo rimangono invariate.</div>}
+            <div className="rs-banner-note">Personaggio in vetrina.<br />Le probabilità del catalogo rimangono invariate.</div>
           </div>
           <div className="rs-stage-bottom"><span>Legami straordinari. Persone reali.</span><div className="rs-showcase-controls">
             {featured.length > 1 && !reducedMotion && <button type="button" className="rs-rotation-toggle" onClick={() => setRotationPaused(paused => !paused)} aria-label={rotationPaused ? 'Riprendi rotazione personaggi' : 'Pausa rotazione personaggi'} aria-pressed={rotationPaused}><svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">{rotationPaused ? <path d="M4 2 13 8 4 14Z" /> : <path d="M3 2h3v12H3zM10 2h3v12h-3z" />}</svg>{rotationPaused ? 'Riprendi' : 'Pausa'}</button>}
@@ -184,7 +191,6 @@ export default function Risonanza(props: RisonanzaProps) {
           </div></div>
         </section>
 
-        {screen === 'summon' ? <>
           <section className="rs-summon-console" aria-label="Azioni di evocazione" aria-busy={phase === 'requesting' || phase === 'charging'}>
             <div className="rs-guarantee"><span className="rs-guarantee-symbol"><Glyph name="cards" size={28} /></span><div><strong>Dieci incontri. Una certezza.</strong><p>Con x10, l’ultima carta è Rara o superiore.</p></div></div>
             <div className="rs-pull-buttons"><MagneticButton secondary disabled={busy || !props.canSummon || fragments < props.singleCost} onClick={button => summon(1, button)}><span>Evoca ×1<small><Glyph name="gem" size={14} /> {props.singleCost} Fragment</small></span></MagneticButton><MagneticButton disabled={busy || !props.canSummon || fragments < props.tenCost} onClick={button => summon(10, button)}><Glyph name="star" size={25} /><span>Evoca ×10<small><Glyph name="gem" size={14} /> {props.tenCost} Fragment</small></span></MagneticButton></div>
@@ -195,10 +201,6 @@ export default function Risonanza(props: RisonanzaProps) {
           }}>{soundMuted ? 'Riattiva effetti delle evocazioni' : 'Silenzia effetti delle evocazioni'}</button>
           <BannerCharacters />
           {message && <p className="rs-error" role="alert">{message}</p>}
-        </> : <section className="rs-hub-bottom" aria-label="Attività e collezione">
-          <button type="button" className="rs-adventure" onClick={() => onNavigate('battle')}><div className="rs-adventure-symbol"><Glyph name="sword" size={42} /></div><div><span className="rs-subtle">Il prossimo passo</span><h3>La Foresta ti aspetta.</h3><p>Porta i tuoi Amici in combattimento.</p></div><Glyph name="arrow" /></button>
-          <div className="rs-collection-preview"><div className="rs-section-heading"><h3>La tua compagnia</h3><button type="button" onClick={() => onNavigate('collection')} aria-label="Apri la collezione"><Glyph name="arrow" size={18} /></button></div><div className="rs-collection-line"><strong>{props.ownedCount}<small>/{props.catalogCount}</small></strong><span>personaggi collezionati</span><div className="rs-mini-portraits">{props.owned.slice(0, 3).map((card) => <span className="rs-mini-portrait" key={card.name}><img src={card.image} srcSet={card.srcSet} sizes="32px" loading="lazy" alt={card.name} /><CardAura card={card} quiet /></span>)}</div></div><div className="rs-progress" role="progressbar" aria-label="Completamento collezione" aria-valuenow={props.ownedCount} aria-valuemin={0} aria-valuemax={props.catalogCount}><span style={{ '--progress': `${progress}%` } as CSSProperties} /></div>{!props.ownedCount && <p>Il primo incontro ti aspetta nelle evocazioni.</p>}</div>
-        </section>}
         <footer className="rs-footer"><span>CardGameAmici</span><span>Ogni Amico ha la sua storia.</span>{demo && <span>Risonanza — concept UI</span>}</footer>
       </main>
     </div>

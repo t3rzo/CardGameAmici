@@ -1,14 +1,23 @@
-.hub-lobby { margin: 0 0 clamp(24px, 4vw, 48px); }
+.rs.hub-home {
+  display: grid;
+  align-content: center;
+  gap: 12px;
+  padding: clamp(20px, 5vw, 80px);
+  box-sizing: border-box;
+  background: radial-gradient(ellipse at 50% 0%, #273342, transparent 65%), #0a101b;
+}
+.hub-lobby { width: min(100%, 1280px); margin: auto; }
 .hub-lobby h1 {
-  margin: 0 0 .65em;
-  font: 700 clamp(26px, 4vw, 52px)/1.12 var(--rs-display);
+  margin: 0 0 clamp(18px, 3vw, 38px);
+  font: 700 clamp(28px, 4.8vw, 68px)/1.08 var(--rs-display);
   letter-spacing: -.055em;
+  text-wrap: balance;
 }
 .hub-deck {
   display: grid;
-  grid-template-columns: 2fr 1fr 1fr;
-  grid-template-rows: clamp(160px, 16vw, 224px) clamp(160px, 15vw, 210px);
-  gap: 12px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-auto-rows: clamp(280px, 48svh, 510px);
+  gap: clamp(10px, 1.25vw, 20px);
 }
 .rs .hub-card {
   position: relative;
@@ -19,14 +28,14 @@
   padding: clamp(14px, 2vw, 28px);
   overflow: hidden;
   border: 1px solid color-mix(in srgb, var(--ink) 56%, #162035);
-  border-radius: 16px 4px 16px 4px;
+  border-radius: 12px;
   background: var(--base);
   color: white;
   text-align: left;
   cursor: pointer;
 }
-.hub-battle { --ink: #b5f994; --base: #10372e; grid-row: span 2; }
-.hub-summon { --ink: #f8cc80; --base: #4d3029; grid-column: span 2; }
+.hub-battle { --ink: #b5f994; --base: #10372e;  }
+.hub-summon { --ink: #f8cc80; --base: #4d3029;  }
 .hub-gallery { --ink: #a6dfff; --base: #17334c; }
 .hub-collection { --ink: #dfb4ff; --base: #41284f; }
 .hub-art, .hub-card::after {
@@ -37,13 +46,9 @@
   z-index: -1;
 }
 .hub-art { object-fit: cover; object-position: center 26%; }
-.hub-summon .hub-art { width: 55%; left: auto; object-position: 50% 23%; }
 .hub-card::after {
   content: '';
-  background: linear-gradient(0deg, var(--base) 1%, color-mix(in srgb, var(--base) 88%, transparent) 24%, transparent 78%);
-}
-.hub-summon::after {
-  background: linear-gradient(90deg, var(--base) 40%, transparent 92%), linear-gradient(0deg, #25130ec9, transparent 55%);
+  background: linear-gradient(0deg, var(--base) 0%, color-mix(in srgb, var(--base) 92%, transparent) 16%, transparent 66%);
 }
 .hub-emblem, .hub-arrow { display: grid; place-items: center; color: var(--ink); }
 .hub-emblem {
@@ -54,14 +59,10 @@
 .hub-arrow { position: absolute; top: 15px; right: 14px; background: #151727c9; border-radius: 50%; width: 28px; height: 28px; }
 .hub-caption { display: grid; gap: 3px; }
 .hub-caption strong { font: 700 clamp(16px, 1.7vw, 25px)/1.2 var(--rs-display); letter-spacing: -.045em; }
-.hub-battle strong { font-size: clamp(30px, 4vw, 58px); }
-.hub-summon strong { font-size: clamp(23px, 3vw, 40px); }
 .hub-caption small { font: 600 14px/1.4 'Figtree', sans-serif; color: var(--ink); }
 .rs .hub-card:focus-visible { outline: 3px solid white; outline-offset: 3px; }
 @media (max-width: 760px) {
-  .hub-deck { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: 168px 112px auto; gap: 9px; }
-  .hub-battle { grid-row: auto; grid-column: span 2; }
-  .hub-gallery, .hub-collection { min-height: 130px; }
+  .hub-deck { grid-template-columns: repeat(2, minmax(0,1fr)); grid-auto-rows: clamp(155px, 30svh, 246px); gap: 10px; }
   .hub-emblem { top: 10px; left: 12px; width: 29px; height: 29px; }
   .hub-caption small { font-size: 12px; }
 }

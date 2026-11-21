@@ -4,6 +4,8 @@
 
 ## Stato attuale
 
+- Esiti arena: ritratto e nome del vincitore, premi e perdita XP effettivi, tre azioni sempre visibili. Verificati typecheck, cinque test premi e percorsi rivincita/cambio combattente/menu in Chrome; vittoria e sconfitta a 1440×900 e 390×740.
+
 - Arena: indicatori HP affiancati, comando Attacca compatto, feedback passive accanto ai comandi e preparazione zona richiudibile. Verificati typecheck, colpi con perdita HP a 1440/390 px e Brezza +14 HP a 390×740 in prova.
 
 - Interni delle sezioni: selezione combattente prima dell’arena, banco evocazioni sopra la vetrina, filtro carte mancanti in Galleria e ordinamento in Collezione. Typecheck superato. In Chrome isolato a 1440 e 390 px verificati evocazione singola, filtro, ordinamento, ingresso in arena e ritorno al menu.

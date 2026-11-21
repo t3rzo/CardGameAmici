@@ -28,6 +28,7 @@ import { CardAura } from './redesign/CardAura';
 import { rarityPresentation } from '@/lib/rarity-presentation';
 import './redesign/combat.css';
 import './redesign/arena.css';
+import './redesign/battle-result.css';
 import './redesign/michele.css';
 import './redesign/passives.css';
 import { actionReady, damageRange, skillPreview, formatCombatStat } from './redesign/combat-presentation';
@@ -137,7 +138,7 @@ interface FightProps {
 
 interface LogEntry { id: number; text: string }
 interface Popup { id: number; side: 'player' | 'enemy'; text: string; tone: 'normal' | 'crit' | 'heal' | 'confusion' | 'bleed' }
-interface Outcome { training?: boolean; victory: boolean; result?: VictoryResult; next: Zone | null }
+interface Outcome { lostXp?: number; training?: boolean; victory: boolean; result?: VictoryResult; next: Zone | null }
 
 function randomSkillKeys(): string[] {
   return Object.keys(SKILLS).sort(() => Math.random() - 0.5).slice(0, 2);
@@ -516,7 +517,7 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry, transformati
     } else {
       if (!ugoDeath.current) playBattleSound('defeat');
       addLog(`💀 SCONFITTO! Perdi ${settled.lostXp} XP.`);
-      revealOutcome({ victory: false, next: null });
+      revealOutcome({ victory: false, lostXp: settled.lostXp, next: null });
     }
   }
 
@@ -1084,7 +1085,7 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry, transformati
           <p>Le stime sono indicative: gli HP possono fermarsi a zero e la cura non supera la vita massima.</p></div></details>
         <details className="rs-combat-journal"><summary>Cronaca dello scontro<span>{log.length === 1 ? '1 evento' : `${log.length} eventi`}</span></summary><ol>{log.map((l) => <li key={l.id}>{l.text}</li>)}</ol></details>
       </div>
-      {outcome && <BattleResult outcome={outcome} name={name} enemyName={enemy.nome} zoneName={zone.nome} onRetry={onRetry} onNavigate={(href) => router.push(href)} />}
+      {outcome && <BattleResult outcome={outcome} name={name} enemyName={enemy.nome} portrait={outcome.victory || training ? imageUrl(name) : `/images/${encodeURIComponent(enemy.img)}`} zoneName={zone.nome} onRetry={onRetry} onNavigate={(href) => router.push(href)} />}
     </section>
   );
 }
@@ -1097,7 +1098,7 @@ function HealthBar({ name, current, max, percent }: { name: string; current: num
   return <div className={`rs-combat-health${percent < 30 ? ' is-low' : ''}`}><div><span>HP</span><span>{Math.max(0, current)} <small>/ {max}</small></span></div><div className="rs-combat-health-track" role="progressbar" aria-label={`HP di ${name}`} aria-valuemin={0} aria-valuemax={max} aria-valuenow={Math.max(0, current)}><span className="rs-hp-trail" style={{ width: `${percent}%` }} /><span className="rs-hp-current" style={{ width: `${percent}%` }} /></div></div>;
 }
 
-function BattleResult({ outcome, name, enemyName, zoneName, onRetry, onNavigate }: { outcome: Outcome; name: string; enemyName: string; zoneName: string; onRetry: () => void; onNavigate: (href: string) => void }) {
+function BattleResult({ outcome, name, enemyName, portrait, zoneName, onRetry, onNavigate }: { outcome: Outcome; name: string; enemyName: string; portrait: string; zoneName: string; onRetry: () => void; onNavigate: (href: string) => void }) {
   const game = useGame();
   const available = game.dailyTasks.tasks.filter(task => task.completed && !task.claimed);
   const dialog = useRef<HTMLDialogElement>(null);
@@ -1106,17 +1107,32 @@ function BattleResult({ outcome, name, enemyName, zoneName, onRetry, onNavigate 
     if (el && !el.open) el.showModal();
     return () => { if (el?.open) el.close(); };
   }, []);
-  return <dialog ref={dialog} className="rs-battle-result" aria-labelledby="rs-result-title" onCancel={(e) => e.preventDefault()}>
-    <div className="rs-result-emblem" aria-hidden="true"><Glyph name={outcome.victory ? 'star' : 'sword'} size={48} /></div>
-    <h2 id="rs-result-title">{outcome.training ? 'Prova conclusa' : outcome.victory ? outcome.result?.isBoss ? 'Boss sconfitto!' : 'Vittoria!' : 'Sconfitto.'}</h2>
-    <p>{enemyName} · {zoneName}</p>
-    {outcome.training ? <p>Nessun premio, perdita di XP o progresso nelle giornaliere. Puoi ricominciare o scegliere un’altra carta.</p> : outcome.victory && outcome.result ? <BattleRewards result={outcome.result} cardName={name} saving={game.saving} saveWarning={game.saveWarning} /> : <p className="rs-defeat-note">Il nemico è stato più forte.<br />Riprova o cambia strategia.</p>}
-    {!outcome.training && outcome.victory && available.length > 0 && <p className="daily-task-result" role="status">Premi giornalieri disponibili: {available.map(task => task.nome).join(', ')}. Apri i Task giornalieri e premi Riscuoti.</p>}
-    <div className="rs-result-actions">
-      {outcome.next && <button type="button" className="rs-action" onClick={() => onNavigate(`/battle?card=${encodeURIComponent(name)}&zone=${encodeURIComponent(outcome.next!.id)}`)}><span>Vai a: {outcome.next.nome}</span></button>}
-      <button type="button" className="rs-action" onClick={onRetry}><span>{outcome.training ? 'Ricomincia la prova' : 'Nuovo incontro'}</span></button>
-      {outcome.training && <button type="button" className="rs-result-home" onClick={() => onNavigate('/collection')}>Scegli un’altra carta</button>}
-      <button type="button" className="rs-result-home" onClick={() => onNavigate('/gacha')}>Torna alle evocazioni</button>
+  const title = outcome.training ? 'Prova conclusa' : outcome.victory ? 'Vittoria' : 'Sconfitta';
+  const winner = outcome.victory ? name : enemyName;
+  return <dialog ref={dialog} className="rs-battle-result fight-result"
+    data-verdict={outcome.training ? 'training' : outcome.victory ? 'win' : 'loss'}
+    aria-labelledby="rs-result-title" aria-describedby="rs-result-winner" onCancel={e => e.preventDefault()}>
+    <div className="result-scroll" tabIndex={0} aria-label="Riepilogo dello scontro">
+      <header className="result-poster">
+        <SafeImg src={portrait} alt="" />
+        <div className="result-verdict"><p>{zoneName}</p><h2 id="rs-result-title">{title}</h2>
+          <p id="rs-result-winner">{outcome.training ? name : <>Vince <strong>{winner}</strong></>}</p>
+        </div>
+      </header>
+      <section className="result-ledger" aria-label="Ricompense dello scontro">
+        {outcome.training ? <p>Allenamento concluso. Nessuna ricompensa o perdita di XP.</p>
+          : outcome.victory && outcome.result ? <>
+            <h3>{outcome.result.isBoss ? 'Ricompense del boss' : 'Ricompense'}</h3>
+            <BattleRewards result={outcome.result} cardName={name} saving={game.saving} saveWarning={game.saveWarning} />
+          </> : <><h3>Nessuna ricompensa</h3><p>{outcome.lostXp ? `Esperienza persa: ${outcome.lostXp} XP.` : 'Hai conservato tutta la tua esperienza.'}</p></>}
+        {!outcome.training && outcome.victory && available.length > 0 && <p className="daily-task-result" role="status">Premi giornalieri disponibili: {available.map(task => task.nome).join(', ')}. Apri i Task giornalieri e premi Riscuoti.</p>}
+        {outcome.next && <button type="button" className="result-next" onClick={() => onNavigate(`/battle?card=${encodeURIComponent(name)}&zone=${encodeURIComponent(outcome.next!.id)}`)}>Prosegui: {outcome.next.nome}</button>}
+      </section>
     </div>
+    <footer className="result-controls">
+      <button type="button" className="result-retry" onClick={onRetry}><Glyph name="sword" size={18} />{outcome.training ? 'Ripeti la prova' : 'Combatti ancora'}</button>
+      <button type="button" onClick={() => onNavigate('/battle')}>Cambia combattente</button>
+      <button type="button" onClick={() => onNavigate('/hub')}>Torna al menu</button>
+    </footer>
   </dialog>;
 }

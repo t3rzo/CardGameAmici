@@ -4,6 +4,8 @@
 
 ## Stato attuale
 
+- Arena: indicatori HP affiancati, comando Attacca compatto, feedback passive accanto ai comandi e preparazione zona richiudibile. Verificati typecheck, colpi con perdita HP a 1440/390 px e Brezza +14 HP a 390×740 in prova.
+
 - Interni delle sezioni: selezione combattente prima dell’arena, banco evocazioni sopra la vetrina, filtro carte mancanti in Galleria e ordinamento in Collezione. Typecheck superato. In Chrome isolato a 1440 e 390 px verificati evocazione singola, filtro, ordinamento, ingresso in arena e ritorno al menu.
 
 - Continuità sezioni: colori condivisi con le carte, ingresso animato, comando «Menu» e ritorno con focus sulla carta della sezione appena chiusa. Typecheck e verifica Chrome dei quattro percorsi a 1440 e 390 px superati.

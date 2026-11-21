@@ -4,11 +4,15 @@
   gap: 12px;
   padding: clamp(20px, 5vw, 80px);
   box-sizing: border-box;
-  background: radial-gradient(ellipse at 50% 0%, #273342, transparent 65%), #0a101b;
+  background: radial-gradient(circle, #74899b30 .8px, transparent 1px) 0 0 / 24px 24px,
+    radial-gradient(ellipse at 50% 0%, #273342, transparent 65%), #0a101b;
 }
 .hub-lobby { width: min(100%, 1280px); margin: auto; }
+.hub-heading { display: flex; align-items: center; gap: clamp(12px, 2vw, 30px); margin-bottom: clamp(18px, 3vw, 38px); }
+.hub-heading > span { flex: 1; display: flex; gap: 10px; align-items: center; color: #d5b278; }
+.hub-heading > span::before { content: ''; flex: 1; height: 1px; background: linear-gradient(90deg, #d5b27866, #d5b27822); }
 .hub-lobby h1 {
-  margin: 0 0 clamp(18px, 3vw, 38px);
+  margin: 0;
   font: 700 clamp(28px, 4.8vw, 68px)/1.08 var(--rs-display);
   letter-spacing: -.055em;
   text-wrap: balance;
@@ -70,13 +74,33 @@
   from { opacity: .25; transform: translateY(14px) rotate(-1deg); }
   to { opacity: 1; transform: none; }
 }
+@keyframes hub-float {
+  0%, 100% { translate: 0 0; }
+  50% { translate: 0 -4px; }
+}
+.hub-card::before {
+  content: '';
+  position: absolute; inset: 6px; pointer-events: none; border-radius: 8px;
+  border-top: 1px solid color-mix(in srgb, var(--ink) 50%, transparent);
+}
 @media (prefers-reduced-motion: no-preference) {
-  .hub-card { animation: hub-deal .42s backwards; transition: transform .2s, box-shadow .2s; }
-  .hub-summon { animation-delay: 65ms; }
-  .hub-gallery { animation-delay: 110ms; }
-  .hub-collection { animation-delay: 155ms; }
+  .hub-card {
+    animation: hub-deal .42s var(--deal, 0s) backwards, hub-float 4.8s ease-in-out var(--phase, 0s) infinite;
+    transition: transform .24s, box-shadow .24s, opacity .24s;
+  }
+  .hub-summon { --deal: 65ms; --phase: -1.2s; }
+  .hub-gallery { --deal: 110ms; --phase: -2.4s; }
+  .hub-collection { --deal: 155ms; --phase: -3.6s; }
   .hub-art { transition: transform .45s ease-out; }
   .hub-card:active { transform: scale(.985); }
+  .hub-deck[data-entering] .hub-card { animation: none; }
+  .hub-deck[data-entering] .hub-card:not([data-selected]) { opacity: .55; transform: scale(.984); }
+  .hub-deck .hub-card[data-selected] {
+    z-index: 1;
+    transform: scale(1.035);
+    box-shadow: 0 0 0 2px var(--ink), 0 12px 28px #02051088;
+  }
+  .hub-deck .hub-card[data-selected] .hub-art { transform: scale(1.12); transition-duration: .26s; }
 }
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
   .hub-card:hover { transform: translateY(-4px); box-shadow: 0 10px 18px #03061377; }

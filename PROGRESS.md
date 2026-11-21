@@ -4,6 +4,8 @@
 
 ## Stato attuale
 
+- Home: oscillazione sfalsata di 4 px e ingresso di 260 ms sulla carta scelta; motivo puntinato e linea stellata nel titolo. Verificati typecheck, quattro percorsi a 1440/390 px e movimento ridotto.
+
 - Revisione home: menu autonomo a quattro carte, in fila su desktop e in griglia 2×2 su telefono. Typecheck, navigazione e movimento ridotto verificati sul layout aggiornato.
 
 - 2026-11-21 — Hub web: quattro carte illustrate aprono Combatti, Evocazioni, Galleria e Collezione. Ingresso animato, feedback al passaggio del puntatore e rispetto del movimento ridotto. Verificati typecheck e navigazione andata/ritorno in Chrome a 1440 e 390 px. Lotto locale in revisione visiva.

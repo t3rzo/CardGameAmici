@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState, useTransition } from 'react';
 import { Glyph } from './RisonanzaUI';
 import type { RisonanzaProps } from './Risonanza';
 import './hub-destinations.css';
@@ -12,13 +13,37 @@ const destinations = [
 type Props = Pick<RisonanzaProps, 'onNavigate' | 'onScreen' | 'ownedCount' | 'catalogCount'>;
 
 export default function HubDestinations({ onNavigate, onScreen, ownedCount, catalogCount }: Props) {
+  const [entering, setEntering] = useState<string | null>(null);
+  const [pending, startTransition] = useTransition();
+  const timer = useRef<number | null>(null);
+  useEffect(() => () => {
+    if (timer.current !== null) window.clearTimeout(timer.current);
+  }, []);
+
+  function enter(id: typeof destinations[number]['id']) {
+    if (timer.current !== null || pending) return;
+    const navigate = () => startTransition(() => {
+      if (id === 'summon') onScreen(id);
+      else onNavigate(id);
+      setEntering(null);
+    });
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      navigate();
+      return;
+    }
+    setEntering(id);
+    timer.current = window.setTimeout(() => {
+      timer.current = null;
+      navigate();
+    }, 260);
+  }
   return (
     <section aria-labelledby="hub-heading" className="hub-lobby">
-      <h1 id="hub-heading">Il rifugio degli Amici</h1>
-      <nav aria-label="Scegli una sezione" className="hub-deck">
+      <div className="hub-heading"><h1 id="hub-heading">Il rifugio degli Amici</h1><span aria-hidden="true">✧</span></div>
+      <nav aria-label="Scegli una sezione" className="hub-deck" data-entering={entering || undefined} aria-busy={!!entering || pending}>
         {destinations.map(({ id, title, icon, detail }) => (
           <button key={id} type="button" className={`hub-card hub-${id}`}
-            onClick={() => id === 'summon' ? onScreen(id) : onNavigate(id)}>
+            data-selected={entering === id || undefined} onClick={() => enter(id)}>
             <img className="hub-art" src={`/images/hub/${id}.webp`} alt="" />
             <span className="hub-emblem"><Glyph name={icon} /></span>
             <span className="hub-caption">

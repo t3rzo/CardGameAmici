@@ -181,3 +181,13 @@
   .rs[data-screen=summon] .rs-stage-copy { padding-bottom:150px; }
   .rs[data-screen=summon] .rs-featured-story { min-height:150px; }
 }
+.rs.rs-combat { --section-ink: #b5f994; }
+.rs[data-screen="summon"] { --section-ink: #f8cc80; }
+.rs.rs-catalog { --section-ink: #a6dfff; }
+.rs.rs-catalog.rs-combat { --section-ink: #b5f994; }
+.rs.rs-collection { --section-ink: #dfb4ff; }
+.rs .rs-rail [aria-current="page"] { box-shadow: inset 0 -2px var(--section-ink, #ac95ff); }
+@keyframes rs-section-arrive { from { opacity: .7; } to { opacity: 1; } }
+@media (prefers-reduced-motion: no-preference) {
+  .rs-catalog .rs-main, .rs[data-screen="summon"] .rs-main { animation: rs-section-arrive .26s ease-out; }
+}

@@ -10,6 +10,7 @@ import SummonCharge from './SummonCharge';
 import FeaturedPortrait from './FeaturedPortrait';
 import { rarityPresentation } from '@/lib/rarity-presentation';
 import BannerCharacters from './BannerCharacters';
+import HubDestinations from './HubDestinations';
 import { createSceneAudio } from '@/lib/scene-audio';
 import { SUMMON_SOUNDS, SUMMON_CHARGE_MS } from '@/lib/game-sounds';
 
@@ -163,7 +164,9 @@ export default function Risonanza(props: RisonanzaProps) {
       </nav>
       <main className="rs-main">
         {props.saveWarning && <p className="rs-save-warning" role="alert">{props.saveWarning}</p>}
-        <div className="rs-intro"><div><p className="rs-subtle">{screen === 'hub' ? 'Il tuo mondo, una carta alla volta.' : 'Un incontro può cambiare tutto.'}</p><h1>{screen === 'hub' ? 'Bentornato, evocatore.' : 'Camera delle risonanze'}</h1></div><span className="rs-location"><i />{screen === 'hub' ? 'Il rifugio degli Amici' : 'Catalogo permanente'}</span></div>
+        {screen === 'hub'
+          ? <HubDestinations onNavigate={onNavigate} onScreen={onScreen} ownedCount={props.ownedCount} catalogCount={props.catalogCount} />
+          : <div className="rs-intro"><h1>Camera delle risonanze</h1><span className="rs-location"><i />Catalogo permanente</span></div>}
         <section ref={stage} className="rs-stage" aria-roledescription="carosello" aria-label={screen === 'hub' ? 'Personaggio in vetrina' : 'Vetrina delle evocazioni'}>
           <CardAura card={portrait} /><div className="rs-stage-grid" aria-hidden="true" />
           <div className="rs-portal" aria-hidden="true"><span /><span /><i /></div>

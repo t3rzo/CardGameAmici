@@ -17,6 +17,7 @@ import './redesign/ugo-hakari.css';
 import { useEffect, useId, useReducer, useRef, useState } from 'react';
 import { useGame } from './GameProvider';
 import BattleRewards from './BattleRewards';
+import BattleLobby from './redesign/BattleLobby';
 import BattleCommands from './BattleCommands';
 import PassiveCombatFeedback, {type PassiveFeedbackEvent, type PassiveFeedbackKind} from './PassiveCombatFeedback';
 import { BattleScenery } from './BattleScenery';
@@ -91,6 +92,9 @@ export default function Battle({ cardName, zoneId }: Props) {
   }, [key, zone, game.ready, owned, allowed]);
 
   if (!game.ready) return <CatalogFrame activePath="/battle"><p role="status">Preparazione del combattimento…</p></CatalogFrame>;
+  if (!cardName && !zoneId) return (
+    <CatalogFrame activePath="/battle"><BattleLobby roster={ownedCards(game.collection)} /></CatalogFrame>
+  );
   if (!owned) return (
     <CatalogFrame activePath="/battle">
       <h1>{card ? 'Carta non sbloccata' : 'Carta non disponibile'}</h1>

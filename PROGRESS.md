@@ -4,6 +4,8 @@
 
 ## Stato attuale
 
+- Interni delle sezioni: selezione combattente prima dell’arena, banco evocazioni sopra la vetrina, filtro carte mancanti in Galleria e ordinamento in Collezione. Typecheck superato. In Chrome isolato a 1440 e 390 px verificati evocazione singola, filtro, ordinamento, ingresso in arena e ritorno al menu.
+
 - Continuità sezioni: colori condivisi con le carte, ingresso animato, comando «Menu» e ritorno con focus sulla carta della sezione appena chiusa. Typecheck e verifica Chrome dei quattro percorsi a 1440 e 390 px superati.
 
 - Home: oscillazione sfalsata di 4 px e ingresso di 260 ms sulla carta scelta; motivo puntinato e linea stellata nel titolo. Verificati typecheck, quattro percorsi a 1440/390 px e movimento ridotto.

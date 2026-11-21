@@ -173,7 +173,17 @@ function SummonScreen(props: RisonanzaProps) {
       </nav>
       <main className="rs-main">
         {props.saveWarning && <p className="rs-save-warning" role="alert">{props.saveWarning}</p>}
-        <div className="rs-intro"><h1>Camera delle risonanze</h1><span className="rs-location"><i />Catalogo permanente</span></div>
+        <div className="rs-intro"><h1>Evocazioni</h1><span className="rs-location"><i />Catalogo permanente</span></div>
+        <div className="summon-workbench">
+          <section className="rs-summon-console" aria-label="Azioni di evocazione" aria-busy={phase === 'requesting' || phase === 'charging'}>
+            <div className="rs-guarantee"><span className="rs-guarantee-symbol"><Glyph name="cards" size={28} /></span><div><strong>Scegli un’evocazione</strong><p>Con x10, l’ultima carta è Rara o superiore.</p></div></div>
+            <div className="rs-pull-buttons"><MagneticButton secondary disabled={busy || !props.canSummon || fragments < props.singleCost} onClick={button => summon(1, button)}><span>Evoca ×1<small><Glyph name="gem" size={14} /> {props.singleCost} Fragment</small></span></MagneticButton><MagneticButton disabled={busy || !props.canSummon || fragments < props.tenCost} onClick={button => summon(10, button)}><Glyph name="star" size={25} /><span>Evoca ×10<small><Glyph name="gem" size={14} /> {props.tenCost} Fragment</small></span></MagneticButton></div>
+          </section>
+          <div className="rs-summon-foot"><p>{!props.canSummon ? 'Il salvataggio non è disponibile. Ricarica per riprovare.' : fragments < props.singleCost ? 'Fragment insufficienti per un’evocazione.' : `Saldo disponibile: ${new Intl.NumberFormat('it-IT').format(fragments)} Fragment.`}</p><details><summary>Probabilità e garanzie</summary><div className="rs-rates">{props.rates.map((rate) => <div key={rate.name}><span>{rate.name.replace('-', ' ')}</span><strong>{rate.percentage.toLocaleString('it-IT', { maximumFractionDigits: 2 })}%</strong></div>)}<p>Pesi normalizzati per le singole pescate e le prime nove di x10. L’ultima di x10 estrae una rarità da Raro a Segreto in modo uniforme. Le carte presenti in ciascuna rarità condividono la probabilità della loro categoria.</p></div></details></div>
+          <button type="button" className="rs-summon-sound" aria-pressed={soundMuted} onClick={() => {
+            const muted = !soundMuted; setSoundMuted(muted); summonAudio.current?.setMuted(muted);
+          }}>{soundMuted ? 'Riattiva effetti delle evocazioni' : 'Silenzia effetti delle evocazioni'}</button>
+        </div>
         <section ref={stage} className="rs-stage" aria-roledescription="carosello" aria-label="Vetrina delle evocazioni">
           <CardAura card={portrait} /><div className="rs-stage-grid" aria-hidden="true" />
           <div className="rs-portal" aria-hidden="true"><span /><span /><i /></div>
@@ -191,14 +201,6 @@ function SummonScreen(props: RisonanzaProps) {
           </div></div>
         </section>
 
-          <section className="rs-summon-console" aria-label="Azioni di evocazione" aria-busy={phase === 'requesting' || phase === 'charging'}>
-            <div className="rs-guarantee"><span className="rs-guarantee-symbol"><Glyph name="cards" size={28} /></span><div><strong>Dieci incontri. Una certezza.</strong><p>Con x10, l’ultima carta è Rara o superiore.</p></div></div>
-            <div className="rs-pull-buttons"><MagneticButton secondary disabled={busy || !props.canSummon || fragments < props.singleCost} onClick={button => summon(1, button)}><span>Evoca ×1<small><Glyph name="gem" size={14} /> {props.singleCost} Fragment</small></span></MagneticButton><MagneticButton disabled={busy || !props.canSummon || fragments < props.tenCost} onClick={button => summon(10, button)}><Glyph name="star" size={25} /><span>Evoca ×10<small><Glyph name="gem" size={14} /> {props.tenCost} Fragment</small></span></MagneticButton></div>
-          </section>
-          <div className="rs-summon-foot"><p>{!props.canSummon ? 'Il salvataggio non è disponibile. Ricarica per riprovare.' : fragments < props.singleCost ? 'Fragment insufficienti per un’evocazione.' : `Saldo disponibile: ${new Intl.NumberFormat('it-IT').format(fragments)} Fragment.`}</p><details><summary>Probabilità e garanzie</summary><div className="rs-rates">{props.rates.map((rate) => <div key={rate.name}><span>{rate.name.replace('-', ' ')}</span><strong>{rate.percentage.toLocaleString('it-IT', { maximumFractionDigits: 2 })}%</strong></div>)}<p>Pesi normalizzati per le singole pescate e le prime nove di x10. L’ultima di x10 estrae una rarità da Raro a Segreto in modo uniforme. Le carte presenti in ciascuna rarità condividono la probabilità della loro categoria.</p></div></details></div>
-          <button type="button" className="rs-summon-sound" aria-pressed={soundMuted} onClick={() => {
-            const muted = !soundMuted; setSoundMuted(muted); summonAudio.current?.setMuted(muted);
-          }}>{soundMuted ? 'Riattiva effetti delle evocazioni' : 'Silenzia effetti delle evocazioni'}</button>
           <BannerCharacters />
           {message && <p className="rs-error" role="alert">{message}</p>}
         <footer className="rs-footer"><span>CardGameAmici</span><span>Ogni Amico ha la sua storia.</span>{demo && <span>Risonanza — concept UI</span>}</footer>

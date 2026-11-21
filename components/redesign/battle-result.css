@@ -68,3 +68,9 @@
   .fight-result[open][data-verdict="loss"] .result-photo { animation: defeat-settle .95s cubic-bezier(.42,0,.3,1); }
   .fight-result[open][data-verdict="loss"] .result-photo-wash { animation: defeat-wash 1.05s ease-out; }
 }
+@keyframes loot-arrives { from { opacity: .4; transform: translateY(6px); } }
+@keyframes loot-glint { from { box-shadow: inset 3px 0 #ffe39c, inset 0 0 32px #ffcf7140; } to { box-shadow: inset 3px 0 #d5b878; } }
+@media (prefers-reduced-motion: no-preference) {
+  .fight-result .rs-reward-drop { animation: loot-arrives .38s .28s backwards; }
+  .fight-result .rs-reward-drop[data-rare=true] { animation: loot-arrives .45s .28s backwards, loot-glint .9s .28s both; }
+}

@@ -1,5 +1,17 @@
 # Standard sprite del combattimento
 
+**Mario Postongino è il riferimento per idle e attacchi.** Per ogni nuovo set, verificare alla scala dell'arena la variazione di peso e di guardia in idle, e la leggibilità di preparazione, appoggio, contatto e recupero in attacco. Dare a ogni personaggio un gesto riconoscibile. Bruno si distingue per le pause lunghe, i cambi di posa a scatto e gli arresti netti.
+
+**Locomozione predefinita: Mario Postongino.** Un solo scatto breve con abbassamento, spinta, appoggio prima del contatto e ritorno in guardia, campionato dalla distanza effettiva. Il personaggio resta rivolto all'avversario al rientro. Niente loop di corsa usato come ripiego; una movenza diversa si abilita solo se richiesta dall'utente. Matteo conserva i propri scatti irregolari e la ritirata dedicata; Ugo e Cesarini mantengono due pose indipendenti. Le fasi d'impatto e i tempi del gioco non cambiano.
+
+## Lotto illustrato Higgsfield — richiesta 2026-11-17
+
+Ugo e Cesarini è **un'unica carta con due corpi alleati**, mai due avversari: un turno, HP e passive condivisi; attacchi normali alternati e attivazione/sconfitta con entrambi i corpi. Il renderer di produzione già segue questa struttura e non va separato in due carte.
+
+Per la ripresa dei master illustrati presenti nell'account, l'utente ha richiesto esplicitamente Seedance2.5 e confermato le illimitate gratuite: modello `seedance_2_5`,720p,silenzioso,`use_unlim:true`,nessun ripiego sui crediti. Questa autorizzazione sostituisce il vecchio divieto di route video per questo lotto.
+
+La variante conserva contorni illustrati morbidi:24pose/azione,canvas320×320,corpo256px,root160/300,alpha antialias e filtro linear. Una sola scala/root per corpo e tutte le azioni; stride estratto dalla finestra in movimento e guidato dalla distanza. Gli atlas pixel precedenti restano intatti. Dopo approvazione esplicita dell'utente il set è integrato localmente nel renderer principale:adattamento fisso0.5 al corpo logico128,contatti18/6,ingombri combinati per la disposizione mobile. Dettagli e limiti in [art/higgsfield-duo/README.md](../art/higgsfield-duo/README.md). Nessun deploy online implicito.
+
 Standard base richiesto dall'utente il2026-11-05 dopo l'approvazione del duo Ugo/Cesarini; applicato a Matteo Iazzetta. I prossimi personaggi useranno questo riferimento, senza richiedere nuovi sistemi di gioco.
 
 - Un master riconoscibile dalla foto, approvato prima delle animazioni. Stile pixel coerente con i master del duo; proporzioni adulte e silhouette specifica. Nemici rivolti a sinistra,alleati a destra.

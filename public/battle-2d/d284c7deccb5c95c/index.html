@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>CardGameAmici — prototipo Godot</title>
+<style>
+:root{--safe-left:env(safe-area-inset-left,0px);--safe-right:env(safe-area-inset-right,0px);--safe-top:env(safe-area-inset-top,0px);--safe-bottom:env(safe-area-inset-bottom,0px);color-scheme:dark}
+html,body{margin:0;width:100%;height:100%;background:#0b111b;color:#e6e8de;font:18px system-ui}#canvas{display:block;width:100%;height:100%;outline:none}#status{position:absolute;inset:0;display:grid;place-content:center;text-align:center;padding:32px;background:#0b111b}button{min-height:48px;font:inherit;padding:8px 24px}
+</style>
+<link id="-gd-engine-icon" rel="icon" type="image/png" href="index.icon.png" />
+<link rel="apple-touch-icon" href="index.apple-touch-icon.png"/>
+
+</head>
+<body>
+<canvas id="canvas">Il browser deve supportare WebGL 2 per questo prototipo.</canvas>
+<div id="status" role="status"><p id="message">Caricamento del prototipo…</p><button id="retry" hidden>Riprova</button></div>
+<script src="index.js"></script>
+<script>
+const started=performance.now(),engine=new Engine({"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":73349428,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4}),status=document.getElementById('status'),message=document.getElementById('message'),retry=document.getElementById('retry');
+const reportFailure=()=>{if(parent!==window&&location.hash)parent.postMessage({protocol:1,type:'error',session:decodeURIComponent(location.hash.slice(1))},location.origin)};
+document.getElementById('canvas').addEventListener('webglcontextlost',event=>{event.preventDefault();event.stopImmediatePropagation();reportFailure();if(parent===window){document.body.appendChild(status);status.hidden=false;message.textContent='La visuale non è più disponibile. Riprova il caricamento.';retry.hidden=false}});
+addEventListener('error',reportFailure);addEventListener('unhandledrejection',reportFailure);
+retry.onclick=()=>location.reload();
+const missing=Engine.getMissingFeatures({threads:false});
+if(missing.length){message.textContent='Questo browser non supporta le funzioni richieste: '+missing.join(', ');retry.hidden=false;reportFailure()}
+else engine.startGame({onProgress:(current,total)=>{if(total)message.textContent='Caricamento del prototipo… '+Math.round(current/total*100)+'%'},onExit:()=>{document.body.appendChild(status);status.hidden=false;message.textContent='Il prototipo è stato chiuso.';retry.hidden=false;reportFailure()}}).then(()=>{document.getElementById('canvas').dataset.startupMs=String(Math.round(performance.now()-started));status.remove()}).catch(error=>{message.textContent='Avvio non riuscito. Riprova il caricamento.';retry.hidden=false;console.error(error);reportFailure()});
+</script>
+</body>
+</html>

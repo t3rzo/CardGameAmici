@@ -9,7 +9,7 @@ export interface TransformationAudio {
   dispose(): void;
 }
 
-export const TRANSFORMATION_SOUND = '/audio/michele-ssj3-ki.m4a';
+export const TRANSFORMATION_SOUND = '/audio/michele-risveglio.m4a';
 
 async function loadKiSound(audio: AudioContext): Promise<AudioBuffer> {
   const response = await fetch(TRANSFORMATION_SOUND, { cache: 'force-cache' });

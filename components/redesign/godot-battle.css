@@ -1,8 +1,13 @@
-.rs-live-view{position:relative;z-index:3;margin:16px 0;color:var(--rs-text,#eee)}
-.rs-live-view-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px;background:#101c21;border:1px solid #37614f;border-radius:12px}
-.rs-live-view-actions button{min-height:44px;padding:10px 18px;border:1px solid #a5cda2;border-radius:8px;background:#1c392e;color:#f6f6dd;font:inherit;cursor:pointer}
-.rs-live-view-actions span{font-size:14px;line-height:1.5;flex:1;min-width:160px}
-.rs-live-frame{position:relative;margin-top:12px;overflow:hidden;border:1px solid #637a4c;border-radius:12px;background:#0b111b;height:clamp(240px,48vw,510px)}
+.rs-live-view{position:relative;z-index:3;margin:16px 0;color:var(--rs-text,#eee);border:1px solid #ac8e4c60;border-radius:18px;overflow:hidden;background:#0b141e;box-shadow:0 18px 48px #0004}
+.rs-live-view-actions{display:flex;align-items:center;justify-content:space-between;gap:12px 24px;flex-wrap:wrap;padding:16px 20px;background:linear-gradient(110deg,#1b2630,#101a24);border-bottom:1px solid #ac8e4c45}
+.rs-live-profile{display:grid;gap:5px;min-width:0}
+.rs-live-eyebrow{color:#dfbd78;font-size:10px;font-weight:800;letter-spacing:.14em;line-height:1.5}
+.rs-live-profile strong{color:#fff2d3;font-size:18px;font-weight:750;line-height:1.3;overflow-wrap:anywhere}
+.rs-live-status{color:#bcc8d0;font-size:12px;line-height:1.6;max-width:32ch}
+.rs-live-status[data-mode=ready]::before{content:'';display:inline-block;width:6px;height:6px;margin-right:8px;border-radius:50%;background:#d9be78;box-shadow:0 0 10px #d9be7860}
+.rs-live-view-actions button{min-height:44px;padding:10px 18px;border:1px solid #d9be78;border-radius:9px;background:#3b3220;color:#fff0cd;font:inherit;cursor:pointer}
+.rs-live-view-actions button:focus-visible{outline:3px solid #a0e5ee;outline-offset:3px}
+.rs-live-frame{position:relative;overflow:hidden;background:#0b111b;height:clamp(260px,46vw,510px)}
 .rs-live-frame iframe{display:block;width:100%;height:100%;border:0;pointer-events:none}
 .rs-live-frame>p{position:absolute;inset:0;display:grid;align-content:center;justify-content:center;padding:24px;text-align:center;line-height:1.6}
 .rs-combat-stage[data-godot=true] .rs-fighter-portrait,.rs-combat-stage[data-godot=true] .rs-duel-center,.rs-combat-stage[data-godot=true] .rs-fighter-edition,.rs-combat-stage[data-godot=true] .rs-hit-spark{display:none}
@@ -14,4 +19,5 @@
 .rs-combat-stage[data-godot=true] .rs-duel{min-height:0;padding:12px 0;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .rs-combat-stage[data-godot=true] .rs-fighter{animation:none!important;transform:none!important}
 .rs-combat-stage[data-godot=true] .rs-flee-action{min-height:44px}
+@media(max-width:600px){.rs-live-view{margin:12px 0;border-radius:13px}.rs-live-view-actions{padding:13px 14px;gap:8px}.rs-live-profile{width:100%}.rs-live-profile strong{font-size:17px}.rs-live-status{max-width:none;font-size:11px}.rs-live-frame{height:280px}.rs-combat-stage[data-godot=true] .rs-duel{gap:8px}.rs-combat-stage[data-godot=true] .rs-fighter-copy{padding:10px}.rs-combat-stage[data-godot=true] .rs-fighter-copy h2{font-size:14px}}
 @media (orientation:landscape) and (max-height:600px){.rs-live-frame{height:240px;height:min(240px,65svh)}}

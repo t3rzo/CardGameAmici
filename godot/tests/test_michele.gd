@@ -33,7 +33,7 @@ func run(tree: SceneTree) -> Array[String]:
 	s.paused = false
 	s.cues = []
 	scene.accept_packet(packet)
-	if scene.fighters.player.sprite.texture.atlas == base_texture or scene.fighters.player._kind != "idle": failures.append("Completed host transformation must select the golden-haired idle")
+	if scene.fighters.player.sprite.texture.atlas != base_texture or scene.fighters.player._kind != "idle" or not scene.fighters.player.sprite.material is ShaderMaterial: failures.append("Risveglio must preserve the original idle with the powered material")
 	packet.revision += 1
 	s.cues = [{"id":2,"kind":"attack","side":"player","at":5000,"duration":350}]
 	s.nowMs = 5180

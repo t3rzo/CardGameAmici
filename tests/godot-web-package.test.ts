@@ -6,6 +6,26 @@ import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { packageWeb,checkWeb } from '../tools/godot/package_web.mjs';
 
+test('Windows and Linux exports produce identical signed text bytes without changing binary data',async()=>{
+  const root=await mkdtemp(join(tmpdir(),'godot-eol-'));
+  try{
+    const {mkdir}=await import('node:fs/promises');
+    const binary=Buffer.from([0,13,10,255,13,0,10]);
+    const results=[];
+    for(const [index,eol] of ['\n','\r\n'].entries()){
+      const source=join(root,'source'+index),destination=join(root,'public'+index);await mkdir(source);
+      await writeFile(join(source,'index.html'),['<html>','<body>','</body></html>',''].join(eol));
+      for(const name of ['index.js','index.audio.worklet.js','index.audio.position.worklet.js'])await writeFile(join(source,name),['const value=1;','void value;',''].join(eol));
+      for(const name of ['index.wasm','index.pck'])await writeFile(join(source,name),binary);
+      const manifest=await packageWeb(source,destination);results.push(manifest);
+      assert.equal((await readFile(join(destination,manifest.id,'index.html'),'utf8')).includes('\r'),false);
+      assert.deepEqual(await readFile(join(destination,manifest.id,'index.pck')),binary);
+      assert.deepEqual(await checkWeb(destination),manifest);
+    }
+    assert.deepEqual(results[0],results[1]);
+  }finally{await rm(root,{recursive:true,force:true});}
+});
+
 test('complete runtime packages and validates; missing and corrupt files fail',async()=>{
   const root=await mkdtemp(join(tmpdir(),'godot-package-'));
   try{

@@ -7,7 +7,9 @@
     "build": "next build",
     "start": "next start",
     "typecheck": "tsc --noEmit",
-    "test": "tsx --test tests/*.test.ts"
+    "test": "tsx --test tests/*.test.ts",
+    "check:public": "node scripts/check-public-budget.mjs",
+    "check:runtime": "tsx tools/godot/package_web.mts --check"
   },
   "dependencies": {
     "@vercel/analytics": "^2.0.1",

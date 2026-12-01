@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CardGameAmici · Dossier di handoff</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --ink: #f3ecdd;
+    --muted: #abb4d2;
+    --gold: #f5ce87;
+    --violet: #ac95ff;
+    --line: #abb4d233;
+    --panel: #151c3b;
+    --deep: #080c24;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background:
+      radial-gradient(900px 600px at 80% -10%, #2b2350 0%, transparent 60%),
+      radial-gradient(700px 500px at 5% 20%, #123047 0%, transparent 60%),
+      var(--deep);
+    color: var(--ink);
+    font: 16px/1.65 Figtree, "Segoe UI", system-ui, sans-serif;
+  }
+  a { color: var(--gold); text-underline-offset: 3px; }
+  a:hover { color: #ffe3ac; }
+  .wrap { width: min(1180px, calc(100% - 40px)); margin: 0 auto; }
+  header.hero { padding: 72px 0 36px; }
+  .eyebrow {
+    margin: 0 0 10px; color: var(--violet); font-size: 12px; font-weight: 700;
+    letter-spacing: .16em; text-transform: uppercase;
+  }
+  h1, h2, h3 {
+    font-family: Unbounded, "Segoe UI", system-ui, sans-serif;
+    font-weight: 600; letter-spacing: -.03em; text-wrap: balance;
+  }
+  h1 { margin: 0; font-size: clamp(34px, 6vw, 64px); line-height: 1.05; }
+  h2 { margin: 0 0 8px; font-size: clamp(22px, 3vw, 30px); }
+  h3 { margin: 0 0 6px; font-size: 18px; letter-spacing: -.02em; }
+  p { margin: 0 0 14px; }
+  .lead { max-width: 760px; margin-top: 18px; color: var(--muted); font-size: 19px; }
+  .stamp { margin-top: 22px; color: var(--muted); font-size: 13px; }
+  .stats {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 1px; margin: 42px 0 0; overflow: hidden;
+    border: 1px solid var(--line); border-radius: 18px; background: var(--line);
+  }
+  .stat { padding: 20px 22px; background: #0d1330; }
+  .stat strong { display: block; font-family: Unbounded, sans-serif; font-size: 27px; color: var(--gold); }
+  .stat span { color: var(--muted); font-size: 13px; }
+  main { padding-bottom: 72px; }
+  section { padding: 54px 0 0; }
+  .section-head { display: flex; align-items: end; justify-content: space-between; gap: 20px; margin-bottom: 20px; }
+  .section-head p { margin: 0; color: var(--muted); max-width: 560px; }
+  .gallery { display: grid; grid-template-columns: repeat(12, 1fr); gap: 16px; }
+  figure {
+    grid-column: span 6; margin: 0; overflow: hidden;
+    border: 1px solid var(--line); border-radius: 16px; background: #0d1330;
+  }
+  figure.wide { grid-column: span 12; }
+  figure img { display: block; width: 100%; height: auto; background: #0b1029; }
+  figcaption { padding: 12px 16px 14px; color: var(--muted); font-size: 14px; }
+  figcaption strong { color: var(--ink); font-weight: 600; }
+  .chapters { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 12px; }
+  .chapter {
+    display: block; padding: 18px 20px; text-decoration: none; color: var(--ink);
+    border: 1px solid var(--line); border-radius: 14px; background: #0d1330;
+    transition: border-color .2s ease, transform .2s ease;
+  }
+  .chapter:hover { border-color: var(--gold); transform: translateY(-1px); }
+  .chapter small { display: block; color: var(--violet); font-size: 11px; letter-spacing: .12em; text-transform: uppercase; }
+  .chapter span { display: block; margin-top: 3px; color: var(--muted); font-size: 13px; }
+  .note {
+    padding: 20px 22px; border-left: 3px solid var(--gold);
+    background: #0d1330; border-radius: 0 12px 12px 0; color: var(--muted);
+  }
+  .note strong { color: var(--ink); }
+  footer { padding: 30px 0 50px; border-top: 1px solid var(--line); color: var(--muted); font-size: 13px; }
+  footer p { margin: 0 0 6px; }
+  @media (max-width: 720px) {
+    header.hero { padding-top: 46px; }
+    figure, figure.wide { grid-column: span 12; }
+    .section-head { display: block; }
+    .section-head p { margin-top: 8px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="hero">
+  <p class="eyebrow">Dossier di handoff · 1 dicembre 2026</p>
+  <h1>CardGameAmici</h1>
+  <p class="lead">Gacha singleplayer a turni con 25 Amici, passive automatiche e un'arena 2D opzionale. Tutto quello che serve per continuare il progetto senza il contesto della chat.</p>
+  <p class="stamp">Destinatario: <strong>t3rzo</strong>, unico sviluppatore e titolare · Lingua: italiano · Licenza proprietaria</p>
+
+  <div class="stats" aria-label="Numeri del progetto">
+    <div class="stat"><strong>25</strong><span>carte</span></div>
+    <div class="stat"><strong>54</strong><span>passive</span></div>
+    <div class="stat"><strong>17</strong><span>oggetti</span></div>
+    <div class="stat"><strong>525</strong><span>test Node</span></div>
+    <div class="stat"><strong>11</strong><span>suite Godot</span></div>
+    <div class="stat"><strong>221 MB</strong><span>public/</span></div>
+  </div>
+</header>
+
+<main>
+
+<section aria-labelledby="schermate">
+  <div class="section-head">
+    <div>
+      <p class="eyebrow">Il gioco</p>
+      <h2 id="schermate">Schermate</h2>
+    </div>
+    <p>Catturate in Chrome headless con un salvataggio sintetico, mai con un salvataggio reale.</p>
+  </div>
+
+  <div class="gallery">
+    <figure class="wide">
+      <img src="media/hub-desktop.png" alt="Hub desktop di CardGameAmici con la vetrina di Michele e Stepan" loading="lazy" decoding="async">
+      <figcaption><strong>Hub.</strong> Vetrina del personaggio, saldo, task e accessi rapidi. La rotazione è stata messa in pausa per lo scatto.</figcaption>
+    </figure>
+    <figure>
+      <img src="media/evocazioni-desktop.png" alt="Schermata delle evocazioni con i pulsanti Evoca x1 ed Evoca x10" loading="lazy" decoding="async">
+      <figcaption><strong>Evocazioni.</strong> x1 e x10, garanzia sull'ultima carta e probabilità dichiarate.</figcaption>
+    </figure>
+    <figure>
+      <img src="media/galleria-desktop.png" alt="Catalogo della galleria con le carte e la ricerca" loading="lazy" decoding="async">
+      <figcaption><strong>Galleria.</strong> Catalogo completo, ricerca e filtri per rarità.</figcaption>
+    </figure>
+    <figure>
+      <img src="media/scheda-ugo.png" alt="Scheda di Ugo e Cesarini con statistiche, audio e passive" loading="lazy" decoding="async">
+      <figcaption><strong>Scheda carta.</strong> Ugo e Cesarini: statistiche, audio, passive, equipaggiamento e compagnia.</figcaption>
+    </figure>
+    <figure>
+      <img src="media/collezione-desktop.png" alt="Collezione completa con 25 carte" loading="lazy" decoding="async">
+      <figcaption><strong>Collezione.</strong> Compagnia completa, livello delle carte e accesso al backup.</figcaption>
+    </figure>
+    <figure class="wide">
+      <img src="media/salvataggi-backup.png" alt="Sezione backup del salvataggio con download e importazione" loading="lazy" decoding="async">
+      <figcaption><strong>Salvataggi.</strong> Download del backup, importazione JSON fino a 1 MB e copia precedente recuperabile.</figcaption>
+    </figure>
+    <figure>
+      <img src="media/task-giornalieri.png" alt="Pannello dei task giornalieri con premi riscossi e in corso" loading="lazy" decoding="async">
+      <figcaption><strong>Task giornalieri.</strong> Quattro obiettivi, rinnovo a mezzanotte ora italiana e Fragment da riscuotere.</figcaption>
+    </figure>
+    <figure>
+      <img src="media/combattimento-react.png" alt="Combattimento React nella Torre del Cazzeggio" loading="lazy" decoding="async">
+      <figcaption><strong>Combattimento React.</strong> Attacco normale, passive automatiche, stime del danno e fuga.</figcaption>
+    </figure>
+    <figure class="wide">
+      <img src="media/combattimento-arena.png" alt="Arena Godot con Ugo e Cesarini contro Mario Postongino nella Foresta" loading="lazy" decoding="async">
+      <figcaption><strong>Arena Godot.</strong> Ugo e Cesarini contro Mario Postongino nella Foresta. Una carta, due corpi, una barra vita.</figcaption>
+    </figure>
+    <figure>
+      <img src="media/hub-mobile.png" alt="Hub mobile a 390 per 844" loading="lazy" decoding="async">
+      <figcaption><strong>Hub mobile.</strong> 390×844, navigazione inferiore e vetrina a tutta larghezza.</figcaption>
+    </figure>
+    <figure>
+      <img src="media/combattimento-mobile.png" alt="Arena mobile in landscape a 844 per 390" loading="lazy" decoding="async">
+      <figcaption><strong>Arena mobile.</strong> 844×390, combattimento in landscape.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section aria-labelledby="animazioni">
+  <div class="section-head">
+    <div>
+      <p class="eyebrow">In movimento</p>
+      <h2 id="animazioni">GIF</h2>
+    </div>
+    <p>Loop brevi e compressi: mostrano il ritmo reale, non sono trailer.</p>
+  </div>
+  <div class="gallery">
+    <figure>
+      <img src="media/evocazione-x10.gif" alt="Evocazione x10 dalla schermata delle evocazioni alla prima carta rivelata" loading="lazy" decoding="async">
+      <figcaption><strong>Evocazione x10.</strong> Dalla schermata delle evocazioni alla prima carta rivelata. Il salvataggio è già avvenuto prima della rivelazione.</figcaption>
+    </figure>
+    <figure>
+      <img src="media/attacco-arena.gif" alt="Attacco normale nell'arena Godot" loading="lazy" decoding="async">
+      <figcaption><strong>Attacco nell'arena.</strong> Un attacco normale di Ugo e Cesarini contro Mario Postongino.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section aria-labelledby="capitoli">
+  <div class="section-head">
+    <div>
+      <p class="eyebrow">Documentazione</p>
+      <h2 id="capitoli">Capitoli</h2>
+    </div>
+    <p>I file Markdown sono la fonte; questa pagina è la porta d'ingresso offline.</p>
+  </div>
+  <div class="chapters">
+    <a class="chapter" href="README.md"><small>Indice</small>README<span>Mappa del dossier, stato verificato e comandi rapidi.</span></a>
+    <a class="chapter" href="01-prodotto.md"><small>01</small>Prodotto<span>Cosa è il gioco, principi, stato e limiti.</span></a>
+    <a class="chapter" href="02-guida-gioco.md"><small>02</small>Guida al gioco<span>Schermate, flussi e comandi.</span></a>
+    <a class="chapter" href="03-carte.md"><small>03</small>Le 25 carte<span>Catalogo completo generato dal codice.</span></a>
+    <a class="chapter" href="04-combattimento.md"><small>04</small>Combattimento<span>Turni, danni, passive e casi limite.</span></a>
+    <a class="chapter" href="05-mondi-e-nemici.md"><small>05</small>Mondi e nemici<span>Zone, pool, boss, mappe e ricompense.</span></a>
+    <a class="chapter" href="06-economia-e-progressione.md"><small>06</small>Economia<span>Fragment, gacha, equipaggiamento e task.</span></a>
+    <a class="chapter" href="07-salvataggi.md"><small>07</small>Salvataggi<span>Schema v1, backup, import e recupero.</span></a>
+    <a class="chapter" href="08-architettura.md"><small>08</small>Architettura<span>Moduli, store, persistenza e ponte Godot.</span></a>
+    <a class="chapter" href="09-asset-e-stile.md"><small>09</small>Asset e stile<span>Cast illustrato, pixel art e pipeline.</span></a>
+    <a class="chapter" href="10-test-e-qualita.md"><small>10</small>Test e qualità<span>Suite Node e Godot, QA e limiti.</span></a>
+    <a class="chapter" href="11-release.md"><small>11</small>Release<span>Setup, build, export e pubblicazione.</span></a>
+    <a class="chapter" href="12-roadmap.md"><small>12</small>Roadmap<span>Fatto, aperto e futuro non implementato.</span></a>
+    <a class="chapter" href="13-glossario.md"><small>13</small>Glossario<span>Termini di gioco, codice e nomi interni.</span></a>
+    <a class="chapter" href="KNOWN-ISSUES.md"><small>Limiti</small>Problemi noti<span>Salvataggio, arena, audio, accessibilità e processo.</span></a>
+    <a class="chapter" href="CHECKLIST.md"><small>Operatività</small>Checklist<span>Primo giorno, pre-release e dopo la pubblicazione.</span></a>
+  </div>
+</section>
+
+<section aria-labelledby="note">
+  <div class="section-head">
+    <div>
+      <p class="eyebrow">Prima di toccare</p>
+      <h2 id="note">Tre regole</h2>
+    </div>
+  </div>
+  <div class="note">
+    <p><strong>1. Il salvataggio è sacro.</strong> Non cancellare chiavi legacy, non cambiare schema senza migrazione e non usare un salvataggio reale per le prove.</p>
+    <p><strong>2. Solo passive.</strong> Le 25 carte combattono con attacchi normali e passive automatiche. Niente menu di mosse speciali o controlli in tempo reale.</p>
+    <p><strong>3. Il push non pubblica.</strong> I deploy Git sono disattivati in <code>vercel.json</code>. Il sito si aggiorna solo con un deploy manuale autorizzato.</p>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <p><strong>CardGameAmici</strong> · Dossier generato il 1 dicembre 2026.</p>
+  <p>Licenza proprietaria, tutti i diritti riservati. Vedi <a href="../../LICENSE">LICENSE</a>, <a href="../../NOTICE.md">NOTICE.md</a> e <a href="../../CREDITS.md">CREDITS.md</a>.</p>
+  <p>Le persone raffigurate hanno consentito l'uso delle immagini nel progetto. Progetto originale e non affiliato ai marchi citati.</p>
+</footer>
+
+</div>
+</body>
+</html>

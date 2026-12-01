@@ -11,6 +11,8 @@ npm ci
 npm run dev
 npm run typecheck
 npm test
+npm run check:public
+npm run check:runtime
 npm run build
 ```
 
@@ -29,7 +31,19 @@ Per ripristinare un backup, selezionare **Importa un backup JSON** (massimo 1 MB
 - Istruzioni: [AGENTS.md](AGENTS.md). Task e memoria: [ROADMAP.md](ROADMAP.md) e [PROGRESS.md](PROGRESS.md), aggiornati nello stesso repository.
 - Dopo le verifiche, commit e push su GitHub; integrare in `main` preservando la storia dei collaboratori. Non usare force push.
 - Vercel deve pubblicare questa app dalla **radice**, framework Next.js e comando di build `npm run build`. Il branch di produzione di riferimento è `main`.
-- Progetto di produzione: `gachamico` nel team `GachaCardGameFriends`, collegato a questo repository; dominio esistente [gachamico.vercel.app](https://gachamico.vercel.app). I push a `main` avviano un deploy automatico.
-- Verificare separatamente il deploy: un push riuscito non conferma che il sito online sia aggiornato. Non cambiare dominio per risolvere un deploy, perché i salvataggi locali sono legati all'origine del sito.
+- Progetto di produzione: `gachamico` nel team `GachaCardGameFriends`, collegato a questo repository; dominio canonico [gachamico.vercel.app](https://gachamico.vercel.app).
+- `vercel.json` mantiene `git.deploymentEnabled: false`: un push su GitHub **non** avvia un deploy. La pubblicazione Vercel è manuale e va verificata separatamente. Un push riuscito non conferma che il sito online sia aggiornato. Non cambiare dominio per risolvere un deploy, perché i salvataggi locali sono legati all'origine del sito.
+
+## Documentazione
+
+- Panoramica e handoff completo: [docs/handoff/README.md](docs/handoff/README.md).
+- Schema dei salvataggi: [docs/data-schema.md](docs/data-schema.md).
+- Build Arena e archivio: [docs/ARCHIVE-BUILDS.md](docs/ARCHIVE-BUILDS.md).
+- Crediti e provenienza: [CREDITS.md](CREDITS.md).
+
+## Licenza
+
+Progetto proprietario, tutti i diritti riservati. Il repository è pubblico per
+consultazione, non per riuso. Vedi [LICENSE](LICENSE) e [NOTICE.md](NOTICE.md).
 
 Le versioni precedenti e le decisioni del porting sono descritte in [MIGRAZIONE.md](MIGRAZIONE.md).

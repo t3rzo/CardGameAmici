@@ -1,0 +1,74 @@
+LICENZA PROPRIETARIA — TUTTI I DIRITTI RISERVATI
+=================================================
+
+Copyright (c) 2026 t3rzo — CardGameAmici. Tutti i diritti riservati.
+
+Quest'opera comprende, senza limitazione, il codice sorgente, i testi, i nomi e
+le identità delle carte, i personaggi, le illustrazioni, le animazioni, gli
+sprite, gli effetti, la musica e i suoni, i video, la documentazione, i dati di
+gioco e ogni altro materiale presente in questo repository.
+
+Titolare: t3rzo, account GitHub proprietario del repository
+https://github.com/t3rzo/CardGameAmici
+
+1. NESSUN DIRITTO CONCESSO
+   La pubblicazione del repository non costituisce licenza, cessione o permesso
+   d'uso. Nessun diritto, espresso o implicito, viene concesso a terzi.
+
+2. DIVIETI
+   Salvo autorizzazione scritta del titolare, è vietato:
+   a) copiare, riprodurre o scaricare stabilmente il materiale, in tutto o in parte;
+   b) modificare, adattare, tradurre o creare opere derivate;
+   c) distribuire, pubblicare, comunicare al pubblico, sublicenziare o vendere;
+   d) usare il materiale per prodotti, servizi, corsi o attività commerciali;
+   e) estrarre o riutilizzare il materiale, anche per l'addestramento di sistemi
+      automatizzati o per la generazione di contenuti derivati;
+   f) rimuovere avvisi di copyright, marchi o attribuzioni.
+
+3. MATERIALE DI TERZI
+   Componenti di terzi inclusi o richiamati dal progetto (per esempio Godot
+   Engine, Next.js, React e i font) restano soggetti alle rispettive licenze,
+   indicate in CREDITS.md. Tali licenze non si estendono al contenuto originale
+   del progetto.
+
+4. PERSONE RITRATTE
+   Le persone rappresentate nelle carte e negli asset hanno acconsentito all'uso
+   della propria immagine e del proprio nome all'interno di questo progetto. Il
+   consenso non autorizza terzi a riutilizzare tali immagini, nomi o likeness.
+
+5. NESSUNA AFFILIAZIONE
+   Il progetto è un'opera originale ispirata alla cultura videoludica e anime.
+   Non è affiliato, approvato o sponsorizzato da titolari di franchise, marchi o
+   opere di terzi. I marchi citati appartengono ai rispettivi proprietari.
+
+6. GARANZIA
+   Il materiale è fornito "così com'è", senza garanzie di alcun tipo. Il titolare
+   non risponde di danni derivanti dall'uso o dall'impossibilità di usare il
+   materiale.
+
+7. LEGGE APPLICABILE
+   Si applica la legge italiana. Per permessi, collaborazioni o contestazioni
+   contattare il titolare tramite il repository GitHub.
+
+--------------------------------------------------------------------------------
+
+PROPRIETARY LICENSE — ALL RIGHTS RESERVED
+=========================================
+
+Copyright (c) 2026 t3rzo — CardGameAmici. All rights reserved.
+
+This work includes, without limitation, source code, text, card names and
+identities, characters, illustrations, animations, sprites, effects, music and
+sound, video, documentation, game data and any other material in this repository.
+
+Owner: t3rzo, GitHub account owning https://github.com/t3rzo/CardGameAmici
+
+No licence, assignment or permission is granted by publishing this repository.
+Without the owner's prior written permission you may not copy, modify, adapt,
+translate, create derivative works, distribute, publish, sublicense, sell, use
+commercially, extract or reuse the material, including for training automated
+systems. Third-party components remain under their own licences (see
+CREDITS.md). Depicted people consented to their likeness being used in this
+project only. This project is an original work inspired by game and anime
+culture and is not affiliated with any third-party franchise. The material is
+provided "as is", without warranty of any kind. Italian law applies.

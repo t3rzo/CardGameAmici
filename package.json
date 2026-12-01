@@ -2,12 +2,19 @@
   "name": "cardgameamici",
   "version": "0.1.0",
   "private": true,
+  "license": "UNLICENSED",
+  "engines": {
+    "node": ">=24"
+  },
   "scripts": {
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
     "typecheck": "tsc --noEmit",
-    "test": "tsx --test tests/*.test.ts"
+    "test": "tsx --test tests/*.test.ts",
+    "check:public": "node scripts/check-public-budget.mjs",
+    "check:runtime": "tsx tools/godot/package_web.mts --check",
+    "handoff:data": "tsx scripts/handoff-data.mts"
   },
   "dependencies": {
     "@vercel/analytics": "^2.0.1",

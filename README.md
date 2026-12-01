@@ -14,6 +14,7 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/t3rzo/CardGameAmici/actions/workflows/verify.yml"><img alt="CI GitHub Actions" src="https://github.com/t3rzo/CardGameAmici/actions/workflows/verify.yml/badge.svg?branch=main"></a>
   <img alt="Next.js 15" src="https://img.shields.io/badge/Next.js-15-080c24?style=flat-square&amp;logo=nextdotjs&amp;logoColor=f5ce87">
   <img alt="React 19" src="https://img.shields.io/badge/React-19-080c24?style=flat-square&amp;logo=react&amp;logoColor=f5ce87">
   <img alt="TypeScript 5.9" src="https://img.shields.io/badge/TypeScript-5.9-080c24?style=flat-square&amp;logo=typescript&amp;logoColor=f5ce87">
@@ -184,12 +185,17 @@ npm run dev        # http://localhost:3000
 
 | Comando | Cosa fa |
 |---|---|
+| `npm run verify` | Tutti i controlli: README, TypeScript, test, public, runtime e build |
+| `npm run check:readme` | Riferimenti locali di `README.md` e del dossier |
 | `npm run typecheck` | Controllo TypeScript |
 | `npm test` | 525 test Node |
 | `npm run check:public` | Budget di `public/` e build Arena orfane |
 | `npm run check:runtime` | SHA-256 del runtime Godot attivo |
 | `npm run handoff:data` | Rigenera catalogo e dati del dossier dal codice |
 | `npm run build` | Build Next.js e verifica runtime |
+
+La CI GitHub Actions (`.github/workflows/verify.yml`) esegue gli stessi
+controlli su push e pull request.
 
 Negli ambienti che vietano la pipe IPC di `tsx`, i test si eseguono con
 `node --import tsx --test tests/*.test.ts`.

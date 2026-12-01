@@ -10,6 +10,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
+    "check:readme": "node scripts/check-readme.mjs",
+    "verify": "npm run check:readme && npm run typecheck && npm test && npm run check:public && npm run check:runtime && npm run build",
     "typecheck": "tsc --noEmit",
     "test": "tsx --test tests/*.test.ts",
     "check:public": "node scripts/check-public-budget.mjs",

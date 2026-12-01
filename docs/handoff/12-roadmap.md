@@ -101,7 +101,8 @@ pulsante compare solo se il file esiste. Aggiungerlo è un lotto a sé, con:
 
 ### 4. Qualità
 
-- [ ] CI che esegua typecheck, test, controlli e build.
+- [x] CI GitHub Actions che esegue typecheck, test, controlli e build su push e
+      pull request.
 - [ ] Test end-to-end con browser reale.
 - [ ] Prova su iPhone e Android fisici.
 - [ ] Audit di accessibilità con axe o equivalente.
@@ -147,7 +148,7 @@ specifica, migrazione, test e autorizzazione prima di qualsiasi codice.
 | Ampliamento arena | non pianificato |
 | PvP/ranked | direzione futura, nessuna regola |
 | Deploy Vercel | manuale, caso per caso |
-| CI | assente |
+| CI | GitHub Actions su push/PR; il ramo `work` si attende prima del merge |
 
 ## Come aggiornare questa roadmap
 

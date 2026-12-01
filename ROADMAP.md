@@ -1,6 +1,6 @@
 # Roadmap del Gacha Game
 
-- 2026-12-01: CI GitHub Actions su push e pull request (`verify`): riferimenti README, typecheck, 525 test, budget pubblico, runtime Godot e build. `npm run verify` per la stessa sequenza in locale; nessuna modifica al runtime e nessun deploy.
+- 2026-12-01: CI GitHub Actions su push e pull request (`verify`): riferimenti README, typecheck, 525 test, budget pubblico, runtime Godot e build. `npm run verify` per la stessa sequenza in locale; nessuna modifica al runtime e nessun deploy. Prima esecuzione verde su `work/ci-verify` (run `46756985702`).
 - 2026-12-01: link di gioco `gachamico.vercel.app` in evidenza nel README (CTA, pubblicazione, footer), nel dossier e nella homepage/descrizione GitHub.
 - 2026-12-01: README vetrina con logo, badge, 2 GIF e 11 schermate; spiegazione del gioco, zone, salvataggi e informazioni operative. Nessuna modifica al runtime.
 - 2026-12-01: pulizia e dossier di handoff completati e pubblicati su GitHub. 19 build Arena orfane rimosse (`public/` 221,1 MB), provenienza in `art/archive/`, licenza proprietaria e crediti espliciti. Dossier italiano con 13 capitoli, problemi noti, checklist, 11 screenshot e 2 GIF; dati generati dal codice. 525 test Node, typecheck, build e controlli public/runtime PASS. Vercel resta manuale e disabilitato. Prossimo: scegliere un personaggio/passiva e autorizzare esplicitamente Seedance 2.5 480p prima di nuove animazioni.

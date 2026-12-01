@@ -16,7 +16,7 @@ Stato verificato al 1 dicembre 2026:
 | Runtime Arena | `npm run check:runtime` | **9/9** file, hash SHA-256 |
 | Budget pubblico | `npm run check:public` | **221,1 MB**, nessuna build orfana |
 | Build Next | `npm run build` | completata |
-| CI GitHub Actions | workflow `verify` | configurata su push e pull request |
+| CI GitHub Actions | workflow `verify` | verde su `work/ci-verify` (run `46756985702`) |
 | Suite Godot | manuale, Godot 4.7.2 | non eseguita in questo handoff |
 
 ## Comandi

@@ -102,7 +102,7 @@ pulsante compare solo se il file esiste. Aggiungerlo è un lotto a sé, con:
 ### 4. Qualità
 
 - [x] CI GitHub Actions che esegue typecheck, test, controlli e build su push e
-      pull request.
+      pull request. Prima esecuzione verde su `work/ci-verify`.
 - [ ] Test end-to-end con browser reale.
 - [ ] Prova su iPhone e Android fisici.
 - [ ] Audit di accessibilità con axe o equivalente.

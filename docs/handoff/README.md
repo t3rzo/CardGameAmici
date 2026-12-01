@@ -8,6 +8,8 @@
 
 ## In 5 minuti
 
+**Gioca online:** [gachamico.vercel.app](https://gachamico.vercel.app).
+
 CardGameAmici è un gacha singleplayer a turni ambientato nel gruppo di amici.
 Si evocano 25 carte, si costruisce la propria compagnia, si equipaggiano gli
 Amici e si affrontano cinque zone più un combattimento di prova. Il combattimento

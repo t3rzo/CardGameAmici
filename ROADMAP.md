@@ -1,5 +1,7 @@
 # Roadmap del Gacha Game
 
+- 2026-12-01: pulizia e dossier di handoff completati e pubblicati su GitHub. 19 build Arena orfane rimosse (`public/` 221,1 MB), provenienza in `art/archive/`, licenza proprietaria e crediti espliciti. Dossier italiano con 13 capitoli, problemi noti, checklist, 11 screenshot e 2 GIF; dati generati dal codice. 525 test Node, typecheck, build e controlli public/runtime PASS. Vercel resta manuale e disabilitato. Prossimo: scegliere un personaggio/passiva e autorizzare esplicitamente Seedance 2.5 480p prima di nuove animazioni.
+
 -2026-11-17,priorità rilascio: web app con duo illustrato,locomozioni distinte,Michele completo già esistente e Mario illustrato.10suite Godot/521test/typecheck/build/browser desktop-mobile PASS. Production Vercel manuale richiesta esplicitamente,deploy Git automatici false. [Stato e materiale aperto](docs/CAST-RELEASE-2026-11-17.md);prossimo passo dopo verifica online: Markdown trasferibile,poi completare il cast senza confondere master e sprite integrati.
 
 - 2026-11-17, integrazione approvata: set illustrato del duo ora nel renderer principale e nel pacchetto Web locale. Una carta/due alleati,attacchi alternati,passive condivise; frontend più leggibile e margini mobile corretti.8suite Godot,521test,typecheck,build e browser desktop/390px PASS. [Consegna](docs/DUO-LIVE-INTEGRATION-2026-11-17.md). Seguono prova umana e prossimo lotto sprite nemici; nessun deploy automatico.

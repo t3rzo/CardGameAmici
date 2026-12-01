@@ -81,12 +81,14 @@ sintetico, mai con un salvataggio reale.
 
 | File | Cosa mostra |
 |---|---|
+| `media/logo.png` | Logo del progetto, ricostruito dal brand dell'interfaccia |
 | `media/hub-desktop.png` | Hub a 1440×1000, rotazione in pausa |
 | `media/evocazioni-desktop.png` | Evocazioni x1 e x10 |
 | `media/galleria-desktop.png` | Catalogo e ricerca |
 | `media/scheda-ugo.png` | Scheda di Ugo e Cesarini |
 | `media/collezione-desktop.png` | Compagnia completa |
 | `media/salvataggi-backup.png` | Export, import e recupero |
+| `media/salvataggi-dettaglio.png` | Dettaglio di backup, import e copia precedente |
 | `media/task-giornalieri.png` | Task giornalieri |
 | `media/combattimento-react.png` | Combattimento React, Torre del Cazzeggio |
 | `media/combattimento-arena.png` | Arena Godot, Foresta di Marzabot |

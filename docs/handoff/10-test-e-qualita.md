@@ -16,18 +16,23 @@ Stato verificato al 1 dicembre 2026:
 | Runtime Arena | `npm run check:runtime` | **9/9** file, hash SHA-256 |
 | Budget pubblico | `npm run check:public` | **221,1 MB**, nessuna build orfana |
 | Build Next | `npm run build` | completata |
+| CI GitHub Actions | workflow `verify` | verde su `work/ci-verify` (run `46756985702`) |
 | Suite Godot | manuale, Godot 4.7.2 | non eseguita in questo handoff |
 
 ## Comandi
 
 ```sh
 npm ci
+npm run check:readme
 npm run typecheck
 npm test
 npm run check:public
 npm run check:runtime
 npm run build
 ```
+
+`npm run verify` esegue la stessa sequenza in un solo comando. La CI usa gli
+stessi script su push e pull request.
 
 Per i test Godot serve un'installazione locale di Godot 4.7.2 e i template web:
 

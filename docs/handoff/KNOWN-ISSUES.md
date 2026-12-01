@@ -135,11 +135,12 @@ certificati sull'intero flusso.
 
 ## Qualità e processo
 
-### Nessuna CI
+### CI su GitHub, non un gate per i push diretti
 
-Typecheck, test, controlli e build sono manuali. Un push può arrivare su
-GitHub senza che i controlli siano stati eseguiti. La memoria del progetto
-richiede di eseguirli prima del merge, ma non c'è un gate automatico.
+Il workflow `.github/workflows/verify.yml` esegue typecheck, test, controlli e
+build su push di `main` e `work/**`, sulle pull request e su richiesta. Un push
+diretto su `main` avvia la CI solo dopo che il commit è arrivato: per usarla
+come gate, pushare il ramo `work/<lotto>` e attendere il verde prima del merge.
 
 ### Nessun test end-to-end
 

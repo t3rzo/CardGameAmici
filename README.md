@@ -10,6 +10,10 @@
 </p>
 
 <p align="center">
+  <a href="https://gachamico.vercel.app"><img src="https://img.shields.io/badge/Gioca%20ora-gachamico.vercel.app-f5ce87?style=for-the-badge&amp;labelColor=080c24" alt="Gioca ora su gachamico.vercel.app"></a>
+</p>
+
+<p align="center">
   <img alt="Next.js 15" src="https://img.shields.io/badge/Next.js-15-080c24?style=flat-square&amp;logo=nextdotjs&amp;logoColor=f5ce87">
   <img alt="React 19" src="https://img.shields.io/badge/React-19-080c24?style=flat-square&amp;logo=react&amp;logoColor=f5ce87">
   <img alt="TypeScript 5.9" src="https://img.shields.io/badge/TypeScript-5.9-080c24?style=flat-square&amp;logo=typescript&amp;logoColor=f5ce87">
@@ -192,9 +196,11 @@ Negli ambienti che vietano la pipe IPC di `tsx`, i test si eseguono con
 
 ### Pubblicazione
 
+**Gioca online:** [gachamico.vercel.app](https://gachamico.vercel.app) — nessuna
+installazione, si apre nel browser.
+
 Il repository canonico è
-[github.com/t3rzo/CardGameAmici](https://github.com/t3rzo/CardGameAmici). Il sito
-di riferimento è [gachamico.vercel.app](https://gachamico.vercel.app), ma la
+[github.com/t3rzo/CardGameAmici](https://github.com/t3rzo/CardGameAmici). La
 pubblicazione su Vercel è **manuale**: `vercel.json` mantiene
 `git.deploymentEnabled: false`, quindi un push su GitHub non avvia un deploy.
 Non cambiare dominio per risolvere un deploy: i salvataggi locali sono legati
@@ -226,5 +232,5 @@ provenienza sono in [CREDITS.md](CREDITS.md).
 ---
 
 <p align="center">
-  <sub>CardGameAmici · Ogni Amico ha la sua storia.</sub>
+  <sub>CardGameAmici · <a href="https://gachamico.vercel.app">gachamico.vercel.app</a> · Ogni Amico ha la sua storia.</sub>
 </p>

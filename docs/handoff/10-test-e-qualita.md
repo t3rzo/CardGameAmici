@@ -2,10 +2,11 @@
 
 ## Cosa viene verificato
 
-Il progetto ha **72 file di test Node** (oltre 6.300 righe) e **11 suite
-Godot**. I test coprono le regole pure, il salvataggio, il ponte con l'arena e
-alcune viste renderizzate. Non sostituiscono una prova su un telefono fisico o
-un browser reale.
+Il progetto ha **72 file di test Node** (oltre 6.300 righe), **11 suite
+Godot** e **4 smoke test E2E** con Playwright. I test Node coprono le regole
+pure, il salvataggio, il ponte con l'arena e alcune viste renderizzate. Gli
+smoke test aprono un browser Chromium reale su pochi flussi critici. Nessuna
+delle due suite sostituisce una prova su un telefono fisico.
 
 Stato verificato al 1 dicembre 2026:
 
@@ -16,7 +17,8 @@ Stato verificato al 1 dicembre 2026:
 | Runtime Arena | `npm run check:runtime` | **9/9** file, hash SHA-256 |
 | Budget pubblico | `npm run check:public` | **221,1 MB**, nessuna build orfana |
 | Build Next | `npm run build` | completata |
-| CI GitHub Actions | workflow `verify` | verde su `work/ci-verify` (run `46756985702`) |
+| Smoke test E2E | `npm run test:e2e` | **4/4** in Chromium |
+| CI GitHub Actions | workflow `verify` | include i 4 smoke test E2E |
 | Suite Godot | manuale, Godot 4.7.2 | non eseguita in questo handoff |
 
 ## Comandi
@@ -29,10 +31,13 @@ npm test
 npm run check:public
 npm run check:runtime
 npm run build
+npm run test:e2e:install   # solo la prima volta
+npm run test:e2e           # usa next start sulla build appena creata
 ```
 
-`npm run verify` esegue la stessa sequenza in un solo comando. La CI usa gli
-stessi script su push e pull request.
+`npm run verify` esegue la sequenza Node e build in un solo comando. La CI usa
+gli stessi script su push e pull request, poi installa Chromium ed esegue i
+test E2E.
 
 Per i test Godot serve un'installazione locale di Godot 4.7.2 e i template web:
 
@@ -142,7 +147,21 @@ File principali: `daily-tasks-ui.test.ts`, `battle-rewards-ui.test.ts`,
 
 Alcune viste sono renderizzate con `react-dom/server` e controllate come HTML
 statico. Non è un test end-to-end del browser: non misura layout, idratazione,
-focus o animazioni reali.
+focus o animazioni reali. Questo controllo è separato dagli smoke test E2E.
+
+### End-to-end
+
+`e2e/` contiene 4 smoke test Playwright in Chromium:
+
+- `hub.spec.ts`: un documento nuovo apre l'hub senza errori JavaScript;
+- `summon.spec.ts`: evoca ×1, verifica il saldo e la carta dopo il reload;
+- `backup.spec.ts`: esporta il backup, evoca, reimporta e controlla il ripristino;
+- `mobile.spec.ts`: hub a 390×844 senza overflow orizzontale.
+
+I test usano un salvataggio sintetico creato dal browser del test, mai un
+salvataggio reale. Non coprono battaglia, Arena Godot, audio, import non valido
+o altri browser. La CI li esegue dopo la build e conserva gli artefatti dei
+fallimenti per 7 giorni.
 
 ## Test manuali consigliati
 
@@ -177,8 +196,7 @@ Prima di un rilascio:
 
 ## Limiti di qualità noti
 
-- Nessuna CI: i controlli sono manuali.
-- Nessun test end-to-end con browser reale nella suite.
+- Gli smoke test E2E coprono 4 flussi in Chromium, non l'intera applicazione.
 - Nessuna certificazione su iPhone/Android fisici.
 - Nessuna misura automatica di FPS, memoria o battery drain.
 - Nessun audit di accessibilità completo (axe o simile).

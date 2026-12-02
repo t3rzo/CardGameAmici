@@ -185,17 +185,24 @@ npm run dev        # http://localhost:3000
 
 | Comando | Cosa fa |
 |---|---|
-| `npm run verify` | Tutti i controlli: README, TypeScript, test, public, runtime e build |
+| `npm run verify` | Controlli Node e build: README, TypeScript, test, public, runtime e build |
 | `npm run check:readme` | Riferimenti locali di `README.md` e del dossier |
 | `npm run typecheck` | Controllo TypeScript |
 | `npm test` | 525 test Node |
+| `npm run test:e2e` | 4 smoke test Playwright su hub, evocazione, backup e mobile |
+| `npm run test:e2e:install` | Installa Chromium per Playwright |
 | `npm run check:public` | Budget di `public/` e build Arena orfane |
 | `npm run check:runtime` | SHA-256 del runtime Godot attivo |
 | `npm run handoff:data` | Rigenera catalogo e dati del dossier dal codice |
 | `npm run build` | Build Next.js e verifica runtime |
 
+I test E2E usano `next start` sulla build esistente: eseguire prima
+`npm run build`, poi `npm run test:e2e`. La prima volta serve
+`npm run test:e2e:install`.
+
 La CI GitHub Actions (`.github/workflows/verify.yml`) esegue gli stessi
-controlli su push e pull request.
+controlli su push e pull request, più i 4 smoke test E2E e l'archiviazione
+degli artefatti in caso di errore.
 
 Negli ambienti che vietano la pipe IPC di `tsx`, i test si eseguono con
 `node --import tsx --test tests/*.test.ts`.

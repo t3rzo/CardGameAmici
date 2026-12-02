@@ -101,9 +101,10 @@ pulsante compare solo se il file esiste. Aggiungerlo è un lotto a sé, con:
 
 ### 4. Qualità
 
-- [x] CI GitHub Actions che esegue typecheck, test, controlli e build su push e
-      pull request. Prima esecuzione verde su `work/ci-verify`.
-- [ ] Test end-to-end con browser reale.
+- [x] CI GitHub Actions che esegue typecheck, test, controlli, build e smoke
+      test E2E su push e pull request. Prima esecuzione verde su `work/ci-verify`.
+- [x] Smoke test end-to-end con Playwright: hub, evocazione, backup e mobile.
+- [ ] Copertura E2E di battaglia, import non valido e altri browser.
 - [ ] Prova su iPhone e Android fisici.
 - [ ] Audit di accessibilità con axe o equivalente.
 - [ ] Misura di FPS, memoria e battery drain.
@@ -148,7 +149,7 @@ specifica, migrazione, test e autorizzazione prima di qualsiasi codice.
 | Ampliamento arena | non pianificato |
 | PvP/ranked | direzione futura, nessuna regola |
 | Deploy Vercel | manuale, caso per caso |
-| CI | GitHub Actions su push/PR; il ramo `work` si attende prima del merge |
+| CI | GitHub Actions su push/PR con 4 smoke test E2E; il ramo `work` si attende prima del merge |
 
 ## Come aggiornare questa roadmap
 

@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { getImageProps } from 'next/image';
-import type { CSSProperties } from 'react';
+import { useState, type CSSProperties } from 'react';
 import { useGame } from './GameProvider';
 import SafeImg from './SafeImg';
 import SaveTools from './SaveTools';
@@ -18,13 +18,16 @@ import './redesign/collection.css';
 
 export default function CollectionView() {
   const { collection, ready } = useGame();
+  const [order, setOrder] = useState('acquired');
   const owned = ownedCards(collection);
+  if (order === 'level') owned.sort((a, b) => b.entry.level - a.entry.level);
+  if (order === 'name') owned.sort((a, b) => a.card.name.localeCompare(b.card.name, 'it'));
   const progress = CARDS.length ? Math.min(100, owned.length / CARDS.length * 100) : 0;
 
   return (
     <CatalogFrame activePath="/collection">
       <header className="rs-company-heading">
-        <div><h1>La tua compagnia.</h1><p>Gli Amici che hai incontrato, una carta alla volta.</p></div>
+        <div><h1>La tua collezione</h1><p>Livelli e statistiche degli Amici che hai raccolto.</p></div>
         <a href="#save-tools" className="rs-company-backup-link">Backup del salvataggio</a>
       </header>
       <div className="rs-company-summary">
@@ -39,6 +42,11 @@ export default function CollectionView() {
         <Link href="/summon" className="rs-action"><span>Entra nelle evocazioni <Glyph name="star" size={18} /></span></Link>
       </section>}
 
+      {owned.length > 0 && <label className="company-sort">Ordina le carte
+        <select value={order} onChange={event => setOrder(event.target.value)}>
+          <option value="acquired">Ordine di acquisizione</option><option value="level">Livello più alto</option><option value="name">Nome A–Z</option>
+        </select>
+      </label>}
       {owned.length > 0 && <div className="rs-company-grid">{owned.map(({ card, entry }, index) => {
         const { props: portrait } = getImageProps({ src: imageUrl(card.name), alt: '', width: 360, height: 450, priority: index < 2, sizes: '(max-width: 580px) 90px, 122px' });
         return <Link key={card.name} href={`/gallery?author=${encodeURIComponent(card.name)}`} className="rs-company-card" style={{ '--card-rarity': RARITY_COLORS[card.rarity], '--portrait-position': card.name === 'Umberto Cesarini' ? '15% 50%' : undefined } as CSSProperties}>

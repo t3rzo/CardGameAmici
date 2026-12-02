@@ -1,3 +1,6 @@
+'use client';
+
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import type { VictoryResult } from '@/lib/game/battle';
 import { SLOT_LABELS } from '@/lib/data/equipment';
@@ -10,6 +13,22 @@ const signed = (value: number) => `${value < 0 ? '−' : '+'}${Math.abs(value)}`
 export default function BattleRewards({ result, cardName, saving = true, saveWarning }: {
   result: VictoryResult; cardName: string; saving?: boolean; saveWarning?: string;
 }) {
+  const [progress, setProgress] = useState(1);
+  useEffect(() => {
+    const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    if (motion.matches) return;
+    let frame = 0;
+    const start = performance.now();
+    function tick(now: number) {
+      const elapsed = Math.min(1, (now - start) / 720);
+      setProgress(1 - (1 - elapsed) ** 3);
+      if (elapsed < 1 && !motion.matches) frame = requestAnimationFrame(tick);
+      else setProgress(1);
+    }
+    setProgress(0);
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [result]);
   const drop = result.drop;
   const modifiers = drop ? STAT_KEYS.flatMap(key => {
     const value = drop.bonus[key];
@@ -28,13 +47,13 @@ export default function BattleRewards({ result, cardName, saving = true, saveWar
         <dl>
           <div><dt>Base</dt><dd>+{reward.base}</dd></div>
           {result.isBoss && <div className="rs-reward-bonus"><dt>Bonus boss</dt><dd>+{reward.bonus}</dd></div>}
-          <div className="rs-reward-total"><dt>Totale</dt><dd>+{reward.total}</dd></div>
+          <div className="rs-reward-total"><dt>Totale</dt><dd aria-label={`+${reward.total}`}><span aria-hidden="true">+{Math.round(reward.total * progress)}</span></dd></div>
         </dl>
       </section>)}
     </div>
     {result.levelUp && <p className="rs-battle-levelup">Hai raggiunto un nuovo livello!</p>}
     <p className="rs-reward-potion">{result.potion ? 'Pozione ×1 aggiunta all’inventario' : 'Nessuna pozione ottenuta'}</p>
-    {drop ? <section className="rs-reward-drop" aria-label="Equipaggiamento ottenuto">
+    {drop ? <section className="rs-reward-drop" data-rare={drop.rarity !== 'comune' && drop.rarity !== 'non-comune'} aria-label="Equipaggiamento ottenuto">
       <p className="rs-drop-kind">{drop.rarity.charAt(0).toUpperCase() + drop.rarity.slice(1)} · {SLOT_LABELS[drop.slot].singular}</p>
       <h3><span aria-hidden="true">{drop.icon}</span> {drop.nome}</h3>
       <p>{drop.desc}</p>

@@ -1,0 +1,76 @@
+.rs dialog.fight-result[open] {
+  --verdict: #f2cf83;
+  --paper: #2a2723;
+  display: flex;
+  flex-direction: column;
+  width: min(620px, calc(100% - 24px));
+  max-height: min(88dvh, 800px);
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--verdict) 48%, transparent);
+  border-radius: 14px;
+  background: #131a22;
+  text-align: left;
+}
+.rs dialog.fight-result[open][data-verdict="loss"] { --verdict: #ffb09b; --paper: #39262d; }
+.rs dialog.fight-result[open][data-verdict="training"] { --verdict: #b2d9e7; --paper: #203239; }
+.result-scroll { overflow-y: auto; overscroll-behavior: contain; min-height: 0; }
+.result-poster { position: relative; isolation: isolate; overflow: hidden; display: flex; align-items: flex-end; min-height: clamp(145px, 24vh, 220px); background: var(--paper); }
+.result-poster img { position: absolute; inset: 0 0 0 auto; height: 100%; object-fit: cover; object-position: 50% 30%; }
+.result-photo-wash { z-index: -3; width: 100%; transform: scale(1.12); filter: blur(14px); }
+.result-photo { z-index: -2; width: 57%; mask-image: linear-gradient(90deg, transparent, black 32%); }
+.result-poster::after { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg,#08101bb8,#08101b75 44%,transparent 79%), linear-gradient(0deg,#07101985,transparent 70%); }
+.result-verdict { padding: clamp(16px, 3vw, 30px); max-width: 82%; }
+.result-verdict > p:first-child { color: var(--verdict); font-size: 13px; }
+.fight-result .result-verdict h2 { margin: 5px 0; font: 700 clamp(31px, 7vw, 65px)/1.05 var(--rs-display); letter-spacing: -.055em; }
+.result-verdict strong { color: #fff; }
+.result-ledger { padding: 16px clamp(16px, 3vw, 30px); }
+.result-ledger > h3 { font: 600 18px/1.4 var(--rs-display); }
+.result-ledger .rs-reward-summary { margin: 8px 0; }
+.result-ledger .rs-reward-total dd { font: 600 clamp(21px, 4vw, 30px)/1 var(--rs-display); color: var(--verdict); }
+.result-next { min-height: 44px; background: transparent; color: var(--verdict); text-decoration: underline; }
+.result-controls { display: flex; flex-wrap: wrap; flex: none; gap: 8px; padding: 12px; border-top: 1px solid #ffffff26; background: #10161d; }
+.result-controls button { flex: 1 1 auto; min-height: 46px; padding: 7px 12px; font-weight: 600; background: #23303b; color: #f4f2eb; border-radius: 7px; }
+.result-controls .result-retry { display: flex; gap: 8px; justify-content: center; align-items: center; background: var(--verdict); color: #231e17; }
+.result-controls button:focus-visible { outline: 2px solid white; outline-offset: 2px; }
+@media (max-width: 540px) {
+  .result-controls { display: grid; grid-template-columns: 1fr 1fr; }
+  .result-controls .result-retry { grid-column: span 2; }
+  .result-controls button { font-size: 14px; }
+  .result-ledger .rs-reward-currencies { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 14px; }
+}
+.fight-result[data-verdict="loss"] .result-photo-wash { filter: blur(14px) saturate(.55); }
+@keyframes winner-rise {
+  from { transform: translateY(5%) scale(1.12); }
+  to { transform: none; }
+}
+@keyframes winner-glow {
+  0% { transform: translateX(-80%); opacity: 0; }
+  30% { opacity: .75; }
+  100% { transform: translateX(85%); opacity: 0; }
+}
+@keyframes winner-wash { from { transform: scale(1.23) translateX(-2%); } }
+@keyframes defeat-settle {
+  0% { transform: scale(1.075) translateY(-3%); }
+  68% { transform: scale(1.025) translateY(1%); }
+  100% { transform: none; }
+}
+@keyframes defeat-wash { from { opacity: 1; transform: scale(1.19); } to { opacity: .64; transform: scale(1.12); } }
+.fight-result[data-verdict="loss"] .result-photo-wash { opacity: .64; }
+@media (prefers-reduced-motion: no-preference) {
+  .fight-result[open][data-verdict="win"] .result-photo { animation: winner-rise .56s cubic-bezier(.17,.8,.25,1); }
+  .fight-result[open][data-verdict="win"] .result-photo-wash { animation: winner-wash .8s ease-out; }
+  .fight-result[open][data-verdict="win"] .result-poster::before {
+    content: ''; position: absolute; inset: 0; z-index: -1; opacity: 0; pointer-events: none;
+    background: linear-gradient(114deg, transparent 35%, #ffcf7738 49%, #ffe7ac66 52%, transparent 64%);
+    animation: winner-glow .85s ease-out;
+  }
+  .fight-result[open][data-verdict="loss"] .result-photo { animation: defeat-settle .95s cubic-bezier(.42,0,.3,1); }
+  .fight-result[open][data-verdict="loss"] .result-photo-wash { animation: defeat-wash 1.05s ease-out; }
+}
+@keyframes loot-arrives { from { opacity: .4; transform: translateY(6px); } }
+@keyframes loot-glint { from { box-shadow: inset 3px 0 #ffe39c, inset 0 0 32px #ffcf7140; } to { box-shadow: inset 3px 0 #d5b878; } }
+@media (prefers-reduced-motion: no-preference) {
+  .fight-result .rs-reward-drop { animation: loot-arrives .38s .28s backwards; }
+  .fight-result .rs-reward-drop[data-rare=true] { animation: loot-arrives .45s .28s backwards, loot-glint .9s .28s both; }
+}

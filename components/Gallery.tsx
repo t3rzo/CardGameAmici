@@ -22,6 +22,7 @@ export default function Gallery({ author }: { author: string }) {
   const card = author ? findCard(author) : undefined;
   const [query, setQuery] = useState(author);
   const [rarity, setRarity] = useState<Rarity | ''>('');
+  const [missingOnly, setMissingOnly] = useState(false);
   const [open, setOpen] = useState(false);
   const [searchHidden, setSearchHidden] = useState(false);
 
@@ -33,7 +34,7 @@ export default function Gallery({ author }: { author: string }) {
 
   const q = query.trim().toLowerCase();
   const matches = CARDS.filter((item) => item.name.toLowerCase().includes(q));
-  const visible = matches.filter((item) => !rarity || item.rarity === rarity);
+  const visible = matches.filter((item) => (!rarity || item.rarity === rarity) && (!missingOnly || !isOwned(game.collection, item.name)));
 
   function search(event: FormEvent) {
     event.preventDefault();
@@ -41,7 +42,7 @@ export default function Gallery({ author }: { author: string }) {
     if (first) { setOpen(false); router.push(`/gallery?author=${encodeURIComponent(first.name)}`); }
   }
   function reset() {
-    setQuery(''); setRarity(''); setOpen(false);
+    setQuery(''); setRarity(''); setMissingOnly(false); setOpen(false);
     if (author) router.push('/gallery');
   }
 
@@ -49,8 +50,8 @@ export default function Gallery({ author }: { author: string }) {
     <CatalogFrame>
       {card ? <div className="rs-detail-breadcrumb"><Link className="rs-back-link" href="/gallery">Tutti gli Amici</Link></div> : <header className="rs-catalog-intro">
         <div>
-          <h1>Ogni Amico ha una storia.</h1>
-          <p>Volti che conosci. Legami che diventano carte.</p>
+          <h1>Galleria degli Amici</h1>
+          <p>Cerca un Amico e apri la carta per scoprirne le statistiche.</p>
         </div>
         <span className="rs-catalog-total">{CARDS.length} Amici <span aria-hidden="true">/</span> {RARITIES.length} rarità</span>
       </header>}
@@ -73,11 +74,12 @@ export default function Gallery({ author }: { author: string }) {
         {!card && <div className="rs-rarity-filter"><label htmlFor="rs-rarity">Rarità</label><select id="rs-rarity" value={rarity} onChange={(event) => setRarity(event.target.value as Rarity | '')}>
           <option value="">Tutte le rarità</option>{RARITIES.map((item) => <option key={item} value={item}>{item.replace('-', ' ')}</option>)}
         </select></div>}
+        {!card && <button type="button" className="archive-toggle" aria-pressed={missingOnly} onClick={() => setMissingOnly(value => !value)}>Solo mancanti</button>}
       </div>}
 
       {card ? <CardDetail key={card.name} card={card} onCyber={() => setSearchHidden(true)} /> : <>
         {author && <p className="rs-catalog-notice" role="status">Nessun Amico corrisponde a “{author}”. Cerca un altro nome o <button type="button" onClick={reset}>torna al catalogo</button>.</p>}
-        <div className="rs-catalog-summary"><p role="status" aria-live="polite">{visible.length} {visible.length === 1 ? 'Amico da scoprire' : 'Amici da scoprire'}</p>{(q || rarity) && <button type="button" onClick={reset}>Cancella i filtri</button>}</div>
+        <div className="rs-catalog-summary"><p role="status" aria-live="polite">{visible.length} {visible.length === 1 ? 'Amico da scoprire' : 'Amici da scoprire'}</p>{(q || rarity || missingOnly) && <button type="button" onClick={reset}>Cancella i filtri</button>}</div>
         {visible.length ? <div className="rs-catalog-grid">
           {visible.map((item, index) => {
             const owned = isOwned(game.collection, item.name);

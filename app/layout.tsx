@@ -6,6 +6,7 @@ import PresentationGate from '@/components/redesign/PresentationGate';
 import './styles/main.css';
 import './styles/gacha.css';
 import './styles/game.css';
+import './styles/section-interiors.css';
 
 export const metadata: Metadata = { title: 'Card RPG - Ultra Collector' };
 

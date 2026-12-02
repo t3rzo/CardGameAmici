@@ -181,3 +181,49 @@
   .rs[data-screen=summon] .rs-stage-copy { padding-bottom:150px; }
   .rs[data-screen=summon] .rs-featured-story { min-height:150px; }
 }
+.hub-battle, .rs[data-section="battle"] { --ink: #b5f994; --base: #10372e; }
+.hub-summon, .rs[data-section="summon"] { --ink: #f8cc80; --base: #4d3029; }
+.hub-gallery, .rs[data-section="gallery"] { --ink: #a6dfff; --base: #17334c; }
+.hub-collection, .rs[data-section="collection"] { --ink: #dfb4ff; --base: #41284f; }
+
+.rs[data-section] {
+  --rs-line: color-mix(in srgb, var(--ink) 24%, transparent);
+  background-color: #0a101b;
+  background-image: radial-gradient(circle, #74899b24 .8px, transparent 1px),
+    radial-gradient(ellipse at top, var(--base), transparent 70%);
+  background-size: 24px 24px, 100% 100%;
+}
+.rs[data-section] .rs-header {
+  border-bottom: 1px solid color-mix(in srgb, var(--ink) 48%, transparent);
+  background: linear-gradient(110deg, var(--base), #0a101bf5 66%);
+}
+.rs[data-section] .rs-brand {
+  display: inline-flex; width: fit-content; min-height: 44px; gap: 10px;
+  padding: 6px 16px; border: 1px solid var(--rs-line); border-radius: 12px;
+  background: #0a101b99; color: var(--ink); text-decoration: none;
+  font: 600 15px/1.2 var(--rs-display);
+}
+.rs[data-section] .rs-brand > span { font: 22px/1 sans-serif; letter-spacing: normal; }
+.rs[data-section] .rs-brand:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+.rs[data-section] .rs-rail [aria-current="page"] {
+  color: var(--ink); background: var(--base); box-shadow: inset 0 -2px var(--ink);
+}
+@keyframes rs-section-arrive {
+  from { opacity: .55; translate: 0 8px; }
+  to { opacity: 1; translate: 0; }
+}
+@keyframes rs-header-arrive {
+  from { box-shadow: inset 0 -3px var(--ink); }
+  to { box-shadow: inset 0 0 transparent; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .rs[data-section] .rs-main { animation: rs-section-arrive .32s ease-out; }
+  .rs[data-section] .rs-header { animation: rs-header-arrive .55s ease-out; }
+  .hub-deck .hub-card[data-returned] {
+    animation: hub-return .65s ease-out, hub-float 4.8s ease-in-out var(--phase, 0s) infinite;
+  }
+}
+@keyframes hub-return {
+  from { transform: scale(1.035); box-shadow: 0 0 0 2px var(--ink), 0 12px 28px #02051088; }
+  to { transform: none; box-shadow: 0 0 0 0 transparent; }
+}

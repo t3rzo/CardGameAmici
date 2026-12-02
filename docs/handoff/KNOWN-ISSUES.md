@@ -137,17 +137,19 @@ certificati sull'intero flusso.
 
 ### CI su GitHub, non un gate per i push diretti
 
-Il workflow `.github/workflows/verify.yml` esegue typecheck, test, controlli e
-build su push di `main` e `work/**`, sulle pull request e su richiesta. Un push
+Il workflow `.github/workflows/verify.yml` esegue typecheck, test, controlli,
+build e 4 smoke test E2E su push di `main` e `work/**`, sulle pull request e su
+richiesta. Un push
 diretto su `main` avvia la CI solo dopo che il commit è arrivato: per usarla
 come gate, pushare il ramo `work/<lotto>` e attendere il verde prima del merge.
 
-### Nessun test end-to-end
+### Smoke test E2E limitati
 
-La suite Node include render statici e test del ponte, non un browser reale
-automatico. Layout, idratazione, focus e animazioni sono verificati a mano.
-Gli screenshot di questo dossier sono una prova visiva, non un test
-regressione.
+`e2e/` contiene 4 smoke test Playwright in Chromium: hub, evocazione con
+persistenza, export/import del backup e hub mobile 390×844. Non coprono
+battaglia, Arena Godot, audio, import non valido, focus o animazioni. Layout e
+qualità visiva restano verificati a mano; gli screenshot del dossier sono una
+prova visiva, non un test regressione.
 
 ### Dispositivi fisici non provati
 

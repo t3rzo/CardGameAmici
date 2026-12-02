@@ -102,6 +102,7 @@ sintetico, mai con un salvataggio reale.
 | Verifica | Risultato |
 |---|---|
 | Test Node | **525/525** passati (`npm test`) |
+| Smoke test E2E | **4/4** in Chromium (`npm run test:e2e`) |
 | Suite Godot | **11** (`godot/tests/run.gd`, `--suite all`) |
 | Runtime Arena | `6d924aa04713f73b`, **9/9** file verificati SHA-256 |
 | Build Arena in `public/` | **1** attiva su 20 storiche |
@@ -121,6 +122,7 @@ npm run check:public      # budget public/ e build orfane
 npm run check:runtime     # SHA-256 del runtime Godot
 npm run handoff:data      # rigenera 03-carte.md e game-data.json
 npm run build             # build Next + verifica runtime
+npm run test:e2e          # 4 smoke test Playwright (dopo la build)
 ```
 
 ## Verità da non perdere

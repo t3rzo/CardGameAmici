@@ -19,3 +19,8 @@ next-env.d.ts
 /art/higgsfield-duo/*.avi
 /art/illustrated-cast/**/decoded/
 /tools/godot/__pycache__/
+
+# Playwright
+/playwright-report/
+/test-results/
+/blob-report/

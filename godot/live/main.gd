@@ -131,7 +131,8 @@ func accept_packet(packet: Dictionary) -> bool:
 	if not s is Dictionary or not s.get("player") is Dictionary or not s.get("enemy") is Dictionary: return false
 	var player_name = s.player.get("name")
 	var is_michele_bruno: bool = player_name == "Michele e Bruno" and _meta.fighters.has("duo_michele") and _meta.fighters.has("duo_bruno")
-	if (not is_michele_bruno and not player_name in ["Ugo e Cesarini","Michele Castaldo","Antonio Marino"]) or not s.enemy.get("name") in ["Matteo Iazzetta","Mario Postongino"]: return false
+	var is_marco: bool = player_name == "Marco Manna" and _meta.fighters.has("marco")
+	if (not is_michele_bruno and not is_marco and not player_name in ["Ugo e Cesarini","Michele Castaldo","Antonio Marino"]) or not s.enemy.get("name") in ["Matteo Iazzetta","Mario Postongino"]: return false
 	var form = s.get("playerForm","base")
 	if not form in ["base","charging","ssj3"]: return false
 	var is_michele: bool = s.player.name == "Michele Castaldo"
@@ -177,8 +178,10 @@ func accept_packet(packet: Dictionary) -> bool:
 	snapshot = s.duplicate(true)
 	_now = float(now)
 	_host_paused = s.paused
-	var player_key: String = ("michele_ss3" if form == "ssj3" else "michele_base") if is_michele else "ugo"
-	if is_antonio: player_key = "antonio"
+	var player_key: String = "ugo"
+	if is_marco: player_key = "marco"
+	elif is_michele: player_key = "michele_ss3" if form == "ssj3" else "michele_base"
+	elif is_antonio: player_key = "antonio"
 	if is_michele_bruno: player_key = "duo_michele"
 	if player_key != _player_key:
 		fighters.player.clear_partner()

@@ -6,7 +6,9 @@ export type RosterRule =
  | {kind:'drain';every:number;pct:number;cap:number}
  | {kind:'ward';every:number;reduction:number;opening?:number}
  | {kind:'heal';below:number;pct:number}
- | {kind:'reflect';every:number;pct:number;cap:number};
+ | {kind:'reflect';every:number;pct:number;cap:number}
+ | {kind:'cooking';prepareTurns:number;poweredTurns:number;attackPenalty:number;defensePenalty:number;prepareHeal:number;attackBonus:number;defenseBonus:number}
+ | {kind:'rage';afterTurns:number;damagePct:number;healPct:number;attackBonus:number;defenseBonus:number};
 export type RosterFX = 'surge'|'growth'|'siphon'|'ward'|'counter';
 export interface RosterPassive extends PassiveDescription {rule:RosterRule;fx:RosterFX}
 const percent=(value:number)=>Math.round(value*100);
@@ -33,11 +35,22 @@ function passive(name:string,rule:RosterRule):RosterPassive {
   case 'reflect':
    fx='counter';effect=`Riflette il ${percent(rule.pct)}% degli HP realmente persi, massimo ${percent(rule.cap)}% degli HP massimi del difensore.`;
    conditions=`Sulla risposta nemica numero ${rule.every} e ogni ${rule.every} risposte successive, dopo la protezione. Soltanto se sopravvive al colpo.`;break;
+  case 'cooking':
+   fx='growth';effect=`Nei primi ${rule.prepareTurns} turni ATK ${percent(rule.attackPenalty)}% e DIF ${percent(rule.defensePenalty)}%; poi recupera il ${percent(rule.prepareHeal)}% degli HP massimi e ottiene ATK +${percent(rule.attackBonus)}% / DIF +${percent(rule.defenseBonus)}% per ${rule.poweredTurns} turni.`;
+   conditions=`Conta al massimo un turno per turno del giocatore in cui completa un attacco normale. Le azioni aggiuntive nello stesso turno non accelerano la preparazione.`;break;
+  case 'rage':
+   fx='surge';effect=`Dopo il secondo turno potenziato lancia la pentola: danno pari al ${percent(rule.damagePct)}% degli HP correnti del nemico, recupera il ${percent(rule.healPct)}% degli HP massimi e ottiene ATK +${percent(rule.attackBonus)}% / DIF +${percent(rule.defenseBonus)}% permanenti nello scontro.`;
+   conditions=`Si attiva una sola volta, subito dopo l'ultima azione del secondo turno potenziato. Il danno usa gli HP nemici rimasti dopo quell'azione.`;break;
  }
+ const specialLimits=rule.kind==='cooking'?[
+  'Preparazione e potenziamento avanzano solo con turni in cui Marco esegue un attacco normale valido; colpi aggiuntivi nello stesso turno, cure e altre passive non contano.',
+  'La cura usa gli HP massimi iniziali, si arrotonda per difetto e non supera il massimo. Un solo ciclo per scontro.',
+ ]:rule.kind==='rage'?[ 'Danno e cura arrotondati per difetto; la cura non supera gli HP massimi. Nessuna resurrezione.', 'ATK e DIF permanenti solo fino alla fine dello scontro; la passiva non può riattivarsi.' ]:[];
  return {id:name.toLowerCase().replace(/[^a-z0-9]+/g,'-'),name,kind:'automatic',effect,conditions,limits:[
   'Automatica: nessun pulsante o azione aggiuntiva. Contatori, cariche e cure usate ripartono a ogni scontro; nessuna eredità dalle carte singole.',
   'Bonus percentuali arrotondati per difetto sui danni/recuperi finali. Cure limitate agli HP massimi: nessuna resurrezione. I bonus ATK conservano i decimali e si sommano, non modificano le statistiche base.',
   rule.kind==='reflect'?'Il riflesso non può essere critico, generare altri riflessi o avanzare i contatori di attacco. Doppio KO: sconfitta.':'Solo attacchi normali validi avanzano i contatori; effetti passivi e tentativi bloccati non contano. Nessuna probabilità nascosta o requisito di rapidità.',
+  ...specialLimits,
  ],rule,fx};
 }
 
@@ -68,8 +81,8 @@ export const ROSTER_PASSIVES:Readonly<Record<string,readonly RosterPassive[]>>={
   passive('Calma prima del colpo',{kind:'ward',every:1,reduction:.25,opening:2}),
   passive('Scatto inatteso',{kind:'strike',every:3,bonus:.4})],
  'Marco Manna':[
-  passive('Ritmo Murcia',{kind:'strike',every:2,bonus:.25}),
-  passive('Passo laterale',{kind:'ward',every:3,reduction:.3})],
+  passive('Pasta e Piselli',{kind:'cooking',prepareTurns:2,poweredTurns:2,attackPenalty:-.15,defensePenalty:-.05,prepareHeal:.4,attackBonus:.7,defenseBonus:.4}),
+  passive('Ira del Murcia',{kind:'rage',afterTurns:4,damagePct:.3,healPct:.3,attackBonus:.5,defenseBonus:.2})],
  'Michele e Antonio':[
   passive('Gas condiviso',{kind:'strike',every:3,bonus:.35}),
   passive('Spalla amica',{kind:'heal',below:.4,pct:.2})],

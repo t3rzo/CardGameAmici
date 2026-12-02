@@ -38,7 +38,7 @@ import { isOwned, ownedCards } from '@/lib/game/collection';
 import type { Enemy } from '@/lib/data/enemies';
 import { SKILLS, type SkillDef } from '@/lib/data/skills';
 import { battleSkillKeys, passiveOnlyCombat } from '@/lib/game/combat-mode';
-import {createRosterPassives,rosterStats,rosterAttackDamage,rosterIncomingDamage,resolveRosterAttack,resolveRosterResponse,type RosterEvent} from '@/lib/game/roster-passives';
+import {createRosterPassives,beginRosterPlayerTurn,rosterStats,rosterAttackDamage,rosterIncomingDamage,resolveRosterAttack,resolveRosterResponse,resolveRosterTurnEnd,type RosterEvent} from '@/lib/game/roster-passives';
 import { BOSS_CHANCE, BATTLE_ZONES, TRAINING_ZONE, type Zone } from '@/lib/data/zones';
 import { encounterRewards } from '@/lib/game/battle-rewards';
 import { createSceneAudio } from '@/lib/scene-audio';
@@ -630,6 +630,7 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry, transformati
   }
 
   function openPlayerTurn() {
+    b.current.roster=beginRosterPlayerTurn(b.current.roster);
     const recovery = consumeBreeze(b.current.duo, b.current.playerHp, player.health, b.current.enemyHp);
     b.current.duo = recovery.state;
     b.current.playerHp = recovery.playerHp;
@@ -782,7 +783,22 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry, transformati
   }
 
   function continuePlayerAction() {
-    const next = resolvePlayerAction(b.current.actionsRemaining, b.current.enemyHp);
+    let next = resolvePlayerAction(b.current.actionsRemaining, b.current.enemyHp);
+    if(next.next!=='player'&&b.current.roster){
+      const ira=resolveRosterTurnEnd(b.current.roster,b.current.playerHp,b.current.enemyHp,player.health);
+      if(ira.events.length){
+        b.current.roster=ira.state;
+        b.current.playerHp=ira.playerHp;
+        b.current.enemyHp=ira.enemyHp;
+        rosterFeedback(ira.events);
+        if(ira.healed)popup('player',`+${ira.healed}`,'heal');
+        if(ira.damage){
+          hit('enemy');
+          popup('enemy',`-${ira.damage}`,'normal');
+        }
+        next=resolvePlayerAction(b.current.actionsRemaining,b.current.enemyHp);
+      }
+    }
     if (next.next !== 'player') closeAntonioTurn();
     b.current.actionsRemaining = next.actionsRemaining;
     b.current.playerTurn = false;

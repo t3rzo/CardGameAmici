@@ -30,7 +30,7 @@ export function recordGodotOutcome(current:LiveBattleInput['outcome'],settled:bo
 export const GODOT_ZONES = ['foresta', 'città', 'torre', 'lungomare', 'trono', 'prova'] as const;
 
 export function supportsGodotBattle(cardName:string,enemyName:string,zoneId:string) {
-  return ['Ugo e Cesarini','Michele Castaldo','Antonio Marino','Michele e Bruno'].includes(cardName)&&['Matteo Iazzetta','Mario Postongino'].includes(enemyName)&&(GODOT_ZONES as readonly string[]).includes(zoneId);
+  return ['Ugo e Cesarini','Michele Castaldo','Antonio Marino','Michele e Bruno','Marco Manna'].includes(cardName)&&['Matteo Iazzetta','Mario Postongino'].includes(enemyName)&&(GODOT_ZONES as readonly string[]).includes(zoneId);
 }
 const fighter=(f:LiveFighter):LiveFighter=>({name:f.name,hp:Math.max(0,f.hp),maxHp:f.maxHp,attack:f.attack,defense:f.defense,speed:f.speed});
 export const GODOT_ACTION_MS=1600;

@@ -45,6 +45,7 @@ export interface GameStore {
   toggleCard(card: Card): boolean;
   spend(amount: number): boolean;
   earn(amount: number): void;
+  usePotion(): boolean;
   equip(cardName: string, slot: EquipSlot, itemName: string): EquipmentActionResult;
   unequip(cardName: string, slot: EquipSlot): EquipmentActionResult;
   updateSave(fn: (s: SaveData) => SaveData): void;
@@ -224,6 +225,12 @@ export function createGameStore(storage: KeyValueStore | null, options: StoreOpt
     earn(amount) {
       if (loaded.session.hasConflict()) return;
       commit(state.earn(save, amount));
+    },
+    usePotion() {
+      if (!writable || loaded.session.hasConflict()) return false;
+      const next = state.usePotion(save);
+      if (!next) return false;
+      return commit(next, true);
     },
     equip: (cardName, slot, itemName) => equipmentAction(cardName, slot, itemName),
     unequip: (cardName, slot) => equipmentAction(cardName, slot, null),

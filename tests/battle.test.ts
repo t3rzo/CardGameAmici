@@ -4,6 +4,7 @@ import { findCard } from '../lib/data/cards';
 import { ENEMIES } from '../lib/data/enemies';
 import { ZONES } from '../lib/data/zones';
 import {
+  applyPotionHeal,
   calcDamage,
   nextZone,
   pickEnemy,
@@ -242,9 +243,16 @@ test('B10 boss: la selezione non modifica il salvataggio', () => {
 });
 
 test('B16: resolveVictory supporta passaggi di livello multipli in una sola vittoria', () => {
-  const enemy = { ...ENEMIES[0], xpDrop: 1400 };
+  const enemy = { ...ENEMIES[0], xpDrop: 600 };
   const result = resolveVictory({ ...DEFAULT_SAVE, level: 1, xp: 0 }, enemy, 1, () => 0.99);
   assert.equal(result.levelUp, true);
   assert.equal(result.save.level, 3);
-  assert.equal(result.save.xp, 100); // 1400 - 400 (lv2) - 900 (lv3) = 100
+  assert.equal(result.save.xp, 100); // 600 - 200 (lv2) - 300 (lv3) = 100
+});
+
+test('B10 pozioni: applyPotionHeal cura fino al massimo senza superare maxHp', () => {
+  assert.deepEqual(applyPotionHeal(50, 200), { hp: 120, healed: 70 });
+  assert.deepEqual(applyPotionHeal(180, 200), { hp: 200, healed: 20 });
+  assert.deepEqual(applyPotionHeal(200, 200), { hp: 200, healed: 0 });
+  assert.deepEqual(applyPotionHeal(0, 200), { hp: 0, healed: 0 });
 });

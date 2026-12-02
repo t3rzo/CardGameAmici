@@ -58,6 +58,7 @@ import CharacterPassivesPanel, { DuoPassivesProgress, StepanPassivesProgress } f
 import MicheleTransformation from './MicheleTransformation';
 import MicheleKiAura from './MicheleKiAura';
 import {
+  applyPotionHeal,
   calcDamage,
   nextZone,
   pickEnemy,
@@ -910,6 +911,24 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry, transformati
     afterPlayerAction(hpBefore);
   }
 
+  function usePotion() {
+    if (training || b.current.godotLoading) return;
+    if (ugoClock.current && document.hidden) return;
+    if (b.current.transforming || !actionReady(b.current.playerTurn, b.current.over, b.current.playerHp, b.current.enemyHp)) return;
+    if (b.current.playerHp >= player.health) return;
+    if (!game.usePotion()) return;
+    transformationAudio.current?.unlock();
+    combatAudio.current?.unlock();
+    if (b.current.ugo) b.current.ugo = markUgoAction(b.current.ugo);
+    b.current.playerTurn = false;
+    const hpBefore = b.current.playerHp;
+    const { hp, healed } = applyPotionHeal(hpBefore, player.health);
+    b.current.playerHp = hp;
+    popup('player', `+${healed}`, 'heal');
+    addLog(`🧪 Pozione usata: recuperi ${healed} HP!`);
+    afterPlayerAction(hpBefore);
+  }
+
   function flee() {
     if(b.current.godotLoading)return;
     if (ugoClock.current && document.hidden) return;
@@ -1049,7 +1068,8 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry, transformati
         <div className="arena-cues"><PassiveCombatFeedback event={passiveFeedback} /><div className="rs-battle-moment" role="status"><span aria-hidden="true">✦</span><p key={log[0]?.id}>{log[0]?.text ?? 'I combattenti prendono posizione.'}</p></div></div>
         <BattleCommands passiveOnly={passiveOnly} ready={ready} over={over} transforming={transforming} training={training}
           estimate={estimate} guaranteedCrit={b.current.guaranteedCrit} skill={skill} ability={ability} cooldown={cooldown}
-          onAttack={attack} onSkill={useSkill} onFlee={flee} onEndTraining={() => finish(false)} />
+          potions={game.items.potions ?? 0} canUsePotion={ready && !training && (game.items.potions ?? 0) > 0 && playerHp < player.health}
+          onAttack={attack} onSkill={useSkill} onUsePotion={usePotion} onFlee={flee} onEndTraining={() => finish(false)} />
       </div>
 {!liveActive && ugoPresentationPhase === 'jackpot' && b.current.ugo && <UgoJackpotBanner turns={ugoTurns(b.current.ugo)} />}
 {b.current.ugo && <UgoPassivesHUD state={b.current.ugo} maxHp={player.health} hp={playerHp} stats={player} enemyHp={enemyHp} enemyDefense={enemy.stats.defense} />}

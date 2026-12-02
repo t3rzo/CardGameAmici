@@ -52,9 +52,18 @@ export function pickEnemy(zone: Zone, rng: Rng = Math.random): Enemy {
   return { ...base, stats: { ...stats }, lvl: Math.max(base.lvl, zone.livelloMin) };
 }
 
+export const POTION_HEAL_PCT = 0.35;
+
+export function applyPotionHeal(hp: number, maxHp: number): { hp: number; healed: number } {
+  if (hp <= 0 || maxHp <= 0 || hp >= maxHp) return { hp, healed: 0 };
+  const amount = Math.max(1, Math.floor(maxHp * POTION_HEAL_PCT));
+  const next = Math.min(maxHp, hp + amount);
+  return { hp: next, healed: next - hp };
+}
+
 /** XP necessari per raggiungere il livello dato. */
 export function xpToReach(level: number): number {
-  return level ** 2 * 100;
+  return level * 100;
 }
 
 export function availableZones(playerLevel: number): Zone[] {

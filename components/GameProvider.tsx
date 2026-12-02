@@ -17,6 +17,7 @@ interface GameApi {
   summon: GameStore['summon'];
   recordBattleWin: GameStore['recordBattleWin'];
   claimDailyTask: GameStore['claimDailyTask'];
+  usePotion: GameStore['usePotion'];
   equip: GameStore['equip'];
   unequip: GameStore['unequip'];
   exportBackup: GameStore['exportBackup'];
@@ -95,6 +96,7 @@ export default function GameProvider({ children }: { children: ReactNode }) {
         store?.refreshDailyTasks();
         return claimed;
       },
+      usePotion: () => store?.usePotion() ?? false,
       exportBackup: () => store?.exportBackup() ?? { ok: false, reason: 'unavailable' },
       exportRecovery: () => store?.exportRecovery() ?? { ok: false, reason: 'unavailable' },
       importBackup: (raw) => {

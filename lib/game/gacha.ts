@@ -6,8 +6,11 @@ export type Rng = () => number;
 export const COST_SINGLE = 50;
 export const COST_TEN = 500;
 
-/** Rarità ammesse per l'ultima carta del x10 ("Raro o superiore"): estratta in modo uniforme tra queste. */
+/** Rarità ammesse per l'ultima carta del x10 ("Raro o superiore"), pesate secondo RARITY_WEIGHTS. */
 const TEN_PULL_GUARANTEED: readonly Rarity[] = RARITIES.slice(RARITIES.indexOf('raro'));
+const TEN_PULL_WEIGHTS: Record<Rarity, number> = Object.fromEntries(
+  RARITIES.map((r) => [r, TEN_PULL_GUARANTEED.includes(r) ? RARITY_WEIGHTS[r] : 0]),
+) as Record<Rarity, number>;
 
 export function rollRarity(
   rng: Rng = Math.random,
@@ -40,7 +43,7 @@ export function pullOne(rng: Rng = Math.random): Card {
 export function pullTen(rng: Rng = Math.random): Card[] {
   const result: Card[] = [];
   for (let i = 0; i < 9; i++) result.push(pullOne(rng));
-  const guaranteed = TEN_PULL_GUARANTEED[Math.floor(rng() * TEN_PULL_GUARANTEED.length)];
+  const guaranteed = rollRarity(rng, TEN_PULL_WEIGHTS);
   result.push(pickCard(guaranteed, rng));
   return result;
 }

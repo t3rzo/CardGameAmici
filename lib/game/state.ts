@@ -46,15 +46,35 @@ export function itemsView(save: GameSaveV1): ItemsData {
 
 // --- collezione ------------------------------------------------------------------------
 
+export const CARD_DUPLICATE_XP = 25;
+
 export function addCards(save: GameSaveV1, cards: readonly Card[], now: number): { save: GameSaveV1; added: number } {
   const collection = { ...save.collection };
   let added = 0;
+  let changed = false;
   for (const card of cards) {
-    if (Object.hasOwn(collection, card.name)) continue;
+    if (Object.hasOwn(collection, card.name)) {
+      const prev = collection[card.name];
+      let level = prev.level;
+      let xp = prev.xp + CARD_DUPLICATE_XP;
+      while (xp >= level * 100) {
+        xp -= level * 100;
+        level += 1;
+      }
+      collection[card.name] = { ...prev, level, xp };
+      changed = true;
+      continue;
+    }
     collection[card.name] = { collectedAt: now, level: 1, xp: 0 };
     added++;
+    changed = true;
   }
-  return { save: added > 0 ? { ...save, collection } : save, added };
+  return { save: changed ? { ...save, collection } : save, added };
+}
+
+export function usePotion(save: GameSaveV1): GameSaveV1 | null {
+  if (save.inventory.potions <= 0) return null;
+  return { ...save, inventory: { ...save.inventory, potions: save.inventory.potions - 1 } };
 }
 
 export function toggleCard(save: GameSaveV1, card: Card, now: number): { save: GameSaveV1; owned: boolean } {

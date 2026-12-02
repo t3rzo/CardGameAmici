@@ -61,10 +61,11 @@ test('gli esiti normali continuano ad accreditare premi e applicare la perditaXP
   const win = battle.applyBattleOutcome(game, ENEMIES[0], zones.ZONES[0], true, () => .99);
   assert.ok(!('training' in win) && win.victory);
   assert.equal(win.result.xpGain, 20);
-  assert.equal(store.getState().save.xp, 270);
+  assert.equal(store.getState().save.level, 2);
+  assert.equal(store.getState().save.xp, 70);
   assert.equal(store.getState().currency, initial.currency + 12);
   const loss = battle.applyBattleOutcome(game, ENEMIES[0], zones.ZONES[0], false);
   assert.ok(!('training' in loss) && !loss.victory);
-  assert.equal(loss.lostXp, 27);
-  assert.equal(store.getState().save.xp, 243);
+  assert.equal(loss.lostXp, 7);
+  assert.equal(store.getState().save.xp, 63);
 });

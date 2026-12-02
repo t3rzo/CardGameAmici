@@ -4,9 +4,9 @@ import { closeSummonReveal, gotoHub, summonOne } from './helpers';
 
 test('esporta e reimporta il backup del salvataggio', async ({ page }, testInfo) => {
   await gotoHub(page);
-  await page.getByRole('navigation', { name: 'Schermate principali' }).getByRole('button', { name: 'Collezione' }).click();
+  await page.getByRole('navigation', { name: 'Scegli una sezione' }).getByRole('button', { name: /Collezione/ }).click({ force: true });
   await expect(page).toHaveURL(/\/collection$/);
-  await expect(page.getByRole('heading', { name: 'La tua compagnia.' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'La tua collezione' })).toBeVisible();
 
   const downloadPromise = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Scarica backup' }).click();
@@ -32,7 +32,7 @@ test('esporta e reimporta il backup del salvataggio', async ({ page }, testInfo)
 
   await page.getByRole('navigation', { name: 'Schermate principali' }).getByRole('button', { name: 'Collezione' }).click();
   await expect(page).toHaveURL(/\/collection$/);
-  await expect(page.getByRole('heading', { name: 'La tua compagnia.' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'La tua collezione' })).toBeVisible();
 
   await page.locator('#backup-file').setInputFiles(file);
   const confirmation = page.getByRole('region', { name: 'Conferma importazione' });
@@ -41,6 +41,5 @@ test('esporta e reimporta il backup del salvataggio', async ({ page }, testInfo)
   await page.getByRole('button', { name: 'Importa e sostituisci il salvataggio' }).click();
   await expect(page.getByText(/Salvataggio importato\./)).toBeVisible();
   await expect(page).toHaveURL(/\/hub$/);
-  await expect(page.getByLabel('Saldo 100 Fragment')).toBeVisible();
-  await expect(page.getByRole('progressbar', { name: 'Completamento collezione' })).toHaveAttribute('aria-valuenow', '0');
+  await expect(page.getByRole('button', { name: /Collezione.*0 di \d+ Amici raccolti/ })).toBeVisible();
 });

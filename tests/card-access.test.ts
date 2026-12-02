@@ -52,12 +52,15 @@ test('B4 carte: una carta già posseduta conserva il comando Combatti attivo', (
 });
 
 test('B4 carte: URL diretto con carta non posseduta o default non sbloccato è bloccato', () => {
-  for (const props of [{ cardName: 'Michele Castaldo' }, {}, { cardName: '  MICHELE CASTALDO  ' }, { cardName: 'Marco Manna', zoneId: 'torre' }]) {
+  for (const props of [{ cardName: 'Michele Castaldo' }, { cardName: '  MICHELE CASTALDO  ' }, { cardName: 'Marco Manna', zoneId: 'torre' }]) {
     const html = render('Battle', props);
     assert.match(html, /Carta non sbloccata/);
     assert.match(html, /href="\/summon"/);
     assert.doesNotMatch(html, /Preparazione del combattimento|Zona bloccata/);
   }
+  const lobby = render('Battle', {});
+  assert.match(lobby, /Evoca il tuo primo combattente/);
+  assert.match(lobby, /href="\/summon"/);
 });
 
 test('B4 carte: nome inesistente non ripiega su una carta posseduta', () => {

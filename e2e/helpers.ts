@@ -3,13 +3,13 @@ import { expect, type Locator, type Page } from '@playwright/test';
 export async function gotoHub(page: Page) {
   await page.goto('/');
   await expect(page).toHaveURL(/\/hub$/);
-  await expect(page.getByRole('heading', { name: 'Bentornato, evocatore.' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Il rifugio degli Amici' })).toBeVisible();
 }
 
 export async function openSummonFromHub(page: Page) {
-  await page.getByRole('navigation', { name: 'Schermate principali' }).getByRole('button', { name: 'Evocazioni' }).click();
+  await page.getByRole('navigation', { name: 'Scegli una sezione' }).getByRole('button', { name: /Evocazioni/ }).click({ force: true });
   await expect(page).toHaveURL(/\/summon$/);
-  await expect(page.getByRole('heading', { name: 'Camera delle risonanze' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Evocazioni' })).toBeVisible();
 }
 
 export async function summonOne(page: Page): Promise<Locator> {

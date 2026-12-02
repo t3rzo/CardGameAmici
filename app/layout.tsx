@@ -8,7 +8,10 @@ import './styles/gacha.css';
 import './styles/game.css';
 import './styles/section-interiors.css';
 
-export const metadata: Metadata = { title: 'Card RPG - Ultra Collector' };
+export const metadata: Metadata = {
+  title: 'Card RPG - Ultra Collector',
+  description: 'Colleziona le carte degli Amici, evoca nuovi personaggi e combatti nell’arena 2D a turni.',
+};
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (

@@ -82,10 +82,15 @@ test('lock reale: setup/cleanup/setup di StrictMode non lascia richieste o abbon
   assert.equal(unsubscribed, 1);
 });
 
-test('API lock assente: segnala indisponibilità senza caricare o scrivere', () => {
+test('API lock assente: esegue comunque il fallback senza bloccare il caricamento', () => {
+  let acquired = 0;
+  let unsubscribed = 0;
   let unavailable = 0;
-  holdGameTabLock(undefined, () => { assert.fail('Non deve caricare'); }, () => { unavailable++; })();
-  assert.equal(unavailable, 1);
+  const release = holdGameTabLock(undefined, () => { acquired++; return () => { unsubscribed++; }; }, () => { unavailable++; });
+  assert.equal(acquired, 1);
+  assert.equal(unavailable, 0);
+  release();
+  assert.equal(unsubscribed, 1);
 });
 
 test('getter negato: la sessione temporanea mantiene il lock e la seconda carica i dati originali al rilascio', async (t) => {

@@ -5,8 +5,7 @@ export function holdGameTabLock(
   onUnavailable: () => void,
 ): () => void {
   if (!locks) {
-    onUnavailable();
-    return () => undefined;
+    return onAcquired();
   }
 
   const controller = new AbortController();

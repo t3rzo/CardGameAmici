@@ -151,17 +151,6 @@ export function playGlitchSound(): void {
   beep('sawtooth', [400, 1200, 300, 900, 150, 800], 0.3, 0.2);
 }
 
-export type Sfx = 'attack' | 'hit' | 'victory' | 'levelup';
-
-export function playSfx(type: Sfx): void {
-  switch (type) {
-    case 'attack': return beep('square', [400, 300, 200], 0.15, 0.2);
-    case 'hit': return beep('sawtooth', [200, 100, 50], 0.1, 0.3);
-    case 'victory': return beep('sine', [523, 659, 784, 1046], 0.4, 0.25);
-    case 'levelup': return beep('sine', [392, 523, 659, 784], 0.5, 0.3);
-  }
-}
-
 /** Suono opzionale della carta: il file può non esistere (asset rimossi dal repo) o l'autoplay essere bloccato. */
 export function playCardSound(cardName: string): void {
   new Audio(soundUrl(cardName)).play().catch(() => undefined);

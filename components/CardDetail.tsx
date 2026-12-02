@@ -11,7 +11,8 @@ import EquipModal from './EquipModal';
 import { useGame } from './GameProvider';
 import RarityCounter from './RarityCounter';
 import SafeImg from './SafeImg';
-import { imageUrl, soundUrl } from '@/lib/assets';
+import { hasCardSound, imageUrl, soundUrl } from '@/lib/assets';
+import { getAudioMuted, setAudioMuted as persistAudioMuted } from '@/lib/audio-prefs';
 import type { Card } from '@/lib/data/cards';
 import { SLOT_LABELS, type EquipmentItem, type EquipSlot } from '@/lib/data/equipment';
 import type { EquipmentReason } from '@/lib/game/equipment-ownership';
@@ -48,8 +49,8 @@ export default function CardDetail({ card, onCyber }: { card: Card; onCyber: () 
   const router = useRouter();
   const [barsOn, setBarsOn] = useState(false);
   const [audioState, setAudioState] = useState<CardAudioState | 'waiting'>('waiting');
-  const [audioMuted, setAudioMuted] = useState(false);
-  const mutedRef = useRef(false);
+  const [audioMuted, setAudioMuted] = useState(() => getAudioMuted());
+  const mutedRef = useRef(audioMuted);
   const [phase, setPhase] = useState<Phase>('normal');
   const [slot, setSlot] = useState<EquipSlot | null>(null);
   const [equipmentMessage, setEquipmentMessage] = useState('');
@@ -71,10 +72,12 @@ export default function CardDetail({ card, onCyber }: { card: Card; onCyber: () 
     const later = (fn: () => void, ms: number) => timers.push(window.setTimeout(fn, ms));
     let activeAudio: CardAudioController | null = null;
     setAudioState('waiting');
-    setAudioMuted(false);
-    mutedRef.current = false;
 
     const startAudio = () => {
+      if (!hasCardSound(card.name)) {
+        setAudioState('error');
+        return;
+      }
       activeAudio = createCardAudio(soundUrl(card.name), setAudioState);
       audioRef.current = activeAudio;
       activeAudio.setMuted(mutedRef.current);
@@ -166,7 +169,7 @@ export default function CardDetail({ card, onCyber }: { card: Card; onCyber: () 
 
         <section className="rs-card-audio" aria-label="Audio della carta">
           <div className="rs-detail-audio">
-            <button type="button" className="rs-audio-start" aria-describedby="rs-card-audio-status" disabled={audioState === 'waiting'} onClick={() => pausable ? audioRef.current?.pause() : audioRef.current?.play()}>
+            <button type="button" className="rs-audio-start" aria-describedby="rs-card-audio-status" disabled={audioState === 'waiting' || !hasCardSound(card.name)} onClick={() => pausable ? audioRef.current?.pause() : audioRef.current?.play()}>
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d={pausable ? 'M8 4v16M16 4v16' : 'm8 4 12 8-12 8Z'} /></svg>
               {audioState === 'waiting' ? 'Audio in preparazione' : audioState === 'loading' ? 'Annulla avvio audio' : audioState === 'playing' ? 'Pausa audio' : audioState === 'paused' ? 'Riprendi audio' : audioState === 'ended' ? 'Riascolta audio' : audioState === 'error' ? 'Riprova audio' : 'Riproduci audio'}
             </button>
@@ -174,6 +177,7 @@ export default function CardDetail({ card, onCyber }: { card: Card; onCyber: () 
               const muted = !mutedRef.current;
               mutedRef.current = muted;
               setAudioMuted(muted);
+              persistAudioMuted(muted);
               audioRef.current?.setMuted(muted);
             }}>
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="M11 4 6 8H3v8h3l5 4Z" />{audioMuted ? <path d="m16 9 5 6m0-6-5 6" /> : <path d="M15 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14" />}</svg>

@@ -12,6 +12,7 @@ import { rarityPresentation } from '@/lib/rarity-presentation';
 import BannerCharacters from './BannerCharacters';
 import HubDestinations from './HubDestinations';
 import { createSceneAudio } from '@/lib/scene-audio';
+import { getAudioMuted, setAudioMuted } from '@/lib/audio-prefs';
 import { SUMMON_SOUNDS, SUMMON_CHARGE_MS } from '@/lib/game-sounds';
 
 export interface Portrait { name: string; description: string; rarity: string; image: string; srcSet?: string; sizes?: string }
@@ -72,7 +73,7 @@ function SummonScreen(props: RisonanzaProps) {
   const [message, setMessage] = useState('');
   const [results, setResults] = useState<Portrait[] | null>(null);
   const [pullCount, setPullCount] = useState<1 | 10>(1);
-  const [soundMuted, setSoundMuted] = useState(false);
+  const [soundMuted, setSoundMuted] = useState(() => getAudioMuted());
   const summonAudio = useRef<ReturnType<typeof createSceneAudio<keyof typeof SUMMON_SOUNDS>> | null>(null);
   const playRevealCue = useCallback((cue: 'reveal' | 'summary') => summonAudio.current?.play(cue), []);
   const lock = useRef(false);
@@ -181,7 +182,7 @@ function SummonScreen(props: RisonanzaProps) {
           </section>
           <div className="rs-summon-foot"><p>{!props.canSummon ? 'Il salvataggio non è disponibile. Ricarica per riprovare.' : fragments < props.singleCost ? 'Fragment insufficienti per un’evocazione.' : `Saldo disponibile: ${new Intl.NumberFormat('it-IT').format(fragments)} Fragment.`}</p><details><summary>Probabilità e garanzie</summary><div className="rs-rates">{props.rates.map((rate) => <div key={rate.name}><span>{rate.name.replace('-', ' ')}</span><strong>{rate.percentage.toLocaleString('it-IT', { maximumFractionDigits: 2 })}%</strong></div>)}<p>Pesi normalizzati per le singole pescate e le prime nove di x10. L’ultima di x10 estrae una rarità da Raro a Segreto in modo uniforme. Le carte presenti in ciascuna rarità condividono la probabilità della loro categoria.</p></div></details></div>
           <button type="button" className="rs-summon-sound" aria-pressed={soundMuted} onClick={() => {
-            const muted = !soundMuted; setSoundMuted(muted); summonAudio.current?.setMuted(muted);
+            const muted = !soundMuted; setSoundMuted(muted); setAudioMuted(muted); summonAudio.current?.setMuted(muted);
           }}>{soundMuted ? 'Riattiva effetti delle evocazioni' : 'Silenzia effetti delle evocazioni'}</button>
         </div>
         <section ref={stage} className="rs-stage" aria-roledescription="carosello" aria-label="Vetrina delle evocazioni">

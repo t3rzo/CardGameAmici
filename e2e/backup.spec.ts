@@ -40,6 +40,6 @@ test('esporta e reimporta il backup del salvataggio', async ({ page }, testInfo)
   await expect(confirmation).toContainText('100 Fragment');
   await page.getByRole('button', { name: 'Importa e sostituisci il salvataggio' }).click();
   await expect(page.getByText(/Salvataggio importato\./)).toBeVisible();
-  await expect(page).toHaveURL(/\/hub$/);
-  await expect(page.getByRole('button', { name: /Collezione.*0 di \d+ Amici raccolti/ })).toBeVisible();
+  await expect(page).toHaveURL(/\/collection$/);
+  await expect(page.getByRole('progressbar', { name: 'Completamento collezione' })).toHaveAttribute('aria-valuenow', '0');
 });

@@ -240,3 +240,11 @@ test('B10 boss: la selezione non modifica il salvataggio', () => {
   assert.equal(writes, 0);
   assert.equal(storage.getItem(SAVE_KEY), before);
 });
+
+test('B16: resolveVictory supporta passaggi di livello multipli in una sola vittoria', () => {
+  const enemy = { ...ENEMIES[0], xpDrop: 1400 };
+  const result = resolveVictory({ ...DEFAULT_SAVE, level: 1, xp: 0 }, enemy, 1, () => 0.99);
+  assert.equal(result.levelUp, true);
+  assert.equal(result.save.level, 3);
+  assert.equal(result.save.xp, 100); // 1400 - 400 (lv2) - 900 (lv3) = 100
+});

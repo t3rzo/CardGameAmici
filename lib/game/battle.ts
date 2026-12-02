@@ -105,11 +105,10 @@ export function resolveVictory(
 
   let { level, xp } = save;
   xp += xpGain;
-  const needed = xpToReach(level + 1);
   let levelUp = false;
-  if (xp >= needed) {
+  while (xp >= xpToReach(level + 1)) {
+    xp -= xpToReach(level + 1);
     level += 1;
-    xp -= needed;
     levelUp = true;
   }
   return { save: { ...save, level, xp }, baseXpGain, baseFfGain,

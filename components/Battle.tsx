@@ -53,6 +53,7 @@ import { resolvePlayerAction } from '@/lib/game/player-actions';
 import { createMicheleBrunoPassives, recordDuoAction, duoStats, queueBreeze, consumeBreeze, clearDuoPassives } from '@/lib/game/michele-bruno-passives';
 import { createMichelePassives, passiveStats, resolveMicheleAttack, resolveMicheleResponse, completeMicheleTransformation, TRANSFORMATION_MS, SSJ3_IMAGE } from '@/lib/game/michele-passives';
 import { createTransformationAudio, type TransformationAudio } from '@/lib/transformation-audio';
+import { getAudioMuted, setAudioMuted } from '@/lib/audio-prefs';
 import CharacterPassivesPanel, { DuoPassivesProgress, StepanPassivesProgress } from './CharacterPassivesPanel';
 import MicheleTransformation from './MicheleTransformation';
 import MicheleKiAura from './MicheleKiAura';
@@ -81,7 +82,7 @@ export default function Battle({ cardName, zoneId }: Props) {
   const owned = !!card && isOwned(game.collection, card.name);
   const { zone, allowed } = resolveBattleZone(zoneId, game.save.level);
   const [round, setRound] = useState(0);
-  const [transformationSound, setTransformationSound] = useState({ volume: .5, muted: false });
+  const [transformationSound, setTransformationSound] = useState(() => ({ volume: .5, muted: getAudioMuted() }));
   const key = `${name}|${zone.id}|${round}`;
   const [picked, setPicked] = useState<{ key: string; enemy: Enemy } | null>(null);
 
@@ -928,7 +929,7 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry, transformati
       b.current.antonio = clearAntonioEffects(b.current.antonio);
       combatAudio.current?.stop();ugoAudio.current?.setMusic(null);ugoAudio.current?.cutTail();
       render();
-      later(() => router.push('/gacha'), 800);
+      later(() => router.push('/summon'), 800);
     } else {
       closeAntonioTurn();
       addLog('❌ Fuga fallita!');
@@ -1080,7 +1081,7 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry, transformati
       <fieldset className="rs-transformation-audio">
         <legend>Audio combattimento</legend>
         <button type="button" aria-pressed={transformationMuted} onClick={() => {
-          const muted = !transformationMuted; onTransformationSound({ ...transformationSound, muted }); transformationAudio.current?.setMuted(muted); combatAudio.current?.setMuted(muted); ugoAudio.current?.setMuted(muted);
+          const muted = !transformationMuted; setAudioMuted(muted); onTransformationSound({ ...transformationSound, muted }); transformationAudio.current?.setMuted(muted); combatAudio.current?.setMuted(muted); ugoAudio.current?.setMuted(muted);
         }}>{transformationMuted ? 'Riattiva audio combattimento' : 'Silenzia audio combattimento'}</button>
         <label>Volume <input aria-label="Volume combattimento" type="range" min="0" max="1" step="0.05" value={transformationVolume} onChange={e => {
           const volume = Number(e.target.value); onTransformationSound({ ...transformationSound, volume }); transformationAudio.current?.setVolume(volume); combatAudio.current?.setVolume(volume); ugoAudio.current?.setVolume(volume);
@@ -1120,7 +1121,7 @@ function BattleResult({ outcome, name, enemyName, portrait, zoneName, onRetry, o
   const winner = outcome.victory ? name : enemyName;
   return <dialog ref={dialog} className="rs-battle-result fight-result"
     data-verdict={outcome.training ? 'training' : outcome.victory ? 'win' : 'loss'}
-    aria-labelledby="rs-result-title" aria-describedby="rs-result-winner" onCancel={e => e.preventDefault()}>
+    aria-labelledby="rs-result-title" aria-describedby="rs-result-winner">
     <div className="result-scroll" tabIndex={0} aria-label="Riepilogo dello scontro">
       <header className="result-poster">
         <SafeImg className="result-photo-wash" src={portrait} alt="" />
@@ -1140,7 +1141,7 @@ function BattleResult({ outcome, name, enemyName, portrait, zoneName, onRetry, o
       </section>
     </div>
     <footer className="result-controls">
-      <button type="button" className="result-retry" onClick={onRetry}><Glyph name="sword" size={18} />{outcome.training ? 'Ripeti la prova' : 'Combatti ancora'}</button>
+      <button type="button" className="result-retry" autoFocus onClick={onRetry}><Glyph name="sword" size={18} />{outcome.training ? 'Ripeti la prova' : 'Combatti ancora'}</button>
       <button type="button" onClick={() => onNavigate('/battle')}>Cambia combattente</button>
       <button type="button" onClick={() => onNavigate('/hub')}>Torna al menu</button>
     </footer>

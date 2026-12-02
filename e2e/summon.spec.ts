@@ -14,7 +14,7 @@ test('evoca una carta e la conserva dopo il reload', async ({ page }) => {
   await expect(page.getByLabel('Saldo 50 Fragment')).toBeVisible();
 
   await page.reload();
-  await expect(page).toHaveURL(/\/hub$/);
-  await expect(page.getByRole('heading', { name: 'Il rifugio degli Amici' })).toBeVisible();
-  await expect(page.getByRole('button', { name: /Collezione.*1 di \d+ Amici raccolti/ })).toBeVisible();
+  await expect(page).toHaveURL(/\/summon$/);
+  await expect(page.getByRole('heading', { name: 'Evocazioni' })).toBeVisible();
+  await expect(page.getByLabel('Saldo 50 Fragment')).toBeVisible();
 });

@@ -11,6 +11,7 @@ export function Glyph({ name, size = 22 }: { name: string; size?: number }) {
     sword: <><path d="m5 19 12-12 4-4-1 6L8 21M3 16l5 5M7 14l4 4" /></>,
     arrow: <path d="M4 12h16m-6-6 6 6-6 6" />,
     bolt: <path d="m14 2-9 12h7l-2 8 9-12h-7Z" />,
+    shield: <path d="M12 2l8 4v6c0 5.5-3.4 10-8 12-4.6-2-8-6.5-8-12V6l8-4Z" />,
     close: <path d="m6 6 12 12M18 6 6 18" />,
   };
   return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{shapes[name] ?? shapes.star}</svg>;

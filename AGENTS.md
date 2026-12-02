@@ -61,7 +61,12 @@ Aggiornamento vigente2026-11-15: utente chiede di completare TUTTI i personaggi,
 8. Non segnare un task completato senza criteri di accettazione verificati.
 
 ## Ambito attuale
-B6/Trappola implementata secondo regola approvata: riflesso singolo del 50% del danno finale, per difetto, prossima risposta nemica inclusa quella immediata; ricarica4 invariata, sconfitta se entrambi a zero. 31 test mirati, suite220, typecheck/build e browser superati. B6 concluso, sei effetti attivi; salvataggi e altri effetti invariati. Prossimo task singolo B10/equipaggiamento: verificare e proporre i bonus prima di implementare; pozioni/economia/sblocchi separati. Merge/push del lotto autorizzati, solo GitHub e Vercel disabilitato.
+Stato consolidato su `main` (`dda981e`, deploy `dpl_EvVSH5wNqrP9UkGfGJ6Q2xTdU6S2` READY su `https://gachamico.vercel.app`):
+- Hub animato (`HubDestinations`), `BattleLobby`, `BattleRewards` ridisegnati (`merge/animated-game-hub`), deep-link/refresh preservati in `PresentationGate`.
+- Roster 25/25 con solo attacchi normali e passive automatiche; pozioni usabili in battaglia (`B10`), 10-pull gacha pesato, duplicati convertiti in XP carta (`+25`), curva XP `level * 100` (`B8`), multi-level up (`B16`).
+- Arena Godot 2D su tutte le 6 zone (`foresta`, `città`, `torre`, `lungomare`, `trono`, `prova`), fallback `navigator.locks`, pruning automatico backup `localStorage`, security headers e `outputFileTracingRoot` in `next.config.mjs`.
+- CI GitHub Actions (`.github/workflows/verify.yml`) + smoke test E2E Playwright (`e2e/`).
+- Restano aperti: `B4` (aggiunte libere carte), `B14` (10 MP3 mancanti, gestiti senza 404), ampliamento cast illustrato Godot e copertura E2E estesa.
 
 ## Formato della risposta finale dell'agente
 - **Task:** ...

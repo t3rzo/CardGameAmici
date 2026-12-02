@@ -7,7 +7,9 @@ test('evoca una carta e la conserva dopo il reload', async ({ page }) => {
   await expect(page.getByLabel('Saldo 100 Fragment')).toBeVisible();
 
   const dialog = await summonOne(page);
-  const cardName = (await dialog.locator('.rs-reveal-copy h3').innerText()).trim();
+  const title = dialog.locator('.rs-reveal-copy h3');
+  await expect(title).not.toBeEmpty();
+  const cardName = ((await title.textContent()) ?? '').trim();
   expect(cardName.length).toBeGreaterThan(0);
 
   await closeSummonReveal(page, dialog);

@@ -8,11 +8,11 @@ pure, il salvataggio, il ponte con l'arena e alcune viste renderizzate. Gli
 smoke test aprono un browser Chromium reale su pochi flussi critici. Nessuna
 delle due suite sostituisce una prova su un telefono fisico.
 
-Stato verificato al 1 dicembre 2026:
+Stato verificato al 2 dicembre 2026:
 
 | Controllo | Comando | Esito |
 |---|---|---|
-| Test Node | `npm test` | **525/525** |
+| Test Node | `npm test` | **526/526** |
 | TypeScript | `npm run typecheck` | pulito |
 | Runtime Arena | `npm run check:runtime` | **9/9** file, hash SHA-256 |
 | Budget pubblico | `npm run check:public` | **221,1 MB**, nessuna build orfana |

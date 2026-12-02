@@ -50,7 +50,7 @@ L'arena supporta solo:
 
 - 4 carte: Ugo e Cesarini, Michele Castaldo, Antonio Marino, Michele e Bruno;
 - 2 nemici: Matteo Iazzetta, Mario Postongino;
-- 2 zone: Foresta, Città.
+- 6 zone: Foresta, Città, Torre, Lungomare, Trono, Prova.
 
 Tutti gli altri matchup usano la vista React. Non è un errore: è la copertura
 attuale. Aggiungere un nome all'elenco senza asset e QA non è supporto reale.
@@ -76,9 +76,9 @@ manuale invalida il manifest e la build. Rigenerare con il packaging.
 
 ### 10 carte senza MP3
 
-Le carte con audio sono 15 su 25. Nelle altre il pulsante audio non compare.
-Non è un errore di caricamento: il file non esiste. L'audio è opzionale e non
-blocca la carta.
+Le carte con audio sono 15 su 25. Nelle altre `hasCardSound` evita fetch 404 e
+l'UI mostra uno stato pulito senza errori. L'audio è opzionale e non blocca la
+carta.
 
 ### Nessuna localizzazione
 
@@ -105,15 +105,10 @@ Non è un requisito per giocare.
 
 ## Comportamento dell'interfaccia
 
-### I link profondi ripartono dall'hub
+### Deep link e refresh
 
-`PresentationGate` riporta a `/hub` un documento aperto direttamente su
-un'altra route. La navigazione interna funziona; ricaricare `/gallery?author=...`
-o `/battle?...` porta invece all'hub. È una scelta di presentazione, non un
-controllo di accesso.
-
-**Conseguenza:** per condividere una scheda o un matchup non basta copiare
-l'URL se l'altra persona lo apre da zero.
+I link profondi (`/gallery?author=...`, `/battle?card=...`, `/collection`,
+`/summon`) e il refresh preservano rotta e query string.
 
 ### Mobile: landscape per l'arena
 

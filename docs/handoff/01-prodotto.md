@@ -64,18 +64,17 @@ nulla (tranne i progressi non ancora scritti, gestiti dall'interfaccia).
 | Mappe | 11 mappe (normale + boss per 5 zone, più prova) |
 | Task giornalieri | 4 task, reset Europe/Rome |
 | Salvataggi | schema v1, migrazione legacy, backup, import, recupero |
-| Arena Godot | 4 carte × 2 nemici × 2 zone |
+| Arena Godot | 4 carte × 2 nemici × 6 zone (`foresta`, `città`, `torre`, `lungomare`, `trono`, `prova`) |
 | Mobile | layout responsive; combattimento pensato per landscape |
 
 ## Cosa non è implementato
 
 - PvP, classificata, multiplayer, scambi, aste e compravendita.
 - Cloud save, account, login, sincronizzazione tra dispositivi.
-- Uso delle pozioni in combattimento (vengono raccolte ma non consumate).
 - Passive dei nemici.
-- Arena Godot per tutte le carte, tutti i nemici e tutte le zone.
+- Arena Godot per tutte le carte e tutti i nemici.
 - Certificazione su dispositivi fisici (iPhone/Android reali).
-- CI automatica e deploy automatico.
+- Deploy automatico su Vercel (`git.deploymentEnabled: false`).
 
 Queste voci sono future o limiti accettati, non funzionalità nascoste. Vedi
 [12 · Roadmap](12-roadmap.md) e [Problemi noti](KNOWN-ISSUES.md).

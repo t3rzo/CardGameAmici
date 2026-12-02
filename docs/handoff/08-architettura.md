@@ -71,11 +71,9 @@ Le cartelle `art/` e `godot/` sono escluse dal deploy tramite
 | `/battle` | `app/battle/page.tsx` | Scelta e combattimento |
 | `/gacha` | `app/gacha/page.tsx` | Redirect legacy a `/summon` |
 
-`app/layout.tsx` monta `GameProvider` e `PresentationGate`. Il gate forza una
-navigazione a `/hub` quando il documento viene aperto su un'altra route: è una
-scelta di presentazione, non un controllo di accesso. Le route "premium" usano
-il layout Risonanza; le altre usano `Shell`, che resta per compatibilità e per
-le vecchie viste.
+`app/layout.tsx` monta `GameProvider` e `PresentationGate`. Tutti i percorsi
+attivi usano il layout Risonanza e preservano rotta e query su deep-link e
+refresh (`Shell.tsx` è stato rimosso).
 
 La scheda carta non è una route separata: è `/gallery?author=<nome>`. Il
 combattimento è `/battle?card=<nome>&zone=<id>`. I nomi nell'URL sono
@@ -235,7 +233,7 @@ interface GodotPacket {
 - Se l'iframe non risponde entro 40 secondi, l'arena va in errore e la vista
   React resta disponibile.
 - `supportsGodotBattle(card, enemy, zone)` decide il matchup. Oggi: 4 carte,
-  2 nemici, 2 zone.
+  2 nemici, 6 zone (`foresta`, `città`, `torre`, `lungomare`, `trono`, `prova`).
 - `GodotViewLifecycle` gestisce tentativi, retry e StrictMode; `PauseReasons`
   evita che la chiusura di una pausa riattivi il combattimento mentre un'altra
   pausa è ancora attiva.
@@ -272,9 +270,12 @@ npm run check:runtime  # hash del runtime Godot
 npm run build          # Next production + checkWeb
 ```
 
-`next.config.mjs` non contiene logica di gioco: verifica soltanto il runtime
-Godot durante la build di produzione. `vercel.json` disabilita i deploy Git.
-Non ci sono workflow CI: i controlli sono manuali e documentati.
+`next.config.mjs` verifica il runtime Godot (`checkWeb`) durante la build di
+produzione, imposta `outputFileTracingRoot` e configura gli header di sicurezza
+(`X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`). `vercel.json`
+disabilita i deploy Git automatici. La CI GitHub Actions
+(`.github/workflows/verify.yml`) esegue typecheck, test, controlli, build e
+smoke test E2E su push e pull request.
 
 ## Mappa dei file principali
 

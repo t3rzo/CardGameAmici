@@ -1,5 +1,6 @@
 # Roadmap del Gacha Game
 
+- 2026-12-02: completati Blocchi 1–4 su `merge/animated-game-hub` (`dda981e`) e deploy `dpl_EvVSH5wNqrP9UkGfGJ6Q2xTdU6S2` READY su `gachamico.vercel.app`: hub animato (`HubDestinations`), `BattleLobby`, `BattleRewards`, deep-link preservati in `PresentationGate`, mute globale persistito, `hasCardSound` senza 404 (`B14`), dead code rimosso (`Shell.tsx`, `Gacha.tsx`, `playSfx`), `B16` multi-level up, pozioni usabili in battaglia (`B10`), 10-pull pesato, duplicati in XP carta (`+25`), curva XP `level * 100` (`B8`), 6/6 zone Godot, fallback `navigator.locks`, pruning backup `localStorage`, security headers e `outputFileTracingRoot`.
 - 2026-12-01: smoke test E2E con Playwright (`e2e/`, 4 casi): hub, evocazione con persistenza, export/import del backup e mobile 390×844. CI aggiornata con Chromium e artefatti su errore; `npm run verify` invariato. 4/4 PASS in locale.
 - 2026-12-01: CI GitHub Actions su push e pull request (`verify`): riferimenti README, typecheck, 525 test, budget pubblico, runtime Godot e build. `npm run verify` per la stessa sequenza in locale; nessuna modifica al runtime e nessun deploy. Prima esecuzione verde su `work/ci-verify` (run `46756985702`).
 - 2026-12-01: link di gioco `gachamico.vercel.app` in evidenza nel README (CTA, pubblicazione, footer), nel dossier e nella homepage/descrizione GitHub.

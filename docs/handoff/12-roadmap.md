@@ -31,7 +31,7 @@ proposte precedenti su combo, counter e skill selezionabili.
 - [x] Boss, pool per zona, prova da 100.000 HP e sconfitta senza farming
       obbligatorio.
 - [x] Interfaccia Risonanza desktop e mobile.
-- [x] Arena Godot per 4 carte × 2 nemici × 2 zone, con protocollo versionato.
+- [x] Arena Godot per 4 carte × 2 nemici × 6 zone (`foresta`, `città`, `torre`, `lungomare`, `trono`, `prova`), con protocollo versionato.
 - [x] Cast illustrato del duo Ugo/Cesarini integrato; Michele, Mario e Matteo
       hanno materiale e set in stati diversi.
 - [x] Pixel art storica preservata in `art/`.
@@ -76,7 +76,7 @@ Oggi `supportsGodotBattle` copre:
 
 - carte: Ugo e Cesarini, Michele Castaldo, Antonio Marino, Michele e Bruno;
 - nemici: Matteo Iazzetta, Mario Postongino;
-- zone: Foresta, Città.
+- zone: Foresta, Città, Torre, Lungomare, Trono, Prova (6/6).
 
 Le altre combinazioni usano la vista React. Un ampliamento richiede:
 

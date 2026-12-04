@@ -31,7 +31,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <GameProvider>
           <PresentationGate>{children}</PresentationGate>
         </GameProvider>
-        <Analytics />
+        {process.env.VERCEL === '1' && <Analytics />}
       </body>
     </html>
   );

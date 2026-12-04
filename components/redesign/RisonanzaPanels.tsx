@@ -50,7 +50,10 @@ export default function RisonanzaPanels() {
       {panel === 'tasks' ? <DailyTaskList /> : <>
         <p className="rs-panel-summary">{collectionPoints(game.collection)} punti totali. Scegli una carta per combattere.</p>
         {owned.length ? <ul className="rs-panel-cards">{owned.map(({ card, entry }) => <li key={card.name}><Link href={`/battle?card=${encodeURIComponent(card.name)}`} onClick={close}><span className="rs-panel-portrait"><SafeImg src={imageUrl(card.name)} alt="" /><CardAura card={card} quiet /></span><div><h3>{card.name}</h3><p>{rarityPresentation(card).label} · Livello {entry.level}</p><span>{sumStats(card.stats)} punti</span></div><Glyph name="sword" size={18} /></Link></li>)}</ul> : <div className="rs-panel-empty"><Glyph name="cards" size={32} /><p>La tua collezione inizia con un’evocazione.</p><Link href="/summon" className="rs-action" onClick={close}><span>Vai alle evocazioni</span></Link></div>}
-        <Link href="/collection" className="rs-panel-album" onClick={close}>Apri l’album completo</Link>
+        <div className="rs-panel-links">
+          <Link href="/collection" className="rs-panel-album" onClick={close}>Apri l’album completo</Link>
+          <Link href="/collection#save-tools" className="rs-panel-album" onClick={close}>Backup / Salvataggi</Link>
+        </div>
       </>}
     </dialog>}
   </>;

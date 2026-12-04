@@ -181,3 +181,277 @@
   .rs[data-screen=summon] .rs-stage-copy { padding-bottom:150px; }
   .rs[data-screen=summon] .rs-featured-story { min-height:150px; }
 }
+
+/* 4-section Hub quick-launch modes & milestones */
+.rs-hub-surface {
+  display: grid;
+  gap: clamp(14px, 2vw, 22px);
+}
+
+.rs-hub-modes {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: clamp(10px, 1.25vw, 16px);
+}
+
+.rs-hub-modes .rs-adventure {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  min-width: 0;
+  min-height: 76px;
+  padding: 13px 15px;
+  border: 1px solid rgba(171, 180, 210, 0.22) !important;
+  border-radius: 14px;
+  background: linear-gradient(140deg, rgba(21, 28, 59, 0.92), rgba(13, 19, 41, 0.96));
+  text-align: left;
+  transition: transform 0.2s ease, border-color 0.2s ease, background-color 0.2s ease;
+}
+
+.rs-hub-modes .rs-adventure:hover {
+  border-color: rgba(245, 206, 135, 0.56) !important;
+  transform: translateY(-2px);
+}
+
+.rs-hub-modes .rs-adventure:active {
+  transform: scale(0.985);
+}
+
+.rs-adventure-thumb {
+  width: 50px;
+  height: 50px;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid rgba(245, 206, 135, 0.24);
+  flex-shrink: 0;
+  background: #0a1026;
+}
+
+.rs-adventure-thumb img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.rs-hub-modes .rs-adventure-symbol {
+  display: grid;
+  place-items: center;
+  width: 50px;
+  height: 50px;
+  border-radius: 10px;
+  border: 1px solid rgba(245, 206, 135, 0.28);
+  background: rgba(245, 206, 135, 0.09);
+  color: var(--rs-gold);
+  transform: none;
+  flex-shrink: 0;
+}
+
+.rs-adventure-copy {
+  min-width: 0;
+  flex: 1;
+}
+
+.rs-hub-modes .rs-adventure .rs-subtle {
+  display: block;
+  font-size: 11px;
+  color: var(--rs-silver);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.rs-hub-modes .rs-adventure h3 {
+  font: 600 13px/1.3 var(--rs-display);
+  letter-spacing: -0.02em;
+  color: var(--rs-ivory);
+  margin: 3px 0;
+}
+
+.rs-hub-modes .rs-adventure p {
+  font-size: 11.5px;
+  line-height: 1.35;
+  color: var(--rs-silver);
+}
+
+.rs-hub-modes .rs-adventure > svg:last-child {
+  margin-left: auto;
+  color: var(--rs-gold);
+  opacity: 0.85;
+  flex-shrink: 0;
+}
+
+.rs-milestones-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+  padding: 12px 16px;
+  border-radius: 12px;
+  border: 1px solid rgba(245, 206, 135, 0.36);
+  background: rgba(245, 206, 135, 0.08);
+}
+
+.rs-milestones-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--rs-gold);
+}
+
+.rs-milestones-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.rs .rs-milestone-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 44px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(245, 206, 135, 0.55);
+  background: rgba(17, 24, 49, 0.9);
+  color: var(--rs-ivory);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.rs .rs-milestone-chip:hover {
+  background: rgba(245, 206, 135, 0.16);
+}
+
+.rs .rs-footer-link {
+  background: none;
+  padding: 6px 0;
+  min-height: 44px;
+  color: var(--rs-gold);
+  font-size: 11px;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+@media (max-width: 1140px) {
+  .rs-hub-modes {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 620px) {
+  .rs-hub-modes {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Mobile landscape optimization (844x390 and 667x375): maximize vertical canvas */
+@media (max-height: 460px) and (min-width: 621px) {
+  .rs-header {
+    min-height: 52px;
+    padding: 6px 18px;
+    gap: 12px;
+  }
+
+  .rs-brand > svg {
+    width: 22px;
+    height: 22px;
+  }
+
+  .rs-brand > span {
+    font-size: 21px;
+  }
+
+  .rs-brand small {
+    display: none;
+  }
+
+  .rs-top-nav {
+    gap: 14px;
+  }
+
+  .rs-top-nav button {
+    font-size: 12px;
+    padding: 6px 0;
+  }
+
+  .rs-top-nav button[aria-current]::after {
+    bottom: -10px;
+  }
+
+  .rs-layout {
+    grid-template-columns: 64px minmax(0, 1fr);
+  }
+
+  .rs-rail {
+    padding: 12px 6px;
+    gap: 6px;
+  }
+
+  .rs-rail button {
+    width: 52px;
+    min-height: 44px;
+    gap: 3px;
+    font-size: 8.5px;
+  }
+
+  .rs-rail-bottom {
+    display: none;
+  }
+
+  .rs-main {
+    padding: 12px 18px 0;
+  }
+
+  .rs-hub-surface {
+    gap: 10px;
+  }
+
+  .rs-hub-modes {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .rs-hub-modes .rs-adventure {
+    min-height: 56px;
+    padding: 8px 11px;
+    gap: 10px;
+  }
+
+  .rs-adventure-thumb,
+  .rs-hub-modes .rs-adventure-symbol {
+    width: 38px;
+    height: 38px;
+  }
+
+  .rs-hub-modes .rs-adventure h3 {
+    font-size: 12px;
+    margin: 1px 0;
+  }
+
+  .rs-hub-modes .rs-adventure p {
+    font-size: 10.5px;
+  }
+
+  .rs-footer {
+    padding: 10px 0 14px;
+  }
+}
+
+@media (max-height: 460px) and (max-width: 800px) {
+  .rs-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .rs-rail {
+    padding: 3px 10px max(3px, env(safe-area-inset-bottom));
+  }
+
+  .rs-rail button {
+    min-height: 44px;
+  }
+
+  .rs-main {
+    padding: 10px 14px 58px;
+  }
+}

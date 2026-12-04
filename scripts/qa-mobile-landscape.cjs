@@ -183,20 +183,20 @@ async function waitForServer(url, timeoutMs = 20000) {
         await evaluate('document.querySelector(".rs-brand")?.click(); true');
         const ok = await until('location.pathname === "/hub" && document.body.innerText.includes("Arena Fantasma")', 10000);
         if (!ok) {
-          // Fallback full navigate to /hub (which PresentationGate allows!)
-          await send('Page.navigate', { url: `${BASE}/hub` });
+          // Fallback full navigate to /hub?skipIntro=1 (which PresentationGate allows!)
+          await send('Page.navigate', { url: `${BASE}/hub?skipIntro=1` });
           await until('location.pathname === "/hub" && !document.querySelector(".rs-loading") && document.body.innerText.includes("Arena Fantasma")', 15000);
         }
         await sleep(250);
       }
     }
 
-    // Boot cleanly at /hub, seed localStorage, and reload /hub
+    // Boot cleanly at /hub?skipIntro=1, seed localStorage, and reload /hub?skipIntro=1
     await setViewport(844, 390);
-    await send('Page.navigate', { url: `${BASE}/hub` });
+    await send('Page.navigate', { url: `${BASE}/hub?skipIntro=1` });
     await until('document.readyState === "complete" && !document.querySelector(".rs-loading") && !!localStorage.getItem("cardGame")', 15000);
     await evaluate(`localStorage.setItem('cardGame', ${JSON.stringify(JSON.stringify(SEED_SAVE))}); true`);
-    await send('Page.reload', { ignoreCache: true });
+    await send('Page.navigate', { url: `${BASE}/hub?skipIntro=1` });
     await sleep(400);
     const booted = await until('!document.querySelector(".rs-loading") && document.body.innerText.includes("Arena Fantasma") && document.body.innerText.includes("4/25")', 15000);
     if (!booted) throw new Error('Seeded Hub did not boot with 4/25 cards');
@@ -210,16 +210,28 @@ async function waitForServer(url, timeoutMs = 20000) {
       await setViewport(vp.w, vp.h);
       await goHub();
 
-      // 1. Hub
-      const hubMetrics = await evaluate(`({
-        overflow: document.documentElement.scrollWidth > window.innerWidth,
-        scrollWidth: document.documentElement.scrollWidth,
-        innerWidth: window.innerWidth,
-        hasDaily: document.body.innerText.includes('Sfida del Giorno'),
-        hasGhost: document.body.innerText.includes('Arena Fantasma (1v1)')
-      })`);
+      // 1. Hub (4-section homepage + quick-launch modes)
+      const hubMetrics = await evaluate(`(() => {
+        const cards = Array.from(document.querySelectorAll('.hub-deck .hub-card'));
+        const sections = cards.map(c => c.getAttribute('data-section'));
+        const artsOk = cards.every(c => {
+          const img = c.querySelector('img.hub-art');
+          return !!img && img.complete && img.naturalWidth > 0;
+        });
+        return {
+          overflow: document.documentElement.scrollWidth > window.innerWidth,
+          scrollWidth: document.documentElement.scrollWidth,
+          innerWidth: window.innerWidth,
+          sectionCount: cards.length,
+          sections,
+          artsOk,
+          hasDaily: document.body.innerText.includes('Sfida del Giorno'),
+          hasGhost: document.body.innerText.includes('Arena Fantasma (1v1)'),
+          hasBackup: document.body.innerText.includes('Backup / Salvataggi')
+        };
+      })()`);
       results.push({ vp: vp.label, screen: 'hub', ...hubMetrics });
-      if (hubMetrics.overflow || !hubMetrics.hasDaily || !hubMetrics.hasGhost) {
+      if (hubMetrics.overflow || hubMetrics.sectionCount !== 4 || !hubMetrics.artsOk || !hubMetrics.hasDaily || !hubMetrics.hasGhost || !hubMetrics.hasBackup) {
         failures.push(`Hub [${vp.label}]: ${JSON.stringify(hubMetrics)}`);
       }
       if (vp.label === '844x390') await shot('hub-844x390');

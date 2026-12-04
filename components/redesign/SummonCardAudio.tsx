@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useRef, useState } from 'react';
 import { createCardAudio, type CardAudioController, type CardAudioState } from '@/lib/card-audio';
-import { soundUrl } from '@/lib/assets';
+import { hasCardSound, soundUrl } from '@/lib/assets';
 import { CARD_REVEAL_MS } from '@/lib/game-sounds';
 
 /** Mounted only for the focused result: leaving it always releases its song. */
@@ -10,8 +10,10 @@ export default function SummonCardAudio({ name, duckIntro = false }: { name: str
   const media = useRef<HTMLAudioElement>(null);
   const controller = useRef<CardAudioController | null>(null);
   const [state, setState] = useState<CardAudioState>('idle');
+  const hasAudio = hasCardSound(name);
   const statusId = useId();
   useEffect(() => {
+    if (!hasAudio) return;
     const element = media.current;
     if (!element) return;
     const audio = createCardAudio(soundUrl(name), setState, source => {
@@ -30,7 +32,12 @@ export default function SummonCardAudio({ name, duckIntro = false }: { name: str
     };
     if (duckIntro) frame = requestAnimationFrame(restoreVolume);
     return () => { cancelAnimationFrame(frame); audio.dispose(); if (controller.current === audio) controller.current = null; };
-  }, [name, duckIntro]);
+  }, [name, duckIntro, hasAudio]);
+  if (!hasAudio) {
+    return <div className="rs-reveal-audio" role="group" aria-label={`Canzone di ${name}`}>
+      <p id={statusId} role="status">Nessuna canzone associata a questa carta.</p>
+    </div>;
+  }
   return <div className="rs-reveal-audio" role="group" aria-label={`Canzone di ${name}`}>
     <audio ref={media} hidden preload="none" />
     <button type="button" aria-describedby={statusId} disabled={state === 'loading'} onClick={() => {

@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
-import { readdirSync } from 'node:fs';
+import { existsSync, readdirSync } from 'node:fs';
 import { test } from 'node:test';
-import { soundUrl } from '../lib/assets';
-import { findCard } from '../lib/data/cards';
+import { CARD_AUDIO_AVAILABLE, hasCardSound, soundUrl } from '../lib/assets';
+import { CARDS, findCard } from '../lib/data/cards';
 
 test('A1: Il Trio Tarallo ha un file audio con nome esattamente uguale alla URL, incluse le maiuscole', () => {
   const card = findCard('Il Trio Tarallo');
@@ -11,4 +11,26 @@ test('A1: Il Trio Tarallo ha un file audio con nome esattamente uguale alla URL,
   const filename = decodeURIComponent(soundUrl(card.name).replace('/sounds/', ''));
   // existsSync sul Mac potrebbe accettare un nome errato: confronta la voce reale della directory.
   assert.ok(readdirSync(new URL('../public/sounds/', import.meta.url)).includes(filename), filename);
+});
+
+test('CARD_AUDIO_AVAILABLE corrisponde esattamente ai file .mp3 reali in public/sounds/', () => {
+  const files = readdirSync(new URL('../public/sounds/', import.meta.url))
+    .filter((f) => f.endsWith('.mp3'))
+    .map((f) => f.slice(0, -4))
+    .sort();
+  assert.deepEqual([...CARD_AUDIO_AVAILABLE].sort(), files);
+
+  for (const card of CARDS) {
+    assert.equal(hasCardSound(card.name), files.includes(card.name), card.name);
+  }
+  assert.equal(hasCardSound('Michele Castaldo'), false);
+  assert.equal(hasCardSound('Antonio Marino'), false);
+  assert.equal(hasCardSound('Ugo e Cesarini'), true);
+});
+
+test('Le 4 illustrazioni della Homepage /hub esistono in public/images/hub/', () => {
+  for (const id of ['battle', 'summon', 'gallery', 'collection']) {
+    const url = new URL(`../public/images/hub/${id}.webp`, import.meta.url);
+    assert.ok(existsSync(url), `Manca public/images/hub/${id}.webp`);
+  }
 });

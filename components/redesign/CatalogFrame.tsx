@@ -26,7 +26,7 @@ export default function CatalogFrame({ children, activePath = '/gallery' }: { ch
           <Glyph name="star" size={30} /><span>amici<span className="rs-brand-dot">.</span><small>CardGameAmici</small></span>
         </Link>
         <nav className="rs-top-nav" aria-label="Schermate principali">
-          <Link href="/hub">Il tuo mondo</Link><Link href="/summon">Evocazioni</Link><Link href="/collection" aria-current={activePath === '/collection' ? 'page' : undefined}>Collezione</Link>
+          <Link href="/hub">Il tuo mondo</Link><Link href="/summon">Evocazioni</Link><Link href="/gallery" aria-current={activePath === '/gallery' ? 'page' : undefined}>Galleria</Link><Link href="/collection" aria-current={activePath === '/collection' ? 'page' : undefined}>Collezione</Link>
         </nav>
         <div className="rs-wallet">
           <div className="rs-currency" aria-label={`Saldo ${game.currency} Fragment`}><Glyph name="gem" size={19} /><RollingNumber value={game.currency} /><span className="rs-currency-label">Fragment</span></div>

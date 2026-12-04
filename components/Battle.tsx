@@ -14,7 +14,7 @@ import UgoPassivesHUD, { UgoCardBadges } from './UgoPassivesHUD';
 import './redesign/ugo.css';
 import './redesign/ugo-hud.css';
 import './redesign/ugo-hakari.css';
-import { useEffect, useId, useReducer, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useReducer, useRef, useState } from 'react';
 import { useGame } from './GameProvider';
 import BattleRewards from './BattleRewards';
 import BattleCommands from './BattleCommands';
@@ -132,7 +132,14 @@ export default function Battle({ cardName, zoneId, mode, ghostDeckId }: Props) {
   const owned = !!card && isOwned(game.collection, card.name);
   const dailyMode = mode === 'daily';
   const ghostMode = mode === 'ghost';
-  const [dailySpec] = useState(() => (dailyMode ? dailyChallengeForDay(isoDayFromTimestamp(Date.now())) : null));
+  const [todayIso, setTodayIso] = useState<string | null>(null);
+  useEffect(() => {
+    setTodayIso(isoDayFromTimestamp(Date.now()));
+  }, []);
+  const dailySpec = useMemo(
+    () => (dailyMode && todayIso ? dailyChallengeForDay(todayIso) : null),
+    [dailyMode, todayIso],
+  );
   const [selectedGhostId, setSelectedGhostId] = useState<string>(ghostDeckId ?? 'ghost-starter');
   const ghostEncounter = ghostMode ? ghostEncounterForDeck(selectedGhostId) : null;
   const resolvedZone = dailySpec
@@ -153,7 +160,7 @@ export default function Battle({ cardName, zoneId, mode, ghostDeckId }: Props) {
   const squadNamesRef = useRef<string[]>([name]);
   squadNamesRef.current = squadNames;
   const [transformationSound, setTransformationSound] = useState({ volume: .5, muted: false });
-  const key = `${name}|${zone.id}|${dailyMode ? 'daily' : ghostMode ? `ghost:${selectedGhostId}` : 'std'}|${round}`;
+  const key = `${name}|${zone.id}|${dailyMode ? `daily:${dailySpec?.day ?? 'pending'}` : ghostMode ? `ghost:${selectedGhostId}` : 'std'}|${round}`;
   const [picked, setPicked] = useState<{ key: string; enemy: Enemy; enemyReserves?: GhostFighterEnemy[] } | null>(null);
 
   useEffect(() => {
@@ -192,7 +199,7 @@ export default function Battle({ cardName, zoneId, mode, ghostDeckId }: Props) {
   }, [name, game.collection, game.ready, game.squad]);
 
   useEffect(() => {
-    if (!game.ready || !owned || !allowed) {
+    if (!game.ready || !owned || !allowed || (dailyMode && !dailySpec)) {
       setPicked(null);
       return;
     }
@@ -224,7 +231,7 @@ export default function Battle({ cardName, zoneId, mode, ghostDeckId }: Props) {
     }
   }, [key, zone, game.ready, owned, allowed, dailySpec, ghostMode, selectedGhostId]);
 
-  if (!game.ready) return <CatalogFrame activePath="/battle"><p role="status">Preparazione del combattimento…</p></CatalogFrame>;
+  if (!game.ready || (dailyMode && !dailySpec)) return <CatalogFrame activePath="/battle"><p role="status">Preparazione del combattimento…</p></CatalogFrame>;
   if (!owned) return (
     <CatalogFrame activePath="/battle">
       <h1>{card ? 'Carta non sbloccata' : 'Carta non disponibile'}</h1>
@@ -466,11 +473,19 @@ function Fight({
 
   useEffect(() => {
     if (!b.current.passives) return;
+    const img = new window.Image();
+    img.src = SSJ3_IMAGE;
     const audio = createTransformationAudio();
     audio.setVolume(transformationSound.volume);
     audio.setMuted(transformationSound.muted);
     transformationAudio.current = audio;
     return () => { audio.dispose(); transformationAudio.current = null; };
+  }, []);
+
+  useEffect(() => {
+    if (!b.current.antonio) return;
+    const img = new window.Image();
+    img.src = ANTONIO_IMAGE;
   }, []);
 
   // BattleTimeline universale per tutte le 25 carte: cambio scheda mette sempre in pausa e velocità ×2 scala tutti i timer.
@@ -1713,7 +1728,7 @@ function Fight({
       b.current.antonio = clearAntonioEffects(b.current.antonio);
       combatAudio.current?.stop();ugoAudio.current?.setMusic(null);ugoAudio.current?.cutTail();
       render();
-      later(() => router.push('/gacha'), 800);
+      later(() => router.push('/summon'), 800);
     } else {
       closeAntonioTurn();
       addLog('❌ Fuga fallita!');
@@ -1820,8 +1835,6 @@ function Fight({
   return (
     <section className="rs-combat-scene" aria-labelledby="rs-combat-title" data-zone={zone.id} data-boss={rewards.isBoss}>
       {b.current.ugo && !liveActive && <UgoJackpotAtmosphere phase={ugoPresentationPhase} over={over} getTime={() => ugoClock.current?.now() ?? 0} />}
-      {b.current.antonio && <link rel="preload" as="image" href={ANTONIO_IMAGE} />}
-      {b.current.passives && <link rel="preload" as="image" href={SSJ3_IMAGE} />}
       <header className="rs-combat-intro">
         <div>
           <h1 id="rs-combat-title">{ghostDeck ? `Arena Fantasma · ${ghostDeck.title}` : dailySpec ? dailySpec.title : zone.nome}</h1>
@@ -2129,7 +2142,7 @@ function BattleResult({
       <button type="button" className="rs-action" onClick={onQuickRetry}><span>{outcome.training ? 'Ricomincia la prova' : 'Nuovo incontro (rapido)'}</span></button>
       {!outcome.training && <button type="button" className="rs-toggle-pill" onClick={onRetryWithScouting}>Cambia preparazione</button>}
       {outcome.training && <button type="button" className="rs-result-home" onClick={() => onNavigate('/collection')}>Scegli un’altra carta</button>}
-      <button type="button" className="rs-result-home" onClick={() => onNavigate('/gacha')}>Torna alle evocazioni</button>
+      <button type="button" className="rs-result-home" onClick={() => onNavigate('/summon')}>Torna alle evocazioni</button>
     </div>
   </dialog>;
 }

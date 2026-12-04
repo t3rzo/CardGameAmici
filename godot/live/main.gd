@@ -3,6 +3,11 @@ extends Control
 signal summary_changed(text: String)
 const Arena = preload("res://battle/arena.tscn")
 const PassiveFx = preload("res://battle/passive_fx.gd")
+const FIGHTER_PACKS := {
+	"michele_base": {"id": "michele", "probe": "res://assets/battle/michele-original/base-idle.png"},
+	"michele_ss3": {"id": "michele", "probe": "res://assets/battle/michele-original/base-idle.png"},
+	"ugo": {"id": "ugo", "probe": "res://assets/battle/ugo-cesarini-original/ugo-idle.png"},
+}
 var safe_insets := Vector4.ZERO
 var session := ""
 var snapshot: Dictionary = {}
@@ -23,8 +28,12 @@ var _window
 var _callback
 var _listener
 var _outcome := ""
-var _player_key := "ugo"
+var _player_key := ""
 var _enemy_key := "matteo"
+var _loaded_packs: Dictionary = {}
+var _loading_pack := ""
+var _pending_packet: Dictionary = {}
+var _pack_http: HTTPRequest
 var _aura: Sprite2D
 var _blast: Sprite2D
 var _beam: Sprite2D
@@ -41,19 +50,7 @@ func _ready() -> void:
 	_arena = Arena.instantiate()
 	add_child(_arena)
 	fighters = {"player":_arena.get_node("Player"),"enemy":_arena.get_node("Enemy")}
-	fighters.player.configure(_meta.fighters.ugo)
-	fighters.player.add_partner(_meta.fighters.cesarini)
 	fighters.enemy.configure(_meta.fighters.matteo)
-	for effect_name in ["transformation_aura","ki_blast","kamehameha"]:
-		var info: Dictionary = _meta.effects[effect_name]
-		var texture: Texture2D = load(info.texture)
-		var textures: Array = []
-		for frame in info.frames:
-			var atlas := AtlasTexture.new()
-			atlas.atlas = texture
-			atlas.region = Rect2(frame.region[0],frame.region[1],frame.region[2],frame.region[3])
-			textures.append(atlas)
-		_effect_textures[effect_name] = textures
 	_aura = _effect_sprite(0)
 	_arena.move_child(_aura,_arena.get_node("Player").get_index())
 	_blast = _effect_sprite(2)
@@ -67,7 +64,6 @@ func _ready() -> void:
 	_passive_fx = PassiveFx.new()
 	_passive_fx.z_index = 4
 	_arena.add_child(_passive_fx)
-	_setup_duo_presentation()
 	layout_for_size(get_viewport_rect().size)
 	_arena.hide()
 	if OS.has_feature("web"):
@@ -84,6 +80,82 @@ func _setup_duo_presentation() -> void:
 	_arena.add_child(_duo_presentation)
 	_arena.move_child(_duo_presentation,_arena.get_node("Player").get_index())
 	_duo_presentation.configure(_meta.ugo_duo_original)
+
+func _ensure_michele_effects() -> void:
+	for effect_name in ["transformation_aura","ki_blast","kamehameha"]:
+		if _effect_textures.has(effect_name): continue
+		var info: Dictionary = _meta.effects[effect_name]
+		var texture: Texture2D = load(info.texture)
+		if texture == null: continue
+		var textures: Array = []
+		for frame in info.frames:
+			var atlas := AtlasTexture.new()
+			atlas.atlas = texture
+			atlas.region = Rect2(frame.region[0],frame.region[1],frame.region[2],frame.region[3])
+			textures.append(atlas)
+		_effect_textures[effect_name] = textures
+
+func _pack_ready(player_key: String) -> bool:
+	if not FIGHTER_PACKS.has(player_key): return true
+	var spec: Dictionary = FIGHTER_PACKS[player_key]
+	var pack_id: String = spec.id
+	if _loaded_packs.get(pack_id, false): return true
+	if ResourceLoader.exists(spec.probe):
+		_loaded_packs[pack_id] = true
+		return true
+	return false
+
+func _request_fighter_pack(pack_id: String, packet: Dictionary) -> void:
+	_pending_packet = packet.duplicate(true)
+	var s: Dictionary = packet.snapshot
+	var stage: Dictionary = s.get("scene",{"zoneId":"foresta","isBoss":false})
+	if _arena.show_scene(stage.zoneId,stage.isBoss,"normal"):
+		layout_for_size(get_viewport_rect().size)
+	fighters.player.hide()
+	_arena.show()
+	_badge.text = "CARICAMENTO COMBATTENTE…"
+	if not _loading_pack.is_empty(): return
+	if not OS.has_feature("web"):
+		_notify_pack_error()
+		return
+	_loading_pack = pack_id
+	if _pack_http == null:
+		_pack_http = HTTPRequest.new()
+		_pack_http.download_chunk_size = 4194304
+		_pack_http.request_completed.connect(_on_pack_loaded)
+		add_child(_pack_http)
+	var url := str(JavaScriptBridge.eval("new URL('packs/' + " + JSON.stringify(pack_id) + " + '.pck', location.href).href"))
+	if _pack_http.request(url) != OK:
+		_loading_pack = ""
+		_notify_pack_error()
+
+func _on_pack_loaded(result: int, response_code: int, _headers: PackedStringArray, body: PackedByteArray) -> void:
+	var pack_id := _loading_pack
+	_loading_pack = ""
+	if pack_id.is_empty() or result != HTTPRequest.RESULT_SUCCESS or response_code != 200 or body.is_empty():
+		_notify_pack_error()
+		return
+	var local_path := "user://%s.pck" % pack_id
+	var f := FileAccess.open(local_path, FileAccess.WRITE)
+	if f == null:
+		_notify_pack_error()
+		return
+	f.store_buffer(body)
+	f.close()
+	if not ProjectSettings.load_resource_pack(local_path, false):
+		_notify_pack_error()
+		return
+	_loaded_packs[pack_id] = true
+	if not _pending_packet.is_empty():
+		var pending := _pending_packet
+		_pending_packet = {}
+		accept_packet(pending)
+
+func _notify_pack_error() -> void:
+	_pending_packet = {}
+	_badge.text = ""
+	if OS.has_feature("web"):
+		JavaScriptBridge.eval("parent.postMessage({protocol:1,type:'error',session:"+JSON.stringify(session)+"},location.origin)")
 
 func _effect_sprite(layer: int) -> Sprite2D:
 	var effect := Sprite2D.new()
@@ -165,17 +237,24 @@ func accept_packet(packet: Dictionary) -> bool:
 		if cue.kind == "dice":
 			var face = cue.get("face")
 			if not (face is int or face is float) or face!=floorf(float(face)) or face<1 or face>6: return false
+	var player_key: String = ("michele_ss3" if form == "ssj3" else "michele_base") if is_michele else "ugo"
+	if not _pack_ready(player_key):
+		_request_fighter_pack(FIGHTER_PACKS[player_key].id, packet)
+		return true
 	_revision = int(revision)
 	snapshot = s.duplicate(true)
 	_now = float(now)
 	_host_paused = s.paused
-	var player_key: String = ("michele_ss3" if form == "ssj3" else "michele_base") if is_michele else "ugo"
 	if player_key != _player_key:
 		if _duo_presentation != null: _duo_presentation.reset()
 		_duo_pose_active = false
 		fighters.player.clear_partner()
+		if player_key.begins_with("michele"): _ensure_michele_effects()
 		fighters.player.configure(_meta.fighters[player_key])
-		if player_key == "ugo": fighters.player.add_partner(_meta.fighters.cesarini)
+		if player_key == "ugo":
+			fighters.player.add_partner(_meta.fighters.cesarini)
+			_setup_duo_presentation()
+		fighters.player.show()
 		_player_key = player_key
 		_pose_cues.erase("player")
 		_attack = {}
@@ -228,6 +307,7 @@ func _start_cues() -> void:
 			_pose_cues.player = cue.duplicate()
 
 func _show_kamehameha(progress: float) -> void:
+	if not _effect_textures.has("kamehameha") or _effect_textures.kamehameha.is_empty(): return
 	var info: Dictionary = _meta.effects.kamehameha
 	var count: int = _effect_textures.kamehameha.size()
 	var frame: Texture2D = _effect_textures.kamehameha[mini(int(progress*count),count-1)]
@@ -362,7 +442,7 @@ func _draw_cues() -> void:
 					var end: Vector2 = _homes[target]+fighters[target].contact_offset()+Vector2(-reach if target=="enemy" else reach,0)-fighters[side].contact_offset()
 					var total: float = _homes[side].distance_to(end)/fighters[side].scale.x
 					fighters[side].sample_locomotion((1.0-amount if t>0.70 else amount)*total,total,t>0.70)
-			elif t >= 0.28:
+			elif t >= 0.28 and _effect_textures.has("ki_blast") and not _effect_textures.ki_blast.is_empty():
 				var progress := clampf((t-0.28)/0.72,0,0.999)
 				var count: int = _effect_textures.ki_blast.size()
 				var frame_progress := progress
@@ -376,14 +456,14 @@ func _draw_cues() -> void:
 				var end: Vector2 = _homes.enemy + Vector2(0,-85)*fighters.enemy.scale
 				_blast.position = start.lerp(end,smoothstep(0.05,0.73,progress))
 				_blast.show()
-	if ranged and _outcome.is_empty():
+	if ranged and _outcome.is_empty() and _effect_textures.has("transformation_aura") and not _effect_textures.transformation_aura.is_empty():
 		_show_aura(int(_now/120.0)%_effect_textures.transformation_aura.size() if _meta.has("michele_original") else 10+int(_now/120.0)%6,0.32)
 	for cue in snapshot.cues:
 		var elapsed: float = _now-float(cue.at)
 		if elapsed<0 or elapsed>=float(cue.duration): continue
 		match str(cue.kind):
 			"transformation":
-				if snapshot.get("playerForm","base") == "charging" and _outcome.is_empty():
+				if snapshot.get("playerForm","base") == "charging" and _outcome.is_empty() and _effect_textures.has("transformation_aura") and not _effect_textures.transformation_aura.is_empty():
 					var count: int = _effect_textures.transformation_aura.size()
 					_show_aura(mini(int(elapsed/maxf(1,float(cue.duration))*count),count-1),1.0)
 					_title.text = "RISVEGLIO" if elapsed >= float(cue.duration)*0.72 else ""
@@ -437,6 +517,7 @@ func _sample_duo() -> void:
 	_duo_pose_active = not pose.is_empty() and not busy
 
 func _show_aura(index: int, opacity: float) -> void:
+	if not _effect_textures.has("transformation_aura") or _effect_textures.transformation_aura.is_empty(): return
 	_aura.texture = _effect_textures.transformation_aura[index]
 	if _meta.has("michele_original"): _aura.offset = -Vector2(256,256)
 	_aura.scale = fighters.player.scale * 1.05

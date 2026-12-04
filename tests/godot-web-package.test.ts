@@ -21,6 +21,23 @@ test('complete runtime packages and validates; missing and corrupt files fail',a
     await assert.rejects(()=>checkWeb(destination),/integrity/i);
   }finally{await rm(root,{recursive:true,force:true});}
 });
+test('optional fighter packs under packs/*.pck are hashed, copied, and integrity-checked',async()=>{
+  const root=await mkdtemp(join(tmpdir(),'godot-packs-'));
+  try{
+    const source=join(root,'source'),destination=join(root,'public');
+    const {mkdir}=await import('node:fs/promises');
+    await mkdir(join(source,'packs'),{recursive:true});
+    for(const file of ['index.html','index.js','index.wasm','index.pck'])await writeFile(join(source,file),file);
+    await writeFile(join(source,'packs','michele.pck'),'michele-pack-bytes');
+    await writeFile(join(source,'packs','ignored.txt'),'skip');
+    const manifest=await packageWeb(source,destination);
+    assert.equal(Boolean(manifest.files['packs/michele.pck']),true);
+    assert.equal(Boolean(manifest.files['packs/ignored.txt']),false);
+    assert.deepEqual(await checkWeb(destination),manifest);
+    await writeFile(join(destination,manifest.id,'packs','michele.pck'),'corrupted');
+    await assert.rejects(()=>checkWeb(destination),/integrity/i);
+  }finally{await rm(root,{recursive:true,force:true});}
+});
 test('public manifest cannot escape its version directory',async()=>{
   const root=await mkdtemp(join(tmpdir(),'godot-package-'));
   try{

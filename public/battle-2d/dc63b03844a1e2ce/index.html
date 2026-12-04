@@ -17,7 +17,7 @@ html,body{margin:0;width:100%;height:100%;background:#0b111b;color:#e6e8de;font:
 <div id="status" role="status"><p id="message">Caricamento del prototipo…</p><button id="retry" hidden>Riprova</button></div>
 <script src="index.js"></script>
 <script>
-const started=performance.now(),engine=new Engine({"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":63997932,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4}),status=document.getElementById('status'),message=document.getElementById('message'),retry=document.getElementById('retry');
+const started=performance.now(),engine=new Engine({"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":8330260,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4}),status=document.getElementById('status'),message=document.getElementById('message'),retry=document.getElementById('retry');
 const reportFailure=()=>{if(parent!==window&&location.hash)parent.postMessage({protocol:1,type:'error',session:decodeURIComponent(location.hash.slice(1))},location.origin)};
 document.getElementById('canvas').addEventListener('webglcontextlost',event=>{event.preventDefault();event.stopImmediatePropagation();reportFailure();if(parent===window){document.body.appendChild(status);status.hidden=false;message.textContent='La visuale non è più disponibile. Riprova il caricamento.';retry.hidden=false}});
 addEventListener('error',reportFailure);addEventListener('unhandledrejection',reportFailure);

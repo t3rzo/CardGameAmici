@@ -12,7 +12,7 @@ for(const offset of [0,4,8,12,16]){
 }
 await mkdir(target,{recursive:true});
 for(const name of Object.keys(manifest.files)){
-  if(name!=='index.pck'&&name!=='index.html')await copyFile(join(source,name),join(target,name));
+  if(name!=='index.pck'&&name!=='index.html'&&!name.startsWith('packs/'))await copyFile(join(source,name),join(target,name));
 }
 const html=(await readFile(join(source,'index.html'),'utf8')).replace(/("index\.pck":)\d+/,(_,key)=>key+current.length);
 if(!html.includes('"index.pck":'+current.length))throw Error('PCK size was not updated');

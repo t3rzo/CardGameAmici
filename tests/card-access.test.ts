@@ -4,7 +4,9 @@ import { createRequire } from 'node:module';
 import { build } from 'esbuild';
 import { createElement, type ComponentType } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { findCard } from '../lib/data/cards';
+import { CARDS, findCard } from '../lib/data/cards';
+import { ENEMIES } from '../lib/data/enemies';
+import { ZONES } from '../lib/data/zones';
 import { DEFAULT_SAVE } from '../lib/types';
 import { defaultSave } from '../lib/save';
 import { getEquipmentOwnership } from '../lib/game/equipment-ownership';
@@ -12,10 +14,10 @@ import { saveView } from '../lib/game/state';
 
 // Keep the actual access decisions and rendered controls; replace only the
 // provider boundary and Next's router/layout, which need a mounted app.
-let components: { Detail: ComponentType<Record<string, unknown>>; Battle: ComponentType<Record<string, unknown>>; setGame(value: unknown): void };
+let components: { Detail: ComponentType<Record<string, unknown>>; Collection: ComponentType<Record<string, unknown>>; Battle: ComponentType<Record<string, unknown>>; Scouting: ComponentType<Record<string, unknown>>; setGame(value: unknown): void };
 before(async () => {
   const result = await build({
-    stdin: { contents: `export {default as Detail} from './components/CardDetail';export {default as Battle} from './components/Battle';export {setGame} from 'test-game';`, resolveDir: process.cwd(), loader: 'ts' },
+    stdin: { contents: `export {default as Detail} from './components/CardDetail';export {default as Collection} from './components/CollectionView';export {default as Battle} from './components/Battle';export {default as Scouting} from './components/BattleScouting';export {setGame} from 'test-game';`, resolveDir: process.cwd(), loader: 'ts' },
     bundle: true, write: false, platform: 'node', format: 'cjs', packages: 'external', jsx: 'automatic',
     loader: { '.css': 'empty' },
     plugins: [{ name: 'access-boundaries', setup(builder) {
@@ -89,4 +91,62 @@ test('equipaggiamento: il dettaglio mostra HP effettivi, vita base e bonus criti
   const removed = detail();
   assert.match(removed, /HP effettivi<\/span><strong>150<\/strong>/);
   assert.match(removed, /Attacco<\/span><strong>20<\/strong>/);
+});
+
+test('Prestigio cosmetico e copie: CardDetail e CollectionView espongono copie, grado e potenziamento Polvere', () => {
+  const card = findCard('Michele Castaldo')!;
+  components.setGame({
+    ready: true,
+    saving: true,
+    collection: { [card.name]: { level: 4, xp: 10, collectedAt: 1000 } },
+    cardMeta: { [card.name]: { copies: 3, prestige: 2 } },
+    resonanceDust: 120,
+    save: DEFAULT_SAVE,
+    equipmentOwnership: { stock: [], assignments: [] },
+    upgradePrestige: () => true,
+    notify: () => {},
+  });
+  const detailHtml = renderToStaticMarkup(createElement(components.Detail, { card, onCyber() {} }));
+  assert.match(detailHtml, /data-prestige="2"/);
+  assert.match(detailHtml, /×3 copie/);
+  assert.match(detailHtml, /Potenzia a Prestigio 3 · 100 Polvere/);
+  assert.match(detailHtml, /<button[^>]*class="rs-prestige-upgrade"(?![^>]*disabled)/);
+
+  const collectionHtml = renderToStaticMarkup(createElement(components.Collection, {}));
+  assert.match(collectionHtml, /120<\/strong> Polvere di Risonanza/);
+  assert.match(collectionHtml, /data-prestige="2"/);
+  assert.match(collectionHtml, /×3 copie/);
+  assert.match(collectionHtml, /★ Prestigio 2/);
+});
+
+test('BattleScouting: espone tutte le carte possedute come riserve senza troncamento a 8', () => {
+  const ownedTwelve = CARDS.slice(0, 12);
+  const collection = Object.fromEntries(ownedTwelve.map((c, idx) => [c.name, { level: 1, xp: 0, collectedAt: 1000 + idx }]));
+  components.setGame({
+    ready: true,
+    saving: true,
+    collection,
+    items: { potions: 2, items: [] },
+    save: DEFAULT_SAVE,
+    equipmentOwnership: { stock: [], assignments: [] },
+    equip: () => ({ ok: true, changed: true }),
+    unequip: () => ({ ok: true, changed: true }),
+  });
+  const html = renderToStaticMarkup(createElement(components.Scouting, {
+    cardName: ownedTwelve[0].name,
+    zone: ZONES[0],
+    enemy: ENEMIES[0],
+    isBoss: false,
+    selectedTonic: 'none',
+    onSelectTonic: () => {},
+    squadNames: [ownedTwelve[0].name, ownedTwelve[11].name],
+    costCapEnabled: false,
+    onToggleCostCap: () => {},
+    onChangeSquad: () => {},
+    onChangeCard: () => {},
+    onStartBattle: () => {},
+  }));
+  // L'11ª riserva (indice 11) deve essere visibile e già spuntata
+  assert.ok(html.includes(ownedTwelve[11].name), 'la 12ª carta posseduta deve essere selezionabile come riserva');
+  assert.ok(html.includes(ownedTwelve[10].name), 'la 11ª carta posseduta deve essere selezionabile come riserva');
 });

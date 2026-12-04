@@ -14,10 +14,22 @@ var companion: Node2D
 var _active_member := 0
 var _next_member := 0
 var _shadow_drop := 0.0
+var _contact_reach := 70.0
+var _partner_spacing := 36.0
+var _attack_contact_progress := 0.5
 @onready var sprite: Sprite2D = $Sprite
 
 func configure(info: Dictionary) -> void:
 	_textures.clear()
+	_contact_reach = float(info.get("contact_reach",70.0))
+	_partner_spacing = float(info.get("partner_spacing",36.0))
+	_attack_contact_progress = float(info.get("attack_contact_progress",0.5))
+	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR if info.get("texture_filter","") == "linear" else CanvasItem.TEXTURE_FILTER_NEAREST
+	sprite.material = null
+	if info.get("powered_material",false):
+		var powered := ShaderMaterial.new()
+		powered.shader = load("res://battle/original_powered.gdshader")
+		sprite.material = powered
 	_base_height = float(info.base_height)
 	_animations = info.animations
 	var texture: Texture2D = load(info.texture)
@@ -47,8 +59,8 @@ func add_partner(info: Dictionary) -> void:
 	companion.name = "Cesarini"
 	add_child(companion)
 	companion.configure(info)
-	companion.position.x = -36
-	sprite.position.x = 36
+	companion.position.x = -_partner_spacing
+	sprite.position.x = _partner_spacing
 	# Independent breathing phase, separate drawings and separate animation state.
 	companion.play_action_at("idle", 750)
 	queue_redraw()
@@ -67,18 +79,24 @@ func apply_travel(home: Vector2, amount: float) -> void:
 	companion._shadow_drop = _shadow_drop if _active_member == 1 else 0.0
 	companion.queue_redraw()
 	var local_travel := (position-home)/scale
-	sprite.position = Vector2(36,0) - (local_travel if _active_member == 1 else Vector2.ZERO)
-	companion.position = Vector2(-36+72*amount if _active_member == 1 else -36,0) - (local_travel if _active_member == 0 else Vector2.ZERO)
+	sprite.position = Vector2(_partner_spacing,0) - (local_travel if _active_member == 1 else Vector2.ZERO)
+	companion.position = Vector2(-_partner_spacing+2*_partner_spacing*amount if _active_member == 1 else -_partner_spacing,0) - (local_travel if _active_member == 0 else Vector2.ZERO)
 	queue_redraw()
 
 func contact_offset() -> Vector2:
-	return Vector2(36*scale.x,0) if companion != null else Vector2.ZERO
+	return Vector2(_partner_spacing*scale.x,0) if companion != null else Vector2.ZERO
+
+func attack_reach() -> float:
+	return (companion._contact_reach if companion != null and _active_member == 1 else _contact_reach)*scale.x
+
+func attack_contact_progress() -> float:
+	return companion._attack_contact_progress if companion != null and _active_member == 1 else _attack_contact_progress
 
 # Distance drives footfalls, so slowing the approach cannot make the feet skate.
 func sample_locomotion(distance: float, total_distance: float, returning: bool) -> void:
 	if companion != null and _active_member == 1:
 		var ratio := distance/maxf(1,total_distance)
-		companion.sample_locomotion(distance+72*ratio,total_distance+72,returning)
+		companion.sample_locomotion(distance+2*_partner_spacing*ratio,total_distance+2*_partner_spacing,returning)
 		return
 	if not _animations.has("run"): return
 	var animation: Dictionary = _animations.run
@@ -129,6 +147,12 @@ func sample_action(kind: String, elapsed_ms: float, duration_ms: float, first_fr
 		if kind == "attack" and _active_member == 1: return
 	if not _animations.has(kind): return
 	if elapsed_ms >= duration_ms or duration_ms <= 0:
+		if kind=="defeat":
+			_host_sampled = true
+			_kind = kind
+			_finished = true
+			_render(_animations[kind].frames.size()-1)
+			return
 		if _host_sampled and _kind == kind: play_action("idle", {})
 		return
 	_host_sampled = true

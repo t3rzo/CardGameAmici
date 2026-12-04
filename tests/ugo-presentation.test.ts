@@ -20,7 +20,7 @@ test("schede condivise contengono Fortuna, dado, dominio,slot e Ultima con regol
     "Fortuna",
     "Volontà Ludopatica",
     "Scommettitore nato",
-    "Sindrome del giocatore sfrenato",
+    "Circuito della Fortuna",
     "Ultima puntata",
     "24%",
     "50%",

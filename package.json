@@ -3,6 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
+    "prototype:build": "node tools/build-combat-lab.mjs",
     "dev": "next dev",
     "build": "next build",
     "start": "next start",

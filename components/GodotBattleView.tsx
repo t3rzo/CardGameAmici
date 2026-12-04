@@ -6,8 +6,14 @@ import './redesign/godot-battle.css';
 
 interface Props {
   session:string;getSnapshot:()=>LiveBattleSnapshot;getNow:()=>number;
+  /** Contatore opzionale incrementato ad ogni cambio stato/cue per invio event-driven immediato. */
+  stateVersion?:number;
   onPauseChange:(reason:'godot-loading',paused:boolean)=>void;
   onActiveChange:(active:boolean)=>void;
+}
+function snapshotSignature(s:LiveBattleSnapshot):string{
+  const lastCue=s.cues[s.cues.length-1];
+  return `${s.player.name}|${s.player.hp}|${s.player.attack}|${s.player.defense}|${s.enemy.name}|${s.enemy.hp}|${s.phase}|${s.turn}|${s.luck}|${s.paused}|${s.outcome}|${s.playerForm??'base'}|${s.cues.length}|${lastCue?.id??0}`;
 }
 export default function GodotBattleView(props:Props){
   const latest=useRef(props);latest.current=props;
@@ -16,8 +22,10 @@ export default function GodotBattleView(props:Props){
   const [mode,setMode]=useState(life.current.mode);
   const [token,setToken]=useState(`${props.session}-${life.current.attempt}`);
   const revision=useRef(0);
+  const lastSignature=useRef('');
+  const sendNowRef=useRef<((force?:boolean)=>void)|null>(null);
   const start=()=>{
-    const attempt=life.current.begin();revision.current=0;
+    const attempt=life.current.begin();revision.current=0;lastSignature.current='';
     setToken(`${props.session}-${attempt}`);setMode('loading');
     latest.current.onActiveChange(false);latest.current.onPauseChange('godot-loading',true);
   };
@@ -29,6 +37,9 @@ export default function GodotBattleView(props:Props){
       life.current.stop();latest.current.onPauseChange('godot-loading',false);latest.current.onActiveChange(false);
     };
   },[]);
+  useEffect(()=>{
+    if(mode==='ready')sendNowRef.current?.(false);
+  },[mode,props.stateVersion]);
   useEffect(()=>{
     if(mode!=='loading'&&mode!=='ready')return;
     const attempt=life.current.attempt;
@@ -45,20 +56,27 @@ export default function GodotBattleView(props:Props){
     };
     window.addEventListener('message',message);
     const timeout=mode==='loading'?window.setTimeout(fail,40000):undefined;
-    const check=()=>{if(!document.hidden&&life.current.mode==='ready')send();};
-    const send=()=>{
+    const send=(force=false)=>{
       if(life.current.mode!=='ready'||!frame.current?.contentWindow)return;
       try{
-        const snapshot=latest.current.getSnapshot();snapshot.nowMs=latest.current.getNow();
+        const snapshot=latest.current.getSnapshot();
+        const sig=snapshotSignature(snapshot);
+        const nowMs=latest.current.getNow();
+        const hasActiveCue=snapshot.cues.some(c=>nowMs>=c.at&&nowMs<c.at+c.duration);
+        if(!force&&sig===lastSignature.current&&!hasActiveCue)return;
+        lastSignature.current=sig;
+        snapshot.nowMs=nowMs;
         const packet:GodotPacket={protocol:1,type:'snapshot',session:token,revision:++revision.current,snapshot};
         frame.current.contentWindow.postMessage(packet,location.origin);
       }catch{fail();}
     };
-    // The host owns time; rendering never asks the game to advance or settle.
-    if(mode==='ready')send();
-    const ticker=mode==='ready'?window.setInterval(send,50):undefined;
+    sendNowRef.current=send;
+    const check=()=>{if(!document.hidden&&life.current.mode==='ready')send(true);};
+    // Event-driven diff push: invio immediato su cambio stato, controllo leggero a 200ms solo per sincronizzare cue attivi.
+    if(mode==='ready')send(true);
+    const ticker=mode==='ready'?window.setInterval(()=>send(false),200):undefined;
     document.addEventListener('visibilitychange',check);
-    return()=>{window.removeEventListener('message',message);document.removeEventListener('visibilitychange',check);clearTimeout(timeout);clearInterval(ticker);};
+    return()=>{sendNowRef.current=null;window.removeEventListener('message',message);document.removeEventListener('visibilitychange',check);clearTimeout(timeout);clearInterval(ticker);};
   },[mode,token]);
   return <section className="rs-live-view" aria-label="Visuale del combattimento">
     <div className="rs-live-view-actions">

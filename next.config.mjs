@@ -7,5 +7,8 @@ export default async function nextConfig(phase) {
   if (phase === PHASE_PRODUCTION_BUILD) {
     await checkWeb(fileURLToPath(new URL('./public/battle-2d/',import.meta.url)));
   }
-  return { reactStrictMode: true };
+  return {
+    reactStrictMode: true,
+    outputFileTracingRoot: fileURLToPath(new URL('.', import.meta.url)),
+  };
 }

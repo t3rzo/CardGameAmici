@@ -14,6 +14,17 @@ export interface CollectionEntryV1 {
   xp: number;
 }
 
+export interface CardMetaV1 {
+  /** Copie accumulate da evocazioni duplicate (default implicito: 1). */
+  copies: number;
+  /** Grado cosmetico di Maestria/Prestigio (nessun bonus statistico PvP). */
+  prestige?: number;
+  /** Identificativo univoco di istanza per scambi/aste futuri. */
+  instanceId?: string;
+  /** True se la carta è vincolata all'account (es. starter/milestone) e non scambiabile. */
+  bound?: boolean;
+}
+
 export interface EquipmentSlotsV1 {
   weapon?: string;
   armor?: string;
@@ -24,6 +35,17 @@ export interface DailyProgress {
   wins: number;
   pulls: number;
   cards: number;
+}
+
+export interface PityCountersV1 {
+  epicOrHigher: number;
+  mythicOrHigher: number;
+}
+
+export interface DailyChallengeRecordV1 {
+  completed: boolean;
+  turns: number;
+  score: number;
 }
 
 export interface GameSaveV1 {
@@ -38,6 +60,18 @@ export interface GameSaveV1 {
   dailyTasks: Record<string, Record<string, true>>;
   /** Opzionale per leggere senza migrazioni i salvataggi v1 preesistenti. */
   dailyProgress?: Record<string, DailyProgress>;
+  /** Polvere di Risonanza ottenuta dai duplicati (opzionale per retrocompatibilità v1). */
+  resonanceDust?: number;
+  /** Metadati duplicati/prestigio/istanze per carta, separati da collection per retrocompatibilità v1. */
+  cardMeta?: Record<string, CardMetaV1>;
+  /** Contatori di pietà trasparenti (opzionale per retrocompatibilità v1). */
+  pity?: PityCountersV1;
+  /** Traguardi collezione già riscossi (opzionale per retrocompatibilità v1). */
+  claimedMilestones?: string[];
+  /** Esiti della Sfida del Giorno con seed deterministico. */
+  dailyChallenge?: Record<string, DailyChallengeRecordV1>;
+  /** Formazione salvata Squadra da 3. */
+  squad?: string[];
   flags: { welcomeBonusGranted: boolean };
   settings: { theme: Theme };
 }
@@ -165,6 +199,47 @@ function repairDailyTasks(raw: Record<string, unknown>, issues: string[]): Recor
   return Object.fromEntries(out);
 }
 
+function repairCardMeta(raw: Record<string, unknown>, issues: string[]): Record<string, CardMetaV1> {
+  const out: Array<[string, CardMetaV1]> = [];
+  for (const [name, entry] of Object.entries(raw)) {
+    if (!name || !isRecord(entry)) {
+      issues.push(`cardMeta["${name}"]: voce non valida, scartata`);
+      continue;
+    }
+    const copies = intField(entry, 'copies', 1, 1, `cardMeta.${name}`, issues);
+    let prestige: number | undefined;
+    if (entry.prestige !== undefined) {
+      const parsed = intField(entry, 'prestige', 0, 0, `cardMeta.${name}`, issues);
+      prestige = Math.min(5, parsed);
+      if (parsed > 5) issues.push(`cardMeta.${name}.prestige: limitato al massimo consentito (5)`);
+    }
+    const meta: CardMetaV1 = {
+      copies,
+      ...(prestige !== undefined ? { prestige } : {}),
+      ...(typeof entry.instanceId === 'string' && entry.instanceId ? { instanceId: entry.instanceId } : {}),
+      ...(typeof entry.bound === 'boolean' ? { bound: entry.bound } : {}),
+    };
+    out.push([name, meta]);
+  }
+  return Object.fromEntries(out);
+}
+
+function repairDailyChallenge(raw: Record<string, unknown>, issues: string[]): Record<string, DailyChallengeRecordV1> {
+  const out: Array<[string, DailyChallengeRecordV1]> = [];
+  for (const [date, entry] of Object.entries(raw)) {
+    if (!ISO_DATE.test(date) || !isRecord(entry)) {
+      issues.push(`dailyChallenge["${date}"]: voce non valida, scartata`);
+      continue;
+    }
+    out.push([date, {
+      completed: entry.completed === true,
+      turns: intField(entry, 'turns', 0, 0, `dailyChallenge.${date}`, issues),
+      score: intField(entry, 'score', 0, 0, `dailyChallenge.${date}`, issues),
+    }]);
+  }
+  return Object.fromEntries(out);
+}
+
 function repair(input: Record<string, unknown>, now: number): { save: GameSaveV1; issues: string[] } {
   const issues: string[] = [];
   const player = section(input, 'player', issues);
@@ -211,6 +286,17 @@ function repair(input: Record<string, unknown>, now: number): { save: GameSaveV1
     inventory: { potions: intField(inventory, 'potions', 0, 0, 'inventory', issues), items },
     dailyTasks: repairDailyTasks(tasksRaw, issues),
     ...(input.dailyProgress !== undefined ? { dailyProgress: repairDailyProgress(section(input, 'dailyProgress', issues), issues) } : {}),
+    ...(input.resonanceDust !== undefined ? { resonanceDust: intField(input, 'resonanceDust', 0, 0, 'root', issues) } : {}),
+    ...(input.cardMeta !== undefined ? { cardMeta: repairCardMeta(section(input, 'cardMeta', issues), issues) } : {}),
+    ...(input.dailyChallenge !== undefined ? { dailyChallenge: repairDailyChallenge(section(input, 'dailyChallenge', issues), issues) } : {}),
+    ...(input.pity !== undefined ? {
+      pity: {
+        epicOrHigher: intField(section(input, 'pity', issues), 'epicOrHigher', 0, 0, 'pity', issues),
+        mythicOrHigher: intField(section(input, 'pity', issues), 'mythicOrHigher', 0, 0, 'pity', issues),
+      },
+    } : {}),
+    ...(Array.isArray(input.claimedMilestones) ? { claimedMilestones: input.claimedMilestones.filter((m): m is string => typeof m === 'string') } : {}),
+    ...(Array.isArray(input.squad) ? { squad: input.squad.filter((n): n is string => typeof n === 'string').slice(0, 3) } : {}),
     flags: { welcomeBonusGranted },
     settings: { theme },
   };

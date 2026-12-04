@@ -1,4 +1,4 @@
-import { EQUIPMENT, type EquipmentItem } from '../data/equipment';
+import { EQUIPMENT, type EquipmentItem, type EquipmentSynergy } from '../data/equipment';
 import type { EquipmentOwnership } from './equipment-ownership';
 import { STAT_KEYS, type Stats } from './stats';
 
@@ -6,13 +6,26 @@ const LABELS: Record<keyof Stats, string> = { attack: 'ATK', health: 'HP', defen
 
 const signed = (n: number) => `${n > 0 ? '+' : ''}${n}`;
 
-/** Solo assegnazioni validate; i dati storici degli oggetti non forniscono mai bonus. */
-export function equipmentBonuses(cardName: string, ownership?: EquipmentOwnership): Stats & { crit: number } {
-  const total = { attack: 0, health: 0, defense: 0, speed: 0, crit: 0 };
+/** Restituisce gli oggetti validamente equipaggiati su una carta. */
+export function equippedItems(cardName: string, ownership?: EquipmentOwnership): EquipmentItem[] {
+  const result: EquipmentItem[] = [];
   for (const assignment of ownership?.assignments ?? []) {
     if (assignment.cardName !== cardName || assignment.status !== 'usable') continue;
     const item = EQUIPMENT.find(i => i.nome === assignment.itemName && i.slot === assignment.slot);
-    if (!item) continue;
+    if (item) result.push(item);
+  }
+  return result;
+}
+
+/** Sinergie passive condizionali attive dagli oggetti equipaggiati. */
+export function equippedSynergies(cardName: string, ownership?: EquipmentOwnership): EquipmentSynergy[] {
+  return equippedItems(cardName, ownership).flatMap((item) => (item.synergy ? [item.synergy] : []));
+}
+
+/** Solo assegnazioni validate; i dati storici degli oggetti non forniscono mai bonus. */
+export function equipmentBonuses(cardName: string, ownership?: EquipmentOwnership): Stats & { crit: number } {
+  const total = { attack: 0, health: 0, defense: 0, speed: 0, crit: 0 };
+  for (const item of equippedItems(cardName, ownership)) {
     for (const key of STAT_KEYS) total[key] += item.bonus[key] ?? 0;
     total.crit += item.crit ?? 0;
   }

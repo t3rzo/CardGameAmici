@@ -13,26 +13,34 @@ import BannerCharacters from './BannerCharacters';
 import { createSceneAudio } from '@/lib/scene-audio';
 import { SUMMON_SOUNDS, SUMMON_CHARGE_MS } from '@/lib/game-sounds';
 
+import { EPIC_PITY_THRESHOLD, MYTHIC_PITY_THRESHOLD } from '@/lib/game/pity-and-duplicates';
+import type { MilestoneView } from '@/lib/game/milestones';
+import type { PityCountersV1 } from '@/lib/save';
+
 export interface Portrait { name: string; description: string; rarity: string; image: string; srcSet?: string; sizes?: string }
-export type SummonResponse = { ok: true; cards: Portrait[] } | { ok: false; message: string };
+export type SummonResponse = { ok: true; cards: Portrait[]; dustEarned?: number } | { ok: false; message: string };
 export interface RisonanzaProps {
   screen: 'hub' | 'summon';
   onScreen: (screen: 'hub' | 'summon') => void;
   fragments: number;
+  resonanceDust?: number;
+  pity?: PityCountersV1;
+  milestones?: readonly MilestoneView[];
+  onClaimMilestone?: (id: string) => boolean;
   energy?: { current: number; max: number };
   playerLevel: number;
   ownedCount: number;
   catalogCount: number;
   featured: Portrait[];
   owned: Portrait[];
-  rates: Array<{ name: string; percentage: number }>;
+  rates: Array<{ name: string; percentage: number; tenPullPercentage?: number }>;
   singleCost: number;
   tenCost: number;
   canSummon: boolean;
   saveWarning?: string;
   headerTools?: ReactNode;
   onSummon: (count: 1 | 10) => SummonResponse | Promise<SummonResponse>;
-  onNavigate: (destination: 'collection' | 'battle' | 'gallery') => void;
+  onNavigate: (destination: 'collection' | 'battle' | 'gallery' | 'daily' | 'ghost') => void;
   demo?: boolean;
 }
 
@@ -183,10 +191,10 @@ export default function Risonanza(props: RisonanzaProps) {
 
         {screen === 'summon' ? <>
           <section className="rs-summon-console" aria-label="Azioni di evocazione" aria-busy={phase === 'requesting' || phase === 'charging'}>
-            <div className="rs-guarantee"><span className="rs-guarantee-symbol"><Glyph name="cards" size={28} /></span><div><strong>Dieci incontri. Una certezza.</strong><p>Con x10, l’ultima carta è Rara o superiore.</p></div></div>
+            <div className="rs-guarantee"><span className="rs-guarantee-symbol"><Glyph name="cards" size={28} /></span><div><strong>Dieci incontri. Una certezza.</strong><p>Con x10, l’ultima carta è Rara o superiore (estrazione pesata).{props.pity ? ` Pietà trasparente: Epico+ ${props.pity.epicOrHigher}/${EPIC_PITY_THRESHOLD} · Mitico+ ${props.pity.mythicOrHigher}/${MYTHIC_PITY_THRESHOLD}.` : ''}{typeof props.resonanceDust === 'number' && props.resonanceDust > 0 ? ` Polvere di Risonanza: ${props.resonanceDust}.` : ''}</p></div></div>
             <div className="rs-pull-buttons"><MagneticButton secondary disabled={busy || !props.canSummon || fragments < props.singleCost} onClick={button => summon(1, button)}><span>Evoca ×1<small><Glyph name="gem" size={14} /> {props.singleCost} Fragment</small></span></MagneticButton><MagneticButton disabled={busy || !props.canSummon || fragments < props.tenCost} onClick={button => summon(10, button)}><Glyph name="star" size={25} /><span>Evoca ×10<small><Glyph name="gem" size={14} /> {props.tenCost} Fragment</small></span></MagneticButton></div>
           </section>
-          <div className="rs-summon-foot"><p>{!props.canSummon ? 'Il salvataggio non è disponibile. Ricarica per riprovare.' : fragments < props.singleCost ? 'Fragment insufficienti per un’evocazione.' : `Saldo disponibile: ${new Intl.NumberFormat('it-IT').format(fragments)} Fragment.`}</p><details><summary>Probabilità e garanzie</summary><div className="rs-rates">{props.rates.map((rate) => <div key={rate.name}><span>{rate.name.replace('-', ' ')}</span><strong>{rate.percentage.toLocaleString('it-IT', { maximumFractionDigits: 2 })}%</strong></div>)}<p>Pesi normalizzati per le singole pescate e le prime nove di x10. L’ultima di x10 estrae una rarità da Raro a Segreto in modo uniforme. Le carte presenti in ciascuna rarità condividono la probabilità della loro categoria.</p></div></details></div>
+          <div className="rs-summon-foot"><p>{!props.canSummon ? 'Il salvataggio non è disponibile. Ricarica per riprovare.' : fragments < props.singleCost ? 'Fragment insufficienti per un’evocazione.' : `Saldo disponibile: ${new Intl.NumberFormat('it-IT').format(fragments)} Fragment.`}</p><details><summary>Probabilità e garanzie</summary><div className="rs-rates">{props.rates.map((rate) => <div key={rate.name}><span>{rate.name.replace('-', ' ')}</span><strong>{rate.percentage.toLocaleString('it-IT', { maximumFractionDigits: 2 })}%{typeof rate.tenPullPercentage === 'number' ? ` · 10ª: ${rate.tenPullPercentage.toLocaleString('it-IT', { maximumFractionDigits: 2 })}%` : ''}</strong></div>)}<p>Pesi normalizzati per le singole pescate e le prime nove di x10. La 10ª carta del x10 è estratta con i pesi canonici limitati da Raro a Segreto (mai uniforme). Garanzia trasparente: almeno Epico+ ogni {EPIC_PITY_THRESHOLD} evocazioni e Mitico+ ogni {MYTHIC_PITY_THRESHOLD} evocazioni. I duplicati aumentano le copie e conferiscono Polvere di Risonanza.</p></div></details></div>
           <button type="button" className="rs-summon-sound" aria-pressed={soundMuted} onClick={() => {
             const muted = !soundMuted; setSoundMuted(muted); summonAudio.current?.setMuted(muted);
           }}>{soundMuted ? 'Riattiva effetti delle evocazioni' : 'Silenzia effetti delle evocazioni'}</button>
@@ -194,7 +202,19 @@ export default function Risonanza(props: RisonanzaProps) {
           {message && <p className="rs-error" role="alert">{message}</p>}
         </> : <section className="rs-hub-bottom" aria-label="Attività e collezione">
           <button type="button" className="rs-adventure" onClick={() => onNavigate('battle')}><div className="rs-adventure-symbol"><Glyph name="sword" size={42} /></div><div><span className="rs-subtle">Il prossimo passo</span><h3>La Foresta ti aspetta.</h3><p>Porta i tuoi Amici in combattimento.</p></div><Glyph name="arrow" /></button>
-          <div className="rs-collection-preview"><div className="rs-section-heading"><h3>La tua compagnia</h3><button type="button" onClick={() => onNavigate('collection')} aria-label="Apri la collezione"><Glyph name="arrow" size={18} /></button></div><div className="rs-collection-line"><strong>{props.ownedCount}<small>/{props.catalogCount}</small></strong><span>personaggi collezionati</span><div className="rs-mini-portraits">{props.owned.slice(0, 3).map((card) => <span className="rs-mini-portrait" key={card.name}><img src={card.image} srcSet={card.srcSet} sizes="32px" loading="lazy" alt={card.name} /><CardAura card={card} quiet /></span>)}</div></div><div className="rs-progress" role="progressbar" aria-label="Completamento collezione" aria-valuenow={props.ownedCount} aria-valuemin={0} aria-valuemax={props.catalogCount}><span style={{ '--progress': `${progress}%` } as CSSProperties} /></div>{!props.ownedCount && <p>Il primo incontro ti aspetta nelle evocazioni.</p>}</div>
+          <button type="button" className="rs-adventure" onClick={() => onNavigate('daily')}><div className="rs-adventure-symbol"><Glyph name="star" size={42} /></div><div><span className="rs-subtle">Seed deterministico · Budget 10</span><h3>Sfida del Giorno</h3><p>Stesso boss e stesso terreno per tutti: +120 Fragment e +30 Polvere.</p></div><Glyph name="arrow" /></button>
+          <button type="button" className="rs-adventure" onClick={() => onNavigate('ghost')}><div className="rs-adventure-symbol"><Glyph name="cards" size={42} /></div><div><span className="rs-subtle">PvP Asincrono · Statistiche normalizzate</span><h3>Arena Fantasma (1v1)</h3><p>Sfida squadre fantasma a Budget 10: solo attacchi normali e passive automatiche.</p></div><Glyph name="arrow" /></button>
+          <div className="rs-collection-preview"><div className="rs-section-heading"><h3>La tua compagnia</h3><button type="button" onClick={() => onNavigate('collection')} aria-label="Apri la collezione"><Glyph name="arrow" size={18} /></button></div><div className="rs-collection-line"><strong>{props.ownedCount}<small>/{props.catalogCount}</small></strong><span>personaggi collezionati{typeof props.resonanceDust === 'number' && props.resonanceDust > 0 ? ` · ${props.resonanceDust} Polvere` : ''}</span><div className="rs-mini-portraits">{props.owned.slice(0, 3).map((card) => <span className="rs-mini-portrait" key={card.name}><img src={card.image} srcSet={card.srcSet} sizes="32px" loading="lazy" alt={card.name} /><CardAura card={card} quiet /></span>)}</div></div><div className="rs-progress" role="progressbar" aria-label="Completamento collezione" aria-valuenow={props.ownedCount} aria-valuemin={0} aria-valuemax={props.catalogCount}><span style={{ '--progress': `${progress}%` } as CSSProperties} /></div>{!props.ownedCount && <p>Il primo incontro ti aspetta nelle evocazioni.</p>}
+            {props.milestones && props.milestones.some((m) => m.unlocked && !m.claimed) && (
+              <div className="rs-milestones-claim" role="region" aria-label="Traguardi collezione">
+                {props.milestones.filter((m) => m.unlocked && !m.claimed).map((m) => (
+                  <button key={m.id} type="button" className="rs-text-button" onClick={() => props.onClaimMilestone?.(m.id)}>
+                    🎁 Riscuoti {m.title}: +{m.rewardFragments} FF · +{m.rewardDust} Polvere
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
         </section>}
         <footer className="rs-footer"><span>CardGameAmici</span><span>Ogni Amico ha la sua storia.</span>{demo && <span>Risonanza — concept UI</span>}</footer>
       </main>

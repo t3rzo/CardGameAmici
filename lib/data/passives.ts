@@ -22,14 +22,14 @@ const MICHELE_PASSIVES: readonly PassiveDescription[] = [
   {
     id: 'fondatore', name: 'Fondatore', kind: 'initial',
     effect: 'Michele sopravvive al primo colpo letale con 1 HP.',
-    conditions: 'Si attiva automaticamente quando un attacco nemico dovrebbe sconfiggerlo, anche nella forma Super Saiyan 3.',
+    conditions: 'Si attiva automaticamente quando un attacco nemico dovrebbe sconfiggerlo, anche durante il Risveglio.',
     limits: [
       'Una sola volta per scontro. La trasformazione non ripristina la carica.',
       'Fondatore interviene prima della verifica della trasformazione. Se è già consumata, un altro colpo letale provoca la sconfitta.',
     ],
   },
   {
-    id: 'super-saiyan-3', name: 'Super Saiyan 3', kind: 'transformation',
+    id: 'super-saiyan-3', name: 'Risveglio', kind: 'transformation',
     effect: 'Recupera il 63% degli HP massimi e ottiene attacco +66% e difesa +33% fino alla fine dello scontro.',
     conditions: 'Si trasforma automaticamente dopo un attacco subito, se gli HP sono strettamente sotto il 33% del massimo e sia Michele sia il nemico sono ancora vivi. Prima si risolvono Fondatore, il danno riflesso e l’esito dello scontro.',
     limits: [
@@ -156,7 +156,7 @@ const UGO_PASSIVES: readonly PassiveDescription[] = [
   },
   {
     id: "sindrome-giocatore",
-    name: "Espansione del dominio: Sindrome del giocatore sfrenato",
+    name: "Circuito della Fortuna",
     kind: "automatic",
     effect:
       "All’apertura cura il 20% degli HP massimi, ATK +15%, DEF +20%. Dura il turno corrente e il successivo. Raddoppia i benefici positivi del dado, incluso quello che apre il dominio; probabilità e penalità restano invariate.",

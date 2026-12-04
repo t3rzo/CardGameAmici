@@ -4,11 +4,15 @@
  */
 import { advanceDailyTasks, dailyDay, dailyTaskView, type DailyTaskSnapshot } from './daily-tasks';
 import type { Card } from '../data/cards';
-import { WELCOME_BONUS, type GameSaveV1 } from '../save';
+import { WELCOME_BONUS, type CardMetaV1, type GameSaveV1, type PityCountersV1 } from '../save';
 import { loadOrMigrate, type BackupResult, type ImportResult } from '../storage';
 import type { ItemsData, SaveData } from '../types';
 import type { CollectionData } from './collection';
-import { COST_SINGLE, COST_TEN, pullOne, pullTen, type Rng } from './gacha';
+import { COST_SINGLE, COST_TEN, type Rng } from './gacha';
+import { applySummonCards, getPityCounters, pullWithPity, upgradeCardPrestige } from './pity-and-duplicates';
+import { claimMilestone as applyClaimMilestone, milestoneViews, type MilestoneView } from './milestones';
+import { awardCardMasteryXp, type CardMasteryUpdate } from './card-mastery';
+import { validateSquad } from './squad';
 import * as state from './state';
 import { changeEquipment, getEquipmentOwnership, EquipmentRuleError, type EquipmentActionResult, type EquipmentOwnership } from './equipment-ownership';
 import type { EquipSlot } from '../data/equipment';
@@ -16,6 +20,11 @@ import type { EquipSlot } from '../data/equipment';
 export interface GameSnapshot {
   save: SaveData;
   collection: CollectionData;
+  cardMeta: Readonly<Record<string, CardMetaV1>>;
+  resonanceDust: number;
+  pity: PityCountersV1;
+  milestones: readonly MilestoneView[];
+  squad: readonly string[];
   currency: number;
   dailyTasks: DailyTaskSnapshot;
   items: ItemsData;
@@ -28,7 +37,7 @@ export interface GameSnapshot {
 export type Listener = (snapshot: GameSnapshot) => void;
 
 export type SummonResult =
-  | { ok: true; cards: Card[] }
+  | { ok: true; cards: Card[]; dustEarned?: number; duplicateCount?: number }
   | { ok: false; reason: 'insufficient-funds' | 'save-unavailable' };
 
 export interface GameStore {
@@ -40,6 +49,12 @@ export interface GameStore {
   summon(count: 1 | 10, rng?: Rng): SummonResult;
   recordBattleWin(): boolean;
   claimDailyTask(id: string, day: string): boolean;
+  claimMilestone(id: string): boolean;
+  upgradePrestige(cardName: string): boolean;
+  setSquad(cardNames: readonly string[]): boolean;
+  recordDailyChallenge(day: string, turns: number, score: number, rewardFragments: number, rewardDust: number): boolean;
+  recordGhostWin(deckTitle: string, rewardFragments: number, rewardDust: number): boolean;
+  awardCardXp(cardNames: readonly string[], xpGain: number): CardMasteryUpdate[];
   refreshDailyTasks(): void;
   addCards(cards: readonly Card[]): number;
   toggleCard(card: Card): boolean;
@@ -72,6 +87,11 @@ export function createGameStore(storage: KeyValueStore | null, options: StoreOpt
   const derive = (): GameSnapshot => ({
     save: state.saveView(save),
     collection: save.collection,
+    cardMeta: save.cardMeta ?? {},
+    resonanceDust: save.resonanceDust ?? 0,
+    pity: getPityCounters(save),
+    milestones: milestoneViews(save),
+    squad: save.squad ?? [],
     currency: save.currency.fragments,
     dailyTasks: dailyTaskView(save, clock()),
     items: state.itemsView(save),
@@ -164,6 +184,70 @@ export function createGameStore(storage: KeyValueStore | null, options: StoreOpt
       notify(`✓ Premio riscosso: +${task.rewardFf} Fragment.`);
       return true;
     },
+    claimMilestone(id) {
+      if (!writable || loaded.session.hasConflict()) return false;
+      const res = applyClaimMilestone(save, id);
+      if (!res.ok || !res.milestone) return false;
+      if (!commit(res.save, true)) return false;
+      notify(`✓ Traguardo riscosso: +${res.milestone.rewardFragments} Fragment, +${res.milestone.rewardDust} Polvere di Risonanza.`);
+      return true;
+    },
+    upgradePrestige(cardName) {
+      if (!writable || loaded.session.hasConflict()) return false;
+      const res = upgradeCardPrestige(save, cardName);
+      if (!res.ok) return false;
+      if (!commit(res.save, true)) return false;
+      notify(`✦ ${cardName} raggiunge Maestria ${res.prestige}!`);
+      return true;
+    },
+    setSquad(cardNames) {
+      if (!writable || loaded.session.hasConflict()) return false;
+      const check = validateSquad(cardNames, { collection: save.collection });
+      if (!check.ok) return false;
+      const next: GameSaveV1 = { ...save, squad: check.cards.map((c) => c.name) };
+      return commit(next, true);
+    },
+    recordDailyChallenge(day, turns, score, rewardFragments, rewardDust) {
+      if (!writable || loaded.session.hasConflict()) return false;
+      const prev = save.dailyChallenge?.[day];
+      const firstClear = !prev?.completed;
+      const bestTurns = prev?.completed ? Math.min(prev.turns, turns) : turns;
+      const bestScore = prev?.completed ? Math.max(prev.score, score) : score;
+      let next: GameSaveV1 = {
+        ...save,
+        dailyChallenge: {
+          ...(save.dailyChallenge ?? {}),
+          [day]: { completed: true, turns: bestTurns, score: bestScore },
+        },
+      };
+      if (firstClear) {
+        next = {
+          ...next,
+          currency: { ...next.currency, fragments: next.currency.fragments + rewardFragments },
+          resonanceDust: (next.resonanceDust ?? 0) + rewardDust,
+        };
+      }
+      if (!commit(next, true)) return false;
+      if (firstClear) {
+        notify(`🏆 Sfida del Giorno completata! +${rewardFragments} Fragment, +${rewardDust} Polvere di Risonanza.`);
+      }
+      return true;
+    },
+    recordGhostWin(deckTitle, rewardFragments, rewardDust) {
+      if (!writable || loaded.session.hasConflict()) return false;
+      const now = clock();
+      const before = dailyTaskView(save, now);
+      const rewarded: GameSaveV1 = {
+        ...save,
+        currency: { ...save.currency, fragments: save.currency.fragments + rewardFragments },
+        resonanceDust: (save.resonanceDust ?? 0) + rewardDust,
+      };
+      const next = advanceDailyTasks(rewarded, { type: 'battle-win' }, now);
+      if (!commit(next, true)) return false;
+      notifyCompleted(before, now);
+      notify(`⚔️ Arena Fantasma · ${deckTitle} battuta! +${rewardFragments} Fragment, +${rewardDust} Polvere di Risonanza.`);
+      return true;
+    },
     subscribe(listener) {
       listeners.add(listener);
       return () => void listeners.delete(listener);
@@ -193,13 +277,18 @@ export function createGameStore(storage: KeyValueStore | null, options: StoreOpt
       if (!writable || loaded.session.hasConflict()) return { ok: false, reason: 'save-unavailable' };
       const paid = state.spend(save, count === 1 ? COST_SINGLE : COST_TEN);
       if (!paid) return { ok: false, reason: 'insufficient-funds' };
-      const cards = count === 1 ? [pullOne(rng)] : pullTen(rng);
+      const pulled = pullWithPity(count, getPityCounters(save), rng);
       const now = clock();
       const before = dailyTaskView(save, now);
-      const next = advanceDailyTasks(state.addCards(paid, cards, now).save, { type: 'summon', count }, now);
+      const updated = applySummonCards(paid, pulled.cards, now, pulled.pity);
+      const next = advanceDailyTasks(updated.save, { type: 'summon', count }, now);
       if (!commit(next, true)) return { ok: false, reason: 'save-unavailable' };
       notifyCompleted(before, now);
-      return { ok: true, cards };
+      return {
+        ok: true,
+        cards: pulled.cards,
+        ...(updated.dustEarned > 0 ? { dustEarned: updated.dustEarned, duplicateCount: updated.duplicateCount } : {}),
+      };
     },
     addCards(cards) {
       if (loaded.session.hasConflict()) return 0;
@@ -227,6 +316,12 @@ export function createGameStore(storage: KeyValueStore | null, options: StoreOpt
     },
     equip: (cardName, slot, itemName) => equipmentAction(cardName, slot, itemName),
     unequip: (cardName, slot) => equipmentAction(cardName, slot, null),
+    awardCardXp(cardNames, xpGain) {
+      if (!writable || loaded.session.hasConflict()) return [];
+      const res = awardCardMasteryXp(save, cardNames, xpGain);
+      if (res.save !== save && !commit(res.save, true)) return [];
+      return res.updates;
+    },
     updateSave(fn) {
       if (loaded.session.hasConflict()) return;
       const before = state.saveView(save);

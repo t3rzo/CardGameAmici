@@ -1,8 +1,9 @@
 'use client';
 
+import { useMemo, useState, type CSSProperties } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { getImageProps } from 'next/image';
-import type { CSSProperties } from 'react';
 import { useGame } from './GameProvider';
 import SafeImg from './SafeImg';
 import SaveTools from './SaveTools';
@@ -12,14 +13,70 @@ import { CardAura } from './redesign/CardAura';
 import { rarityPresentation } from '@/lib/rarity-presentation';
 import { imageUrl } from '@/lib/assets';
 import { CARDS } from '@/lib/data/cards';
-import { collectionPoints, ownedCards } from '@/lib/game/collection';
-import { RARITY_COLORS } from '@/lib/rarity';
+import { EQUIPMENT, SLOT_LABELS } from '@/lib/data/equipment';
+import { ZONE_TERRAINS } from '@/lib/game/arena-rules';
+import {
+  ARCHETYPE_LABELS,
+  cardArchetypes,
+  collectionPoints,
+  filterAndSortCollection,
+  ownedCards,
+  type CollectionSort,
+  type PassiveArchetype,
+} from '@/lib/game/collection';
+import { RARITIES, RARITY_COLORS, type Rarity } from '@/lib/rarity';
+import { cardMasteryTitle } from '@/lib/game/card-mastery';
 import './redesign/collection.css';
 
+const ARCHETYPE_OPTIONS: readonly PassiveArchetype[] = [
+  'all',
+  'signature',
+  'surge',
+  'growth',
+  'siphon',
+  'ward',
+  'counter',
+];
+
+const SORT_OPTIONS: readonly { value: CollectionSort; label: string }[] = [
+  { value: 'acquired', label: 'Ordine di raccolta' },
+  { value: 'rarity', label: 'Rarità (alta → bassa)' },
+  { value: 'power', label: 'Punti totali' },
+  { value: 'attack', label: 'Attacco' },
+  { value: 'copies', label: 'Numero copie' },
+  { value: 'prestige', label: 'Prestigio' },
+];
+
 export default function CollectionView() {
-  const { collection, ready } = useGame();
-  const owned = ownedCards(collection);
-  const progress = CARDS.length ? Math.min(100, owned.length / CARDS.length * 100) : 0;
+  const router = useRouter();
+  const { collection, cardMeta, equipmentOwnership, resonanceDust = 0, ready } = useGame();
+  const [rarityFilter, setRarityFilter] = useState<Rarity | 'all'>('all');
+  const [archetypeFilter, setArchetypeFilter] = useState<PassiveArchetype>('all');
+  const [sortBy, setSortBy] = useState<CollectionSort>('rarity');
+
+  const owned = useMemo(() => ownedCards(collection), [collection]);
+  const visible = useMemo(
+    () =>
+      filterAndSortCollection(owned, {
+        rarity: rarityFilter,
+        archetype: archetypeFilter,
+        sort: sortBy,
+        cardMeta,
+      }),
+    [owned, rarityFilter, archetypeFilter, sortBy, cardMeta],
+  );
+
+  const equippedCountByCard = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const assignment of equipmentOwnership.assignments) {
+      if (assignment.status !== 'usable') continue;
+      counts.set(assignment.cardName, (counts.get(assignment.cardName) ?? 0) + 1);
+    }
+    return counts;
+  }, [equipmentOwnership]);
+
+  const progress = CARDS.length ? Math.min(100, (owned.length / CARDS.length) * 100) : 0;
+  const activeFilters = rarityFilter !== 'all' || archetypeFilter !== 'all';
 
   return (
     <CatalogFrame activePath="/collection">
@@ -30,7 +87,7 @@ export default function CollectionView() {
       <div className="rs-company-summary">
         <div><strong>{owned.length}<span>/{CARDS.length}</span></strong><span>Amici collezionati</span></div>
         <div className="rs-company-progress" role="progressbar" aria-label="Completamento collezione" aria-valuenow={owned.length} aria-valuemin={0} aria-valuemax={CARDS.length}><span style={{ width: `${progress}%` }} /></div>
-        <p><strong>{collectionPoints(collection)}</strong> punti complessivi</p>
+        <p><strong>{collectionPoints(collection)}</strong> punti complessivi · <strong className="rs-company-dust">{resonanceDust}</strong> Polvere di Risonanza</p>
       </div>
 
       {!ready && <p role="status" className="rs-company-loading">Caricamento della collezione…</p>}
@@ -39,15 +96,111 @@ export default function CollectionView() {
         <Link href="/summon" className="rs-action"><span>Entra nelle evocazioni <Glyph name="star" size={18} /></span></Link>
       </section>}
 
-      {owned.length > 0 && <div className="rs-company-grid">{owned.map(({ card, entry }, index) => {
+      {owned.length > 0 && (
+        <section className="rs-company-toolbar" aria-label="Filtra e ordina collezione">
+          <label>
+            Rarità
+            <select value={rarityFilter} onChange={(e) => setRarityFilter(e.target.value as Rarity | 'all')}>
+              <option value="all">Tutte le rarità</option>
+              {RARITIES.map((r) => (
+                <option key={r} value={r}>{r.charAt(0).toUpperCase() + r.slice(1)}</option>
+              ))}
+            </select>
+          </label>
+          <label>
+            Archetipo passive
+            <select value={archetypeFilter} onChange={(e) => setArchetypeFilter(e.target.value as PassiveArchetype)}>
+              {ARCHETYPE_OPTIONS.map((key) => (
+                <option key={key} value={key}>{ARCHETYPE_LABELS[key]}</option>
+              ))}
+            </select>
+          </label>
+          <label>
+            Ordina per
+            <select value={sortBy} onChange={(e) => setSortBy(e.target.value as CollectionSort)}>
+              {SORT_OPTIONS.map((opt) => (
+                <option key={opt.value} value={opt.value}>{opt.label}</option>
+              ))}
+            </select>
+          </label>
+          <div className="rs-company-filter-meta">
+            <span>{visible.length}/{owned.length} carte</span>
+            {activeFilters && (
+              <button
+                type="button"
+                className="rs-company-reset"
+                onClick={() => { setRarityFilter('all'); setArchetypeFilter('all'); }}
+              >
+                Reimposta
+              </button>
+            )}
+          </div>
+        </section>
+      )}
+
+      {owned.length > 0 && visible.length === 0 && (
+        <p role="status" className="rs-company-loading">Nessuna carta posseduta corrisponde ai filtri selezionati.</p>
+      )}
+
+      {visible.length > 0 && <div className="rs-company-grid">{visible.map(({ card, entry }, index) => {
+        const meta = cardMeta?.[card.name];
+        const copies = meta?.copies ?? 1;
+        const prestige = meta?.prestige ?? 0;
+        const equippedCount = equippedCountByCard.get(card.name) ?? 0;
+        const archetypes = cardArchetypes(card.name);
         const { props: portrait } = getImageProps({ src: imageUrl(card.name), alt: '', width: 360, height: 450, priority: index < 2, sizes: '(max-width: 580px) 90px, 122px' });
-        return <Link key={card.name} href={`/gallery?author=${encodeURIComponent(card.name)}`} className="rs-company-card" style={{ '--card-rarity': RARITY_COLORS[card.rarity], '--portrait-position': card.name === 'Umberto Cesarini' ? '15% 50%' : undefined } as CSSProperties}>
-          <div className="rs-company-portrait"><SafeImg {...portrait} loading={index < 2 ? 'eager' : 'lazy'} /><CardAura card={card} /></div>
-          <div className="rs-company-card-heading"><span className="rs-company-rarity">{rarityPresentation(card).label}</span><h2>{card.name}</h2><span className="rs-company-level">Livello {entry.level}</span></div>
+        return <article key={card.name} className="rs-company-card" data-prestige={prestige > 0 ? prestige : undefined} style={{ '--card-rarity': RARITY_COLORS[card.rarity], '--portrait-position': card.name === 'Umberto Cesarini' ? '15% 50%' : undefined, cursor: 'pointer' } as CSSProperties} onClick={(e) => { if (!(e.target as HTMLElement).closest('a,button')) router.push(`/gallery?author=${encodeURIComponent(card.name)}`); }}>
+          <Link href={`/gallery?author=${encodeURIComponent(card.name)}`} className="rs-company-portrait" aria-label={`Apri scheda di ${card.name}`}>
+            <SafeImg {...portrait} loading={index < 2 ? 'eager' : 'lazy'} /><CardAura card={card} />
+          </Link>
+          <div className="rs-company-card-heading">
+            <span className="rs-company-rarity">{rarityPresentation(card).label}</span>
+            <h2><Link href={`/gallery?author=${encodeURIComponent(card.name)}`}>{card.name}</Link></h2>
+            <div className="rs-company-badges">
+              <span className="rs-company-level">Livello {entry.level} · {cardMasteryTitle(entry.level)}</span>
+              {copies > 1 && <span className="rs-company-copies">×{copies} copie</span>}
+              {prestige > 0 && <span className="rs-company-prestige" aria-label={`Prestigio ${prestige}`}>★ Prestigio {prestige}</span>}
+              {equippedCount > 0 && <span className="rs-company-equip" aria-label={`${equippedCount} equipaggiamenti su 3`}>Equip {equippedCount}/3</span>}
+            </div>
+            {archetypes.length > 0 && (
+              <div className="rs-company-archetypes">
+                {archetypes.map((a) => <span key={a}>{ARCHETYPE_LABELS[a].split(' / ')[0]}</span>)}
+              </div>
+            )}
+          </div>
           <dl className="rs-company-stats"><div><dt>Attacco</dt><dd>{card.stats.attack}</dd></div><div><dt>Vita</dt><dd>{card.stats.health}</dd></div><div><dt>Difesa</dt><dd>{card.stats.defense}</dd></div><div><dt>Velocità</dt><dd>{card.stats.speed}</dd></div></dl>
-          <span className="rs-company-card-link">Vedi carta <Glyph name="arrow" size={16} /></span>
-        </Link>;
+          <div className="rs-company-card-actions">
+            <Link href={`/gallery?author=${encodeURIComponent(card.name)}`} className="rs-company-card-link">Scheda &amp; Equip <Glyph name="arrow" size={16} /></Link>
+            <Link href={`/battle?card=${encodeURIComponent(card.name)}`} className="rs-company-card-fight"><Glyph name="sword" size={14} /> Combatti</Link>
+          </div>
+        </article>;
       })}</div>}
+
+      <details className="rs-codex">
+        <summary>Codice Sinergie &amp; Terreni<span>{EQUIPMENT.length} oggetti · {Object.keys(ZONE_TERRAINS).length} terreni</span></summary>
+        <div className="rs-codex-body">
+          <section aria-label="Terreni di zona">
+            <h3>Terreni di zona (sospesi durante un Dominio)</h3>
+            <ul className="rs-codex-list">
+              {Object.values(ZONE_TERRAINS).map((t) => (
+                <li key={t.id}><strong>{t.nome}</strong> ({t.zoneId}) — {t.desc}</li>
+              ))}
+            </ul>
+          </section>
+          <section aria-label="Sinergie equipaggiamento">
+            <h3>Sinergie passive degli equipaggiamenti</h3>
+            <ul className="rs-codex-list">
+              {EQUIPMENT.filter((item) => item.synergy).map((item) => (
+                <li key={item.nome}>
+                  <span>{item.icon} <strong>{item.nome}</strong> ({SLOT_LABELS[item.slot].singular} · {item.rarity})</span>
+                  <span> — <em>{item.synergy!.nome}</em>: {item.synergy!.desc}</span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        </div>
+      </details>
+
       <div className="rs-company-gallery"><Link href="/gallery">Esplora tutti gli Amici</Link><Glyph name="arrow" size={16} /></div>
       <SaveTools appearance="risonanza" />
     </CatalogFrame>

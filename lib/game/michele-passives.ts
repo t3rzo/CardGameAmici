@@ -3,7 +3,7 @@ import { resolveTrap } from './trap';
 
 export const MICHELE_NAME = 'Michele Castaldo';
 export const TRANSFORMATION_MS = 5000;
-export const SSJ3_IMAGE = '/images/michele-ssj3.jpg';
+export const SSJ3_IMAGE = '/images/michele-risveglio.png';
 export interface MichelePassives {
   attacks: number;
   founderUsed: boolean;

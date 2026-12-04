@@ -13,13 +13,20 @@ func run(tree: SceneTree) -> Array[String]:
 		s.cues[0].id += 1
 		packet.revision += 1
 		if not scene.accept_packet(packet): failures.append("Il terzo cue must be accepted in both Michele forms")
-		if scene.fighters.player._kind != "kamehameha": failures.append("Il terzo must select the new two-handed body action")
+		if scene.fighters.player._kind != "kamehameha": failures.append("Il Terzo must select its dedicated body action")
 		if scene.fighters.player.position != scene._homes.player: failures.append("Kamehameha must stay planted without melee travel")
 		if not scene._beam.visible or scene._blast.visible: failures.append("Kamehameha needs the connected beam, without the ordinary ki projectile")
-		if scene._beam.scale != scene.fighters.player.scale: failures.append("Emitter must keep a round silhouette instead of stretching across the arena")
-		if not scene._beam_tail.visible: failures.append("Only the separate beam shaft must extend to the target")
-		var release_origin: Vector2 = scene._homes.player + Vector2(38,-86)*scene.fighters.player.scale
-		if scene._beam.position.distance_to(release_origin) > 0.01: failures.append("Beam origin must be attached to the firing palms")
+		if scene._meta.has("michele_original"):
+			if scene._beam.scale != scene.fighters.player.scale*0.7: failures.append("Original pressure rings must keep their intended scale")
+			if scene._beam_tail.visible: failures.append("Original Il Terzo must not stretch a beam shaft")
+			var contact: Vector2 = scene._homes.enemy+Vector2(0,-85)*scene.fighters.enemy.scale
+			if scene._beam.position.distance_to(contact)>0.01: failures.append("Pressure rings must arrive at the resolved hit time")
+			if not scene._beam.texture.get_image().get_used_rect().has_area(): failures.append("Pressure rings must contain visible pixels at impact")
+		else:
+			if scene._beam.scale != scene.fighters.player.scale: failures.append("Emitter must keep a round silhouette instead of stretching across the arena")
+			if not scene._beam_tail.visible: failures.append("Only the separate beam shaft must extend to the target")
+			var release_origin: Vector2 = scene._homes.player + Vector2(38,-86)*scene.fighters.player.scale
+			if scene._beam.position.distance_to(release_origin) > 0.01: failures.append("Beam origin must be attached to the firing palms")
 		var saved_kind: String = scene.fighters.player._kind
 		packet.revision += 1
 		scene.accept_packet(packet)

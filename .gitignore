@@ -1,4 +1,5 @@
 node_modules
+/public/combat-lab/lab.js
 .next
 out
 next-env.d.ts
@@ -13,3 +14,8 @@ next-env.d.ts
 /godot/.godot/
 /godot/build/
 /godot/assets/battle/work/
+
+# Generated local Python cache and isolated Michele reviews
+/tools/godot/__pycache__/
+/godot/assets/battle/michele-original-review/
+/godot/assets/battle/ugo-cesarini-original-review/

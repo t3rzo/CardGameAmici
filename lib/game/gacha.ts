@@ -6,12 +6,14 @@ export type Rng = () => number;
 export const COST_SINGLE = 50;
 export const COST_TEN = 500;
 
-/** Rarità ammesse per l'ultima carta del x10 ("Raro o superiore"): estratta in modo uniforme tra queste. */
-const TEN_PULL_GUARANTEED: readonly Rarity[] = RARITIES.slice(RARITIES.indexOf('raro'));
+/** Pesi di rarità per la 10ª carta garantita del x10 ("Raro o superiore"): stessa proporzione dei pesi canonici, mai uniforme. */
+export const TEN_PULL_GUARANTEED_WEIGHTS: Readonly<Record<Rarity, number>> = Object.fromEntries(
+  RARITIES.map((rarity, index) => [rarity, index >= RARITIES.indexOf('raro') ? RARITY_WEIGHTS[rarity] : 0]),
+) as Record<Rarity, number>;
 
 export function rollRarity(
   rng: Rng = Math.random,
-  weights: Record<Rarity, number> = RARITY_WEIGHTS,
+  weights: Readonly<Record<Rarity, number>> = RARITY_WEIGHTS,
 ): Rarity {
   const total = RARITIES.reduce((sum, r) => sum + weights[r], 0);
   if (!(total > 0)) throw new Error('Pesi di rarità non validi: il totale deve essere positivo');
@@ -20,6 +22,9 @@ export function rollRarity(
   for (const rarity of RARITIES) {
     accumulated += weights[rarity];
     if (roll < accumulated) return rarity;
+  }
+  for (let i = RARITIES.length - 1; i >= 0; i--) {
+    if (weights[RARITIES[i]] > 0) return RARITIES[i];
   }
   return RARITIES[RARITIES.length - 1];
 }
@@ -40,7 +45,7 @@ export function pullOne(rng: Rng = Math.random): Card {
 export function pullTen(rng: Rng = Math.random): Card[] {
   const result: Card[] = [];
   for (let i = 0; i < 9; i++) result.push(pullOne(rng));
-  const guaranteed = TEN_PULL_GUARANTEED[Math.floor(rng() * TEN_PULL_GUARANTEED.length)];
+  const guaranteed = rollRarity(rng, TEN_PULL_GUARANTEED_WEIGHTS);
   result.push(pickCard(guaranteed, rng));
   return result;
 }

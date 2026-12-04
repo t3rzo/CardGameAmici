@@ -98,9 +98,17 @@ test('resolveVictory: ricompensa Fragment dentro l\'intervallo e drop determinis
   assert.equal(unlucky.drop, undefined);
 });
 
-test('resolveDefeat: perde il 10% di XP senza scendere sotto zero', () => {
-  assert.deepEqual(resolveDefeat({ ...DEFAULT_SAVE, xp: 95 }), { save: { ...DEFAULT_SAVE, xp: 86 }, lostXp: 9 });
+test('resolveDefeat: non sottrae XP alla sconfitta (nessuna penalità alla sperimentazione)', () => {
+  assert.deepEqual(resolveDefeat({ ...DEFAULT_SAVE, xp: 95 }), { save: { ...DEFAULT_SAVE, xp: 95 }, lostXp: 0 });
   assert.equal(resolveDefeat(DEFAULT_SAVE).save.xp, 0);
+});
+
+test('resolveVictory: accumuli grandi di XP fanno salire più livelli in un solo colpo', () => {
+  const megaEnemy = { ...ENEMIES[0], xpDrop: xpToReach(2) + xpToReach(3) + 50 };
+  const r = resolveVictory(DEFAULT_SAVE, megaEnemy, 1, () => 0.99);
+  assert.equal(r.levelUp, true);
+  assert.equal(r.save.level, 3);
+  assert.equal(r.save.xp, 50);
 });
 
 test('nextZone: sblocco per livello', () => {

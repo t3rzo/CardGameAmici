@@ -1,5 +1,15 @@
 # Standard sprite del combattimento
 
+## Direzione vigente 2026-11-16
+
+**Lotto successivo autorizzato:** Michele completato localmente; nuova richiesta Ugo e Cesarini con design originali, pose idle differenti e diverse espressioni per entrambi, aura ed effetti dedicati al duo. Corpi separati riutilizzabili nelle altre combinazioni quando autorizzate; stati jackpot riusano le azioni con FX separati. Non estendere automaticamente il lotto alle altre carte. Master nuovi sempre da rivedere prima delle animazioni. [Ambito](../art/ugo-cesarini/higgsfield/SCOPE.md).
+
+**Preferenza esplicita successiva:** Seedance2.5 per TUTTE le animazioni future, esclusivamente nelle configurazioni coperte dalle illimitate. Nessun fallback su crediti o altro modello senza nuova indicazione. Lotto attuale SOLO Michele fino a completamento; altri personaggi richiedono autorizzazione separata. Gli invii2.0/GIF già effettuati prima della conferma restano tracciati come precedenti, non autorizzano altri invii con quei modelli.
+
+Nuovi set richiesti in2D illustrato anime/fighting-game, linee morbide, niente pixel art, fotorealismo o3D. Per il nuovo pilota sono superati finitura pixel/palette ridotta/alpha binaria/nearest/corpo128px e il vecchio divieto Higgsfield. Restano identità, scala e registrazione comuni, azioni leggibili, eventi autorevoli, corpi separati nei duo e QA. Set precedenti invariati fino a integrazione verificata e revisionata.
+
+Dopo il blocco Seedance `ip_detected`, l'utente chiede esplicitamente design ORIGINALI: Michele senza riferimenti Dragon Ball e Ugo/Cesarini senza riferimenti Jujutsu Kaisen. Preservare identità e regole delle passive ma riprogettare costumi, forme ed effetti. Nuovo master originale da rivedere prima delle animazioni. [Stato del pilota](../art/michele-castaldo/higgsfield/README.md). Le regole pixel sottostanti descrivono il percorso storico.
+
 Standard base richiesto dall'utente il2026-11-05 dopo l'approvazione del duo Ugo/Cesarini; applicato a Matteo Iazzetta. I prossimi personaggi useranno questo riferimento, senza richiedere nuovi sistemi di gioco.
 
 - Un master riconoscibile dalla foto, approvato prima delle animazioni. Stile pixel coerente con i master del duo; proporzioni adulte e silhouette specifica. Nemici rivolti a sinistra,alleati a destra.

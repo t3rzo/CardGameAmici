@@ -1,7 +1,7 @@
 import type { UgoVisualEvent } from './ugo-fx';
 
 export type LiveCue = UgoVisualEvent & { side?: 'player'|'enemy' } | {
-  id:number; kind:'attack'|'skill'|'impact'|'transformation'; at:number; duration:number; side:'player'|'enemy'; passive?:'michele-il-terzo';
+  id:number; kind:'attack'|'skill'|'impact'|'transformation'|'founder'; at:number; duration:number; side:'player'|'enemy'; passive?:'michele-il-terzo';
 };
 export interface LiveFighter { name:string; hp:number; maxHp:number; attack:number; defense:number; speed:number }
 export interface LiveBattleScene { zoneId:string; isBoss:boolean }
@@ -15,6 +15,8 @@ export interface LiveBattleInput {
 export interface DisplayCue {
   id:number;kind:LiveCue['kind'];at:number;duration:number;side?:'player'|'enemy';
   face?:number;heads?:boolean;reels?:number[];
+  result?:'miss'|'pair'|'jackpot';heal?:number;atkGain?:number;luckGain?:number;
+  opened?:boolean;failedOpening?:boolean;blocked?:boolean;
   passive?:'michele-il-terzo';
 }
 export interface LiveBattleSnapshot extends Omit<LiveBattleInput,'cues'|'scene'> { scene:LiveBattleScene; nowMs:number; cues:DisplayCue[] }
@@ -43,8 +45,9 @@ export function selectGodotSnapshot(input:LiveBattleInput,nowMs:number):LiveBatt
   // Authoritative events can arrive together. Only presentation waits for contact.
   const cues=input.cues.slice(-24);
   const contactAt=(cue:LiveCue)=>{
-    if(cue.kind!=='impact')return cue.at;
-    const attack=cues.findLast(c=>c.kind==='attack'&&c.side!==cue.side&&c.at<=cue.at&&cue.at-c.at<=80);
+    const gain=input.player.name==='Ugo e Cesarini'&&(cue.kind==='hit'||cue.kind==='crit'||cue.kind==='regen');
+    if(cue.kind!=='impact'&&cue.kind!=='founder'&&!gain)return cue.at;
+    const attack=cues.findLast(c=>c.kind==='attack'&&(gain?c.side===(cue.kind==='regen'?'enemy':'player'):c.side!==cue.side)&&c.at<=cue.at&&cue.at-c.at<=80);
     if(!attack)return cue.at;
     return godotAttackContact(attack,input.player.name,input.playerForm);
   };
@@ -58,6 +61,15 @@ export function selectGodotSnapshot(input:LiveBattleInput,nowMs:number):LiveBatt
       if('face' in c&&c.face!==undefined)shown.face=c.face;
       if(c.kind==='coin'&&'heads' in c&&nowMs-c.at>=300)shown.heads=c.heads;
       if(c.kind==='slot'&&'reels' in c&&c.reels)shown.reels=c.reels.map((n,i)=>nowMs-c.at>=[1500,2100,2700][i]?n:-1);
+      if(input.player.name==='Ugo e Cesarini'){
+        const resolved=c as UgoVisualEvent,elapsed=nowMs-c.at;
+        const revealed=c.kind==='slot'?elapsed>=2700:c.kind==='coin'?elapsed>=300:c.kind==='dice'?elapsed>=1500:true;
+        if(revealed){
+          for(const key of ['heal','atkGain','luckGain'] as const){const value=resolved[key];if(typeof value==='number'&&Number.isFinite(value)&&value>=0)shown[key]=value;}
+          if(c.kind==='slot'&&resolved.result)shown.result=resolved.result;
+          if(c.kind==='dice')for(const key of ['opened','failedOpening','blocked'] as const){if(typeof resolved[key]==='boolean')shown[key]=resolved[key];}
+        }
+      }
       return shown;
     })};
 }

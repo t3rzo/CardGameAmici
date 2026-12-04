@@ -9,11 +9,21 @@ import type { Stats } from './stats';
 import { equipmentBonuses } from './equipment';
 import type { EquipmentOwnership } from './equipment-ownership';
 import { DEFAULT_ENCOUNTER_REWARDS, encounterRewards, rollEquipmentDrop } from './battle-rewards';
+import { ownedCards, type CollectionData } from './collection';
+
+export const DEFAULT_BATTLE_CARD = 'Michele Castaldo';
+
+/** Se l'URL non specifica `?card=`, sceglie la prima carta posseduta (evita il vicolo cieco dei nuovi giocatori). */
+export function resolveBattleCardName(requested: string | undefined, collection: CollectionData): string {
+  if (requested && requested.trim().length > 0) return requested;
+  const firstOwned = ownedCards(collection)[0]?.card.name;
+  return firstOwned ?? DEFAULT_BATTLE_CARD;
+}
 
 export const HP_MULTIPLIER = 5;
 const CRIT_CHANCE = 0.1;
 const POTION_DROP_CHANCE = 0.3;
-const DEFEAT_XP_LOSS = 0.1;
+export const DEFEAT_XP_LOSS = 0;
 
 export interface PlayerBattleStats extends Stats { critChance: number; }
 
@@ -105,11 +115,10 @@ export function resolveVictory(
 
   let { level, xp } = save;
   xp += xpGain;
-  const needed = xpToReach(level + 1);
   let levelUp = false;
-  if (xp >= needed) {
+  while (xp >= xpToReach(level + 1)) {
+    xp -= xpToReach(level + 1);
     level += 1;
-    xp -= needed;
     levelUp = true;
   }
   return { save: { ...save, level, xp }, baseXpGain, baseFfGain,
@@ -119,8 +128,7 @@ export function resolveVictory(
 }
 
 export function resolveDefeat(save: SaveData): { save: SaveData; lostXp: number } {
-  const lostXp = Math.floor(save.xp * DEFEAT_XP_LOSS);
-  return { save: { ...save, xp: Math.max(0, save.xp - lostXp) }, lostXp };
+  return { save: { ...save }, lostXp: 0 };
 }
 
 type BattleProgress = Pick<GameStore, 'updateSave' | 'earn' | 'updateItems' | 'recordBattleWin'> & {

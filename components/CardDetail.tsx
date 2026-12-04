@@ -16,6 +16,8 @@ import type { Card } from '@/lib/data/cards';
 import { SLOT_LABELS, type EquipmentItem, type EquipSlot } from '@/lib/data/equipment';
 import type { EquipmentReason } from '@/lib/game/equipment-ownership';
 import { isOwned } from '@/lib/game/collection';
+import { MAX_PRESTIGE_RANK, PRESTIGE_DUST_COSTS } from '@/lib/game/pity-and-duplicates';
+import { cardMasteryTitle, cardMasteryXpNeeded, MAX_CARD_MASTERY_LEVEL } from '@/lib/game/card-mastery';
 import { flash, pastaRain, playGlitchSound, spawnParticles } from '@/lib/fx';
 import { RARITY_COLORS } from '@/lib/rarity';
 import { sumStats } from '@/lib/game/stats';
@@ -60,6 +62,12 @@ export default function CardDetail({ card, onCyber }: { card: Card; onCyber: () 
 
   const isCyberCard = card.name === CYBER_CARD;
   const owned = isOwned(game.collection, card.name);
+  const meta = game.cardMeta?.[card.name];
+  const resonanceDust = game.resonanceDust ?? 0;
+  const copies = owned ? (meta?.copies ?? 1) : 0;
+  const prestige = owned ? (meta?.prestige ?? 0) : 0;
+  const nextPrestigeCost = prestige < MAX_PRESTIGE_RANK ? (PRESTIGE_DUST_COSTS[prestige] ?? 250) : null;
+  const canUpgradePrestige = owned && game.ready && game.saving !== false && nextPrestigeCost !== null && resonanceDust >= nextPrestigeCost;
   const stats = playerBattleStats(card, game.equipmentOwnership);
   const equipped = owned ? game.save.equipped[card.name] ?? {} : {};
   const assignments = game.equipmentOwnership.assignments.filter(a => a.cardName === card.name || a.status === 'pending');
@@ -142,11 +150,12 @@ export default function CardDetail({ card, onCyber }: { card: Card; onCyber: () 
   const { props: portrait } = getImageProps({ src: imageUrl(card.name), alt: card.name, width: 900, height: 1125, priority: true, sizes: '(max-width: 800px) 90vw, 40vw' });
 
   return (
-    <article className="rs-detail" data-phase={phase} style={{ '--card-rarity': RARITY_COLORS[card.rarity], '--portrait-position': card.name === 'Umberto Cesarini' ? '15% 50%' : undefined } as CSSProperties} aria-labelledby="rs-detail-name">
+    <article className="rs-detail" data-phase={phase} data-prestige={prestige > 0 ? prestige : undefined} style={{ '--card-rarity': RARITY_COLORS[card.rarity], '--portrait-position': card.name === 'Umberto Cesarini' ? '15% 50%' : undefined } as CSSProperties} aria-labelledby="rs-detail-name">
       <div className="rs-detail-visual">
         <div className="rs-detail-photo"><SafeImg {...portrait} fetchPriority="high" /><div className="rs-detail-photo-shade" /><CardAura card={isCyberCard && !cyber ? { name: card.name, rarity: 'comune' } : card} /></div>
         <span className="rs-detail-rarity"><Glyph name="star" size={17} />{badgeText}</span>
-        <div className="rs-detail-photo-caption"><span>Una carta. Una storia.</span><strong>{owned ? `Nella collezione · livello ${game.collection[card.name].level}` : 'Ancora da incontrare'}</strong></div>
+        {prestige > 0 && <span className="rs-detail-prestige-badge" aria-label={`Prestigio ${prestige}`}>{'★'.repeat(prestige)} Prestigio {prestige}</span>}
+        <div className="rs-detail-photo-caption"><span>Una carta. Una storia.</span><strong>{owned ? `Nella collezione · livello ${game.collection[card.name].level}${copies > 1 ? ` · ×${copies} copie` : ''}` : 'Ancora da incontrare'}</strong></div>
         {isCyberCard && <span className="rs-detail-signal" role="status">{cyber ? 'Connessione stabilita' : 'Connessione in corso…'}</span>}
       </div>
 
@@ -206,6 +215,49 @@ export default function CardDetail({ card, onCyber }: { card: Card; onCyber: () 
               <button type="button" className="rs-detail-collect" aria-label={`Rimuovi ${a.itemName} da ${a.cardName}`} onClick={() => unequip(a.cardName, a.slot)}>Rimuovi assegnazione</button>
             </li>
           ))}</ul>}
+        </section>
+
+        <section className="rs-detail-prestige" aria-label="Maestria e Prestigio">
+          <div className="rs-detail-prestige-head">
+            <h2>Maestria e Prestigio</h2>
+            <span className="rs-detail-prestige-dust">Polvere di Risonanza: <strong>{resonanceDust}</strong></span>
+          </div>
+          <div className="rs-detail-prestige-meta">
+            <span>Grado: <strong>{prestige}/{MAX_PRESTIGE_RANK}</strong>{prestige > 0 ? ` ${'★'.repeat(prestige)}` : ''}</span>
+            <span>{owned ? `Copie trovate: ×${copies}` : 'Sblocca la carta per potenziarne il Prestigio'}</span>
+            {owned && (() => {
+              const entry = game.collection[card.name];
+              const needed = cardMasteryXpNeeded(entry.level);
+              const atCap = entry.level >= MAX_CARD_MASTERY_LEVEL;
+              return (
+                <span className="rs-detail-mastery-xp">
+                  Maestria: <strong>Lv. {entry.level} · {cardMasteryTitle(entry.level)}</strong> ({atCap ? 'Livello massimo' : `${entry.xp}/${needed} XP`})
+                </span>
+              );
+            })()}
+          </div>
+          <p>Il Prestigio è puramente cosmetico: impreziosisce cornice e sigillo della carta senza alterare le statistiche di combattimento.</p>
+          {owned && nextPrestigeCost !== null && (
+            <div className="rs-detail-prestige-actions">
+              <button
+                type="button"
+                className="rs-prestige-upgrade"
+                disabled={!canUpgradePrestige}
+                onClick={() => {
+                  const ok = game.upgradePrestige?.(card.name);
+                  if (!ok) game.notify('Polvere di Risonanza insufficiente o salvataggio non disponibile.');
+                }}
+              >
+                ✦ Potenzia a Prestigio {prestige + 1} · {nextPrestigeCost} Polvere
+              </button>
+              {resonanceDust < nextPrestigeCost && (
+                <p className="rs-prestige-hint">Servono altri {nextPrestigeCost - resonanceDust} Polvere (da duplicati, traguardi o Sfida del Giorno).</p>
+              )}
+            </div>
+          )}
+          {owned && nextPrestigeCost === null && (
+            <p className="rs-prestige-max" role="status">★ Prestigio massimo raggiunto ({MAX_PRESTIGE_RANK}/{MAX_PRESTIGE_RANK}).</p>
+          )}
         </section>
         {card.extraGif && <details className="rs-detail-scene"><summary>Il suo mondo</summary><SafeImg src={card.extraGif} loading="lazy" alt={`Scena di ${card.name}`} /><p className="rs-detail-motion-note">La scena animata è nascosta perché hai attivato la riduzione del movimento.</p></details>}
       </div>

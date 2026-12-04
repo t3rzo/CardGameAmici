@@ -2,6 +2,7 @@ extends Control
 ## Read-only host presentation. No combat resolver, RNG, rewards, storage or audio.
 signal summary_changed(text: String)
 const Arena = preload("res://battle/arena.tscn")
+const PassiveFx = preload("res://battle/passive_fx.gd")
 var safe_insets := Vector4.ZERO
 var session := ""
 var snapshot: Dictionary = {}
@@ -29,6 +30,10 @@ var _blast: Sprite2D
 var _beam: Sprite2D
 var _beam_tail: Sprite2D
 var _effect_textures: Dictionary = {}
+var _founder_cue: Dictionary = {}
+var _duo_presentation: Node2D
+var _duo_pose_active := false
+var _passive_fx: Node2D
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -52,10 +57,17 @@ func _ready() -> void:
 	_aura = _effect_sprite(0)
 	_arena.move_child(_aura,_arena.get_node("Player").get_index())
 	_blast = _effect_sprite(2)
+	if _meta.has("michele_original"):
+		var origin: Array = _meta.effects.ki_blast.origin
+		_blast.offset = -Vector2(origin[0],origin[1])
 	_beam = _effect_sprite(2)
 	_beam_tail = _effect_sprite(2)
 	_title = _label(40)
 	_badge = _label(26)
+	_passive_fx = PassiveFx.new()
+	_passive_fx.z_index = 4
+	_arena.add_child(_passive_fx)
+	_setup_duo_presentation()
 	layout_for_size(get_viewport_rect().size)
 	_arena.hide()
 	if OS.has_feature("web"):
@@ -66,9 +78,16 @@ func _ready() -> void:
 		_listener = _window.__installLiveBattle(_callback)
 		JavaScriptBridge.eval("parent.postMessage({protocol:1,type:'ready',session:"+JSON.stringify(session)+"},location.origin)")
 
+func _setup_duo_presentation() -> void:
+	if not _meta.has("ugo_duo_original") or _duo_presentation != null: return
+	_duo_presentation = load("res://battle/duo_presentation.gd").new()
+	_arena.add_child(_duo_presentation)
+	_arena.move_child(_duo_presentation,_arena.get_node("Player").get_index())
+	_duo_presentation.configure(_meta.ugo_duo_original)
+
 func _effect_sprite(layer: int) -> Sprite2D:
 	var effect := Sprite2D.new()
-	effect.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	effect.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR if _meta.has("michele_original") else CanvasItem.TEXTURE_FILTER_NEAREST
 	effect.centered = false
 	effect.offset = Vector2(-100,-90)
 	effect.z_index = layer
@@ -125,13 +144,20 @@ func accept_packet(packet: Dictionary) -> bool:
 		for key in ["id","at","duration"]:
 			var number = cue.get(key)
 			if not (number is int or number is float) or not is_finite(float(number)) or number < 0: return false
-		if not cue.get("kind") in ["attack","skill","impact","transformation","dice","hit","crit","regen","domain","slot","jackpot","coin","death","pulse"]: return false
-		if cue.kind in ["attack","skill","impact","transformation"] and not cue.get("side") in ["player","enemy"]: return false
-		if cue.kind == "transformation" and (not is_michele or cue.side != "player"): return false
+		if not cue.get("kind") in ["attack","skill","impact","transformation","founder","dice","hit","crit","regen","domain","slot","jackpot","coin","death","pulse"]: return false
+		if cue.kind in ["attack","skill","impact","transformation","founder"] and not cue.get("side") in ["player","enemy"]: return false
+		if cue.kind in ["transformation","founder"] and (not is_michele or cue.side != "player"): return false
 		if cue.has("passive"):
 			if not cue.passive is String: return false
 			if cue.passive != "michele-il-terzo" or not is_michele or cue.kind != "attack" or cue.side != "player": return false
 		if cue.has("heads") and not cue.heads is bool: return false
+		for key in ["heal","atkGain","luckGain"]:
+			if cue.has(key):
+				var benefit = cue[key]
+				if not (benefit is int or benefit is float) or not is_finite(float(benefit)) or benefit<0: return false
+		for key in ["opened","failedOpening","blocked"]:
+			if cue.has(key) and not cue[key] is bool: return false
+		if cue.has("result") and not cue.result in ["miss","pair","jackpot"]: return false
 		if cue.kind == "slot":
 			if not cue.get("reels") is Array or cue.reels.size()!=3: return false
 			for digit in cue.reels:
@@ -145,6 +171,8 @@ func accept_packet(packet: Dictionary) -> bool:
 	_host_paused = s.paused
 	var player_key: String = ("michele_ss3" if form == "ssj3" else "michele_base") if is_michele else "ugo"
 	if player_key != _player_key:
+		if _duo_presentation != null: _duo_presentation.reset()
+		_duo_pose_active = false
 		fighters.player.clear_partner()
 		fighters.player.configure(_meta.fighters[player_key])
 		if player_key == "ugo": fighters.player.add_partner(_meta.fighters.cesarini)
@@ -192,6 +220,7 @@ func _start_cues() -> void:
 				fighters[side].begin_attack()
 				_attack = cue.duplicate()
 		elif cue.kind == "impact" and not (side == "player" and form == "charging"): _pose_cues[side] = cue.duplicate()
+		elif cue.kind == "founder": _founder_cue = cue.duplicate()
 		elif cue.kind == "death":
 			_pose_cues.erase("player")
 			fighters.player.play_action("defeat",{})
@@ -200,9 +229,18 @@ func _start_cues() -> void:
 
 func _show_kamehameha(progress: float) -> void:
 	var info: Dictionary = _meta.effects.kamehameha
-	var frame: Texture2D = _effect_textures.kamehameha[mini(int(progress*24),23)]
+	var count: int = _effect_textures.kamehameha.size()
+	var frame: Texture2D = _effect_textures.kamehameha[mini(int(progress*count),count-1)]
 	_beam.texture = frame
 	_beam.offset = -Vector2(info.origin[0],info.origin[1])
+	if info.get("kind","") == "pressure-ripple":
+		var start: Vector2 = _homes.player+Vector2(152,-290)*fighters.player.scale
+		var end: Vector2 = _homes.enemy+Vector2(0,-85)*fighters.enemy.scale
+		_beam.position = start.lerp(end,smoothstep(0.27,0.50,progress))
+		_beam.rotation = 0
+		_beam.scale = fighters.player.scale*0.7
+		_beam.visible = progress >= 0.18 and progress < 0.9
+		return
 	# One presentation clock drives the hip charge, palm release and recovery.
 	# It consumes the host's activation cue; it never counts hits or inflicts damage.
 	var release := smoothstep(10.0/24.0,12.0/24.0,progress)
@@ -238,12 +276,16 @@ func layout_for_size(view: Vector2) -> void:
 	for side in fighters:
 		_homes[side] = Vector2(view.x*(0.25 if side=="player" else 0.75),ground)
 		fighters[side].position = _homes[side]
-		fighters[side].set_display_height(minf(230,view.y*0.55))
+		var height: float = minf(230,view.y*0.55)
+		if _player_key=="ugo" and _meta.has("ugo_duo_original"): height = minf(height,view.x*0.30)
+		fighters[side].set_display_height(height)
 	_title.position = Vector2(0,view.y*0.02)
 	_title.size = Vector2(view.x,view.y*0.30)
 	_title.add_theme_font_size_override("font_size",int(clampf(view.y*0.10,20,44)))
 	_badge.position = Vector2(0,view.y*0.12)
 	_badge.size = Vector2(view.x,70)
+	if _passive_fx != null and _homes.has("player"):
+		_passive_fx.position = _homes.player + Vector2(0,-minf(120.0,view.y*0.26))
 
 func set_host_hidden(value: bool) -> void:
 	_host_paused = value
@@ -277,10 +319,26 @@ func _draw_cues() -> void:
 		if pose.kind == "attack" and not pose.has("passive") and not (side=="player" and _player_key=="michele_ss3"):
 			# Run into a planted wind-up, strike, contact hold, then recover.
 			var t := elapsed/maxf(1,float(pose.duration))
-			var progress := 0.5*clampf((t-0.4)/0.15,0,1) if t<0.55 else 0.5 if t<0.585 else 0.5+0.499*clampf((t-0.585)/0.115,0,1)
+			var contact: float = fighters[side].attack_contact_progress()
+			var progress := contact*clampf((t-0.4)/0.15,0,1) if t<0.55 else contact if t<0.585 else contact+(0.999-contact)*clampf((t-0.585)/0.115,0,1)
+			elapsed = progress*float(pose.duration)
+		elif pose.kind == "attack" and not pose.has("passive") and side=="player" and _player_key=="michele_ss3" and _meta.has("michele_original"):
+			# Keep the generated palm release extended until the ranged hit resolves.
+			var t := elapsed/maxf(1,float(pose.duration))
+			var progress := lerpf(0,7.0/24.0,clampf(t/0.28,0,1)) if t<0.28 else lerpf(7.0/24.0,14.0/24.0,clampf((t-0.28)/0.54,0,1)) if t<0.82 else lerpf(14.0/24.0,0.999,clampf((t-0.82)/0.18,0,1))
 			elapsed = progress*float(pose.duration)
 		# Hit frame0 is the unchanged guard; show the first visible flinch at contact.
-		fighters[side].sample_action(action,elapsed,float(pose.duration),1 if pose.kind=="impact" else 0)
+		var key: String = _player_key if side=="player" else _enemy_key
+		var hit_start: int = _meta.fighters[key].get("hit_start_frame",1)
+		fighters[side].sample_action(action,elapsed,float(pose.duration),hit_start if pose.kind=="impact" else 0)
+	if not _founder_cue.is_empty() and _outcome.is_empty():
+		var founder_elapsed: float = _now-float(_founder_cue.at)
+		if founder_elapsed >= 0 and founder_elapsed < float(_founder_cue.duration):
+			fighters.player.sample_action("founder",founder_elapsed,float(_founder_cue.duration))
+			_badge.text = "FONDATORE · 1 HP"
+		elif founder_elapsed >= float(_founder_cue.duration):
+			_founder_cue = {}
+			if not _pose_cues.has("player"): fighters.player.finish_sampled_action()
 	for side in _homes:
 		if _is_defeated(side): continue
 		fighters[side].position = _homes[side]
@@ -297,7 +355,7 @@ func _draw_cues() -> void:
 			if _attack.get("passive") == "michele-il-terzo":
 				_show_kamehameha(t)
 			elif not (ranged and side == "player"):
-				var reach: float = 70*fighters[side].scale.x
+				var reach: float = fighters[side].attack_reach()
 				fighters[side].position = _homes[side].lerp(_homes[target]+fighters[target].contact_offset()+Vector2(-reach if target=="enemy" else reach,0)-fighters[side].contact_offset(),amount)
 				fighters[side].apply_travel(_homes[side],amount)
 				if (t>0.08 and t<0.4) or (t>0.70 and t<0.98):
@@ -306,24 +364,33 @@ func _draw_cues() -> void:
 					fighters[side].sample_locomotion((1.0-amount if t>0.70 else amount)*total,total,t>0.70)
 			elif t >= 0.28:
 				var progress := clampf((t-0.28)/0.72,0,0.999)
-				_blast.texture = _effect_textures.ki_blast[mini(int(progress*24),23)]
+				var count: int = _effect_textures.ki_blast.size()
+				var frame_progress := progress
+				if _meta.has("michele_original"):
+					# Keep the generated bright dart at contact; fade only after arrival.
+					frame_progress = lerpf(2.0/count,6.0/count,clampf(progress/0.73,0,1)) if progress<=0.73 else lerpf(6.0/count,0.999,clampf((progress-0.73)/0.27,0,1))
+				_blast.texture = _effect_textures.ki_blast[mini(int(frame_progress*count),count-1)]
 				_blast.scale = fighters.player.scale
-				var start: Vector2 = _homes.player + Vector2(45,-96)*fighters.player.scale
+				var emitter := Vector2(152,-290) if _meta.has("michele_original") else Vector2(45,-96)
+				var start: Vector2 = _homes.player + emitter*fighters.player.scale
 				var end: Vector2 = _homes.enemy + Vector2(0,-85)*fighters.enemy.scale
 				_blast.position = start.lerp(end,smoothstep(0.05,0.73,progress))
 				_blast.show()
 	if ranged and _outcome.is_empty():
-		_show_aura(10+int(_now/120.0)%6,0.32)
+		_show_aura(int(_now/120.0)%_effect_textures.transformation_aura.size() if _meta.has("michele_original") else 10+int(_now/120.0)%6,0.32)
 	for cue in snapshot.cues:
 		var elapsed: float = _now-float(cue.at)
 		if elapsed<0 or elapsed>=float(cue.duration): continue
 		match str(cue.kind):
 			"transformation":
 				if snapshot.get("playerForm","base") == "charging" and _outcome.is_empty():
-					_show_aura(mini(int(elapsed/maxf(1,float(cue.duration))*24),23),1.0)
-					_title.text = "SUPER SAIYAN 3" if elapsed >= float(cue.duration)*0.72 else ""
+					var count: int = _effect_textures.transformation_aura.size()
+					_show_aura(mini(int(elapsed/maxf(1,float(cue.duration))*count),count-1),1.0)
+					_title.text = "RISVEGLIO" if elapsed >= float(cue.duration)*0.72 else ""
 			"domain":
-				_title.text = "DOMAIN\nEXPANSION" if elapsed>=1250 else "DOMAIN" if elapsed>=600 else ""
+				if _player_key=="ugo" and _meta.has("ugo_duo_original"):
+					_title.text = "CIRCUITO\nDELLA FORTUNA" if elapsed>=1250 else "CIRCUITO" if elapsed>=600 else ""
+				else: _title.text = "DOMAIN\nEXPANSION" if elapsed>=1250 else "DOMAIN" if elapsed>=600 else ""
 			"dice": _badge.text = "DADO %d" % cue.get("face",0)
 			"coin": _badge.text = ("TESTA" if cue.heads else "CROCE") if cue.has("heads") else "ULTIMA PUNTATA · ?"
 			"slot":
@@ -331,11 +398,50 @@ func _draw_cues() -> void:
 				for n in cue.get("reels",[-1,-1,-1]): digits.append(str(n) if n>=0 else str(int(_now/47)%10))
 				_badge.text = "  ".join(digits)
 			"jackpot": _badge.text = "JACKPOT"
+	_sample_duo()
+	_sample_passive_fx()
+
+func _sample_passive_fx() -> void:
+	if _passive_fx == null or snapshot.is_empty(): return
+	var fx_events: Array = []
+	for cue in snapshot.cues:
+		var visual := ""
+		var passive_id := ""
+		if cue.get("passive") == "michele-il-terzo":
+			visual = "surge"; passive_id = "michele-il-terzo"
+		elif cue.kind == "founder":
+			visual = "ward"; passive_id = "michele-fondatore"
+		elif cue.kind == "regen":
+			visual = "siphon"; passive_id = "ugo-regen"
+		elif cue.kind == "jackpot":
+			visual = "growth"; passive_id = "ugo-jackpot"
+		if not visual.is_empty():
+			fx_events.append({
+				"id": cue.id,
+				"at": cue.at,
+				"duration": minf(900.0, float(cue.duration)),
+				"visual": visual,
+				"passive_id": passive_id,
+			})
+	_passive_fx.sample_events(fx_events, _now)
+
+func _sample_duo() -> void:
+	if _duo_presentation == null: return
+	_duo_presentation.visible = _player_key=="ugo"
+	if _player_key!="ugo": return
+	var pose: Dictionary = _duo_presentation.sample(snapshot,_now,fighters.player)
+	var busy: bool = _pose_cues.has("player") or _is_defeated("player")
+	if not busy:
+		if not pose.is_empty(): fighters.player.sample_action(pose.action,_now-float(pose.at),float(pose.duration))
+		elif _duo_pose_active: fighters.player.finish_sampled_action()
+	_duo_pose_active = not pose.is_empty() and not busy
 
 func _show_aura(index: int, opacity: float) -> void:
 	_aura.texture = _effect_textures.transformation_aura[index]
+	if _meta.has("michele_original"): _aura.offset = -Vector2(256,256)
 	_aura.scale = fighters.player.scale * 1.05
-	_aura.position = _homes.player + Vector2(0,-78)*fighters.player.scale
+	var units: float = float(_meta.get("michele_original",{}).get("coordinate_scale",1.0)) if _player_key.begins_with("michele") else 1.0
+	_aura.position = _homes.player + Vector2(0,-78)*units*fighters.player.scale
 	_aura.modulate.a = opacity
 	_aura.show()
 

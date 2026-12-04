@@ -2,6 +2,7 @@
 
 import React, { useEffect, useRef } from 'react';
 import { ugoBanknotePose, ugoGlobalJackpot, ugoMoneyBudget } from '../lib/ugo-fx';
+import {DUO_ART,drawDuoAtlas} from '../lib/duo-art';
 
 type Phase = 'normal' | 'domain' | 'jackpot' | 'rest';
 const TAU = Math.PI * 2;
@@ -44,60 +45,23 @@ function cosmeticCanvas(canvas: HTMLCanvasElement, getTime: () => number, paint:
   return () => { disposed = true; stop(); onRunning?.(false); ro.disconnect(); io.disconnect(); document.removeEventListener('visibilitychange', sync); media.removeEventListener('change', sync); asset?.removeEventListener('load', sync); };
 }
 
-function drawAura(ctx: CanvasRenderingContext2D, w: number, h: number, time: number, jackpot: boolean) {
-  const t = time / 1000, cx = w * .5, cy = h * .55, rx = w * .34, ry = h * .37;
-  const glow = ctx.createRadialGradient(cx, cy, rx * .3, cx, cy, h * .55);
-  glow.addColorStop(0, jackpot ? '#bdff8b66' : '#62ff9d45'); glow.addColorStop(.45, '#12e87538'); glow.addColorStop(1, '#02ae5500');
-  ctx.fillStyle = glow; ctx.fillRect(0, 0, w, h);
-  ctx.save(); ctx.globalCompositeOperation = 'lighter';
-  // Rising plasma ribbons: broad emerald body, thin hot cores and independently curling tips.
-  for (const side of [-1, 1]) for (let n = 0; n < 13; n++) {
-    const drift = Math.sin(t * 1.4 + n * 2.7), bend = Math.sin(t * 2.3 + n * 1.8);
-    const x = cx + side * rx * (.7 + n % 5 * .085), bottom = cy + ry * (.82 - n % 3 * .09);
-    const tip = cy - ry * (.65 + (Math.sin(t * .8 + n * 3.1) + 1) * .26);
-    const flare = side * (18 + n % 4 * 9 + drift * 12);
-    const energy = ctx.createLinearGradient(0, bottom, 0, tip);
-    energy.addColorStop(0, '#08a64c00'); energy.addColorStop(.3, '#11d97645'); energy.addColorStop(.68, n % 3 ? '#5effa36e' : '#c0ff9eaa'); energy.addColorStop(1, '#b7ffa600');
-    for (let layer = 0; layer < 3; layer++) {
-      ctx.beginPath(); ctx.moveTo(x, bottom);
-      ctx.bezierCurveTo(x + flare * .4, bottom - ry * .35, x - flare * .55, cy + bend * 14, x + flare, cy - ry * .22);
-      ctx.bezierCurveTo(x + flare * 1.35, cy - ry * .6, x + flare * .35 + bend * 12, tip + 23, x + flare * .7, tip);
-      ctx.strokeStyle = layer === 2 ? '#caffc03b' : energy;
-      ctx.lineWidth = layer === 0 ? 13 + n % 4 * 2 : layer === 1 ? 4 : .8;
-      ctx.stroke();
-    }
-  }
-  for (let n = 0; n < 32; n++) {
-    const p = (n / 32 + t * (.11 + n % 3 * .018)) % 1;
-    const x = cx + Math.sin(n * 17.13 + p * 2) * rx * (1.04 + n % 3 * .1);
-    const y = cy + ry - p * ry * 2.4;
-    ctx.globalAlpha = Math.sin(p * Math.PI) * .8;
-    ctx.strokeStyle = n % 4 === 0 ? '#e4ffb5' : '#51ff95'; ctx.lineWidth = n % 4 === 0 ? 2 : 1;
-    ctx.beginPath(); ctx.moveTo(x, y); ctx.bezierCurveTo(x - 9, y - 12, x + 12, y - 22, x + Math.sin(t + n) * 8, y - 40); ctx.stroke();
-    ctx.fillStyle = '#d4ffbd'; ctx.fillRect(x - 1, y - 4, 2, n % 3 + 2);
-  }
-  ctx.restore();
-}
-
+/** Legacy export name is retained for callers; the art itself is the original duo. */
 export function UgoHakariAura({ phase, over, getTime }: { phase: Phase; over: boolean; getTime: () => number }) {
-  const canvas = useRef<HTMLCanvasElement>(null), video = useRef<HTMLVideoElement>(null);
-  const live = useRef({ phase, getTime }); live.current = { phase, getTime };
-  const active = !over && (phase === 'domain' || phase === 'jackpot');
-  useEffect(() => {
-    if (!active || !canvas.current) return;
-    const clip = video.current;
-    let disposed = false;
-    const dispose = cosmeticCanvas(canvas.current, () => live.current.getTime(), (ctx, w, h, time) => drawAura(ctx, w, h, time, live.current.phase === 'jackpot'), moving => {
-      if (!clip) return;
-      if (moving) void clip.play().then(() => { if (disposed || document.hidden || matchMedia('(prefers-reduced-motion: reduce)').matches) clip.pause(); }).catch(() => undefined); else clip.pause();
-    });
-    return () => { disposed = true; dispose(); clip?.pause(); };
-  }, [active]);
-  if (!active) return null;
-  return <div className="rs-hakari-aura" data-phase={phase} aria-hidden="true">
-    <div className="rs-hakari-reference"><video ref={video} muted playsInline loop preload="auto" poster="/images/ugo-hakari-reference.png" src="/video/ugo-hakari-reference.mp4" /></div>
-    <canvas ref={canvas} className="rs-hakari-plasma" />
-  </div>;
+  const canvas=useRef<HTMLCanvasElement>(null),live=useRef({phase,getTime});live.current={phase,getTime};
+  const active=!over&&(phase==='domain'||phase==='jackpot');
+  useEffect(()=>{
+    if(!active||!canvas.current)return;
+    const assets=new EventTarget(),images=[new Image(),new Image()];
+    images.forEach((image,index)=>{image.onload=()=>assets.dispatchEvent(new Event('load'));image.src=DUO_ART.root+(index?'fx-aura-ice.png':'fx-aura-amber.png');});
+    const dispose=cosmeticCanvas(canvas.current,()=>live.current.getTime(),(ctx,w,h,time)=>{
+      ctx.save();ctx.globalAlpha=live.current.phase==='jackpot'?.78:.5;
+      images.forEach((image,index)=>drawDuoAtlas(ctx,image,Math.floor((time%(index?3700:3200))/(index?3700:3200)*24),w*(index?.65:.35),h*.53,Math.min(w*.8,h*.95)));
+      ctx.restore();
+    },undefined,assets);
+    return()=>{dispose();images.forEach(image=>image.onload=null);};
+  },[active]);
+  if(!active)return null;
+  return <div className="rs-hakari-aura" data-phase={phase} aria-hidden="true"><canvas ref={canvas} className="rs-hakari-plasma" /></div>;
 }
 
 export function UgoJackpotAtmosphere({ phase, over, getTime }: { phase: Phase; over: boolean; getTime: () => number }) {

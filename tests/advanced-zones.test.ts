@@ -9,15 +9,16 @@ import { DEFAULT_SAVE } from '../lib/types';
 import { balanceReport, equippedPlayer, LOADOUTS, matchup } from '../scripts/balance-report';
 
 const cases = [
-  ['lungomare', 12, 'Stepan Il Parthenopeo', 2500, [800, 1200]],
-  ['trono', 16, 'Pinguino (Posa Akainu)', 5000, [1800, 2400]],
+  ['lungomare', 12, 'Stepan Il Parthenopeo', 1400, [650, 850], 2.5],
+  ['trono', 16, 'Pinguino (Posa Akainu)', 1650, [1000, 1200], 3.0],
 ] as const;
 
-for (const [id, level, boss, hp, normalHp] of cases) {
-  test(`${id}: sblocco al confine e passaggio dalla zona precedente`, () => {
+for (const [id, level, boss, hp, normalHp, expectedMult] of cases) {
+  test(`${id}: sblocco al confine, ricompense differenziate e passaggio dalla zona precedente`, () => {
     const zone = ZONES.find(z => z.id === id);
     assert.ok(zone, `zona ${id} mancante`);
     assert.equal(zone.livelloMin, level);
+    assert.equal(zone.ffRewardMultiplier, expectedMult);
     assert.equal(resolveBattleZone(id, level - 1).allowed, false);
     assert.equal(resolveBattleZone(id, level).allowed, true);
     assert.ok(!availableZones(level - 1).includes(zone));

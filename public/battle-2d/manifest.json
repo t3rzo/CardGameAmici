@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "id": "dc63b03844a1e2ce",
-  "entry": "/battle-2d/dc63b03844a1e2ce/index.html",
+  "id": "ae535d3808cab509",
+  "entry": "/battle-2d/ae535d3808cab509/index.html",
   "files": {
     "index.apple-touch-icon.png": {
       "sha256": "01d4f63e525941e06ce74f5187dad030d20a8d52a07ce365ae4e94af97a3b1f5",
@@ -16,8 +16,8 @@
       "bytes": 7298
     },
     "index.html": {
-      "sha256": "2dc282d97d985e48c11b0436970e73f8180373944eff89dd048aab3d5e12116e",
-      "bytes": 3022
+      "sha256": "410be1d3dddb507099c095a66c19b97e601719b8cd09ef7770421eb05be0becd",
+      "bytes": 3023
     },
     "index.icon.png": {
       "sha256": "ad3c35ad0facf487c618204bd98db543034fc95224eadc7f08c7a9ff38d5b3b5",
@@ -28,8 +28,8 @@
       "bytes": 279815
     },
     "index.pck": {
-      "sha256": "10b6540b646514d71fb15a04f148a292adc809c09492a839082debd99f63cf7c",
-      "bytes": 8330260
+      "sha256": "93d0c2f09f5b90bebbdad8e12b342ea3ca6c7bbffe0c3dc8f56088bfcc7609b9",
+      "bytes": 23101916
     },
     "index.png": {
       "sha256": "3cb4495c0b98dfbe4b663cbf2b6836473572339beb66d902367893162a70be0e",
@@ -39,13 +39,21 @@
       "sha256": "fc74679e3b97f76878947fcd4fbe1268cbfa6188182a2e33bbc3f5dc9bfa57d0",
       "bytes": 39514754
     },
+    "packs/antonio.pck": {
+      "sha256": "029e7fdb3ac540c339f96c7a500c1777a34726618c04ca11d3453411c788a8e6",
+      "bytes": 6890648
+    },
     "packs/michele.pck": {
-      "sha256": "b5f67b5bcbb741ee0de0669e2ed8b8663c87182c8e4ace412da2e3f11b2b804b",
-      "bytes": 16223432
+      "sha256": "44ba549f074b440cc5c70c8c72aa5b965d134eae27cc447aadbfcc24b0a301c8",
+      "bytes": 18061072
+    },
+    "packs/michele_bruno.pck": {
+      "sha256": "69d1db069c3307b909b7896cd7a5794211cc45f0d7cda9a2c4b293e2d3146b07",
+      "bytes": 6396008
     },
     "packs/ugo.pck": {
-      "sha256": "f7e850f9ba989d8691d3869658fd495bbf73b95fd9521d1184f1d2d2ac8ec9e2",
-      "bytes": 39448984
+      "sha256": "953aa5e92bc650fc406a809f38945ce7ee556d8427eb5e3b328fe24bce36b17c",
+      "bytes": 21755440
     }
   }
 }

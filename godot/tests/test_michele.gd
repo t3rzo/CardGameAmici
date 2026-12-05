@@ -19,7 +19,7 @@ func run(tree: SceneTree) -> Array[String]:
 	s.nowMs = 2500
 	s.cues = [{"id":1,"kind":"transformation","side":"player","at":0,"duration":5000}]
 	if not scene.accept_packet(packet): failures.append("Charging snapshot must restore the elapsed five-second transformation")
-	if scene.fighters.player._kind != "transformation": failures.append("Charging must animate the awakening rather than reset to idle")
+	if scene.fighters.player._kind != "transformation": failures.append("Charging must animate hair growth rather than reset to idle")
 	if not scene._aura.visible: failures.append("Transformation needs the generated aura effect")
 	var held_texture = scene.fighters.player.sprite.texture
 	packet.revision += 1
@@ -33,11 +33,7 @@ func run(tree: SceneTree) -> Array[String]:
 	s.paused = false
 	s.cues = []
 	scene.accept_packet(packet)
-	if scene._meta.has("michele_original"):
-		if scene.fighters.player.sprite.texture.atlas != base_texture or scene.fighters.player.sprite.material == null: failures.append("Original awakening must preserve the approved body and activate its luminous material")
-	elif scene.fighters.player.sprite.texture.atlas == base_texture:
-		failures.append("Legacy transformation must select its powered atlas")
-	if scene.fighters.player._kind != "idle": failures.append("Completed host transformation must recover to idle")
+	if scene.fighters.player.sprite.texture.atlas != base_texture or scene.fighters.player._kind != "idle" or not scene.fighters.player.sprite.material is ShaderMaterial: failures.append("Risveglio must preserve the original idle with the powered material")
 	packet.revision += 1
 	s.cues = [{"id":2,"kind":"attack","side":"player","at":5000,"duration":350}]
 	s.nowMs = 5180

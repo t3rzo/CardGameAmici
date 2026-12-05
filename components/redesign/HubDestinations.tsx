@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState, useTransition, type CSSProperties } from 'react';
+import { useEffect, useRef, useState, useTransition, type CSSProperties, type PointerEvent } from 'react';
 import { Glyph } from './RisonanzaUI';
 import { CardAura } from './CardAura';
 import type { Portrait, RisonanzaProps } from './Risonanza';
@@ -112,26 +112,48 @@ export default function HubDestinations({
         ? 'Pronto ×1'
         : `${new Intl.NumberFormat('it-IT').format(fragments)} FF`;
 
-  const sectionDetails: Record<HubSectionId, { badge: string; detail: string }> = {
+  const sectionDetails: Record<HubSectionId, { kicker: string; badge: string; detail: string; cta?: string }> = {
     battle: {
+      kicker: 'Arena 2D · Turni solo passive',
       badge: `Lv. ${playerLevel}`,
-      detail: 'Entra in arena · Foresta e Sfide',
+      detail: 'Foresta, Città, Sfida del Giorno e Arena Fantasma',
+      cta: 'Entra in arena',
     },
     summon: {
+      kicker: 'Altare della Risonanza',
       badge: summonBadge,
-      detail: 'Evocazioni · Nuovi Amici',
+      detail: 'Evoca nuovi Amici · Pietà trasparente',
     },
     gallery: {
+      kicker: 'Archivio Illustrato',
       badge: `${catalogCount} Amici`,
-      detail: 'Esplora il catalogo completo',
+      detail: 'Esplora carte, passive e sinergie',
     },
     collection: {
+      kicker: 'La tua Compagnia',
       badge: `${ownedCount}/${catalogCount}`,
       detail: `${ownedCount} di ${catalogCount} Amici raccolti`,
     },
   };
 
   const miniOwned: Portrait[] = owned.slice(0, 3);
+
+  function handleCardMove(event: PointerEvent<HTMLButtonElement>) {
+    if (event.pointerType !== 'mouse') return;
+    const el = event.currentTarget;
+    const rect = el.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return;
+    const nx = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+    const ny = ((event.clientY - rect.top) / rect.height) * 2 - 1;
+    el.style.setProperty('--px', nx.toFixed(3));
+    el.style.setProperty('--py', ny.toFixed(3));
+  }
+
+  function handleCardLeave(event: PointerEvent<HTMLButtonElement>) {
+    const el = event.currentTarget;
+    el.style.setProperty('--px', '0');
+    el.style.setProperty('--py', '0');
+  }
 
   return (
     <section aria-labelledby="hub-heading" className="hub-lobby">
@@ -179,8 +201,11 @@ export default function HubDestinations({
               data-section={id}
               data-selected={entering === id || undefined}
               onClick={() => enter(id)}
+              onPointerMove={handleCardMove}
+              onPointerLeave={handleCardLeave}
             >
               <img className="hub-art" src={art} alt={alt} />
+              <span className={`hub-fx hub-fx-${id}`} aria-hidden="true" />
               <div className="hub-card-top">
                 <span className="hub-emblem">
                   <Glyph name={icon} size={18} />
@@ -190,9 +215,18 @@ export default function HubDestinations({
 
               <div className="hub-card-body">
                 <span className="hub-caption">
+                  <em className="hub-kicker">{info.kicker}</em>
                   <strong>{title}</strong>
                   <small>{info.detail}</small>
                 </span>
+
+                {info.cta && (
+                  <span className="hub-primary-cta" aria-hidden="true">
+                    <Glyph name="sword" size={16} />
+                    <span>{info.cta}</span>
+                    <Glyph name="arrow" size={16} />
+                  </span>
+                )}
 
                 {id === 'collection' && (
                   <div className="hub-collection-meta">

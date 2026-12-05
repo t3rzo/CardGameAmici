@@ -1,4 +1,4 @@
-/* Pannello iniziale AMICI — palette ossidiana, ambra fusa e avorio, zero overflow su desktop e mobile landscape */
+/* Pannello iniziale AMICI — vetrina carte a sfogliata rapida + caduta AMICI + THUD prolungato */
 
 .sp-root {
   --sp-bg: #07090f;
@@ -9,8 +9,9 @@
   --sp-gold: #f4be5e;
   --sp-gold-bright: #ffe2a3;
   --sp-ember: #d97e24;
-  --sp-line: rgba(244, 190, 94, 0.24);
-  --sp-line-soft: rgba(169, 180, 199, 0.2);
+  --sp-line: rgba(244, 190, 94, 0.28);
+  --sp-line-soft: rgba(169, 180, 199, 0.22);
+  --sp-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --sp-display: 'Unbounded', 'Orbitron', system-ui, sans-serif;
   --sp-body: 'Figtree', system-ui, sans-serif;
 
@@ -25,12 +26,12 @@
   isolation: isolate;
   user-select: none;
   -webkit-tap-highlight-color: transparent;
-  transition: opacity 0.24s cubic-bezier(0.22, 1, 0.36, 1), transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: opacity 0.26s var(--sp-ease-out), transform 0.26s var(--sp-ease-out);
 }
 
 .sp-root[data-exiting='true'] {
   opacity: 0;
-  transform: scale(1.02);
+  transform: scale(1.018);
   pointer-events: none;
 }
 
@@ -48,8 +49,8 @@
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  padding: max(18px, env(safe-area-inset-top)) max(24px, env(safe-area-inset-right))
-    max(18px, env(safe-area-inset-bottom)) max(24px, env(safe-area-inset-left));
+  padding: max(18px, env(safe-area-inset-top)) max(26px, env(safe-area-inset-right))
+    max(18px, env(safe-area-inset-bottom)) max(26px, env(safe-area-inset-left));
   will-change: transform;
 }
 
@@ -80,8 +81,8 @@
   position: absolute;
   inset: 0;
   background:
-    radial-gradient(ellipse 68% 58% at 50% 44%, rgba(217, 126, 36, 0.14) 0%, rgba(7, 9, 15, 0.56) 56%, rgba(7, 9, 15, 0.96) 100%),
-    linear-gradient(180deg, rgba(7, 9, 15, 0.86) 0%, rgba(7, 9, 15, 0.28) 38%, rgba(7, 9, 15, 0.92) 100%);
+    radial-gradient(ellipse 68% 58% at 50% 44%, rgba(217, 126, 36, 0.16) 0%, rgba(7, 9, 15, 0.54) 56%, rgba(7, 9, 15, 0.96) 100%),
+    linear-gradient(180deg, rgba(7, 9, 15, 0.86) 0%, rgba(7, 9, 15, 0.26) 38%, rgba(7, 9, 15, 0.92) 100%);
 }
 
 /* Barra superiore: teaser Arena 2D / Sfida del Giorno + controlli Audio e Replay Intro */
@@ -89,7 +90,7 @@
   position: relative;
   z-index: 4;
   width: 100%;
-  max-width: 1120px;
+  max-width: min(1680px, 100%);
   margin-inline: auto;
   display: flex;
   align-items: center;
@@ -97,7 +98,7 @@
   gap: 12px;
   opacity: 0;
   transform: translate3d(0, -10px, 0);
-  animation: sp-reveal-up 0.44s cubic-bezier(0.22, 1, 0.36, 1) 0.52s forwards;
+  animation: sp-reveal-up 0.42s var(--sp-ease-out) 0.48s forwards;
 }
 
 .sp-teaser-badge {
@@ -105,8 +106,8 @@
   align-items: center;
   gap: 10px;
   min-height: 44px;
-  max-width: min(100%, 460px);
-  padding: 8px 14px;
+  max-width: min(100%, 520px);
+  padding: 8px 15px;
   border-radius: 999px;
   border: 1px solid var(--sp-line-soft);
   background: var(--sp-surface);
@@ -175,7 +176,7 @@
   white-space: nowrap;
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
-  transition: transform 0.16s ease, border-color 0.18s ease, background-color 0.18s ease, color 0.18s ease;
+  transition: transform 0.16s var(--sp-ease-out), border-color 0.18s ease, background-color 0.18s ease, color 0.18s ease;
 }
 
 .sp-control-btn:hover {
@@ -185,7 +186,7 @@
 }
 
 .sp-control-btn:active {
-  transform: translateY(1px) scale(0.985);
+  transform: translateY(1px) scale(0.97);
 }
 
 .sp-control-btn:focus-visible {
@@ -194,8 +195,9 @@
 }
 
 .sp-control-btn[data-highlight='true'] {
-  border-color: rgba(244, 190, 94, 0.62);
+  border-color: rgba(244, 190, 94, 0.72);
   color: var(--sp-gold-bright);
+  animation: sp-audio-cue-pulse 2.2s ease-in-out infinite;
 }
 
 .sp-thud-tag {
@@ -204,51 +206,172 @@
   padding: 3px 6px;
   border-radius: 5px;
   background: rgba(244, 190, 94, 0.14);
-  border: 1px solid rgba(244, 190, 94, 0.32);
+  border: 1px solid rgba(244, 190, 94, 0.34);
   color: var(--sp-gold);
   font: 700 10px/1 'Share Tech Mono', monospace;
   letter-spacing: 0.08em;
 }
 
-/* Centro scenografico: emblema, titolo AMICI in caduta gravitazionale, shockwave e CTA PLAY */
+/* Centro scenografico: Vetrina Carte a mescolata rapida costante + AMICI + PLAY */
 .sp-stage {
   position: relative;
   z-index: 3;
   flex: 1;
   width: 100%;
-  max-width: 1120px;
+  max-width: min(1440px, 100%);
   margin-inline: auto;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   text-align: center;
-  gap: 20px;
-  padding-block: 10px;
+  gap: clamp(10px, 1.8vh, 22px);
+  padding-block: 4px;
 }
 
-/* Emblema reale con ritratto della serie */
-.sp-emblem {
+.sp-hero-column {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(10px, 1.6vh, 18px);
+  width: 100%;
+}
+
+/* Mescolata rapida e continua di carte grandi (nessuna pausa tra una carta e l'altra) */
+.sp-deck-showcase {
+  --sp-card-w: clamp(150px, min(14vw, 22.5vh), 230px);
+  --sp-card-h: calc(var(--sp-card-w) * 1.36);
+
   position: relative;
-  width: 68px;
-  height: 68px;
-  border-radius: 50%;
-  padding: 3px;
-  background: linear-gradient(145deg, rgba(244, 190, 94, 0.82), rgba(217, 126, 36, 0.28));
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.56);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: min(100%, calc(var(--sp-card-w) * 2.9));
+  height: calc(var(--sp-card-h) + 34px);
+  perspective: 1100px;
   opacity: 0;
-  transform: translate3d(0, 10px, 0) scale(0.92);
-  animation: sp-reveal-up 0.42s cubic-bezier(0.22, 1, 0.36, 1) 0.32s forwards;
+  transform: translate3d(0, 12px, 0) scale(0.96);
+  animation: sp-deck-enter 0.42s var(--sp-ease-out) 0.16s forwards;
 }
 
-.sp-emblem img {
+.sp-deck-fan {
+  position: relative;
+  width: var(--sp-card-w);
+  height: var(--sp-card-h);
+  transform-style: preserve-3d;
+}
+
+.sp-deck-card {
+  position: absolute;
+  inset: 0;
+  border-radius: 15px;
+  overflow: hidden;
+  background: #0d121d;
+  border: 2px solid color-mix(in srgb, var(--card-accent, #f4be5e) 82%, #fff 18%);
+  box-shadow:
+    0 18px 42px rgba(0, 0, 0, 0.72),
+    0 0 28px color-mix(in srgb, var(--card-accent, #f4be5e) 28%, transparent);
+  transform-origin: center 72%;
+  backface-visibility: hidden;
+  will-change: transform, opacity;
+  transition: transform 0.24s var(--sp-ease-out), opacity 0.22s var(--sp-ease-out);
+}
+
+.sp-deck-card img {
   display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: center 22%;
+  object-position: center 18%;
+}
+
+.sp-deck-card-gloss {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(155deg, rgba(255, 255, 255, 0.18) 0%, transparent 40%, rgba(7, 9, 15, 0.88) 100%);
+  pointer-events: none;
+}
+
+.sp-deck-card-name {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border-radius: 9px;
+  background: rgba(7, 9, 15, 0.84);
+  border: 1px solid color-mix(in srgb, var(--card-accent, #f4be5e) 46%, transparent);
+  color: var(--sp-ink);
+  font: 700 12.5px/1.2 var(--sp-body);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-align: center;
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+
+.sp-deck-card-dot {
+  flex: none;
+  width: 7px;
+  height: 7px;
   border-radius: 50%;
-  border: 2px solid var(--sp-bg);
+  background: var(--card-accent, #f4be5e);
+  box-shadow: 0 0 8px var(--card-accent, #f4be5e);
+}
+
+/* Ventaglio di 4 carte grandi pronte al lancio continuo */
+.sp-deck-card[data-slot='3'] {
+  z-index: 1;
+  opacity: 0.46;
+  transform: translate3d(58px, 12px, -42px) rotateZ(12deg) scale(0.86);
+}
+
+.sp-deck-card[data-slot='2'] {
+  z-index: 2;
+  opacity: 0.72;
+  transform: translate3d(-54px, 9px, -28px) rotateZ(-11deg) scale(0.91);
+}
+
+.sp-deck-card[data-slot='1'] {
+  z-index: 3;
+  opacity: 0.9;
+  transform: translate3d(26px, 4px, -14px) rotateZ(5deg) scale(0.955);
+}
+
+.sp-deck-card[data-slot='0'] {
+  z-index: 4;
+  opacity: 1;
+  transform: translate3d(0, 0, 0) rotateZ(0deg) scale(1);
+}
+
+/* Carte in uscita sovrapposte: frustata alternata destra/sinistra + dissolvenza fluida (460ms) */
+.sp-deck-card[data-role='flying'] {
+  z-index: 7;
+  pointer-events: none;
+}
+
+.sp-deck-card[data-role='flying'][data-dir='right'] {
+  animation: sp-shuffle-fly-right 0.46s var(--sp-ease-out) forwards;
+}
+
+.sp-deck-card[data-role='flying'][data-dir='left'] {
+  animation: sp-shuffle-fly-left 0.46s var(--sp-ease-out) forwards;
+}
+
+.sp-deck-counter {
+  margin-top: 16px;
+  font: 600 11.5px/1 'Share Tech Mono', monospace;
+  letter-spacing: 0.08em;
+  color: var(--sp-muted);
+  text-transform: uppercase;
+  font-variant-numeric: tabular-nums;
 }
 
 /* Blocco titolo AMICI + pavimento d'impatto */
@@ -259,7 +382,7 @@
   align-items: center;
   justify-content: center;
   width: 100%;
-  padding-bottom: 16px;
+  padding-bottom: 12px;
 }
 
 .sp-title {
@@ -268,7 +391,7 @@
   margin: 0;
   font-family: var(--sp-display);
   font-weight: 800;
-  font-size: clamp(64px, 13.8vw, 158px);
+  font-size: clamp(64px, 12.2vw, 168px);
   line-height: 0.94;
   letter-spacing: -0.04em;
   color: #fff6e0;
@@ -284,56 +407,56 @@
     drop-shadow(0 0 32px rgba(244, 190, 94, 0.28));
   transform-origin: center bottom;
   will-change: transform, opacity;
-  animation: sp-gravity-slam 0.62s linear forwards;
+  animation: sp-gravity-slam 0.68s linear forwards;
 }
 
-/* Linea d'impatto, onda d'urto e bagliore ambrato sul pavimento */
+/* Linea d'impatto, onda d'urto e bagliore ambrato sul pavimento (sincronizzati a 280ms) */
 .sp-floor-line {
   position: relative;
   z-index: 2;
-  width: min(560px, 78vw);
+  width: min(580px, 78vw);
   height: 2px;
-  margin-top: 12px;
-  background: linear-gradient(90deg, transparent 0%, rgba(244, 190, 94, 0.85) 50%, transparent 100%);
+  margin-top: 10px;
+  background: linear-gradient(90deg, transparent 0%, rgba(244, 190, 94, 0.88) 50%, transparent 100%);
   transform-origin: center;
   opacity: 0;
   transform: scaleX(0.12);
-  animation: sp-floor-line-in 0.56s cubic-bezier(0.22, 1, 0.36, 1) 0.25s forwards;
+  animation: sp-floor-line-in 0.62s var(--sp-ease-out) 0.27s forwards;
 }
 
 .sp-floor-glow {
   position: absolute;
   left: 50%;
-  bottom: 4px;
-  width: min(640px, 86vw);
-  height: 76px;
+  bottom: 2px;
+  width: min(680px, 86vw);
+  height: 82px;
   transform: translate3d(-50%, 0, 0) scale(0.35);
   border-radius: 50%;
-  background: radial-gradient(ellipse at center, rgba(244, 190, 94, 0.58) 0%, rgba(217, 126, 36, 0.22) 45%, transparent 72%);
+  background: radial-gradient(ellipse at center, rgba(244, 190, 94, 0.62) 0%, rgba(217, 126, 36, 0.24) 45%, transparent 72%);
   pointer-events: none;
   opacity: 0;
-  animation: sp-amber-flash 0.72s cubic-bezier(0.16, 1, 0.3, 1) 0.25s forwards;
+  animation: sp-amber-flash 0.85s cubic-bezier(0.16, 1, 0.3, 1) 0.27s forwards;
 }
 
 .sp-shockwave {
   position: absolute;
   left: 50%;
-  bottom: 10px;
-  width: min(580px, 80vw);
-  height: 54px;
+  bottom: 8px;
+  width: min(600px, 80vw);
+  height: 56px;
   border-radius: 50%;
-  border: 2px solid rgba(244, 190, 94, 0.78);
+  border: 2px solid rgba(244, 190, 94, 0.82);
   pointer-events: none;
   opacity: 0;
   transform: translate3d(-50%, 0, 0) scale(0.18);
-  animation: sp-shockwave-burst 0.66s cubic-bezier(0.12, 0.8, 0.2, 1) 0.25s forwards;
+  animation: sp-shockwave-burst 0.72s cubic-bezier(0.12, 0.8, 0.2, 1) 0.27s forwards;
 }
 
-/* Particelle di polvere/scintille ambrate all'impatto (16 particelle, solo transform + opacity) */
+/* 16 particelle di polvere/scintille ambrate all'impatto (solo transform + opacity) */
 .sp-sparks {
   position: absolute;
   left: 50%;
-  bottom: 16px;
+  bottom: 14px;
   width: 0;
   height: 0;
   pointer-events: none;
@@ -349,19 +472,19 @@
   box-shadow: 0 0 8px rgba(244, 190, 94, 0.85);
   opacity: 0;
   transform: translate3d(0, 0, 0) scale(0.4);
-  animation: sp-spark-fly var(--dur, 0.68s) cubic-bezier(0.15, 0.82, 0.25, 1) var(--delay, 0.25s) forwards;
+  animation: sp-spark-fly var(--dur, 0.72s) cubic-bezier(0.15, 0.82, 0.25, 1) var(--delay, 0.27s) forwards;
 }
 
 .sp-subtitle {
   margin: 0;
-  font-size: clamp(14px, 1.75vw, 17px);
+  font-size: clamp(14px, 1.5vw, 18px);
   line-height: 1.4;
   color: #c5cedf;
   max-width: 52ch;
   text-wrap: balance;
   opacity: 0;
   transform: translate3d(0, 12px, 0);
-  animation: sp-reveal-up 0.42s cubic-bezier(0.22, 1, 0.36, 1) 0.34s forwards;
+  animation: sp-reveal-up 0.42s var(--sp-ease-out) 0.36s forwards;
 }
 
 /* Pulsante PLAY primario + cue italiano */
@@ -369,10 +492,10 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   opacity: 0;
-  transform: translate3d(0, 16px, 0);
-  animation: sp-reveal-up 0.46s cubic-bezier(0.22, 1, 0.36, 1) 0.38s forwards;
+  transform: translate3d(0, 14px, 0);
+  animation: sp-reveal-up 0.46s var(--sp-ease-out) 0.4s forwards;
 }
 
 .sp-play-btn {
@@ -381,20 +504,20 @@
   align-items: center;
   justify-content: center;
   gap: 16px;
-  min-width: 248px;
+  min-width: 260px;
   min-height: 64px;
-  padding: 14px 34px;
+  padding: 14px 36px;
   border-radius: 14px;
-  border: 1px solid rgba(255, 232, 179, 0.82);
+  border: 1px solid rgba(255, 232, 179, 0.84);
   background: linear-gradient(135deg, #ffe2a0 0%, #f4be5e 52%, #d98722 100%);
   color: #15110a;
   cursor: pointer;
   overflow: hidden;
   box-shadow:
     0 14px 34px rgba(0, 0, 0, 0.56),
-    0 0 36px rgba(244, 190, 94, 0.24),
+    0 0 38px rgba(244, 190, 94, 0.26),
     inset 0 1px 0 rgba(255, 255, 255, 0.72);
-  transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease, filter 0.18s ease;
+  transition: transform 0.16s var(--sp-ease-out), box-shadow 0.2s ease, filter 0.18s ease;
 }
 
 .sp-play-btn::after {
@@ -421,7 +544,7 @@
 }
 
 .sp-play-btn:active {
-  transform: translateY(1px) scale(0.985);
+  transform: translateY(1px) scale(0.97);
 }
 
 .sp-play-btn:focus-visible {
@@ -457,7 +580,7 @@
   height: 34px;
   border-radius: 10px;
   background: rgba(21, 17, 10, 0.14);
-  transition: transform 0.18s ease;
+  transition: transform 0.18s var(--sp-ease-out);
 }
 
 .sp-play-btn:hover .sp-play-icon {
@@ -469,7 +592,7 @@
   position: relative;
   z-index: 4;
   width: 100%;
-  max-width: 1120px;
+  max-width: min(1680px, 100%);
   margin-inline: auto;
   display: flex;
   align-items: center;
@@ -477,7 +600,7 @@
   gap: 16px;
   opacity: 0;
   transform: translate3d(0, 12px, 0);
-  animation: sp-reveal-up 0.46s cubic-bezier(0.22, 1, 0.36, 1) 0.48s forwards;
+  animation: sp-reveal-up 0.44s var(--sp-ease-out) 0.48s forwards;
 }
 
 .sp-save-strip {
@@ -529,11 +652,11 @@
   white-space: nowrap;
 }
 
-/* Keyframes: caduta gravitazionale + squash/overshoot + shockwave + scintille */
+/* Keyframes: caduta gravitazionale + squash/overshoot + sfogliata carte + shockwave + scintille */
 @keyframes sp-gravity-slam {
   0% {
     opacity: 0;
-    transform: translate3d(0, -140%, 0) scale(0.92, 1.16);
+    transform: translate3d(0, -145%, 0) scale(0.92, 1.16);
     animation-timing-function: cubic-bezier(0.55, 0.03, 0.92, 0.35);
   }
   12% {
@@ -561,6 +684,47 @@
   }
 }
 
+@keyframes sp-deck-enter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0) scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes sp-shuffle-fly-right {
+  0% {
+    opacity: 1;
+    transform: translate3d(0, 0, 12px) rotateY(0deg) rotateZ(0deg) scale(1);
+  }
+  34% {
+    opacity: 0.92;
+    transform: translate3d(68px, -14px, 32px) rotateY(-24deg) rotateZ(11deg) scale(1.025);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(156px, -22px, 42px) rotateY(-50deg) rotateZ(21deg) scale(0.91);
+  }
+}
+
+@keyframes sp-shuffle-fly-left {
+  0% {
+    opacity: 1;
+    transform: translate3d(0, 0, 12px) rotateY(0deg) rotateZ(0deg) scale(1);
+  }
+  34% {
+    opacity: 0.92;
+    transform: translate3d(-68px, -14px, 32px) rotateY(24deg) rotateZ(-11deg) scale(1.025);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(-156px, -22px, 42px) rotateY(50deg) rotateZ(-21deg) scale(0.91);
+  }
+}
+
 @keyframes sp-floor-line-in {
   0% {
     opacity: 0;
@@ -582,7 +746,7 @@
     transform: translate3d(-50%, 0, 0) scale(0.35);
   }
   18% {
-    opacity: 0.9;
+    opacity: 0.92;
     transform: translate3d(-50%, 0, 0) scale(1.05);
   }
   100% {
@@ -627,7 +791,17 @@
   }
 }
 
-/* Mobile landscape compatto (844x390 e 667x375): tutto visibile in un solo schermo, zero scroll */
+@keyframes sp-audio-cue-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(244, 190, 94, 0.28);
+  }
+  50% {
+    box-shadow: 0 0 0 6px rgba(244, 190, 94, 0);
+  }
+}
+
+/* Mobile landscape compatto (844x390 e 667x375): vetrina carte a sinistra + AMICI & PLAY a destra, zero scroll */
 @media (max-height: 460px) {
   .sp-camera-pivot {
     padding: max(10px, env(safe-area-inset-top)) max(18px, env(safe-area-inset-right))
@@ -642,7 +816,7 @@
     min-height: 44px;
     padding: 6px 12px;
     font-size: 12px;
-    max-width: 52vw;
+    max-width: 50vw;
   }
 
   .sp-control-btn {
@@ -652,33 +826,65 @@
   }
 
   .sp-stage {
-    gap: 8px;
-    padding-block: 2px;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    justify-content: center;
+    gap: clamp(18px, 3.8vw, 44px);
+    max-width: 820px;
+    padding-block: 0;
   }
 
-  .sp-emblem {
-    display: none;
+  .sp-deck-showcase {
+    --sp-card-w: 136px;
+    --sp-card-h: 184px;
+    width: 248px;
+    height: 214px;
+  }
+
+  .sp-deck-card-name {
+    left: 6px;
+    right: 6px;
+    bottom: 6px;
+    padding: 4px 7px;
+    font-size: 11px;
+  }
+
+  .sp-deck-card[data-slot='3'] {
+    transform: translate3d(40px, 8px, -36px) rotateZ(11deg) scale(0.86);
+  }
+
+  .sp-deck-card[data-slot='2'] {
+    transform: translate3d(-38px, 6px, -24px) rotateZ(-10deg) scale(0.9);
+  }
+
+  .sp-deck-card[data-slot='1'] {
+    transform: translate3d(18px, 3px, -12px) rotateZ(5deg) scale(0.95);
+  }
+
+  .sp-hero-column {
+    gap: 8px;
   }
 
   .sp-title-arena {
-    padding-bottom: 6px;
+    padding-bottom: 4px;
   }
 
   .sp-title {
-    font-size: clamp(50px, 10.5vw, 84px);
+    font-size: clamp(48px, 9.6vw, 80px);
   }
 
   .sp-floor-line {
     margin-top: 6px;
-    width: min(380px, 64vw);
+    width: min(320px, 46vw);
   }
 
   .sp-subtitle {
-    font-size: 13px;
+    font-size: 12.5px;
   }
 
   .sp-play-btn {
-    min-width: 216px;
+    min-width: 214px;
     min-height: 50px;
     padding: 9px 24px;
     gap: 12px;
@@ -728,6 +934,11 @@
     justify-content: center;
   }
 
+  .sp-deck-showcase {
+    --sp-card-w: 84px;
+    --sp-card-h: 118px;
+  }
+
   .sp-footer {
     flex-direction: column;
     align-items: center;
@@ -747,6 +958,13 @@
     display: none;
   }
 
+  .sp-deck-showcase {
+    --sp-card-w: 118px;
+    --sp-card-h: 160px;
+    width: 214px;
+    height: 188px;
+  }
+
   .sp-identity-note {
     display: none;
   }
@@ -756,27 +974,33 @@
   }
 }
 
-/* Accessibilità: prefers-reduced-motion disattiva caduta, shake e particelle e mostra subito tutto */
+/* Accessibilità: prefers-reduced-motion disattiva caduta, shake, sfogliata rapida e particelle */
 @media (prefers-reduced-motion: reduce) {
   .sp-root,
   .sp-backdrop-art,
   .sp-control-btn,
   .sp-play-btn,
   .sp-play-btn::after,
-  .sp-play-icon {
+  .sp-play-icon,
+  .sp-deck-card {
     transition: none !important;
   }
 
   .sp-title,
-  .sp-emblem,
+  .sp-deck-showcase,
   .sp-subtitle,
   .sp-cta-wrap,
   .sp-topbar,
   .sp-footer,
-  .sp-floor-line {
+  .sp-floor-line,
+  .sp-control-btn[data-highlight='true'] {
     animation: none !important;
     opacity: 1 !important;
     transform: none !important;
+  }
+
+  .sp-deck-card[data-role='flying'] {
+    display: none !important;
   }
 
   .sp-floor-glow {

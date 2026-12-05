@@ -3,7 +3,7 @@
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import GodotBattleView from './GodotBattleView';
-import { GODOT_ACTION_MS, godotAttackContact, godotResultDelay, PauseReasons, recordGodotOutcome, selectGodotSnapshot, supportsGodotBattle, type LiveCue, type LiveBattleInput } from '@/lib/godot-battle';
+import { GODOT_ACTION_MS, godotAttackContact, godotResultDelay, PauseReasons, recordGodotOutcome, selectGodotSnapshot, supportsGodotBattle, type LiveAttackPassive, type LiveCue, type LiveBattleInput } from '@/lib/godot-battle';
 import { BattleTimeline } from '@/lib/battle-timeline';
 import { createUgoPassives, ugoStats, ugoCritChance, beginUgoTurn, rollUgoDie, recordUgoHit, recoverUgoDamage, useUltima, canAutoUltimaFinisher, markUgoAction, ugoPhase, ugoTurns, isUgoDomain, isUgoJackpot, isUgoRest } from '@/lib/game/ugo-cesarini-passives';
 import { createUgoAudio } from '@/lib/ugo-audio';
@@ -586,7 +586,7 @@ function Fight({
     if (hudModalOpen && dialog && !dialog.open) dialog.showModal();
     else if (!hudModalOpen && dialog?.open) dialog.close();
   }, [hudModalOpen]);
-  function emitLive(kind:'attack'|'skill'|'impact'|'transformation'|'founder',side:'player'|'enemy',duration=350,passive?:'michele-il-terzo') {
+  function emitLive(kind:'attack'|'skill'|'impact'|'transformation'|'founder'|'canine-entry',side:'player'|'enemy',duration=350,passive?:LiveAttackPassive) {
     if (!ugoClock.current || b.current.over) return;
     liveCues.current.push({id:++seq.current,kind,side,at:ugoClock.current.now(),duration,...(passive?{passive}:{})});
     if(liveCues.current.length>24)liveCues.current.shift();
@@ -604,6 +604,7 @@ function Fight({
     return selectGodotSnapshot({
       scene:{zoneId:zone.id,isBoss:rewards.isBoss},
       playerForm:state.passives?.form??'base',
+      canineActive:state.antonio?.reinforcements==='active',
       player:{name:state.activeName,hp:state.playerHp,maxHp:state.activePlayer.health,attack:stats.attack,defense:shieldDefense(stats.defense,state.shield),speed:stats.speed},
       enemy:{name:curEnemy.nome,hp:state.enemyHp,maxHp:curEnemy.stats.health,attack:curEnemy.stats.attack,defense:curEnemy.stats.defense,speed:curEnemy.stats.speed},
       phase:state.ugo?ugoPhase(state.ugo):'normal',turn:state.ugo?.turn??0,luck:state.ugo?.luck??0,
@@ -694,18 +695,25 @@ function Fight({
     b.current.antonio = activation.state;
     b.current.transforming = true;
     b.current.playerTurn = false;
-    combatAudio.current?.stop();
-    combatAudio.current?.play('canine');
-    addLog('Rinforzi canini! Il combattimento è in pausa per 3 secondi.');
-    later(() => {
+    const start = () => {
       if (b.current.over || !b.current.transforming) return;
-      b.current.antonio = completeCanineActivation(b.current.antonio);
-      b.current.transforming = false;
-      recordPassiveImpact('Rinforzi canini', {});
-      addLog('Rinforzi attivi: ATK +30% per due tuoi turni, due azioni nel primo. Il prossimo colpo applica sanguinamento.');
-      resume();
-      render();
-    }, CANINE_TRANSFORMATION_MS, 'transform');
+      if (liveActiveRef.current) emitLive('canine-entry','player',CANINE_TRANSFORMATION_MS);
+      combatAudio.current?.stop();
+      combatAudio.current?.play('canine');
+      addLog('Rinforzi canini! Il combattimento è in pausa per 3 secondi.');
+      later(() => {
+        if (b.current.over || !b.current.transforming) return;
+        b.current.antonio = completeCanineActivation(b.current.antonio);
+        b.current.transforming = false;
+        recordPassiveImpact('Rinforzi canini', {});
+        addLog('Rinforzi attivi: ATK +30% per due tuoi turni, due azioni nel primo. Il prossimo colpo applica sanguinamento.');
+        resume();
+        render();
+      }, CANINE_TRANSFORMATION_MS, 'transform');
+    };
+    // Give the triggering impact time to appear before the Arena 2D entrance.
+    if (liveActiveRef.current) later(start, liveImpactDelay() + 120);
+    else start();
     return true;
   }
 
@@ -1531,11 +1539,12 @@ function Fight({
       queuePassivePop('surge', `${cb.source} · +CRIT`);
     }
 
+    const canineAttack = b.current.antonio?.reinforcements === 'active';
     const hitResult = calcDamage(myStats.attack, preDamage.effectiveDef, Math.random, b.current.guaranteedCrit, preDamage.critChance);
     if(b.current.antonio){feedback('popolano',`Popolano di Casoria · ATK +${15*(b.current.antonio.skillStep+1)}%`);b.current.antonio=consumePopolano(b.current.antonio);}
     const direct = resolveMicheleAttack(b.current.passives, hitResult.dmg);
     if (direct.empowered) recordPassiveImpact('Il Terzo', { bonusDamage: Math.max(0, direct.damage - hitResult.dmg) });
-    emitLive('attack','player',350,direct.empowered?'michele-il-terzo':undefined);
+    emitLive('attack','player',350,canineAttack?'rinforzi-canini':direct.empowered?'michele-il-terzo':undefined);
     b.current.passives = direct.state;
 
     const offensive = resolveOffensiveMultipliers({
@@ -1889,7 +1898,7 @@ function Fight({
         <BattleScenery zone={zone.id} isBoss={rewards.isBoss} />
         {b.current.ugo && !liveActive && <UgoFeverCanvas events={ugoEvents.current} phase={ugoPhase(b.current.ugo)} charge={b.current.ugo.charge} luck={b.current.ugo.luck} turns={ugoTurns(b.current.ugo)} turn={b.current.ugo.turn} getTime={() => ugoClock.current?.now() ?? 0} over={over} />}
         <div className="rs-arena-heading"><span className="rs-arena-rule"><Glyph name="sword" size={16} />Turno {b.current.turnCount}</span><div className="rs-turn-status" role="status" data-ready={ready}><span />{turnText}</div><span className="rs-arena-rule">{nextEnemyIntent.label}</span></div>
-        {!ghostMode && supportsGodotBattle(name,enemy.nome,zone.id)&&<GodotBattleView session={liveSession} getSnapshot={liveSnapshot} getNow={()=>ugoClock.current?.now()??0} stateVersion={renderVersion} onPauseChange={pauseLive} onActiveChange={active=>{liveActiveRef.current=active;setLiveActive(active);}} />}
+        {!ghostMode && supportsGodotBattle(name,enemy.nome,zone.id)&&<GodotBattleView session={liveSession} cardName={name} getSnapshot={liveSnapshot} getNow={()=>ugoClock.current?.now()??0} stateVersion={renderVersion} onPauseChange={pauseLive} onActiveChange={active=>{liveActiveRef.current=active;setLiveActive(active);}} />}
         <div className="rs-duel">
           <article className={`rs-fighter rs-fighter-player${shaking === 'player' ? ' is-hit' : ''}${shaking === 'enemy' ? ' is-attacking' : ''}`} data-confusion={popups.some(p => p.side === 'player' && p.tone === 'confusion')} data-healing={popups.some(p => p.side === 'player' && p.tone === 'heal')}>
             {b.current.ugo && <UgoHakariAura phase={ugoPresentationPhase} over={over} getTime={() => ugoClock.current?.now() ?? 0} />}

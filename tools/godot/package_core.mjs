@@ -21,12 +21,16 @@ export async function packageWeb(source,destination){
     if(error?.code!=='ENOENT')throw error;
   }
   const files={};
-  let html='';
+  const canonicalText=new Map();
   for(const name of names){
     const srcPath=join(source,...name.split('/'));
     if(!(await lstat(srcPath)).isFile())throw new Error('Runtime must contain regular files only');
     let bytes=await readFile(srcPath);
-    if(name==='index.html'){html=bytes.toString('utf8').trimEnd()+'\n';bytes=Buffer.from(html);}
+    if(name.endsWith('.html')||name.endsWith('.js')){
+      let text=bytes.toString('utf8').replace(/\r\n?/g,'\n');
+      if(name==='index.html')text=text.trimEnd()+'\n';
+      bytes=Buffer.from(text);canonicalText.set(name,bytes);
+    }
     files[name]={sha256:digest(bytes),bytes:bytes.length};
   }
   const id=digest(JSON.stringify(files)).slice(0,16);
@@ -35,7 +39,7 @@ export async function packageWeb(source,destination){
   for(const name of names){
     const dstPath=join(destination,id,...name.split('/'));
     await mkdir(dirname(dstPath),{recursive:true});
-    if(name==='index.html')await writeFile(dstPath,html);
+    if(canonicalText.has(name))await writeFile(dstPath,canonicalText.get(name));
     else await copyFile(join(source,...name.split('/')),dstPath);
   }
   await writeFile(join(destination,'manifest.json'),JSON.stringify(manifest,null,2)+'\n');

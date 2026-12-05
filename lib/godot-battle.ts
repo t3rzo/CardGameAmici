@@ -1,12 +1,14 @@
 import type { UgoVisualEvent } from './ugo-fx';
 
+export type LiveAttackPassive = 'michele-il-terzo'|'rinforzi-canini';
 export type LiveCue = UgoVisualEvent & { side?: 'player'|'enemy' } | {
-  id:number; kind:'attack'|'skill'|'impact'|'transformation'|'founder'; at:number; duration:number; side:'player'|'enemy'; passive?:'michele-il-terzo';
+  id:number; kind:'attack'|'skill'|'impact'|'transformation'|'founder'|'canine-entry'; at:number; duration:number; side:'player'|'enemy'; passive?:LiveAttackPassive;
 };
 export interface LiveFighter { name:string; hp:number; maxHp:number; attack:number; defense:number; speed:number }
 export interface LiveBattleScene { zoneId:string; isBoss:boolean }
 export interface LiveBattleInput {
   playerForm?:'base'|'charging'|'ssj3';
+  canineActive?:boolean;
   scene?:LiveBattleScene;
   player:LiveFighter; enemy:LiveFighter; phase:'normal'|'domain'|'jackpot'|'rest';
   turn:number; luck:number; skill:{name:string;cooldown:number}; paused:boolean;
@@ -17,9 +19,9 @@ export interface DisplayCue {
   face?:number;heads?:boolean;reels?:number[];
   result?:'miss'|'pair'|'jackpot';heal?:number;atkGain?:number;luckGain?:number;
   opened?:boolean;failedOpening?:boolean;blocked?:boolean;
-  passive?:'michele-il-terzo';
+  passive?:LiveAttackPassive;
 }
-export interface LiveBattleSnapshot extends Omit<LiveBattleInput,'cues'|'scene'> { scene:LiveBattleScene; nowMs:number; cues:DisplayCue[] }
+export interface LiveBattleSnapshot extends Omit<LiveBattleInput,'cues'|'scene'> { scene:LiveBattleScene; nowMs:number; cues:DisplayCue[]; reducedEffects?:boolean }
 export interface GodotPacket { protocol:1;session:string;revision:number;type:'snapshot';snapshot:LiveBattleSnapshot }
 
 export function recordGodotOutcome(current:LiveBattleInput['outcome'],settled:boolean|'fled'):LiveBattleInput['outcome'] {
@@ -27,14 +29,16 @@ export function recordGodotOutcome(current:LiveBattleInput['outcome'],settled:bo
 }
 
 export function supportsGodotBattle(cardName:string,enemyName:string,zoneId:string) {
-  return ['Ugo e Cesarini','Michele Castaldo'].includes(cardName)&&['Matteo Iazzetta','Mario Postongino'].includes(enemyName)&&['foresta','città'].includes(zoneId);
+  return ['Ugo e Cesarini','Michele Castaldo','Antonio Marino','Michele e Bruno'].includes(cardName)&&['Matteo Iazzetta','Mario Postongino'].includes(enemyName)&&['foresta','città'].includes(zoneId);
 }
 const fighter=(f:LiveFighter):LiveFighter=>({name:f.name,hp:Math.max(0,f.hp),maxHp:f.maxHp,attack:f.attack,defense:f.defense,speed:f.speed});
 export const GODOT_ACTION_MS=1600;
 const displayDuration=(cue:LiveCue)=>cue.kind==='attack'||cue.kind==='skill'?Math.max(cue.duration,GODOT_ACTION_MS):cue.kind==='impact'?Math.max(cue.duration,600):cue.duration;
 export function godotAttackContact(cue:Pick<DisplayCue,'at'|'duration'|'side'|'passive'>,playerName:string,form='base') {
-  const ranged=cue.side==='player'&&playerName==='Michele Castaldo'&&form==='ssj3'&&!cue.passive;
-  return cue.at+Math.round(Math.max(cue.duration,GODOT_ACTION_MS)*(ranged?0.80625:cue.passive?0.5:0.55));
+  const michele=cue.side==='player'&&playerName==='Michele Castaldo';
+  const third=michele&&cue.passive==='michele-il-terzo';
+  const ranged=michele&&form==='ssj3'&&!third;
+  return cue.at+Math.round(Math.max(cue.duration,GODOT_ACTION_MS)*(ranged?0.80625:third?0.5:0.55));
 }
 export function godotResultDelay(snapshot:Pick<LiveBattleSnapshot,'cues'|'nowMs'>,defeatMs:number) {
   const defeatAt=Math.max(snapshot.nowMs,...snapshot.cues.filter(c=>c.kind==='impact').map(c=>c.at+120));
@@ -43,7 +47,8 @@ export function godotResultDelay(snapshot:Pick<LiveBattleSnapshot,'cues'|'nowMs'
 /** Select only currently displayed data; never receive a save/store or calculate an outcome. */
 export function selectGodotSnapshot(input:LiveBattleInput,nowMs:number):LiveBattleSnapshot {
   // Authoritative events can arrive together. Only presentation waits for contact.
-  const cues=input.cues.slice(-24);
+  const antonio=input.player.name==='Antonio Marino';
+  const cues=input.cues.slice(-24).filter(c=>c.kind!=='canine-entry'||(antonio&&c.side==='player'));
   const contactAt=(cue:LiveCue)=>{
     const gain=input.player.name==='Ugo e Cesarini'&&(cue.kind==='hit'||cue.kind==='crit'||cue.kind==='regen');
     if(cue.kind!=='impact'&&cue.kind!=='founder'&&!gain)return cue.at;
@@ -52,12 +57,15 @@ export function selectGodotSnapshot(input:LiveBattleInput,nowMs:number):LiveBatt
     return godotAttackContact(attack,input.player.name,input.playerForm);
   };
   const settleAt=Math.max(0,...cues.filter(c=>c.kind==='impact').map(c=>contactAt(c)+120));
-  return {playerForm:input.playerForm??'base',scene:input.scene?{...input.scene}:{zoneId:'foresta',isBoss:false},player:fighter(input.player),enemy:fighter(input.enemy),phase:input.phase,turn:input.turn,luck:input.luck,
+  return {playerForm:input.playerForm??'base',...(antonio?{canineActive:input.canineActive===true}:{}),scene:input.scene?{...input.scene}:{zoneId:'foresta',isBoss:false},player:fighter(input.player),enemy:fighter(input.enemy),phase:input.phase,turn:input.turn,luck:input.luck,
     skill:{name:input.skill.name,cooldown:input.skill.cooldown},paused:input.paused,outcome:input.outcome==='fled'||nowMs>=settleAt?input.outcome:'',nowMs,
     cues:cues.filter(c=>nowMs>=c.at&&nowMs-(c.kind==='death'?Math.max(c.at,settleAt):contactAt(c))<=Math.max(displayDuration(c),600)).map(c=>{
       const shown:DisplayCue={id:c.id,kind:c.kind,at:c.kind==='death'?Math.max(c.at,settleAt):contactAt(c),duration:displayDuration(c)};
       if(c.side)shown.side=c.side;
-      if(c.kind==='attack'&&c.side==='player'&&input.player.name==='Michele Castaldo'&&'passive' in c&&c.passive==='michele-il-terzo')shown.passive=c.passive;
+      if(c.kind==='attack'&&c.side==='player'&&'passive' in c){
+        if(antonio&&c.passive==='rinforzi-canini')shown.passive=c.passive;
+        if(input.player.name==='Michele Castaldo'&&c.passive==='michele-il-terzo')shown.passive=c.passive;
+      }
       if('face' in c&&c.face!==undefined)shown.face=c.face;
       if(c.kind==='coin'&&'heads' in c&&nowMs-c.at>=300)shown.heads=c.heads;
       if(c.kind==='slot'&&'reels' in c&&c.reels)shown.reels=c.reels.map((n,i)=>nowMs-c.at>=[1500,2100,2700][i]?n:-1);

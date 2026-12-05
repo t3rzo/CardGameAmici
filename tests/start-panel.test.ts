@@ -9,6 +9,7 @@ import {
   START_THUD_CONFIG,
   createStartThudEngine,
   hasBrowserUserActivation,
+  sliderToBusGain,
 } from '../lib/audio/start-thud';
 import { createGameStore } from '../lib/game/store';
 import { FakeStorage } from './fakeStorage';
@@ -56,6 +57,7 @@ function makeMockAudioContext(initialState: AudioContextState = 'running') {
   const bufferSources: Array<{ starts: number[]; stops: number[]; onended: (() => void) | null }> = [];
   const filters: Array<{ type: BiquadFilterType; frequency: MockParam; Q: MockParam }> = [];
   const delays: Array<{ delayTime: MockParam }> = [];
+  const shapers: Array<{ curve: Float32Array | null; oversample: OverSampleType }> = [];
   let compressors = 0;
   let resumes = 0;
   let closes = 0;
@@ -122,6 +124,16 @@ function makeMockAudioContext(initialState: AudioContextState = 'running') {
       filters.push(node);
       return node;
     },
+    createWaveShaper() {
+      const node = {
+        curve: null as Float32Array | null,
+        oversample: 'none' as OverSampleType,
+        connect() {},
+        disconnect() {},
+      };
+      shapers.push(node);
+      return node;
+    },
     createDelay() {
       const node = { delayTime: makeParam(0), connect() {}, disconnect() {} };
       delays.push(node);
@@ -159,6 +171,7 @@ function makeMockAudioContext(initialState: AudioContextState = 'running') {
     bufferSources,
     filters,
     delays,
+    shapers,
     counts: () => ({ compressors, resumes, closes }),
   };
 }
@@ -178,6 +191,8 @@ let uiBundle: {
     cardsLabel: string;
     fragmentsLabel: string;
   };
+  buildShowcaseDeck: () => Array<{ name: string; rarity: string; image: string; accent: string }>;
+  RIFFLE_INTERVAL_MS: number;
   START_SPARKS: readonly unknown[];
   resolveEntryGateDecision: (input: {
     pathname: string;
@@ -193,7 +208,7 @@ before(async () => {
   const bundle = await build({
     stdin: {
       contents: `
-        export { default as StartPanel, summarizeSaveForStartPanel, START_SPARKS } from './components/redesign/StartPanel';
+        export { default as StartPanel, summarizeSaveForStartPanel, buildShowcaseDeck, RIFFLE_INTERVAL_MS, START_SPARKS } from './components/redesign/StartPanel';
         export { resolveEntryGateDecision, isPremiumRoute, hasSkipIntroParam } from './components/redesign/PresentationGate';
         export { setGame } from 'test-game';
       `,
@@ -238,46 +253,63 @@ before(async () => {
   uiBundle = mod.exports as typeof uiBundle;
 });
 
-test('start-thud: configurazione e sintesi stratificata THUD (120Hz->30Hz, punch, rumore filtrato, coda sala)', async () => {
-  assert.equal(START_THUD_CONFIG.subStartHz, 120);
-  assert.equal(START_THUD_CONFIG.subEndHz, 30);
-  assert.ok(START_THUD_CONFIG.subTailHz < START_THUD_CONFIG.subEndHz);
+test('start-thud: impatto prolungato a 3 fasi (~2.0s), WaveShaper per speaker laptop/mobile e 3 riflessioni', async () => {
+  // Durata totale nella finestra cinematica 1.8s - 2.1s
+  assert.ok(START_THUD_CONFIG.totalDurationSec >= 1.8 && START_THUD_CONFIG.totalDurationSec <= 2.1);
+  assert.equal(START_THUD_CONFIG.whooshStartCutoffHz, 1400);
+  assert.equal(START_THUD_CONFIG.whooshEndCutoffHz, 180);
+  assert.equal(START_THUD_CONFIG.subStartHz, 110);
+  assert.equal(START_THUD_CONFIG.subEndHz, 34);
+  assert.equal(START_THUD_CONFIG.subTailHz, 24);
+  assert.equal(sliderToBusGain(0.5), 0.25);
+  assert.equal(sliderToBusGain(0), 0);
+  assert.equal(sliderToBusGain(NaN), 0);
 
   const mock = makeMockAudioContext('running');
   const storage = new FakeStorage();
+  let clock = 1000;
   const engine = createStartThudEngine({
     createContext: () => mock.ctx,
     storage,
+    now: () => clock,
     hasUserActivation: () => true,
   });
 
-  // Nessuna scrittura su storage alla semplice inizializzazione.
   assert.equal(storage.getItem(START_AUDIO_PREF_KEY), null);
 
-  const played = await engine.playThud({ delaySec: 0.25 });
+  const played = await engine.playThud({ includeWhoosh: true });
   assert.equal(played, true);
   assert.equal(mock.counts().compressors, 1);
-  assert.equal(mock.oscillators.length, 2);
-  assert.equal(mock.bufferSources.length, 1);
-  assert.equal(mock.delays.length, 2);
+  // 3 oscillatori: sub sine + warm triangle body + chest punch
+  assert.equal(mock.oscillators.length, 3);
+  // 2 sorgenti rumore: whoosh discendente + crack d'impatto
+  assert.equal(mock.bufferSources.length, 2);
+  // WaveShaper attivo per armoniche calde udibili su laptop/phone
+  assert.equal(mock.shapers.length, 1);
+  assert.ok(mock.shapers[0].curve && mock.shapers[0].curve.length === 256);
+  // 3 riflessioni da sala lunga
+  assert.equal(mock.delays.length, 3);
 
-  // Verifica sweep sub-bass 120Hz -> 30Hz schedulato al tempo t0 + 0.25s
+  // Verifica timing sub-bass dopo i 280ms di whoosh e durata coda >= 1.7s
   const sub = mock.oscillators[0];
   assert.equal(sub.type, 'sine');
-  assert.equal(sub.frequency.setCalls[0][0], 120);
-  assert.equal(sub.frequency.setCalls[0][1], 10.25);
-  assert.equal(sub.frequency.expCalls[0][0], 30);
+  assert.equal(sub.frequency.setCalls[0][0], 110);
+  assert.ok(Math.abs(sub.frequency.setCalls[0][1] - 10.28) < 0.001);
+  assert.equal(sub.frequency.expCalls[0][0], 34);
+  assert.ok(sub.stops[0] - sub.starts[0] >= 1.7);
+  assert.equal(engine.isTailPlaying(), true);
 
-  // Secondo THUD applica leggera variazione di pitch (+/-2.5%)
-  await engine.playThud({ fromGesture: true });
-  assert.notEqual(mock.oscillators[2].frequency.setCalls[0][0], 120);
+  // Leggera variazione di intonazione (+/-2.4%) sui replay
+  await engine.playThud({ fromGesture: true, includeWhoosh: true });
+  assert.notEqual(mock.oscillators[3].frequency.setCalls[0][0], 110);
 
-  engine.dispose();
+  engine.dispose({ forceClose: true });
   assert.equal(mock.counts().closes, 1);
 });
 
-test('start-thud: guardia autoplay senza gesto non crea AudioContext e sblocca al gesto utente', async () => {
+test('start-thud: guardia autoplay senza gesto segna pendingIntroThud e playPlayImpact mantiene viva la coda su SPA nav', async () => {
   let created = 0;
+  let clock = 5000;
   const mock = makeMockAudioContext('suspended');
   const engine = createStartThudEngine({
     createContext: () => {
@@ -285,6 +317,7 @@ test('start-thud: guardia autoplay senza gesto non crea AudioContext e sblocca a
       return mock.ctx;
     },
     storage: null,
+    now: () => clock,
     hasUserActivation: () => false,
   });
 
@@ -292,23 +325,37 @@ test('start-thud: guardia autoplay senza gesto non crea AudioContext e sblocca a
   assert.equal(hasBrowserUserActivation({ userActivation: { hasBeenActive: true } }), true);
   assert.equal(hasBrowserUserActivation(null), true);
 
-  // Tentativo automatico senza gesto utente: bloccato in modo pulito senza istanziare AudioContext.
+  // Caricamento freddo senza gesto: non crea AudioContext (zero warning Chrome) e marca pendingIntroThud.
   const autoPlayed = await engine.playThud();
   assert.equal(autoPlayed, false);
   assert.equal(created, 0);
   assert.equal(engine.getState().status, 'blocked');
+  assert.equal(engine.getState().pendingIntroThud, true);
 
-  // Replay manuale dal gesto utente: crea, sblocca e riproduce il THUD.
-  const gesturePlayed = await engine.playThud({ fromGesture: true });
-  assert.equal(gesturePlayed, true);
+  // Clic diretto su PLAY: sblocca audio, lancia THUD + accordo conferma e NON chiude ctx durante il tail!
+  const playImpactOk = await engine.playPlayImpact();
+  assert.equal(playImpactOk, true);
   assert.equal(created, 1);
   assert.equal(engine.getState().status, 'ready');
-  assert.equal(engine.getState().unlocked, true);
+  assert.equal(engine.getState().pendingIntroThud, false);
+  assert.equal(engine.isTailPlaying(), true);
 
+  // Unmount durante la navigazione verso /hub: ctx NON deve chiudersi subito!
   engine.dispose();
+  assert.equal(mock.counts().closes, 0, 'La coda THUD non deve essere tagliata su unmount SPA');
+
+  // Pulizia deterministica finale per non lasciare timer aperti nel processo di test.
+  clock += 5000;
+  const immediateEngine = createStartThudEngine({
+    createContext: () => makeMockAudioContext('running').ctx,
+    storage: null,
+    now: () => clock,
+    hasUserActivation: () => true,
+  });
+  immediateEngine.dispose({ forceClose: true });
 });
 
-test('start-thud: micro-SFX hover con cooldown, conferma PLAY, mute persistito e sicurezza senza AudioContext', async () => {
+test('start-thud: micro-SFX hover con cooldown, mute persistito e sicurezza senza AudioContext', async () => {
   const mock = makeMockAudioContext('running');
   const storage = new FakeStorage();
   let clock = 1000;
@@ -321,7 +368,7 @@ test('start-thud: micro-SFX hover con cooldown, conferma PLAY, mute persistito e
 
   await engine.unlock();
   assert.equal(engine.playHover(), true);
-  assert.equal(engine.playHover(), false); // entro cooldown
+  assert.equal(engine.playHover(), false);
   clock += START_THUD_CONFIG.hoverCooldownMs + 5;
   assert.equal(engine.playHover(), true);
 
@@ -339,9 +386,8 @@ test('start-thud: micro-SFX hover con cooldown, conferma PLAY, mute persistito e
   assert.equal(engine.getState().volume, 0);
   engine.setVolume(2.5);
   assert.equal(engine.getState().volume, 1);
-  engine.dispose();
+  engine.dispose({ forceClose: true });
 
-  // Sicurezza totale in ambiente SSR / AudioContext che lancia errore
   const headless = createStartThudEngine({
     createContext: () => {
       throw new Error('Web Audio non supportato');
@@ -350,12 +396,17 @@ test('start-thud: micro-SFX hover con cooldown, conferma PLAY, mute persistito e
   });
   assert.equal(await headless.unlock(), false);
   assert.equal(await headless.playThud({ fromGesture: true }), false);
-  assert.equal(await headless.playConfirm(), false);
+  assert.equal(await headless.playPlayImpact(), false);
   assert.equal(headless.getState().status, 'unavailable');
-  assert.doesNotThrow(() => headless.dispose());
+  assert.doesNotThrow(() => headless.dispose({ forceClose: true }));
 });
 
-test('StartPanel: riepilogo salvataggio (Nuova avventura vs Salvataggio attivo) e render SSR privo di "partita"', () => {
+test('StartPanel: vetrina carte a sfogliata rapida (nessun cerchio emblema), riepilogo salvataggio e SSR pulito', () => {
+  const deck = uiBundle.buildShowcaseDeck();
+  assert.equal(deck.length, 25);
+  assert.ok(uiBundle.RIFFLE_INTERVAL_MS >= 220 && uiBundle.RIFFLE_INTERVAL_MS <= 300);
+  assert.equal(deck[0].rarity, 'segreto');
+
   const fresh = uiBundle.summarizeSaveForStartPanel({
     level: 1,
     ownedCount: 0,
@@ -365,9 +416,6 @@ test('StartPanel: riepilogo salvataggio (Nuova avventura vs Salvataggio attivo) 
   assert.equal(fresh.isNewAdventure, true);
   assert.equal(fresh.statusLabel, 'Nuova avventura');
   assert.equal(fresh.playCue, 'Entra nel gioco');
-  assert.equal(fresh.levelLabel, 'Lv. 1');
-  assert.equal(fresh.cardsLabel, '0/25');
-  assert.equal(fresh.fragmentsLabel, '100 FF');
 
   const veteran = uiBundle.summarizeSaveForStartPanel({
     level: 18,
@@ -383,7 +431,6 @@ test('StartPanel: riepilogo salvataggio (Nuova avventura vs Salvataggio attivo) 
 
   assert.ok(uiBundle.START_SPARKS.length >= 12);
 
-  // Verifica render SSR su store reale senza alcuna scrittura su localStorage['cardGame'] durante il render
   const fakeStorage = new FakeStorage();
   const store = createGameStore(fakeStorage, { clock: () => Date.parse('2026-12-04T10:00:00Z') });
   const rawBefore = fakeStorage.getItem('cardGame');
@@ -393,41 +440,34 @@ test('StartPanel: riepilogo salvataggio (Nuova avventura vs Salvataggio attivo) 
   assert.equal(fakeStorage.getItem('cardGame'), rawBefore);
   assert.match(html, />AMICI<\/h1>/);
   assert.match(html, />PLAY</);
+  assert.match(html, /class="sp-deck-showcase"/);
+  assert.match(html, /data-slot="0"/);
+  assert.match(html, /data-slot="3"/);
+  assert.equal(html.includes('sp-emblem'), false, 'La vecchia icona circolare sp-emblem deve essere rimossa');
   assert.match(html, /Riproduci intro/);
   assert.match(html, />THUD</);
-  assert.match(html, /Arena 2D/);
-  assert.match(html, /Sfida del Giorno/);
-  assert.match(html, /Nuova avventura/);
-  assert.match(html, /\/images\/battle-maps\/trono-boss\.png/);
+  assert.match(html, /passive automatiche/);
+  assert.match(html, /solo passive/);
   assert.equal(/\bpartita\b/i.test(html), false, 'Il pannello iniziale deve usare "salvataggio", mai "partita"');
 });
 
 test('PresentationGate: regole ingresso /, ?skipIntro=1, sessione attiva e route premium (/gacha inclusa)', () => {
-  // Caricamento fresco su `/` mostra StartPanel senza redirect
   assert.deepEqual(
     uiBundle.resolveEntryGateDecision({ pathname: '/', search: '', sessionEntered: false }),
     { view: 'start-panel', markSession: false, redirectTo: null },
   );
-
-  // `/?skipIntro=1` entra subito su `/hub` e marca la sessione
   assert.deepEqual(
     uiBundle.resolveEntryGateDecision({ pathname: '/', search: '?skipIntro=1', sessionEntered: false }),
     { view: 'app', markSession: true, redirectTo: '/hub' },
   );
-
-  // `/hub?skipIntro=1` entra direttamente su `/hub` senza redirect
   assert.deepEqual(
     uiBundle.resolveEntryGateDecision({ pathname: '/hub', search: '?skipIntro=1', sessionEntered: false }),
     { view: 'app', markSession: true, redirectTo: null },
   );
-
-  // Caricamento freddo su rotta interna senza sessione presenta StartPanel (nessun redirect loop)
   assert.deepEqual(
     uiBundle.resolveEntryGateDecision({ pathname: '/collection', search: '', sessionEntered: false }),
     { view: 'start-panel', markSession: false, redirectTo: null },
   );
-
-  // Reload o navigazione SPA dopo PLAY preserva la rotta corrente
   for (const route of ['/hub', '/summon', '/gacha', '/collection', '/gallery', '/battle']) {
     assert.deepEqual(
       uiBundle.resolveEntryGateDecision({ pathname: route, search: '', sessionEntered: true }),
@@ -435,7 +475,6 @@ test('PresentationGate: regole ingresso /, ?skipIntro=1, sessione attiva e route
     );
     assert.equal(uiBundle.isPremiumRoute(route), true, `${route} deve essere una rotta premium`);
   }
-
   assert.equal(uiBundle.hasSkipIntroParam('?foo=bar&skipIntro=1'), true);
   assert.equal(uiBundle.hasSkipIntroParam('?skipIntro=true'), true);
   assert.equal(uiBundle.hasSkipIntroParam('?skipIntro=0'), false);

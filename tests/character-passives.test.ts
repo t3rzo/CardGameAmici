@@ -16,7 +16,7 @@ test('catalogo: tutte le carte hanno passive esplicite senza ereditare il kit Mi
     assert.equal(characterPassives(card.name).length, 2);
     const html = renderToStaticMarkup(createElement(CharacterPassivesPanel, { name: card.name }));
     assert.match(html, /Passive/); assert.doesNotMatch(html, /non sono ancora state definite/);
-    assert.doesNotMatch(html, /Il Terzo|Super Saiyan 3/);
+    assert.doesNotMatch(html, /Il Terzo|Risveglio/);
   }
 });
 test('new roster live progress updates from encounter state and never leaks into collection descriptions',()=>{

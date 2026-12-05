@@ -13,23 +13,13 @@ func run() -> void:
 	var scene = load("res://live/main.gd").new()
 	root.add_child(scene)
 	await process_frame
-	# Use the generated original dart to verify visibility at the real hit time.
-	var fx: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/battle/michele-original/manifest.json"))
-	if fx.effects.has("fx-projectile"):
-		var info: Dictionary = fx.effects["fx-projectile"]
-		var texture: Texture2D = load(info.texture)
-		var frames: Array = []
-		for frame in info.frames:
-			var tile := AtlasTexture.new()
-			tile.atlas = texture
-			tile.region = Rect2(frame.region[0],frame.region[1],frame.region[2],frame.region[3])
-			frames.append(tile)
-		scene._effect_textures.ki_blast = frames
-		scene._meta["michele_original"] = {"coordinate_scale":1.0}
+	check(scene._meta.fighters.michele_base.texture.begins_with("res://assets/battle/michele-original/"),"Live arena must select the original Michele body")
+	check(scene._meta.effects.ki_blast.texture.ends_with("/michele-original/fx-projectile.png"),"Live arena must select the bundled original dart")
 	scene.session = "original-test"
 	var s := {"player":{"name":"Michele Castaldo","hp":1,"maxHp":155,"attack":30,"defense":20,"speed":60},"enemy":{"name":"Matteo Iazzetta","hp":200,"maxHp":260,"attack":61,"defense":30,"speed":44},"playerForm":"base","phase":"normal","turn":1,"luck":0,"skill":{"name":"","cooldown":0},"nowMs":880,"paused":false,"outcome":"","cues":[{"id":1,"kind":"founder","side":"player","at":880,"duration":900}]}
 	var packet := {"protocol":1,"type":"snapshot","session":"original-test","revision":1,"snapshot":s}
 	check(scene.accept_packet(packet),"Resolved owner-only Fondatore cue must be accepted")
+	check(scene.fighters.player._kind == "founder","The live Michele fighter must show the Fondatore pose")
 	if scene.get("_founder_cue") is Dictionary:
 		check(scene._founder_cue.get("id") == 1,"Fondatore pose must retain the resolved event id")
 		packet.revision = 2
@@ -49,9 +39,9 @@ func run() -> void:
 	check(scene.accept_packet(packet),"Powered attack must remain a resolved normal attack")
 	check(scene._blast.visible,"Original projectile must still be visible at impact")
 	check(scene._blast.texture.get_image().get_used_rect().has_area(),"Original projectile frame must contain visible pixels at impact")
-	if scene._meta.fighters.michele_ss3.get("powered_material",false):
-		var region: Rect2 = scene.fighters.player.sprite.texture.region
-		check(scene.fighters.player._kind=="attack" and region.position.y==1024 and region.position.x<=512,"Powered palm must remain extended through projectile impact")
+	check(scene.fighters.player.sprite.material is ShaderMaterial,"Risveglio must use the original powered material")
+	var region: Rect2 = scene.fighters.player.sprite.texture.region
+	check(scene.fighters.player._kind=="attack" and region.position.y==1024 and region.position.x<=512,"Powered palm must remain extended through projectile impact")
 	scene.queue_free()
 	await process_frame
 	print("ORIGINAL_LIVE "+("FAIL" if failed else "PASS"))

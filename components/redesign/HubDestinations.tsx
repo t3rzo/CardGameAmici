@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState, useTransition, type CSSProperties, type PointerEvent } from 'react';
+import { useEffect, useRef, useState, useTransition, type CSSProperties } from 'react';
 import { Glyph } from './RisonanzaUI';
 import { CardAura } from './CardAura';
 import type { Portrait, RisonanzaProps } from './Risonanza';
@@ -15,15 +15,15 @@ export interface HubSectionMeta {
   title: string;
   icon: 'sword' | 'star' | 'cards' | 'gem';
   art: string;
-  hoverArt: string;
+  hoverVideo: string;
   alt: string;
 }
 
 export const HUB_SECTIONS: readonly HubSectionMeta[] = [
-  { id: 'battle', title: 'Combatti', icon: 'sword', art: '/images/hub/battle.webp', hoverArt: '/images/hub/battle-hover.webp', alt: '' },
-  { id: 'summon', title: 'Evoca', icon: 'star', art: '/images/hub/summon.webp', hoverArt: '/images/hub/summon-hover.webp', alt: '' },
-  { id: 'gallery', title: 'Galleria', icon: 'cards', art: '/images/hub/gallery.webp', hoverArt: '/images/hub/gallery-hover.webp', alt: '' },
-  { id: 'collection', title: 'Collezione', icon: 'gem', art: '/images/hub/collection.webp', hoverArt: '/images/hub/collection-hover.webp', alt: '' },
+  { id: 'battle', title: 'Combatti', icon: 'sword', art: '/images/hub/battle.webp', hoverVideo: '/images/hub/battle-hover.mp4', alt: '' },
+  { id: 'summon', title: 'Evoca', icon: 'star', art: '/images/hub/summon.webp', hoverVideo: '/images/hub/summon-hover.mp4', alt: '' },
+  { id: 'gallery', title: 'Galleria', icon: 'cards', art: '/images/hub/gallery.webp', hoverVideo: '/images/hub/gallery-hover.mp4', alt: '' },
+  { id: 'collection', title: 'Collezione', icon: 'gem', art: '/images/hub/collection.webp', hoverVideo: '/images/hub/collection-hover.mp4', alt: '' },
 ] as const;
 
 type Props = Pick<
@@ -62,13 +62,13 @@ export default function HubDestinations({
   owned,
 }: Props) {
   const [entering, setEntering] = useState<HubSectionId | null>(null);
-  const [activeAnim, setActiveAnim] = useState<Partial<Record<HubSectionId, string>>>({});
+  const [playingVideos, setPlayingVideos] = useState<Partial<Record<HubSectionId, boolean>>>({});
   const [pending, startTransition] = useTransition();
   const deck = useRef<HTMLElement>(null);
   const timer = useRef<number | null>(null);
-  const hoverBlobsRef = useRef<Partial<Record<HubSectionId, Blob>>>({});
-  const objectUrlsRef = useRef<Partial<Record<HubSectionId, string>>>({});
-  const hoverSeqRef = useRef(0);
+  const videoRefs = useRef<Partial<Record<HubSectionId, HTMLVideoElement | null>>>({});
+  const rafRefs = useRef<Partial<Record<HubSectionId, number>>>({});
+  const resetTimersRef = useRef<Partial<Record<HubSectionId, number>>>({});
 
   useEffect(() => {
     const last = readLastSection();
@@ -82,29 +82,17 @@ export default function HubDestinations({
     return () => window.clearTimeout(timeout);
   }, []);
 
-  useEffect(() => {
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    let cancelled = false;
-    for (const { id, hoverArt } of HUB_SECTIONS) {
-      fetch(hoverArt)
-        .then((res) => (res.ok ? res.blob() : null))
-        .then((blob) => {
-          if (!cancelled && blob) hoverBlobsRef.current[id] = blob;
-        })
-        .catch(() => {});
-    }
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
   useEffect(
     () => () => {
       if (timer.current !== null) window.clearTimeout(timer.current);
-      for (const url of Object.values(objectUrlsRef.current)) {
-        if (url) URL.revokeObjectURL(url);
+      for (const rafId of Object.values(rafRefs.current)) {
+        if (rafId !== undefined) window.cancelAnimationFrame(rafId);
       }
-      objectUrlsRef.current = {};
+      rafRefs.current = {};
+      for (const resetId of Object.values(resetTimersRef.current)) {
+        if (resetId !== undefined) window.clearTimeout(resetId);
+      }
+      resetTimersRef.current = {};
     },
     [],
   );
@@ -163,37 +151,71 @@ export default function HubDestinations({
 
   const miniOwned: Portrait[] = owned.slice(0, 3);
 
-  function startCardAnim(id: HubSectionId, hoverArt: string) {
+  function startCardVideo(id: HubSectionId) {
     if (typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    const prevUrl = objectUrlsRef.current[id];
-    if (prevUrl) {
-      URL.revokeObjectURL(prevUrl);
-      delete objectUrlsRef.current[id];
+    const pendingReset = resetTimersRef.current[id];
+    if (pendingReset !== undefined) {
+      window.clearTimeout(pendingReset);
+      delete resetTimersRef.current[id];
     }
-    const blob = hoverBlobsRef.current[id];
-    if (blob) {
-      const nextUrl = URL.createObjectURL(blob);
-      objectUrlsRef.current[id] = nextUrl;
-      setActiveAnim((cur) => ({ ...cur, [id]: nextUrl }));
-    } else {
-      hoverSeqRef.current += 1;
-      setActiveAnim((cur) => ({ ...cur, [id]: `${hoverArt}?r=${hoverSeqRef.current}` }));
+    const existingRaf = rafRefs.current[id];
+    if (existingRaf !== undefined) {
+      window.cancelAnimationFrame(existingRaf);
+      delete rafRefs.current[id];
     }
+
+    setPlayingVideos((cur) => (cur[id] ? cur : { ...cur, [id]: true }));
+    const video = videoRefs.current[id];
+    if (!video) return;
+
+    video.currentTime = 0;
+    video.playbackRate = 1.0;
+    void video.play().catch(() => {});
+
+    const startedAt = performance.now();
+    const tick = (now: number) => {
+      const elapsed = now - startedAt;
+      if (elapsed < 1000) {
+        video.playbackRate = 1.0;
+      } else if (elapsed < 2150) {
+        const t = (elapsed - 1000) / 1150;
+        const ease = 1 - Math.pow(1 - t, 3);
+        video.playbackRate = Math.max(0.15, 1.0 - 0.85 * ease);
+      } else {
+        video.pause();
+        delete rafRefs.current[id];
+        return;
+      }
+      if (video.ended) {
+        video.pause();
+        delete rafRefs.current[id];
+        return;
+      }
+      rafRefs.current[id] = window.requestAnimationFrame(tick);
+    };
+    rafRefs.current[id] = window.requestAnimationFrame(tick);
   }
 
-  function stopCardAnim(id: HubSectionId) {
-    const prevUrl = objectUrlsRef.current[id];
-    setActiveAnim((cur) => {
+  function stopCardVideo(id: HubSectionId) {
+    const existingRaf = rafRefs.current[id];
+    if (existingRaf !== undefined) {
+      window.cancelAnimationFrame(existingRaf);
+      delete rafRefs.current[id];
+    }
+    setPlayingVideos((cur) => {
       if (!cur[id]) return cur;
       const next = { ...cur };
       delete next[id];
       return next;
     });
-    if (prevUrl) {
-      window.setTimeout(() => {
-        URL.revokeObjectURL(prevUrl);
-        if (objectUrlsRef.current[id] === prevUrl) delete objectUrlsRef.current[id];
-      }, 150);
+    const video = videoRefs.current[id];
+    if (video) {
+      video.pause();
+      resetTimersRef.current[id] = window.setTimeout(() => {
+        delete resetTimersRef.current[id];
+        video.currentTime = 0;
+        video.playbackRate = 1.0;
+      }, 260);
     }
   }
 
@@ -233,7 +255,7 @@ export default function HubDestinations({
         data-entering={entering || undefined}
         aria-busy={!!entering || pending}
       >
-        {HUB_SECTIONS.map(({ id, title, icon, art, hoverArt, alt }) => {
+        {HUB_SECTIONS.map(({ id, title, icon, art, hoverVideo, alt }) => {
           const info = sectionDetails[id];
           return (
             <button
@@ -244,16 +266,26 @@ export default function HubDestinations({
               data-selected={entering === id || undefined}
               onClick={() => enter(id)}
               onPointerEnter={(e) => {
-                if (e.pointerType === 'mouse') startCardAnim(id, hoverArt);
+                if (e.pointerType === 'mouse') startCardVideo(id);
               }}
-              onPointerLeave={() => stopCardAnim(id)}
-              onFocus={() => startCardAnim(id, hoverArt)}
-              onBlur={() => stopCardAnim(id)}
+              onPointerLeave={() => stopCardVideo(id)}
+              onFocus={() => startCardVideo(id)}
+              onBlur={() => stopCardVideo(id)}
             >
               <img className="hub-art" src={art} alt={alt} />
-              {activeAnim[id] && (
-                <img className="hub-art hub-art-anim" src={activeAnim[id]} alt="" aria-hidden="true" />
-              )}
+              <video
+                ref={(el) => {
+                  videoRefs.current[id] = el;
+                }}
+                className="hub-art hub-art-video"
+                data-playing={playingVideos[id] ? 'true' : undefined}
+                src={hoverVideo}
+                poster={art}
+                muted
+                playsInline
+                preload="auto"
+                aria-hidden="true"
+              />
               <div className="hub-card-top">
                 <span className="hub-emblem">
                   <Glyph name={icon} size={18} />

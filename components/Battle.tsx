@@ -64,6 +64,24 @@ import {
   applyBattleOutcome,
   type VictoryResult,
 } from '@/lib/game/battle';
+import {
+  AUTO_FARM_PRESETS,
+  autoFarmNextDelayMs,
+  autoFarmStopMessage,
+  canUseAutoFarm,
+  computeAutoFarmEfficiency,
+  createAutoFarmSession,
+  DEFAULT_AUTO_FARM_CONFIG,
+  loadAutoFarmConfig,
+  recordAutoFarmBattle,
+  saveAutoFarmConfig,
+  stopAutoFarmSession,
+  type AutoFarmBattleReport,
+  type AutoFarmConfig,
+  type AutoFarmSession,
+  type AutoFarmStopReason,
+  type AutoFarmZoneEfficiency,
+} from '@/lib/game/auto-farm';
 import { equippedSynergies } from '@/lib/game/equipment';
 import { enemyIntentForTurn, enemyPassivesFor } from '@/lib/data/enemy-passives';
 import { applyTonicToStats, createTonicState, findTonic, type TonicId } from '@/lib/game/tonics';
@@ -158,6 +176,13 @@ export default function Battle({ cardName, zoneId, mode, ghostDeckId }: Props) {
   const [tonic, setTonic] = useState<TonicId>('none');
   const [costCapEnabled, setCostCapEnabled] = useState(true);
   const [battleIntro, setBattleIntro] = useState(false);
+  const [battleSpeed, setBattleSpeed] = useState<1 | 2>(1);
+  const [autoFarmConfig, setAutoFarmConfig] = useState<AutoFarmConfig>(DEFAULT_AUTO_FARM_CONFIG);
+  const [autoFarmSession, setAutoFarmSession] = useState<AutoFarmSession | null>(null);
+  const autoFarmSessionRef = useRef<AutoFarmSession | null>(null);
+  autoFarmSessionRef.current = autoFarmSession;
+  const autoFarmEligible = canUseAutoFarm(zone.id, { dailyMode, ghostMode });
+  const autoFarmEfficiency = computeAutoFarmEfficiency(game.save.level, zone.id);
   const [squadNames, setSquadNames] = useState<string[]>([name]);
   const squadHydrated = useRef(false);
   const squadNamesRef = useRef<string[]>([name]);
@@ -170,7 +195,59 @@ export default function Battle({ cardName, zoneId, mode, ghostDeckId }: Props) {
     const saved = readSkipScouting();
     skipScoutingRef.current = saved;
     setSkipScoutingState(saved);
+    setAutoFarmConfig(loadAutoFarmConfig());
   }, []);
+
+  useEffect(() => {
+    setAutoFarmSession(null);
+  }, [zone.id, name, dailyMode, ghostMode]);
+
+  function updateAutoFarmConfig(next: AutoFarmConfig) {
+    setAutoFarmConfig(next);
+    saveAutoFarmConfig(next);
+    setAutoFarmSession((prev) => (prev && prev.active ? { ...prev, config: { ...next } } : prev));
+  }
+
+  function startAutoFarm(configOverride?: AutoFarmConfig) {
+    if (!autoFarmEligible) return;
+    const cfg = configOverride ?? autoFarmConfig;
+    const session = createAutoFarmSession(cfg, Date.now());
+    autoFarmSessionRef.current = session;
+    setAutoFarmSession(session);
+    setTonic('none');
+    setBattleSpeed(cfg.speed);
+    setBattleIntro(false);
+    setScouting(false);
+  }
+
+  function stopAutoFarm(reason: AutoFarmStopReason = 'manual') {
+    setAutoFarmSession((prev) => {
+      if (!prev || !prev.active) return prev;
+      const stopped = stopAutoFarmSession(prev, reason);
+      autoFarmSessionRef.current = stopped;
+      return stopped;
+    });
+  }
+
+  function handleAutoFarmBattleComplete(report: AutoFarmBattleReport): {
+    continueAutoFarm: boolean;
+    session: AutoFarmSession | null;
+  } {
+    const current = autoFarmSessionRef.current;
+    if (!current || !current.active) return { continueAutoFarm: false, session: current };
+    const next = recordAutoFarmBattle(current, report);
+    autoFarmSessionRef.current = next;
+    setAutoFarmSession(next);
+    return { continueAutoFarm: next.active, session: next };
+  }
+
+  function handleAutoNextRound() {
+    nextScoutingOverride.current = false;
+    setTonic('none');
+    setBattleIntro(false);
+    setPicked(null);
+    setRound((r) => r + 1);
+  }
 
   useEffect(() => {
     if (ghostDeckId) setSelectedGhostId(ghostDeckId);
@@ -350,6 +427,14 @@ export default function Battle({ cardName, zoneId, mode, ghostDeckId }: Props) {
             setScouting(false);
             setBattleIntro(true);
           }}
+          autoFarmEligible={autoFarmEligible}
+          autoFarmConfig={autoFarmConfig}
+          autoFarmEfficiency={autoFarmEfficiency}
+          onChangeAutoFarmConfig={updateAutoFarmConfig}
+          onStartAutoFarm={() => startAutoFarm()}
+          onSwitchZone={(nextZoneId) => {
+            router.push(`/battle?card=${encodeURIComponent(name)}&zone=${encodeURIComponent(nextZoneId)}`);
+          }}
         />
       </CatalogFrame>
     );
@@ -397,6 +482,17 @@ export default function Battle({ cardName, zoneId, mode, ghostDeckId }: Props) {
         setPicked(null);
         setRound((r) => r + 1);
       }}
+      initialSpeed={battleSpeed}
+      onSpeedChange={setBattleSpeed}
+      autoFarmEligible={autoFarmEligible}
+      autoFarmConfig={autoFarmConfig}
+      autoFarmEfficiency={autoFarmEfficiency}
+      autoFarmSession={autoFarmSession}
+      onStartAutoFarm={() => startAutoFarm()}
+      onStopAutoFarm={() => stopAutoFarm('manual')}
+      onUpdateAutoFarmConfig={updateAutoFarmConfig}
+      onAutoFarmBattleComplete={handleAutoFarmBattleComplete}
+      onAutoNextRound={handleAutoNextRound}
     /></CatalogFrame>
   );
 }
@@ -415,6 +511,20 @@ interface FightProps {
   onRetryWithScouting: () => void;
   transformationSound: { volume: number; muted: boolean };
   onTransformationSound: (settings: { volume: number; muted: boolean }) => void;
+  initialSpeed: 1 | 2;
+  onSpeedChange: (speed: 1 | 2) => void;
+  autoFarmEligible: boolean;
+  autoFarmConfig: AutoFarmConfig;
+  autoFarmEfficiency: AutoFarmZoneEfficiency;
+  autoFarmSession: AutoFarmSession | null;
+  onStartAutoFarm: () => void;
+  onStopAutoFarm: () => void;
+  onUpdateAutoFarmConfig: (next: AutoFarmConfig) => void;
+  onAutoFarmBattleComplete: (report: AutoFarmBattleReport) => {
+    continueAutoFarm: boolean;
+    session: AutoFarmSession | null;
+  };
+  onAutoNextRound: () => void;
 }
 
 interface LogEntry { id: number; text: string }
@@ -428,6 +538,7 @@ interface Outcome {
   result?: VictoryResult;
   next: Zone | null;
   impact?: PassiveImpactEntry[];
+  autoFarmSummary?: AutoFarmSession | null;
 }
 
 function createEnemyCharPassives(enemyName: string, enabled: boolean) {
@@ -452,6 +563,17 @@ function Fight({
   onRetryWithScouting,
   transformationSound,
   onTransformationSound,
+  initialSpeed,
+  onSpeedChange,
+  autoFarmEligible,
+  autoFarmConfig,
+  autoFarmEfficiency,
+  autoFarmSession,
+  onStartAutoFarm,
+  onStopAutoFarm,
+  onUpdateAutoFarmConfig,
+  onAutoFarmBattleComplete,
+  onAutoNextRound,
 }: FightProps) {
   const game = useGame();
   const router = useRouter();
@@ -473,9 +595,22 @@ function Fight({
   const liveActiveRef = useRef(false);
   const pauseReasons = useRef(new PauseReasons());
   const liveCues = useRef<LiveCue[]>([]);
-  const [speed, setSpeed] = useState<1 | 2>(1);
-  const speedRef = useRef<1 | 2>(1);
-  const [autoBattle, setAutoBattle] = useState(false);
+  const [speed, setSpeed] = useState<1 | 2>(initialSpeed);
+  const speedRef = useRef<1 | 2>(initialSpeed);
+  const autoFarmActive = !!autoFarmSession?.active;
+  const autoFarmActiveRef = useRef(autoFarmActive);
+  autoFarmActiveRef.current = autoFarmActive;
+  const [autoBattle, setAutoBattle] = useState(autoFarmActive);
+  const [autoNextStatus, setAutoNextStatus] = useState<{
+    victory: boolean;
+    xpGain: number;
+    ffGain: number;
+    dropName?: string;
+    potion: boolean;
+    delayMs: number;
+  } | null>(null);
+  const autoNextTimerRef = useRef<number | null>(null);
+  const pendingAutoOutcomeRef = useRef<Outcome | null>(null);
   const [passiveQueue, setPassiveQueue] = useState<PassivePopItem[]>([]);
   const [kick, setKick] = useState<'left' | 'right' | null>(null);
   const [archive, setArchive] = useState<BattleArchiveEntry[]>(() => loadBattleArchive());
@@ -568,10 +703,43 @@ function Fight({
     const audio = b.current.ugo ? createUgoAudio() : null;
     ugoClock.current = clock; ugoAudio.current = audio;
     audio?.setVolume(transformationSound.volume); audio?.setMuted(transformationSound.muted); audio?.preload();
-    const visibility = () => { pauseReasons.current.set('hidden',document.hidden); if (pauseReasons.current.paused) clock.pause(); else clock.resume(); render(); };
+    const visibility = () => { pauseReasons.current.set('hidden', document.hidden && !autoFarmActiveRef.current); if (pauseReasons.current.paused) clock.pause(); else clock.resume(); render(); };
     document.addEventListener('visibilitychange', visibility); visibility();
-    return () => { clock.dispose(); audio?.dispose(); document.removeEventListener('visibilitychange', visibility); ugoClock.current = null; ugoAudio.current = null; };
+    return () => {
+      if (autoNextTimerRef.current !== null) {
+        window.clearTimeout(autoNextTimerRef.current);
+        autoNextTimerRef.current = null;
+      }
+      clock.dispose(); audio?.dispose(); document.removeEventListener('visibilitychange', visibility); ugoClock.current = null; ugoAudio.current = null;
+    };
   }, []);
+
+  useEffect(() => {
+    pauseReasons.current.set('hidden', typeof document !== 'undefined' && document.hidden && !autoFarmActive);
+    if (pauseReasons.current.paused) ugoClock.current?.pause();
+    else ugoClock.current?.resume();
+    render();
+    if (autoFarmActive) {
+      setAutoBattle(true);
+      const targetSpeed = autoFarmSession?.config.speed ?? 2;
+      if (speedRef.current !== targetSpeed) {
+        speedRef.current = targetSpeed;
+        setSpeed(targetSpeed);
+        ugoClock.current?.setSpeed(targetSpeed);
+        onSpeedChange(targetSpeed);
+      }
+    } else {
+      setAutoBattle(false);
+    }
+  }, [autoFarmActive]);
+
+  useEffect(() => {
+    if (!autoFarmActive || !b.current.transforming || !autoFarmConfig.autoSkipTransform) return;
+    const t = window.setTimeout(() => {
+      skipTransformation();
+    }, 450);
+    return () => window.clearTimeout(t);
+  }, [autoFarmActive, autoFarmConfig.autoSkipTransform, renderVersion]);
 
   const later = (fn: () => void, ms: number, tag?: string) => {
     if (ugoClock.current) ugoClock.current.schedule(fn, ms, tag);
@@ -582,6 +750,22 @@ function Fight({
     speedRef.current = next;
     setSpeed(next);
     ugoClock.current?.setSpeed(next);
+    onSpeedChange(next);
+  }
+  function handleManualStopAutoFarm() {
+    if (autoNextTimerRef.current !== null) {
+      window.clearTimeout(autoNextTimerRef.current);
+      autoNextTimerRef.current = null;
+    }
+    setAutoNextStatus(null);
+    onStopAutoFarm();
+    if (pendingAutoOutcomeRef.current) {
+      const stoppedSummary = autoFarmSession
+        ? stopAutoFarmSession(autoFarmSession, 'manual')
+        : null;
+      setOutcome({ ...pendingAutoOutcomeRef.current, autoFarmSummary: stoppedSummary });
+      pendingAutoOutcomeRef.current = null;
+    }
   }
   function skipTransformation() {
     if (!b.current.transforming) return;
@@ -1018,7 +1202,13 @@ function Fight({
       }
       return;
     }
-    const settled = applyBattleOutcome(game, b.current.activeEnemy, zone, victory);
+    const levelBefore = game.save.level;
+    const activeAutoFarm = autoFarmActiveRef.current && !training && !ghostDeck && !dailySpec;
+    const autoEff = activeAutoFarm ? computeAutoFarmEfficiency(levelBefore, zone.id) : null;
+    const rewardScale = autoEff && !autoEff.isFrontier
+      ? { xpFactor: autoEff.xpFactor, ffFactor: autoEff.ffFactor }
+      : undefined;
+    const settled = applyBattleOutcome(game, b.current.activeEnemy, zone, victory, Math.random, rewardScale);
     if ('training' in settled) {
       addLog('Prova conclusa. Nessuna ricompensa, perdita di XP o modifica alle giornaliere.');
       revealOutcome({ training: true, victory, next: null, impact: impactList });
@@ -1035,11 +1225,77 @@ function Fight({
         game.recordDailyChallenge(dailySpec.day, b.current.turnCount, dailyScore, dailySpec.rewardFragments, dailySpec.rewardDust);
       }
       addLog(`🏆 VITTORIA! +${r.xpGain} XP, +${r.ffGain} Fragment${r.potion ? ' 🧪 +1 Pozione' : ''}${r.drop ? ` 🎁 ${r.drop.nome}` : ''}`);
-      revealOutcome({ victory: true, daily: !!dailySpec, dailyScore, result: r, next: nextZone(r.save.level, zone.id), impact: impactList });
+      const victoryOutcome: Outcome = { victory: true, daily: !!dailySpec, dailyScore, result: r, next: nextZone(r.save.level, zone.id), impact: impactList };
+      if (activeAutoFarm) {
+        const { continueAutoFarm, session: updatedSession } = onAutoFarmBattleComplete({
+          victory: true,
+          isBoss: r.isBoss,
+          xpGain: r.xpGain,
+          ffGain: r.ffGain,
+          potion: r.potion,
+          dropName: r.drop?.nome,
+          levelBefore,
+          levelAfter: r.save.level,
+          saving: game.saving,
+        });
+        if (continueAutoFarm) {
+          const delayMs = autoFarmNextDelayMs(speedRef.current);
+          pendingAutoOutcomeRef.current = victoryOutcome;
+          setAutoNextStatus({
+            victory: true,
+            xpGain: r.xpGain,
+            ffGain: r.ffGain,
+            dropName: r.drop?.nome,
+            potion: r.potion,
+            delayMs,
+          });
+          autoNextTimerRef.current = window.setTimeout(() => {
+            autoNextTimerRef.current = null;
+            pendingAutoOutcomeRef.current = null;
+            onAutoNextRound();
+          }, delayMs);
+        } else {
+          revealOutcome({ ...victoryOutcome, autoFarmSummary: updatedSession });
+        }
+      } else {
+        revealOutcome(victoryOutcome);
+      }
     } else {
       if (!ugoDeath.current) playBattleSound('defeat');
       addLog('💀 SCONFITTO! Nessun XP perso — riprova o cambia strategia.');
-      revealOutcome({ victory: false, daily: !!dailySpec, next: null, impact: impactList });
+      const defeatOutcome: Outcome = { victory: false, daily: !!dailySpec, next: null, impact: impactList };
+      if (activeAutoFarm) {
+        const { continueAutoFarm, session: updatedSession } = onAutoFarmBattleComplete({
+          victory: false,
+          isBoss: rewards.isBoss,
+          xpGain: 0,
+          ffGain: 0,
+          potion: false,
+          levelBefore,
+          levelAfter: levelBefore,
+          saving: game.saving,
+        });
+        if (continueAutoFarm) {
+          const delayMs = autoFarmNextDelayMs(speedRef.current);
+          pendingAutoOutcomeRef.current = defeatOutcome;
+          setAutoNextStatus({
+            victory: false,
+            xpGain: 0,
+            ffGain: 0,
+            potion: false,
+            delayMs,
+          });
+          autoNextTimerRef.current = window.setTimeout(() => {
+            autoNextTimerRef.current = null;
+            pendingAutoOutcomeRef.current = null;
+            onAutoNextRound();
+          }, delayMs);
+        } else {
+          revealOutcome({ ...defeatOutcome, autoFarmSummary: updatedSession });
+        }
+      } else {
+        revealOutcome(defeatOutcome);
+      }
     }
   }
 
@@ -1971,7 +2227,7 @@ function Fight({
         <BattleScenery zone={zone.id} isBoss={rewards.isBoss} />
         {b.current.ugo && !liveActive && <UgoFeverCanvas events={ugoEvents.current} phase={ugoPhase(b.current.ugo)} charge={b.current.ugo.charge} luck={b.current.ugo.luck} turns={ugoTurns(b.current.ugo)} turn={b.current.ugo.turn} getTime={() => ugoClock.current?.now() ?? 0} over={over} />}
         <div className="rs-arena-heading"><span className="rs-arena-rule"><Glyph name="sword" size={16} />Turno {b.current.turnCount}</span><div className="rs-turn-status" role="status" data-ready={ready}><span />{turnText}</div><span className="rs-arena-rule">{nextEnemyIntent.label}</span></div>
-        {!ghostMode && supportsGodotBattle(name,enemy.nome,zone.id)&&<GodotBattleView session={liveSession} cardName={name} getSnapshot={liveSnapshot} getNow={()=>ugoClock.current?.now()??0} stateVersion={renderVersion} onPauseChange={pauseLive} onActiveChange={active=>{liveActiveRef.current=active;setLiveActive(active);}} />}
+        {!ghostMode && !autoFarmActive && supportsGodotBattle(name,enemy.nome,zone.id)&&<GodotBattleView session={liveSession} cardName={name} getSnapshot={liveSnapshot} getNow={()=>ugoClock.current?.now()??0} stateVersion={renderVersion} onPauseChange={pauseLive} onActiveChange={active=>{liveActiveRef.current=active;setLiveActive(active);}} />}
         <div className="rs-duel">
           <article className={`rs-fighter rs-fighter-player${shaking === 'player' ? ' is-hit' : ''}${shaking === 'enemy' ? ' is-attacking' : ''}`} data-confusion={popups.some(p => p.side === 'player' && p.tone === 'confusion')} data-healing={popups.some(p => p.side === 'player' && p.tone === 'heal')}>
             {b.current.ugo && <UgoHakariAura phase={ugoPresentationPhase} over={over} getTime={() => ugoClock.current?.now() ?? 0} />}
@@ -2032,6 +2288,83 @@ function Fight({
         </div>
         {b.current.ugo && <UgoCardBadges state={b.current.ugo} />}
         <div className="rs-battle-moment" role="status"><span aria-hidden="true">✦</span><p key={log[0]?.id}>{log[0]?.text ?? 'I combattenti prendono posizione.'}</p></div>
+        {autoFarmActive && autoFarmSession && (
+          <section className="rs-autofarm-bar" aria-label="Stato Auto-Farm AFK">
+            <div className="rs-autofarm-top">
+              <div className="rs-autofarm-title">
+                <span className="rs-autofarm-dot" aria-hidden="true" />
+                <strong>AUTO-FARM AFK</strong>
+                <span className="rs-autofarm-count">
+                  Scontro {autoFarmSession.runsCompleted + (over ? 0 : 1)}
+                  {autoFarmSession.config.maxRuns !== null ? ` / ${autoFarmSession.config.maxRuns}` : ' · ∞'}
+                </span>
+              </div>
+              <span className={`rs-autofarm-eff ${autoFarmEfficiency.isFrontier ? 'is-frontier' : 'is-behind'}`}>
+                {autoFarmEfficiency.isFrontier
+                  ? '100% resa · Frontiera'
+                  : `${Math.round(autoFarmEfficiency.ffFactor * 100)}% FF · ${Math.round(autoFarmEfficiency.xpFactor * 100)}% XP`}
+              </span>
+              {!autoFarmEfficiency.isFrontier && (
+                <button
+                  type="button"
+                  className="rs-toggle-pill"
+                  onClick={() => {
+                    handleManualStopAutoFarm();
+                    router.push(`/battle?card=${encodeURIComponent(name)}&zone=${encodeURIComponent(autoFarmEfficiency.frontierZone.id)}`);
+                  }}
+                >
+                  Passa a {autoFarmEfficiency.frontierZone.nome}
+                </button>
+              )}
+            </div>
+            <div className="rs-autofarm-mid">
+              <div className="rs-autofarm-stats">
+                <span>{autoFarmSession.wins}V / {autoFarmSession.defeats}S</span>
+                <span>+{autoFarmSession.totalXp} XP</span>
+                <span>+{autoFarmSession.totalFragments} FF</span>
+                {autoFarmSession.totalPotions > 0 && <span>{autoFarmSession.totalPotions} poz.</span>}
+                {autoFarmSession.drops.length > 0 && <span>{autoFarmSession.drops.length} equip.</span>}
+              </div>
+              <div className="rs-autofarm-controls">
+                {AUTO_FARM_PRESETS.map((preset) => (
+                  <button
+                    key={preset === null ? 'inf' : preset}
+                    type="button"
+                    className="rs-toggle-pill"
+                    aria-pressed={autoFarmSession.config.maxRuns === preset}
+                    onClick={() => onUpdateAutoFarmConfig({ ...autoFarmConfig, maxRuns: preset })}
+                  >
+                    {preset === null ? '∞' : `${preset}×`}
+                  </button>
+                ))}
+                <button
+                  type="button"
+                  className="rs-toggle-pill"
+                  aria-pressed={autoFarmSession.config.stopOnZoneUnlock}
+                  onClick={() =>
+                    onUpdateAutoFarmConfig({
+                      ...autoFarmConfig,
+                      stopOnZoneUnlock: !autoFarmConfig.stopOnZoneUnlock,
+                    })
+                  }
+                >
+                  Stop nuova zona
+                </button>
+                <button type="button" className="rs-toggle-pill is-stop" onClick={handleManualStopAutoFarm}>
+                  Ferma
+                </button>
+              </div>
+            </div>
+            {autoNextStatus && (
+              <p className="rs-autofarm-next" role="status">
+                {autoNextStatus.victory
+                  ? `Vittoria (+${autoNextStatus.xpGain} XP, +${autoNextStatus.ffGain} FF${autoNextStatus.dropName ? `, ${autoNextStatus.dropName}` : ''}). `
+                  : 'Sconfitta. '}
+                Prossimo scontro automatico tra {(autoNextStatus.delayMs / 1000).toFixed(1)}s…
+              </p>
+            )}
+          </section>
+        )}
         <div className="rs-thumb-bar">
           <div className="rs-battle-utilities">
             <div className="rs-battle-toggles">
@@ -2041,6 +2374,16 @@ function Fight({
               <button type="button" className="rs-toggle-pill" aria-pressed={autoBattle} onClick={() => setAutoBattle((v) => !v)}>
                 Auto: {autoBattle ? 'On' : 'Off'}
               </button>
+              {autoFarmEligible && (
+                <button
+                  type="button"
+                  className="rs-toggle-pill rs-autofarm-toggle"
+                  aria-pressed={autoFarmActive}
+                  onClick={() => (autoFarmActive ? handleManualStopAutoFarm() : onStartAutoFarm())}
+                >
+                  {autoFarmActive ? 'Auto-Farm: On' : 'Auto-Farm AFK'}
+                </button>
+              )}
               <button type="button" className="rs-toggle-pill rs-hud-drawer-trigger" aria-expanded={hudModalOpen} onClick={() => setHudModalOpen(true)}>
                 {b.current.ugo ? 'HUD Ugo / Passive' : 'Passive'}
               </button>
@@ -2139,6 +2482,8 @@ function Fight({
           zoneName={ghostDeck ? `Arena Fantasma · ${ghostDeck.title}` : zone.nome}
           onQuickRetry={onQuickRetry}
           onRetryWithScouting={onRetryWithScouting}
+          onRestartAutoFarm={autoFarmEligible ? onStartAutoFarm : undefined}
+          autoFarmEfficiency={autoFarmEfficiency}
           onNavigate={(href) => router.push(href)}
         />
       )}
@@ -2161,6 +2506,8 @@ function BattleResult({
   zoneName,
   onQuickRetry,
   onRetryWithScouting,
+  onRestartAutoFarm,
+  autoFarmEfficiency,
   onNavigate,
 }: {
   outcome: Outcome;
@@ -2169,10 +2516,15 @@ function BattleResult({
   zoneName: string;
   onQuickRetry: () => void;
   onRetryWithScouting: () => void;
+  onRestartAutoFarm?: () => void;
+  autoFarmEfficiency?: AutoFarmZoneEfficiency;
   onNavigate: (href: string) => void;
 }) {
   const game = useGame();
   const available = game.dailyTasks.tasks.filter(task => task.completed && !task.claimed);
+  const summary = outcome.autoFarmSummary;
+  const unlockedZone = summary?.unlockedZoneId ? BATTLE_ZONES.find((z) => z.id === summary.unlockedZoneId) : undefined;
+  const targetAdvanceZone = unlockedZone ?? (autoFarmEfficiency && !autoFarmEfficiency.isFrontier ? autoFarmEfficiency.frontierZone : null);
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const el = dialog.current;
@@ -2183,7 +2535,24 @@ function BattleResult({
     <div className="rs-result-emblem" aria-hidden="true"><Glyph name={outcome.victory ? 'star' : 'sword'} size={48} /></div>
     <h2 id="rs-result-title">{outcome.training ? 'Prova conclusa' : outcome.victory ? outcome.ghost ? 'Arena Fantasma vinta!' : outcome.daily ? 'Sfida del Giorno superata!' : outcome.result?.isBoss ? 'Boss sconfitto!' : 'Vittoria!' : 'Sconfitto.'}</h2>
     <p>{enemyName} · {zoneName}{outcome.dailyScore ? ` · Punteggio ${outcome.dailyScore}` : ''}</p>
-    {outcome.training ? (
+    {summary ? (
+      <section className="rs-autofarm-summary" aria-label="Riepilogo Auto-Farm AFK">
+        <h3>Riepilogo Auto-Farm AFK</h3>
+        <p className="rs-autofarm-stop-reason">{autoFarmStopMessage(summary.stopReason, unlockedZone?.nome)}</p>
+        <div className="rs-autofarm-summary-grid">
+          <div><small>Scontri</small><strong>{summary.wins}V / {summary.defeats}S</strong></div>
+          <div><small>Esperienza</small><strong>+{summary.totalXp} XP</strong></div>
+          <div><small>Fragment</small><strong>+{summary.totalFragments}</strong></div>
+          <div><small>Bottino</small><strong>{summary.totalPotions} poz. · {summary.drops.length} equip.</strong></div>
+        </div>
+        {summary.levelsGained > 0 && (
+          <p className="rs-battle-levelup">Livelli guadagnati in sessione: +{summary.levelsGained}</p>
+        )}
+        {summary.drops.length > 0 && (
+          <p className="rs-autofarm-drops">Equipaggiamenti ottenuti: {[...new Set(summary.drops)].join(', ')}</p>
+        )}
+      </section>
+    ) : outcome.training ? (
       <p>Nessun premio, perdita di XP o progresso nelle giornaliere. Puoi ricominciare o scegliere un’altra carta.</p>
     ) : outcome.ghost ? (
       outcome.victory ? (
@@ -2220,7 +2589,24 @@ function BattleResult({
     )}
     {!outcome.training && outcome.victory && available.length > 0 && <p className="daily-task-result" role="status">Premi giornalieri disponibili: {available.map(task => task.nome).join(', ')}. Apri i Task giornalieri e premi Riscuoti.</p>}
     <div className="rs-result-actions">
-      {outcome.next && <button type="button" className="rs-action" onClick={() => onNavigate(`/battle?card=${encodeURIComponent(name)}&zone=${encodeURIComponent(outcome.next!.id)}`)}><span>Vai a: {outcome.next.nome}</span></button>}
+      {targetAdvanceZone && (
+        <button type="button" className="rs-action" onClick={() => onNavigate(`/battle?card=${encodeURIComponent(name)}&zone=${encodeURIComponent(targetAdvanceZone.id)}`)}>
+          <span>Vai a {targetAdvanceZone.nome} (100% resa)</span>
+        </button>
+      )}
+      {!targetAdvanceZone && outcome.next && <button type="button" className="rs-action" onClick={() => onNavigate(`/battle?card=${encodeURIComponent(name)}&zone=${encodeURIComponent(outcome.next!.id)}`)}><span>Vai a: {outcome.next.nome}</span></button>}
+      {summary && onRestartAutoFarm && (
+        <button
+          type="button"
+          className="rs-toggle-pill"
+          onClick={() => {
+            onRestartAutoFarm();
+            onQuickRetry();
+          }}
+        >
+          Nuovo ciclo Auto-Farm
+        </button>
+      )}
       <button type="button" className="rs-action" onClick={onQuickRetry}><span>{outcome.training ? 'Ricomincia la prova' : 'Nuovo incontro (rapido)'}</span></button>
       {!outcome.training && <button type="button" className="rs-toggle-pill" onClick={onRetryWithScouting}>Cambia preparazione</button>}
       {outcome.training && <button type="button" className="rs-result-home" onClick={() => onNavigate('/collection')}>Scegli un’altra carta</button>}

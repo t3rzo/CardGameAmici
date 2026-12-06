@@ -33,6 +33,11 @@ export default function BattleRewards({ result, cardName, saving = true, saveWar
       </section>)}
     </div>
     {result.levelUp && <p className="rs-battle-levelup">Hai raggiunto un nuovo livello!</p>}
+    {result.rewardScale && (
+      <p className="rs-autofarm-scale-note">
+        Resa Auto-Farm zona superata: {Math.round(result.rewardScale.xpFactor * 100)}% XP · {Math.round(result.rewardScale.ffFactor * 100)}% Fragment. Passa alla zona più alta sbloccata per resa piena (100%).
+      </p>
+    )}
     <p className="rs-reward-potion">{result.potion ? 'Pozione ×1 aggiunta all’inventario' : 'Nessuna pozione ottenuta'}</p>
     {drop ? <section className="rs-reward-drop" aria-label="Equipaggiamento ottenuto">
       <p className="rs-drop-kind">{drop.rarity.charAt(0).toUpperCase() + drop.rarity.slice(1)} · {SLOT_LABELS[drop.slot].singular}</p>

@@ -16,6 +16,11 @@ import { equippedSynergies } from '@/lib/game/equipment';
 import { cardCost, DEFAULT_COST_CAP, validateSquad } from '@/lib/game/squad';
 import { GHOST_PVP_DECKS, PVP_COST_CAP, type GhostPvpDeck } from '@/lib/game/pvp-rules';
 import { applyTonicToStats, TONICS, type TonicId } from '@/lib/game/tonics';
+import {
+  AUTO_FARM_PRESETS,
+  type AutoFarmConfig,
+  type AutoFarmZoneEfficiency,
+} from '@/lib/game/auto-farm';
 import { rarityPresentation } from '@/lib/rarity-presentation';
 import { useGame } from './GameProvider';
 import { EquipmentIllustration, TonicIllustration } from './BattlePrepArt';
@@ -44,6 +49,12 @@ export interface BattleScoutingProps {
   onChangeSquad: (names: string[]) => void;
   onChangeCard: (nextCard: string) => void;
   onStartBattle: () => void;
+  autoFarmEligible?: boolean;
+  autoFarmConfig?: AutoFarmConfig;
+  autoFarmEfficiency?: AutoFarmZoneEfficiency;
+  onChangeAutoFarmConfig?: (next: AutoFarmConfig) => void;
+  onStartAutoFarm?: () => void;
+  onSwitchZone?: (zoneId: string) => void;
 }
 
 const SLOTS: readonly EquipSlot[] = ['weapon', 'armor', 'accessory'];
@@ -79,6 +90,12 @@ export default function BattleScouting({
   onChangeSquad,
   onChangeCard,
   onStartBattle,
+  autoFarmEligible,
+  autoFarmConfig,
+  autoFarmEfficiency,
+  onChangeAutoFarmConfig,
+  onStartAutoFarm,
+  onSwitchZone,
 }: BattleScoutingProps) {
   const game = useGame();
   const owned = ownedCards(game.collection);
@@ -703,6 +720,61 @@ export default function BattleScouting({
               <span>Inizia scontro</span>
               <Glyph name="arrow" size={16} />
             </button>
+            {autoFarmEligible && autoFarmConfig && autoFarmEfficiency && onChangeAutoFarmConfig && onStartAutoFarm && (
+              <section className="bp-autofarm-box" aria-label="Auto-Farm AFK">
+                <div className="bp-autofarm-head">
+                  <strong>Auto-Farm AFK</strong>
+                  <span className={`bp-autofarm-eff ${autoFarmEfficiency.isFrontier ? 'is-frontier' : 'is-behind'}`}>
+                    {autoFarmEfficiency.isFrontier
+                      ? 'Resa 100% · Frontiera'
+                      : `Resa ${Math.round(autoFarmEfficiency.ffFactor * 100)}% FF · ${Math.round(autoFarmEfficiency.xpFactor * 100)}% XP`}
+                  </span>
+                </div>
+                {!autoFarmEfficiency.isFrontier && onSwitchZone && (
+                  <button
+                    type="button"
+                    className="bp-autofarm-advance"
+                    onClick={() => onSwitchZone(autoFarmEfficiency.frontierZone.id)}
+                  >
+                    Vai a {autoFarmEfficiency.frontierZone.nome} (100% resa)
+                  </button>
+                )}
+                <div className="bp-autofarm-pills" role="group" aria-label="Numero scontri Auto-Farm">
+                  {AUTO_FARM_PRESETS.map((preset) => (
+                    <button
+                      key={preset === null ? 'inf' : preset}
+                      type="button"
+                      className="bp-mini-btn"
+                      aria-pressed={autoFarmConfig.maxRuns === preset}
+                      onClick={() => onChangeAutoFarmConfig({ ...autoFarmConfig, maxRuns: preset })}
+                    >
+                      {preset === null ? '∞' : `${preset}×`}
+                    </button>
+                  ))}
+                  <button
+                    type="button"
+                    className="bp-mini-btn"
+                    aria-pressed={autoFarmConfig.stopOnZoneUnlock}
+                    onClick={() =>
+                      onChangeAutoFarmConfig({
+                        ...autoFarmConfig,
+                        stopOnZoneUnlock: !autoFarmConfig.stopOnZoneUnlock,
+                      })
+                    }
+                  >
+                    Stop nuova zona
+                  </button>
+                </div>
+                <button
+                  type="button"
+                  className="rs-toggle-pill bp-autofarm-cta"
+                  disabled={!squadCheck.ok}
+                  onClick={onStartAutoFarm}
+                >
+                  Avvia Auto-Farm AFK
+                </button>
+              </section>
+            )}
           </div>
         </article>
       </div>

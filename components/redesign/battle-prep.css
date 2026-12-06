@@ -1281,3 +1281,70 @@
     gap: 6px;
   }
 }
+
+/* Auto-Farm AFK panel inside War-Room right rail */
+.bp-autofarm-box {
+  margin-top: 8px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(245, 206, 135, 0.24);
+  background: rgba(13, 19, 38, 0.78);
+  display: grid;
+  gap: 8px;
+}
+.bp-autofarm-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.bp-autofarm-head strong {
+  font-size: 12px;
+  color: #f5ce87;
+  letter-spacing: 0.02em;
+}
+.bp-autofarm-eff {
+  font-size: 10px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+}
+.bp-autofarm-eff.is-frontier {
+  color: #7ee7b8;
+  background: rgba(34, 197, 94, 0.14);
+  border-color: rgba(126, 231, 184, 0.35);
+}
+.bp-autofarm-eff.is-behind {
+  color: #fbbf24;
+  background: rgba(245, 158, 11, 0.14);
+  border-color: rgba(251, 191, 36, 0.35);
+}
+.bp-autofarm-advance {
+  border: 1px solid rgba(126, 231, 184, 0.35);
+  background: rgba(16, 46, 36, 0.55);
+  color: #a7f3d0;
+  border-radius: 8px;
+  padding: 5px 8px;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  text-align: left;
+}
+.bp-autofarm-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.bp-autofarm-pills .bp-mini-btn[aria-pressed="true"] {
+  border-color: #f5ce87;
+  color: #f5ce87;
+  background: rgba(245, 206, 135, 0.16);
+}
+.bp-autofarm-cta {
+  width: 100%;
+  justify-content: center;
+  border-color: rgba(245, 206, 135, 0.45);
+  color: #f5ce87;
+}

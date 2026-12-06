@@ -204,6 +204,7 @@ export default function BattleScouting({
   const inspectedInSquad = inspectedCard ? squadNames.includes(inspectedCard.name) : false;
 
   const capLimit = effectiveCap ?? 10;
+  const remainingBudget = effectiveCap !== null ? Math.max(0, effectiveCap - squadCheck.totalCost) : null;
   const displayedAlert = dropError ?? (!squadCheck.ok ? squadCheck.errors[0] : null);
 
   return (
@@ -321,8 +322,23 @@ export default function BattleScouting({
                 ))}
               </div>
               <strong style={{ fontSize: 13 }}>
-                {squadCheck.totalCost}{effectiveCap !== null ? `/${effectiveCap}` : ''}
+                Costo: {squadCheck.totalCost}{effectiveCap !== null ? ` / ${effectiveCap}` : ''}
               </strong>
+              {remainingBudget !== null && (
+                <span
+                  style={{
+                    fontSize: 11,
+                    fontWeight: 700,
+                    padding: '3px 9px',
+                    borderRadius: 999,
+                    background: squadCheck.totalCost > (effectiveCap ?? 10) ? 'rgba(255,92,106,0.2)' : 'rgba(94,227,154,0.14)',
+                    border: `1px solid ${squadCheck.totalCost > (effectiveCap ?? 10) ? 'rgba(255,92,106,0.55)' : 'rgba(94,227,154,0.4)'}`,
+                    color: squadCheck.totalCost > (effectiveCap ?? 10) ? '#ffd4d9' : '#9ff5c7',
+                  }}
+                >
+                  {squadCheck.totalCost > (effectiveCap ?? 10) ? 'Limite superato' : `${remainingBudget} rimasti`}
+                </span>
+              )}
               {!dailyMode && !ghostMode && (
                 <button
                   type="button"
@@ -365,23 +381,31 @@ export default function BattleScouting({
                   <span className="bp-slot-role">{ROLE_LABELS[slotIdx]}</span>
                   {memberCard ? (
                     <>
-                      <span className="bp-slot-cost" title={`Costo ${cardCost(memberCard)}`}>{cardCost(memberCard)}</span>
-                      {slotIdx > 0 && (
-                        <button
-                          type="button"
-                          className="bp-slot-remove"
-                          aria-label={`Rimuovi ${memberCard.name}`}
-                          onClick={() => {
-                            setDropError(null);
-                            onChangeSquad(removeSquadSlot(squadNames, slotIdx));
-                          }}
-                        >
-                          ×
-                        </button>
-                      )}
-                      <div style={{ position: 'relative' }}>
-                        <SafeImg src={imageUrl(memberCard.name)} alt={memberCard.name} className="bp-slot-photo" />
+                      <div
+                        className="bp-gallery-portrait bp-slot-portrait"
+                        style={{ '--card-rarity': rarityPresentation(memberCard).color } as React.CSSProperties}
+                      >
+                        <SafeImg src={imageUrl(memberCard.name)} alt={memberCard.name} />
                         <CardAura card={memberCard} quiet />
+                        <span className="bp-cost-badge" title={`Costo ${cardCost(memberCard)}`}>
+                          Costo {cardCost(memberCard)}
+                        </span>
+                        {slotIdx > 0 && (
+                          <button
+                            type="button"
+                            className="bp-slot-remove"
+                            aria-label={`Rimuovi ${memberCard.name}`}
+                            onClick={() => {
+                              setDropError(null);
+                              onChangeSquad(removeSquadSlot(squadNames, slotIdx));
+                            }}
+                          >
+                            ×
+                          </button>
+                        )}
+                        <span className="bp-gallery-rarity">
+                          {rarityPresentation(memberCard).label}
+                        </span>
                       </div>
                       <span className="bp-slot-name">{memberCard.name}</span>
                     </>
@@ -472,12 +496,16 @@ export default function BattleScouting({
                 {owned.map(({ card }) => {
                   const inSquad = squadNames.includes(card.name);
                   const inspected = inspectedName === card.name;
+                  const cost = cardCost(card);
+                  const overBudget = !inSquad && remainingBudget !== null && cost > remainingBudget;
+                  const pres = rarityPresentation(card);
                   return (
                     <button
                       key={card.name}
                       type="button"
-                      className={`bp-tray-card${inspected ? ' is-inspected' : ''}${inSquad ? ' is-in-squad' : ''}`}
+                      className={`bp-tray-card bp-gallery-card${inspected ? ' is-inspected' : ''}${inSquad ? ' is-in-squad' : ''}`}
                       data-card-name={card.name}
+                      style={{ '--card-rarity': pres.color } as React.CSSProperties}
                       onPointerDown={(e) => {
                         if (e.button !== 0) return;
                         setDrag({
@@ -493,9 +521,16 @@ export default function BattleScouting({
                       onMouseEnter={() => { if (!drag?.active) setInspectedName(card.name); }}
                       onClick={() => setInspectedName(card.name)}
                     >
-                      <span className="bp-slot-cost">{cardCost(card)}</span>
-                      <SafeImg src={imageUrl(card.name)} alt={card.name} />
-                      <span>{card.name}</span>
+                      <div className="bp-gallery-portrait">
+                        <SafeImg src={imageUrl(card.name)} alt={card.name} />
+                        <CardAura card={card} quiet />
+                        <span className={`bp-cost-badge${overBudget ? ' is-over-budget' : ''}`}>
+                          Costo {cost}
+                        </span>
+                        {inSquad && <span className="bp-in-squad-pill">In squadra</span>}
+                        <span className="bp-gallery-rarity">{pres.label}</span>
+                      </div>
+                      <span className="bp-gallery-name">{card.name}</span>
                     </button>
                   );
                 })}
@@ -673,12 +708,23 @@ export default function BattleScouting({
       </div>
 
       {/* FLOATING DRAG GHOST */}
-      {drag?.active && (
-        <div className="bp-drag-ghost" style={{ left: drag.x, top: drag.y }} aria-hidden="true">
-          <img src={imageUrl(drag.cardName)} alt="" />
-          <strong>{drag.cardName}</strong>
-        </div>
-      )}
+      {drag?.active && (() => {
+        const dragCard = findCard(drag.cardName);
+        const dragColor = dragCard ? rarityPresentation(dragCard).color : '#f5ce87';
+        return (
+          <div
+            className="bp-drag-ghost"
+            style={{ left: drag.x, top: drag.y, '--card-rarity': dragColor } as React.CSSProperties}
+            aria-hidden="true"
+          >
+            <div className="bp-gallery-portrait">
+              <img src={imageUrl(drag.cardName)} alt="" />
+              {dragCard && <span className="bp-cost-badge">Costo {cardCost(dragCard)}</span>}
+            </div>
+            <strong>{drag.cardName}</strong>
+          </div>
+        );
+      })()}
 
       {/* ILLUSTRATED EQUIPMENT PICKER MODAL */}
       {equipModalSlot && (

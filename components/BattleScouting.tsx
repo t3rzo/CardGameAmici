@@ -20,6 +20,7 @@ import { rarityPresentation } from '@/lib/rarity-presentation';
 import { useGame } from './GameProvider';
 import { EquipmentIllustration, TonicIllustration } from './BattlePrepArt';
 import { CardAura } from './redesign/CardAura';
+import { Glyph } from './redesign/RisonanzaUI';
 import SafeImg from './SafeImg';
 import './redesign/battle-prep.css';
 
@@ -417,6 +418,12 @@ export default function BattleScouting({
               <div className="bp-equip-grid">
                 {SLOTS.map((slot) => {
                   const eq = game.save.equipped[cardName]?.[slot];
+                  const eqDef = eq ? EQUIPMENT.find((i) => i.nome === eq.nome) : null;
+                  const eqBonus = eqDef
+                    ? Object.entries(eqDef.bonus)
+                        .map(([k, v]) => `${v && v > 0 ? '+' : ''}${v} ${k.slice(0, 3).toUpperCase()}`)
+                        .join(' · ')
+                    : null;
                   return (
                     <button
                       key={slot}
@@ -425,10 +432,11 @@ export default function BattleScouting({
                       data-equip-slot={slot}
                       onClick={() => setEquipModalSlot(slot)}
                     >
-                      <EquipmentIllustration slot={slot} itemName={eq?.nome} rarity={eq?.rarity} size={44} />
+                      <EquipmentIllustration slot={slot} itemName={eq?.nome} rarity={eq?.rarity} size={46} />
                       <span className="bp-equip-meta">
                         <small>{SLOT_LABELS[slot].singular}</small>
                         <strong>{eq ? eq.nome : 'Nessuno'}</strong>
+                        {eqBonus && <small style={{ color: '#5ee39a' }}>{eqBonus}</small>}
                       </span>
                     </button>
                   );
@@ -512,6 +520,9 @@ export default function BattleScouting({
                   <span style={{ marginLeft: 8, fontSize: 11, color: rarityPresentation(inspectedCard).color }}>
                     {rarityPresentation(inspectedCard).label} · Costo {inspectedCost}
                   </span>
+                  <div style={{ fontSize: 11, color: '#9ba8c7', marginTop: 2 }}>
+                    HP {inspectedCard.stats.health} · ATK {inspectedCard.stats.attack} · DEF {inspectedCard.stats.defense} · SPD {inspectedCard.stats.speed}
+                  </div>
                 </div>
                 <div className="bp-inspector-actions">
                   {inspectedCard.name !== cardName && (
@@ -601,17 +612,37 @@ export default function BattleScouting({
             </>
           )}
 
-          {liveLeadStats && (
+          {liveLeadStats && leadCard && (
             <div>
               <h3 className="bp-panel-title" style={{ marginBottom: 6 }}>
                 <span>Statistiche Titolare</span>
                 <span style={{ fontSize: 11, color: '#fff' }}>{cardName}</span>
               </h3>
-              <div className="bp-stat-grid">
-                <div className="bp-stat-cell"><small>HP</small><strong>{liveLeadStats.health}</strong></div>
-                <div className="bp-stat-cell"><small>ATK</small><strong>{liveLeadStats.attack}</strong></div>
-                <div className="bp-stat-cell"><small>DEF</small><strong>{liveLeadStats.defense}</strong></div>
-                <div className="bp-stat-cell"><small>SPD</small><strong>{liveLeadStats.speed}</strong></div>
+              <div className="bp-stat-grid" style={{ gridTemplateColumns: 'repeat(5, minmax(0, 1fr))' }}>
+                <div className="bp-stat-cell">
+                  <small>HP</small>
+                  <strong>{liveLeadStats.health}</strong>
+                  {liveLeadStats.health > leadCard.stats.health && <span className="bp-stat-delta">+{liveLeadStats.health - leadCard.stats.health}</span>}
+                </div>
+                <div className="bp-stat-cell">
+                  <small>ATK</small>
+                  <strong>{liveLeadStats.attack}</strong>
+                  {liveLeadStats.attack > leadCard.stats.attack && <span className="bp-stat-delta">+{liveLeadStats.attack - leadCard.stats.attack}</span>}
+                </div>
+                <div className="bp-stat-cell">
+                  <small>DEF</small>
+                  <strong>{liveLeadStats.defense}</strong>
+                  {liveLeadStats.defense > leadCard.stats.defense && <span className="bp-stat-delta">+{liveLeadStats.defense - leadCard.stats.defense}</span>}
+                </div>
+                <div className="bp-stat-cell">
+                  <small>SPD</small>
+                  <strong>{liveLeadStats.speed}</strong>
+                  {liveLeadStats.speed > leadCard.stats.speed && <span className="bp-stat-delta">+{liveLeadStats.speed - leadCard.stats.speed}</span>}
+                </div>
+                <div className="bp-stat-cell">
+                  <small>CRIT</small>
+                  <strong>{Math.round(liveLeadStats.critChance * 100)}%</strong>
+                </div>
               </div>
             </div>
           )}
@@ -633,7 +664,9 @@ export default function BattleScouting({
               disabled={!squadCheck.ok}
               onClick={onStartBattle}
             >
+              <Glyph name="sword" size={18} />
               <span>Inizia scontro</span>
+              <Glyph name="arrow" size={16} />
             </button>
           </div>
         </article>

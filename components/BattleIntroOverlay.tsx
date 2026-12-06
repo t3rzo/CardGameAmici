@@ -1,9 +1,10 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import type { Enemy } from '@/lib/data/enemies';
 import type { Zone } from '@/lib/data/zones';
 import { findCard } from '@/lib/data/cards';
+import { enemyPassivesFor } from '@/lib/data/enemy-passives';
 import { imageUrl } from '@/lib/assets';
 import { terrainForZone } from '@/lib/game/arena-rules';
 import { resolveEnemyPhotoUrl } from '@/lib/game/battle-prep';
@@ -35,11 +36,17 @@ export default function BattleIntroOverlay({
   const terrain = terrainForZone(zone.id);
   const tonic = findTonic(tonicId);
   const reserves = squadNames.filter((n) => n !== cardName);
+  const enemyPassive = enemyPassivesFor(enemy.nome)[0];
+  const [exiting, setExiting] = useState(false);
 
   useEffect(() => {
     const reduced = typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const ms = reduced ? 80 : 1050;
-    const t = window.setTimeout(onComplete, ms);
+    if (reduced) {
+      const t = window.setTimeout(onComplete, 80);
+      return () => window.clearTimeout(t);
+    }
+    const exitTimer = window.setTimeout(() => setExiting(true), 2350);
+    const doneTimer = window.setTimeout(onComplete, 2680);
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Enter' || e.key === ' ' || e.key === 'Escape') {
         e.preventDefault();
@@ -48,28 +55,40 @@ export default function BattleIntroOverlay({
     };
     window.addEventListener('keydown', onKey);
     return () => {
-      window.clearTimeout(t);
+      window.clearTimeout(exitTimer);
+      window.clearTimeout(doneTimer);
       window.removeEventListener('keydown', onKey);
     };
   }, [onComplete]);
 
   return (
     <div
-      className="bp-vs-overlay"
+      className={`bp-vs-overlay bp-vs-clash${exiting ? ' is-exiting' : ''}`}
       role="status"
       aria-live="polite"
       aria-label={`Inizio scontro: ${cardName} contro ${enemy.nome}`}
       onClick={onComplete}
     >
       <div className="bp-vs-backdrop" aria-hidden="true" />
-      <div className="bp-vs-stage">
-        <article className="bp-vs-plate bp-vs-left" style={{ '--vs-accent': pres.color } as React.CSSProperties}>
-          <div className="bp-vs-photo-wrap">
-            <SafeImg src={imageUrl(cardName)} alt={cardName} className="bp-vs-photo" />
+      <div className="bp-vs-top-banner" aria-hidden="true">
+        <span className="bp-vs-zone">{zone.nome}</span>
+        <span className="bp-vs-terrain">Terreno · {terrain.nome}</span>
+      </div>
+
+      <div className="bp-vs-split-stage">
+        {/* LEFT HALF: ALLY */}
+        <article className="bp-vs-half bp-vs-half-ally" style={{ '--vs-accent': pres.color } as React.CSSProperties}>
+          <div className="bp-vs-speedlines" aria-hidden="true" />
+          <SafeImg src={imageUrl(cardName)} alt={cardName} className="bp-vs-hero-img" />
+          <div className="bp-vs-scrim" aria-hidden="true" />
+          <div className="bp-vs-nameplate bp-vs-nameplate-left">
             <span className="bp-vs-tag">{pres.label}</span>
-          </div>
-          <div className="bp-vs-info">
             <strong>{cardName}</strong>
+            {leadCard && (
+              <span className="bp-vs-stats">
+                HP {leadCard.stats.health} · ATK {leadCard.stats.attack} · DEF {leadCard.stats.defense} · SPD {leadCard.stats.speed}
+              </span>
+            )}
             {reserves.length > 0 && (
               <div className="bp-vs-reserves">
                 {reserves.map((r) => (
@@ -84,31 +103,38 @@ export default function BattleIntroOverlay({
           </div>
         </article>
 
-        <div className="bp-vs-center" aria-hidden="true">
-          <span className="bp-vs-zone">{zone.nome}</span>
-          <strong className="bp-vs-crest">VS</strong>
-          <span className="bp-vs-terrain">Terreno: {terrain.nome}</span>
-        </div>
-
-        <article className="bp-vs-plate bp-vs-right">
-          <div className="bp-vs-photo-wrap">
-            <SafeImg
-              src={resolveEnemyPhotoUrl(enemy)}
-              alt={enemy.nome}
-              className="bp-vs-photo"
-              style={enemy.nome === 'Cesarini Shadow' ? { objectPosition: 'center top' } : undefined}
-            />
+        {/* RIGHT HALF: ENEMY */}
+        <article className="bp-vs-half bp-vs-half-enemy">
+          <div className="bp-vs-speedlines" aria-hidden="true" />
+          <SafeImg
+            src={resolveEnemyPhotoUrl(enemy)}
+            alt={enemy.nome}
+            className="bp-vs-hero-img"
+            style={enemy.nome === 'Cesarini Shadow' ? { objectPosition: 'center top' } : undefined}
+          />
+          <div className="bp-vs-scrim" aria-hidden="true" />
+          <div className="bp-vs-nameplate bp-vs-nameplate-right">
             {isBoss ? <span className="bp-vs-boss">BOSS</span> : <span className="bp-vs-tag">Lv. {enemy.lvl}</span>}
-          </div>
-          <div className="bp-vs-info">
             <strong>{enemy.nome}</strong>
             <span className="bp-vs-stats">
-              HP {enemy.stats.health} · ATK {enemy.stats.attack} · DEF {enemy.stats.defense}
+              HP {enemy.stats.health} · ATK {enemy.stats.attack} · DEF {enemy.stats.defense} · SPD {enemy.stats.speed}
             </span>
+            {enemyPassive && <span className="bp-vs-passive-pill">{enemyPassive.nome}</span>}
           </div>
         </article>
+
+        {/* CENTER KINETIC SLASH & VS EMBLEM */}
+        <div className="bp-vs-slash" aria-hidden="true" />
+        <div className="bp-vs-core" aria-hidden="true">
+          <span className="bp-vs-shockwave" />
+          <strong className="bp-vs-crest">VS</strong>
+        </div>
       </div>
-      <p className="bp-vs-skip">Tocca o premi Invio per iniziare subito</p>
+
+      <div className="bp-vs-bottom">
+        <div className="bp-vs-fuse"><span /></div>
+        <p className="bp-vs-skip">Clicca o premi Invio per iniziare subito</p>
+      </div>
     </div>
   );
 }

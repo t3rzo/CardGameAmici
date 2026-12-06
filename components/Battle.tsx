@@ -28,6 +28,7 @@ import { rarityPresentation } from '@/lib/rarity-presentation';
 import './redesign/combat.css';
 import './redesign/michele.css';
 import './redesign/passives.css';
+import './redesign/battle-prep.css';
 import { actionReady, damageRange, skillPreview, formatCombatStat } from './redesign/combat-presentation';
 import { imageUrl } from '@/lib/assets';
 import { findCard } from '@/lib/data/cards';
@@ -234,18 +235,74 @@ export default function Battle({ cardName, zoneId, mode, ghostDeckId }: Props) {
   }, [key, zone, game.ready, owned, allowed, dailySpec, ghostMode, selectedGhostId]);
 
   if (!game.ready || (dailyMode && !dailySpec)) return <CatalogFrame activePath="/battle"><p role="status">Preparazione del combattimento…</p></CatalogFrame>;
-  if (!owned) return (
-    <CatalogFrame activePath="/battle">
-      <h1>{card ? 'Carta non sbloccata' : 'Carta non disponibile'}</h1>
-      <p>{card ? `Sblocca ${card.name} nelle evocazioni per usarla in combattimento.` : 'Questa carta non è presente nel catalogo.'}</p>
-      <Link href="/summon">Vai alle evocazioni</Link>{' · '}<Link href="/collection">Scegli dalla tua collezione</Link>
-    </CatalogFrame>
-  );
+  const ownedList = ownedCards(game.collection);
+  if (!owned) {
+    if (ownedList.length === 0) {
+      return (
+        <CatalogFrame activePath="/battle">
+          <section className="bp-empty-wrap" aria-labelledby="bp-empty-title">
+            <article className="bp-notice-card">
+              <div className="bp-notice-art">
+                <SafeImg src="/images/hub/summon.webp" alt="" />
+                <span className="bp-notice-pill">Altare della Risonanza</span>
+              </div>
+              <div className="bp-notice-body">
+                <h1 id="bp-empty-title">Nessun Amico nel tuo salvataggio</h1>
+                <p>
+                  Non hai ancora nessun personaggio per combattere. Evoca il tuo primo Amico all’Altare della Risonanza per entrare in arena.
+                </p>
+                <div className="bp-notice-actions">
+                  <Link href="/summon" className="rs-action bp-notice-cta">
+                    <span>Vai alle Evocazioni</span>
+                  </Link>
+                  <Link href="/hub" className="bp-notice-secondary">
+                    Torna all’Hub
+                  </Link>
+                </div>
+              </div>
+            </article>
+          </section>
+        </CatalogFrame>
+      );
+    }
+    return (
+      <CatalogFrame activePath="/battle">
+        <section className="bp-empty-wrap" aria-labelledby="bp-locked-title">
+          <article className="bp-notice-card">
+            <div className="bp-notice-body">
+              <h1 id="bp-locked-title">{card ? 'Carta non sbloccata' : 'Carta non disponibile'}</h1>
+              <p>{card ? `Sblocca ${card.name} nelle evocazioni per usarla in combattimento.` : 'Questa carta non è presente nel catalogo.'}</p>
+              <div className="bp-notice-actions">
+                <Link
+                  href={`/battle?card=${encodeURIComponent(ownedList[0].card.name)}&zone=${encodeURIComponent(zone.id)}`}
+                  className="rs-action bp-notice-cta"
+                >
+                  <span>Combatti con {ownedList[0].card.name}</span>
+                </Link>
+                <Link href="/summon" className="bp-notice-secondary">Vai alle Evocazioni</Link>
+                <Link href="/collection" className="bp-notice-secondary">Collezione</Link>
+              </div>
+            </div>
+          </article>
+        </section>
+      </CatalogFrame>
+    );
+  }
   if (!allowed) return (
     <CatalogFrame activePath="/battle">
-      <h1>Zona bloccata</h1>
-      <p>Questa zona richiede il livello {zone.livelloMin}. Il tuo livello è {game.save.level}.</p>
-      <Link href={`/battle?card=${encodeURIComponent(name)}&zone=foresta`}>Torna alla Foresta</Link>
+      <section className="bp-empty-wrap" aria-labelledby="bp-zone-title">
+        <article className="bp-notice-card">
+          <div className="bp-notice-body">
+            <h1 id="bp-zone-title">Zona bloccata</h1>
+            <p>Questa zona richiede il livello {zone.livelloMin}. Il tuo livello è {game.save.level}.</p>
+            <div className="bp-notice-actions">
+              <Link href={`/battle?card=${encodeURIComponent(name)}&zone=foresta`} className="rs-action bp-notice-cta">
+                <span>Torna alla Foresta</span>
+              </Link>
+            </div>
+          </div>
+        </article>
+      </section>
     </CatalogFrame>
   );
   if (!picked || picked.key !== key) return <CatalogFrame activePath="/battle"><p role="status">Preparazione del combattimento…</p></CatalogFrame>;

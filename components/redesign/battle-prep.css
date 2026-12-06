@@ -868,8 +868,128 @@
   .bp-tray-card,
   .bp-vs-left,
   .bp-vs-right,
-  .bp-modal {
+  .bp-modal,
+  .bp-notice-card {
     animation: none;
     transition: none;
+  }
+}
+
+/* NO-CHARACTER / GATE NOTICE CARD */
+.bp-empty-wrap {
+  display: grid;
+  place-items: center;
+  min-height: 62dvh;
+  padding: 16px;
+}
+
+.bp-notice-card {
+  width: min(520px, 100%);
+  border-radius: 20px;
+  overflow: hidden;
+  background: radial-gradient(circle at 50% 0%, rgba(241, 198, 108, 0.12), rgba(13, 20, 40, 0.96) 55%);
+  border: 1px solid rgba(241, 198, 108, 0.36);
+  box-shadow: 0 24px 56px rgba(3, 6, 18, 0.72);
+  color: #f4f0e6;
+  animation: bp-modal-in 180ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.bp-notice-art {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  background: #080d1d;
+}
+
+.bp-notice-art img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 28%;
+  display: block;
+}
+
+.bp-notice-art::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(7, 11, 24, 0.25) 0%, rgba(13, 20, 40, 0.95) 100%);
+}
+
+.bp-notice-pill {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 1;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: rgba(7, 11, 24, 0.86);
+  border: 1px solid rgba(241, 198, 108, 0.48);
+  color: #ffe3a3;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.bp-notice-body {
+  display: grid;
+  gap: 10px;
+  padding: 18px 22px 22px;
+}
+
+.bp-notice-body h1 {
+  margin: 0;
+  font-size: clamp(20px, 2vw, 26px);
+  font-weight: 800;
+  color: #ffffff;
+}
+
+.bp-notice-body p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: #c5d0ea;
+}
+
+.bp-notice-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 6px;
+}
+
+.bp-notice-cta {
+  text-decoration: none;
+}
+
+.bp-notice-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 16px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.05);
+  color: #e6ecf8;
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.bp-notice-secondary:hover {
+  border-color: rgba(241, 198, 108, 0.55);
+  background: rgba(241, 198, 108, 0.1);
+}
+
+@media (max-height: 460px) and (orientation: landscape) {
+  .bp-empty-wrap {
+    min-height: 50dvh;
+    padding: 8px;
+  }
+  .bp-notice-art {
+    aspect-ratio: 21 / 7;
+  }
+  .bp-notice-body {
+    padding: 12px 16px 14px;
+    gap: 6px;
   }
 }

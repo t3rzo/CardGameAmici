@@ -56,7 +56,7 @@ test('B4 carte: una carta già posseduta conserva il comando Combatti attivo', (
 test('B4 carte: URL diretto con carta non posseduta o default non sbloccato è bloccato', () => {
   for (const props of [{ cardName: 'Michele Castaldo' }, {}, { cardName: '  MICHELE CASTALDO  ' }, { cardName: 'Marco Manna', zoneId: 'torre' }]) {
     const html = render('Battle', props);
-    assert.match(html, /Carta non sbloccata/);
+    assert.match(html, /Nessun Amico nel tuo salvataggio/);
     assert.match(html, /href="\/summon"/);
     assert.doesNotMatch(html, /Preparazione del combattimento|Zona bloccata/);
   }

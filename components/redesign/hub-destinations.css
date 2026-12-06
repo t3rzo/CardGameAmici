@@ -81,8 +81,6 @@
 }
 
 .rs .hub-card {
-  --px: 0;
-  --py: 0;
   position: relative;
   isolation: isolate;
   display: flex;
@@ -99,7 +97,6 @@
   color: #ffffff;
   text-align: left;
   cursor: pointer;
-  transform-style: preserve-3d;
   box-shadow:
     0 22px 46px rgba(2, 5, 14, 0.66),
     inset 0 1px 0 rgba(255, 255, 255, 0.24),
@@ -149,7 +146,6 @@
 }
 
 .hub-art,
-.hub-fx,
 .hub-card::after {
   position: absolute;
   inset: 0;
@@ -161,56 +157,28 @@
 .hub-art {
   z-index: -2;
   object-fit: cover;
-  object-position: center 24%;
-  filter: saturate(1.12) contrast(1.06) brightness(0.96);
-  will-change: transform, filter;
+  object-position: center 30%;
+  filter: saturate(1.12) contrast(1.06) brightness(0.98);
 }
 
 .hub-battle .hub-art {
-  object-position: center 22%;
-  filter: saturate(1.18) contrast(1.08) brightness(1);
+  object-position: center 16%;
+  filter: saturate(1.18) contrast(1.08) brightness(1.02);
 }
 
 .hub-collection .hub-art {
-  object-position: center 32%;
+  object-position: center 30%;
 }
 
-/* Living atmospheric FX overlay ignited on hover/focus */
-.hub-fx {
+.hub-art-anim {
   z-index: -1;
-  opacity: 0;
-  transition: opacity 280ms cubic-bezier(0.23, 1, 0.32, 1);
-  mix-blend-mode: screen;
+  object-position: inherit;
+  animation: hub-anim-in 120ms ease-out both;
 }
 
-.hub-fx-battle {
-  background:
-    radial-gradient(ellipse 85% 65% at 35% 58%, rgba(72, 240, 255, 0.34), transparent 64%),
-    repeating-linear-gradient(
-      112deg,
-      transparent 0 18px,
-      rgba(130, 248, 255, 0.14) 18px 20px,
-      transparent 20px 42px
-    );
-  background-size: 100% 100%, 200% 200%;
-}
-
-.hub-fx-summon {
-  background:
-    radial-gradient(circle at 34% 48%, rgba(92, 214, 255, 0.36), rgba(251, 210, 127, 0.24) 36%, transparent 68%),
-    conic-gradient(from 0deg at 34% 48%, transparent 0deg, rgba(251, 210, 127, 0.22) 60deg, transparent 140deg, rgba(92, 214, 255, 0.22) 240deg, transparent 360deg);
-}
-
-.hub-fx-gallery {
-  background:
-    radial-gradient(circle at 38% 36%, rgba(255, 178, 86, 0.36), transparent 52%),
-    radial-gradient(circle at 68% 64%, rgba(255, 216, 132, 0.26), transparent 56%);
-}
-
-.hub-fx-collection {
-  background:
-    radial-gradient(ellipse 90% 60% at 50% 55%, rgba(255, 206, 118, 0.32), rgba(102, 218, 255, 0.2) 45%, transparent 74%),
-    radial-gradient(circle at 50% 52%, transparent 32%, rgba(255, 218, 140, 0.18) 46%, transparent 62%);
+@keyframes hub-anim-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 
 .hub-card::after {
@@ -443,31 +411,9 @@
   }
 }
 
-@keyframes hub-art-alive {
-  0% {
-    transform: translate3d(calc(var(--px) * -10px), calc(var(--py) * -8px), 0) scale(1.07);
-  }
-  50% {
-    transform: translate3d(calc(var(--px) * -12px + 4px), calc(var(--py) * -10px - 5px), 0) scale(1.115);
-  }
-  100% {
-    transform: translate3d(calc(var(--px) * -10px), calc(var(--py) * -8px), 0) scale(1.07);
-  }
-}
-
-@keyframes hub-fx-rain {
-  from { background-position: 0 0, 0 0; }
-  to { background-position: 0 0, -140px 280px; }
-}
-
-@keyframes hub-fx-pulse {
-  0%, 100% { opacity: 0.72; transform: scale(1); }
-  50% { opacity: 1; transform: scale(1.06); }
-}
-
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
   .hub-card:hover {
-    transform: perspective(960px) translateY(-5px) rotateX(calc(var(--py) * -3.2deg)) rotateY(calc(var(--px) * 3.8deg));
+    transform: translateY(-3px);
     border-color: var(--ink);
     box-shadow:
       0 28px 60px rgba(2, 5, 16, 0.78),
@@ -476,27 +422,6 @@
 
   .hub-card:hover::before {
     transform: translateX(115%);
-  }
-
-  .hub-card:hover .hub-art,
-  .hub-card:focus-visible .hub-art {
-    filter: saturate(1.26) contrast(1.1) brightness(1.06);
-    animation: hub-art-alive 3.4s ease-in-out infinite;
-  }
-
-  .hub-card:hover .hub-fx,
-  .hub-card:focus-visible .hub-fx {
-    opacity: 0.92;
-  }
-
-  .hub-battle:hover .hub-fx-battle {
-    animation: hub-fx-rain 0.95s linear infinite;
-  }
-
-  .hub-summon:hover .hub-fx-summon,
-  .hub-gallery:hover .hub-fx-gallery,
-  .hub-collection:hover .hub-fx-collection {
-    animation: hub-fx-pulse 2.1s ease-in-out infinite;
   }
 
   .hub-card:hover .hub-primary-cta {

@@ -15,14 +15,15 @@ export interface HubSectionMeta {
   title: string;
   icon: 'sword' | 'star' | 'cards' | 'gem';
   art: string;
+  hoverArt: string;
   alt: string;
 }
 
 export const HUB_SECTIONS: readonly HubSectionMeta[] = [
-  { id: 'battle', title: 'Combatti', icon: 'sword', art: '/images/hub/battle.webp', alt: '' },
-  { id: 'summon', title: 'Evoca', icon: 'star', art: '/images/hub/summon.webp', alt: '' },
-  { id: 'gallery', title: 'Galleria', icon: 'cards', art: '/images/hub/gallery.webp', alt: '' },
-  { id: 'collection', title: 'Collezione', icon: 'gem', art: '/images/hub/collection.webp', alt: '' },
+  { id: 'battle', title: 'Combatti', icon: 'sword', art: '/images/hub/battle.webp', hoverArt: '/images/hub/battle-hover.webp', alt: '' },
+  { id: 'summon', title: 'Evoca', icon: 'star', art: '/images/hub/summon.webp', hoverArt: '/images/hub/summon-hover.webp', alt: '' },
+  { id: 'gallery', title: 'Galleria', icon: 'cards', art: '/images/hub/gallery.webp', hoverArt: '/images/hub/gallery-hover.webp', alt: '' },
+  { id: 'collection', title: 'Collezione', icon: 'gem', art: '/images/hub/collection.webp', hoverArt: '/images/hub/collection-hover.webp', alt: '' },
 ] as const;
 
 type Props = Pick<
@@ -61,9 +62,13 @@ export default function HubDestinations({
   owned,
 }: Props) {
   const [entering, setEntering] = useState<HubSectionId | null>(null);
+  const [activeAnim, setActiveAnim] = useState<Partial<Record<HubSectionId, string>>>({});
   const [pending, startTransition] = useTransition();
   const deck = useRef<HTMLElement>(null);
   const timer = useRef<number | null>(null);
+  const hoverBlobsRef = useRef<Partial<Record<HubSectionId, Blob>>>({});
+  const objectUrlsRef = useRef<Partial<Record<HubSectionId, string>>>({});
+  const hoverSeqRef = useRef(0);
 
   useEffect(() => {
     const last = readLastSection();
@@ -77,9 +82,29 @@ export default function HubDestinations({
     return () => window.clearTimeout(timeout);
   }, []);
 
+  useEffect(() => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    let cancelled = false;
+    for (const { id, hoverArt } of HUB_SECTIONS) {
+      fetch(hoverArt)
+        .then((res) => (res.ok ? res.blob() : null))
+        .then((blob) => {
+          if (!cancelled && blob) hoverBlobsRef.current[id] = blob;
+        })
+        .catch(() => {});
+    }
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   useEffect(
     () => () => {
       if (timer.current !== null) window.clearTimeout(timer.current);
+      for (const url of Object.values(objectUrlsRef.current)) {
+        if (url) URL.revokeObjectURL(url);
+      }
+      objectUrlsRef.current = {};
     },
     [],
   );
@@ -138,21 +163,38 @@ export default function HubDestinations({
 
   const miniOwned: Portrait[] = owned.slice(0, 3);
 
-  function handleCardMove(event: PointerEvent<HTMLButtonElement>) {
-    if (event.pointerType !== 'mouse') return;
-    const el = event.currentTarget;
-    const rect = el.getBoundingClientRect();
-    if (rect.width <= 0 || rect.height <= 0) return;
-    const nx = ((event.clientX - rect.left) / rect.width) * 2 - 1;
-    const ny = ((event.clientY - rect.top) / rect.height) * 2 - 1;
-    el.style.setProperty('--px', nx.toFixed(3));
-    el.style.setProperty('--py', ny.toFixed(3));
+  function startCardAnim(id: HubSectionId, hoverArt: string) {
+    if (typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const prevUrl = objectUrlsRef.current[id];
+    if (prevUrl) {
+      URL.revokeObjectURL(prevUrl);
+      delete objectUrlsRef.current[id];
+    }
+    const blob = hoverBlobsRef.current[id];
+    if (blob) {
+      const nextUrl = URL.createObjectURL(blob);
+      objectUrlsRef.current[id] = nextUrl;
+      setActiveAnim((cur) => ({ ...cur, [id]: nextUrl }));
+    } else {
+      hoverSeqRef.current += 1;
+      setActiveAnim((cur) => ({ ...cur, [id]: `${hoverArt}?r=${hoverSeqRef.current}` }));
+    }
   }
 
-  function handleCardLeave(event: PointerEvent<HTMLButtonElement>) {
-    const el = event.currentTarget;
-    el.style.setProperty('--px', '0');
-    el.style.setProperty('--py', '0');
+  function stopCardAnim(id: HubSectionId) {
+    const prevUrl = objectUrlsRef.current[id];
+    setActiveAnim((cur) => {
+      if (!cur[id]) return cur;
+      const next = { ...cur };
+      delete next[id];
+      return next;
+    });
+    if (prevUrl) {
+      window.setTimeout(() => {
+        URL.revokeObjectURL(prevUrl);
+        if (objectUrlsRef.current[id] === prevUrl) delete objectUrlsRef.current[id];
+      }, 150);
+    }
   }
 
   return (
@@ -191,7 +233,7 @@ export default function HubDestinations({
         data-entering={entering || undefined}
         aria-busy={!!entering || pending}
       >
-        {HUB_SECTIONS.map(({ id, title, icon, art, alt }) => {
+        {HUB_SECTIONS.map(({ id, title, icon, art, hoverArt, alt }) => {
           const info = sectionDetails[id];
           return (
             <button
@@ -201,11 +243,17 @@ export default function HubDestinations({
               data-section={id}
               data-selected={entering === id || undefined}
               onClick={() => enter(id)}
-              onPointerMove={handleCardMove}
-              onPointerLeave={handleCardLeave}
+              onPointerEnter={(e) => {
+                if (e.pointerType === 'mouse') startCardAnim(id, hoverArt);
+              }}
+              onPointerLeave={() => stopCardAnim(id)}
+              onFocus={() => startCardAnim(id, hoverArt)}
+              onBlur={() => stopCardAnim(id)}
             >
               <img className="hub-art" src={art} alt={alt} />
-              <span className={`hub-fx hub-fx-${id}`} aria-hidden="true" />
+              {activeAnim[id] && (
+                <img className="hub-art hub-art-anim" src={activeAnim[id]} alt="" aria-hidden="true" />
+              )}
               <div className="hub-card-top">
                 <span className="hub-emblem">
                   <Glyph name={icon} size={18} />

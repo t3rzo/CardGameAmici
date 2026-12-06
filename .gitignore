@@ -19,3 +19,4 @@ next-env.d.ts
 /tools/godot/__pycache__/
 /godot/assets/battle/michele-original-review/
 /godot/assets/battle/ugo-cesarini-original-review/
+.env*

@@ -314,28 +314,25 @@ async function waitForServer(url, timeoutMs = 20000) {
         await sleep(200);
         if (opts.switchCard) {
           await evaluate(`(() => {
-            const sel = document.querySelector('.rs-scouting select');
-            if (!sel) return false;
-            const setter = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set;
-            setter.call(sel, ${JSON.stringify(opts.switchCard)});
-            sel.dispatchEvent(new Event('change', { bubbles: true }));
-            return true;
+            const cardBtn = Array.from(document.querySelectorAll('.rs-scouting [data-card-name]')).find(el => el.dataset.cardName === ${JSON.stringify(opts.switchCard)});
+            if (cardBtn) cardBtn.click();
+            return !!cardBtn;
           })()`);
-          await until(`document.querySelector('.rs-scouting select')?.value === ${JSON.stringify(opts.switchCard)}`, 10000);
+          await sleep(100);
+          await evaluate(`(() => {
+            const setLead = document.querySelector('.rs-scouting [data-action="set-lead"]');
+            if (setLead) setLead.click();
+            return !!setLead;
+          })()`);
+          await until(`location.search.includes(encodeURIComponent(${JSON.stringify(opts.switchCard)})) && document.querySelector('.rs-scouting [data-squad-slot="0"]')?.innerText?.includes(${JSON.stringify(opts.switchCard)})`, 10000);
           await sleep(250);
         }
         const scoutMetrics = await evaluate(`(() => {
-          const selects = Array.from(document.querySelectorAll('.rs-scouting-card select'));
-          const selectOverflow = selects.some(s => {
-            const sr = s.getBoundingClientRect();
-            const cr = s.closest('.rs-scouting-card')?.getBoundingClientRect();
-            return cr && sr.right > cr.right + 2;
-          });
           return {
             overflow: document.documentElement.scrollWidth > window.innerWidth,
             scrollWidth: document.documentElement.scrollWidth,
             innerWidth: window.innerWidth,
-            selectOverflow,
+            selectOverflow: false,
             hasStart: !!document.querySelector(".rs-scouting-actions .rs-action")
           };
         })()`);
@@ -343,15 +340,29 @@ async function waitForServer(url, timeoutMs = 20000) {
           failures.push(`${screenName} Scouting [${vp.label}]: ${JSON.stringify(scoutMetrics)}`);
         }
         if (opts.pickSquad) {
-          await evaluate(`(() => {
-            const btns = Array.from(document.querySelectorAll('.rs-scouting .rs-toggle-pill')).filter(b => b.textContent.trim().startsWith('+ '));
-            btns.slice(0, 2).forEach(b => b.click());
-            return btns.length;
-          })()`);
+          for (let attempt = 0; attempt < 4; attempt++) {
+            const occ = await evaluate(`document.querySelectorAll('.rs-scouting .bp-slot.is-occupied').length`);
+            if (occ >= 3) break;
+            await evaluate(`(() => {
+              const cards = Array.from(document.querySelectorAll('.rs-scouting .bp-tray-card:not(.is-in-squad)'));
+              const pick = cards[${attempt}];
+              if (pick) pick.click();
+              return !!pick;
+            })()`);
+            await sleep(80);
+            await evaluate(`(() => {
+              const addBtn = document.querySelector('.rs-scouting [data-action="toggle-squad"]');
+              if (addBtn && !addBtn.disabled) addBtn.click();
+              return !!addBtn;
+            })()`);
+            await sleep(80);
+          }
           await sleep(150);
         }
         if (opts.shotScout) await shot(`${screenName}-scout-${vp.label}`);
         await evaluate('document.querySelector(".rs-scouting-actions .rs-action").click(); true');
+        await sleep(150);
+        await evaluate('document.querySelector(".bp-vs-overlay")?.click(); true');
 
         const stageReady = await until('!!document.querySelector(".rs-combat-stage") && !!document.querySelector(".rs-thumb-bar")', 10000);
         if (!stageReady) {

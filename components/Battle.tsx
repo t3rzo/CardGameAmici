@@ -93,6 +93,7 @@ import {
   type PassiveImpactEntry,
 } from '@/lib/game/engine';
 import BattleScouting from './BattleScouting';
+import BattleIntroOverlay from './BattleIntroOverlay';
 
 interface Props {
   cardName?: string;
@@ -154,7 +155,8 @@ export default function Battle({ cardName, zoneId, mode, ghostDeckId }: Props) {
   const skipScoutingRef = useRef(false);
   const nextScoutingOverride = useRef<boolean | null>(null);
   const [tonic, setTonic] = useState<TonicId>('none');
-  const [costCapEnabled, setCostCapEnabled] = useState(false);
+  const [costCapEnabled, setCostCapEnabled] = useState(true);
+  const [battleIntro, setBattleIntro] = useState(false);
   const [squadNames, setSquadNames] = useState<string[]>([name]);
   const squadHydrated = useRef(false);
   const squadNamesRef = useRef<string[]>([name]);
@@ -289,6 +291,7 @@ export default function Battle({ cardName, zoneId, mode, ghostDeckId }: Props) {
               setTonic('none');
             }
             setScouting(false);
+            setBattleIntro(true);
           }}
         />
       </CatalogFrame>
@@ -298,8 +301,21 @@ export default function Battle({ cardName, zoneId, mode, ghostDeckId }: Props) {
   const playerStartStats = ghostMode
     ? normalizePvpStats(card)
     : applyTonicToStats(playerBattleStats(card, game.equipmentOwnership), tonic);
+  const isBoss = !ghostMode && (dailyMode || picked.enemy.nome === zone.boss);
   return (
-    <CatalogFrame activePath="/battle"><Fight
+    <CatalogFrame activePath="/battle">
+      {battleIntro && (
+        <BattleIntroOverlay
+          cardName={name}
+          squadNames={squadNames}
+          enemy={picked.enemy}
+          isBoss={isBoss}
+          zone={zone}
+          tonicId={ghostMode ? 'none' : tonic}
+          onComplete={() => setBattleIntro(false)}
+        />
+      )}
+      <Fight
       key={key}
       name={name}
       player={playerStartStats}

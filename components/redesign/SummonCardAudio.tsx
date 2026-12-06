@@ -3,7 +3,6 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { createCardAudio, type CardAudioController, type CardAudioState } from '@/lib/card-audio';
 import { hasCardSound, soundUrl } from '@/lib/assets';
-import { getAudioMuted } from '@/lib/audio-prefs';
 import { CARD_REVEAL_MS } from '@/lib/game-sounds';
 
 /** Mounted only for the focused result: leaving it always releases its song. */
@@ -11,20 +10,17 @@ export default function SummonCardAudio({ name, duckIntro = false }: { name: str
   const media = useRef<HTMLAudioElement>(null);
   const controller = useRef<CardAudioController | null>(null);
   const [state, setState] = useState<CardAudioState>('idle');
+  const hasAudio = hasCardSound(name);
   const statusId = useId();
   useEffect(() => {
+    if (!hasAudio) return;
     const element = media.current;
     if (!element) return;
-    if (!hasCardSound(name)) {
-      setState('error');
-      return;
-    }
     const audio = createCardAudio(soundUrl(name), setState, source => {
       element.src = source;
       element.volume = duckIntro ? .22 : .7;
       return element;
     });
-    audio.setMuted(getAudioMuted());
     controller.current = audio;
     audio.play();
     const started = performance.now();
@@ -36,10 +32,15 @@ export default function SummonCardAudio({ name, duckIntro = false }: { name: str
     };
     if (duckIntro) frame = requestAnimationFrame(restoreVolume);
     return () => { cancelAnimationFrame(frame); audio.dispose(); if (controller.current === audio) controller.current = null; };
-  }, [name, duckIntro]);
+  }, [name, duckIntro, hasAudio]);
+  if (!hasAudio) {
+    return <div className="rs-reveal-audio" role="group" aria-label={`Canzone di ${name}`}>
+      <p id={statusId} role="status">Nessuna canzone associata a questa carta.</p>
+    </div>;
+  }
   return <div className="rs-reveal-audio" role="group" aria-label={`Canzone di ${name}`}>
     <audio ref={media} hidden preload="none" />
-    <button type="button" aria-describedby={statusId} disabled={state === 'loading' || !hasCardSound(name)} onClick={() => {
+    <button type="button" aria-describedby={statusId} disabled={state === 'loading'} onClick={() => {
       if (state === 'playing') media.current?.pause();
       else controller.current?.play();
     }}>

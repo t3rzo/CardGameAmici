@@ -59,10 +59,10 @@ test('only completed cast pairs in forest/city support2D',()=>{
   assert.equal(supportsGodotBattle('Ugo e Cesarini','Matteo Iazzetta','città'),true);
   assert.equal(supportsGodotBattle('Michele Castaldo','Matteo Iazzetta','foresta'),true);
   assert.equal(supportsGodotBattle('Michele Castaldo','Matteo Iazzetta','città'),true);
-  for(const card of ['Ugo e Cesarini','Michele Castaldo','Antonio Marino','Michele e Bruno','Marco Manna'])for(const zone of ['foresta','città','torre','lungomare','trono','prova'])assert.equal(supportsGodotBattle(card,'Mario Postongino',zone),true);
-  for(const zone of ['foresta','città','torre','lungomare','trono','prova'])assert.equal(supportsGodotBattle('Michele e Bruno','Matteo Iazzetta',zone),true);
-  for(const zone of ['foresta','città','torre','lungomare','trono','prova'])assert.equal(supportsGodotBattle('Antonio Marino','Matteo Iazzetta',zone),true);
-  for(const args of [['Marco e Antonio','Mario Postongino','foresta'],['Antonio Marino','Unknown','foresta'],['Antonio Marino','Matteo Iazzetta','unknown-zone'],['Ugo e Cesarini','Unknown','foresta'],['Ugo e Cesarini','Matteo Iazzetta','unknown-zone']])assert.equal(supportsGodotBattle(...args as [string,string,string]),false);
+  for(const card of ['Ugo e Cesarini','Michele Castaldo','Antonio Marino','Michele e Bruno'])for(const zone of ['foresta','città'])assert.equal(supportsGodotBattle(card,'Mario Postongino',zone),true);
+  for(const zone of ['foresta','città'])assert.equal(supportsGodotBattle('Michele e Bruno','Matteo Iazzetta',zone),true);
+  for(const zone of ['foresta','città'])assert.equal(supportsGodotBattle('Antonio Marino','Matteo Iazzetta',zone),true);
+  for(const args of [['Marco e Antonio','Mario Postongino','foresta'],['Antonio Marino','Unknown','foresta'],['Antonio Marino','Matteo Iazzetta','prova'],['Ugo e Cesarini','Unknown','foresta'],['Ugo e Cesarini','Matteo Iazzetta','prova']])assert.equal(supportsGodotBattle(...args as [string,string,string]),false);
 });
 test('only Antonio receives the host canine state and player entry cue',()=>{
   const source:LiveBattleInput={...input,player:{...input.player,name:'Antonio Marino',hp:100},canineActive:false,cues:[

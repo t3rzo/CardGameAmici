@@ -1,4 +1,4 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
 import { Analytics } from '@vercel/analytics/next';
 import GameProvider from '@/components/GameProvider';
@@ -6,11 +6,12 @@ import PresentationGate from '@/components/redesign/PresentationGate';
 import './styles/main.css';
 import './styles/gacha.css';
 import './styles/game.css';
-import './styles/section-interiors.css';
 
-export const metadata: Metadata = {
-  title: 'Card RPG - Ultra Collector',
-  description: 'Colleziona le carte degli Amici, evoca nuovi personaggi e combatti nell’arena 2D a turni.',
+export const metadata: Metadata = { title: 'CardGameAmici' };
+export const viewport: Viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  viewportFit: 'cover',
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
@@ -30,7 +31,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <GameProvider>
           <PresentationGate>{children}</PresentationGate>
         </GameProvider>
-        <Analytics />
+        {process.env.VERCEL === '1' && <Analytics />}
       </body>
     </html>
   );

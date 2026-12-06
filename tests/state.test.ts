@@ -37,15 +37,15 @@ test('addCards: aggiunge le nuove, salta le possedute, non modifica l\'originale
   const r = addCards(s, [card('Michele Castaldo'), card('Marco Manna'), card('Ugo Verola')], NOW);
   assert.equal(r.added, 2);
   assert.deepEqual(r.save.collection['Marco Manna'], { collectedAt: NOW, level: 1, xp: 0 });
-  assert.deepEqual(r.save.collection['Michele Castaldo'], { collectedAt: 1000, level: 3, xp: 65 });
+  assert.deepEqual(r.save.collection['Michele Castaldo'], { collectedAt: 1000, level: 3, xp: 40 });
   assert.equal(frozen(s), before);
 });
 
-test('addCards: i duplicati assegnano +25 XP alla carta posseduta', () => {
+test('addCards: nessuna carta nuova restituisce lo stesso salvataggio', () => {
   const s = rich();
   const r = addCards(s, [card('Michele Castaldo')], NOW);
   assert.equal(r.added, 0);
-  assert.deepEqual(r.save.collection['Michele Castaldo'], { collectedAt: 1000, level: 3, xp: 65 });
+  assert.equal(r.save, s);
 });
 
 test('toggleCard: aggiunge e rimuove solo la carta indicata', () => {

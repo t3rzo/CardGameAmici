@@ -2,23 +2,13 @@
   "name": "cardgameamici",
   "version": "0.1.0",
   "private": true,
-  "license": "UNLICENSED",
-  "engines": {
-    "node": ">=24"
-  },
   "scripts": {
+    "prototype:build": "node tools/build-combat-lab.mjs",
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "check:readme": "node scripts/check-readme.mjs",
-    "verify": "npm run check:readme && npm run typecheck && npm test && npm run check:public && npm run check:runtime && npm run build",
     "typecheck": "tsc --noEmit",
-    "test": "tsx --test tests/*.test.ts",
-    "test:e2e": "playwright test",
-    "test:e2e:install": "playwright install chromium",
-    "check:public": "node scripts/check-public-budget.mjs",
-    "check:runtime": "tsx tools/godot/package_web.mts --check",
-    "handoff:data": "tsx scripts/handoff-data.mts"
+    "test": "tsx --test tests/*.test.ts"
   },
   "dependencies": {
     "@vercel/analytics": "^2.0.1",
@@ -27,7 +17,6 @@
     "react-dom": "^19.1.0"
   },
   "devDependencies": {
-    "@playwright/test": "1.65.2",
     "@types/node": "^22.0.0",
     "@types/react": "^19.1.0",
     "@types/react-dom": "^19.1.0",

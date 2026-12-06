@@ -36,6 +36,7 @@ interface Voice {
 export function createUgoAudio(options: UgoAudioOptions = {}) {
   const visibility = options.visibility ?? (typeof document === 'undefined' ? undefined : document);
   const clock = options.now ?? (() => performance.now());
+  const customPipeline = Boolean(options.load || options.createContext);
   const createContext = options.createContext ?? (() => {
     if (typeof window === 'undefined') return null;
     const Constructor = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
@@ -46,7 +47,7 @@ export function createUgoAudio(options: UgoAudioOptions = {}) {
     if (!response.ok) throw new Error('Audio Ugo non disponibile');
     return context.decodeAudioData(await response.arrayBuffer());
   });
-  const abort = new AbortController(), buffers = new Map<string, AudioBuffer>(), voices = new Set<Voice>();
+  const abort = new AbortController(), buffers = new Map<string, AudioBuffer>(), rawBuffers = new Map<string, ArrayBuffer>(), decoding = new Set<string>(), voices = new Set<Voice>();
   let context: AudioContext | null = null, master: GainNode | null = null, musicBus: GainNode | null = null;
   let foreground: Voice | null = null, reels: Voice | null = null, music: Voice | null = null;
   let mode: MusicMode | null = null, playingMode: MusicMode | null = null;
@@ -176,23 +177,62 @@ export function createUgoAudio(options: UgoAudioOptions = {}) {
     musicBus.gain.setValueAtTime(level, holdUntil);
     musicBus.gain.exponentialRampToValueAtTime(1, holdUntil + release);
   };
+  const decodePending = (audio: AudioContext) => {
+    for (const [key, raw] of rawBuffers.entries()) {
+      if (buffers.has(key) || decoding.has(key)) continue;
+      decoding.add(key);
+      void audio.decodeAudioData(raw.slice(0)).then(buffer => {
+        if (disposed) return;
+        buffers.set(key, buffer);
+        rawBuffers.delete(key);
+        if (key === `${mode}-music`) syncMusic();
+      }).catch(() => undefined).finally(() => { decoding.delete(key); });
+    }
+  };
   return {
     preload() {
-      const audio = available();
-      if (!audio || loading) return;
+      if (disposed || loading) return;
+      if (customPipeline) {
+        const audio = available();
+        if (!audio) return;
+        loading = true;
+        for (const key of [...Object.keys(durations), 'domain-music', 'jackpot-music']) {
+          const src = sharedBattleCues[key as keyof typeof sharedBattleCues]?.src ?? `/audio/ugo/${key}.mp3`;
+          void Promise.resolve().then(() => load(audio, src, abort.signal)).then(buffer => {
+            if (disposed) return;
+            buffers.set(key, buffer);
+            if (key === `${mode}-music`) syncMusic();
+          }).catch(() => undefined);
+        }
+        return;
+      }
+      // Browser runtime: prefetch raw bytes without instantiating AudioContext before user gesture.
       loading = true;
       for (const key of [...Object.keys(durations), 'domain-music', 'jackpot-music']) {
         const src = sharedBattleCues[key as keyof typeof sharedBattleCues]?.src ?? `/audio/ugo/${key}.mp3`;
-        void Promise.resolve().then(() => load(audio, src, abort.signal)).then(buffer => {
-          if (disposed) return;
-          buffers.set(key, buffer);
-          if (key === `${mode}-music`) syncMusic();
-        }).catch(() => undefined);
+        void fetch(src, { cache: 'force-cache', signal: abort.signal })
+          .then(response => {
+            if (!response.ok) throw new Error('Audio Ugo non disponibile');
+            return response.arrayBuffer();
+          })
+          .then(raw => {
+            if (disposed) return;
+            rawBuffers.set(key, raw);
+            if (context && context.state !== 'closed') decodePending(context);
+          })
+          .catch(() => undefined);
       }
     },
-    unlock() { if (!available()) return; unlocked = true; reconcile(); },
+    unlock() {
+      const audio = available();
+      if (!audio) return;
+      if (!customPipeline) decodePending(audio);
+      unlocked = true;
+      reconcile();
+    },
     play(cue: UgoCue, delayMs = 0) {
-      const audio = available(), buffer = buffers.get(cue);
+      const audio = customPipeline ? available() : (context && context.state !== 'closed' ? context : null);
+      const buffer = buffers.get(cue);
       if (!audio || !buffer || disposed || muted || volume === 0 || !visible() || !unlocked) return;
       const version = generation, requested = clock();
       const start = () => {
@@ -233,7 +273,7 @@ export function createUgoAudio(options: UgoAudioOptions = {}) {
       disposed = true; generation++; abort.abort();
       visibility?.removeEventListener('visibilitychange', onVisibility);
       for (const voice of voices) { fade(voice, true); voice.source.disconnect(); voice.gain.disconnect(); }
-      voices.clear(); buffers.clear(); master?.disconnect(); musicBus?.disconnect();
+      voices.clear(); buffers.clear(); rawBuffers.clear(); decoding.clear(); master?.disconnect(); musicBus?.disconnect();
       const closingContext = context;
       const close = () => {
         try { if (closingContext && closingContext.state !== 'closed') void closingContext.close().catch(() => undefined); } catch { /* Optional API. */ }

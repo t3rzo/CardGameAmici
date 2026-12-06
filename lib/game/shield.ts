@@ -11,8 +11,8 @@ export function shieldDefense(baseDefense: number, shield: ShieldEffect | null):
 }
 
 /** Una durata corrisponde a una risposta nemica, consumata dopo averne calcolato il danno. */
-export function resolveShieldedHit(attack: number, defense: number, shield: ShieldEffect | null, rng: Rng = Math.random) {
-  const hit = calcDamage(attack, shieldDefense(defense, shield), rng);
+export function resolveShieldedHit(attack: number, defense: number, shield: ShieldEffect | null, rng: Rng = Math.random, critChance?: number) {
+  const hit = calcDamage(attack, shieldDefense(defense, shield), rng, false, critChance);
   const next = shield && shield.remainingTurns > 1
     ? { ...shield, remainingTurns: shield.remainingTurns - 1 }
     : null;

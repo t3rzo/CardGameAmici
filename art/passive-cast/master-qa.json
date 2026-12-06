@@ -1,0 +1,118 @@
+[
+  {
+    "file": "C:\\Users\\Admin\\Desktop\\amici\\CardGameAmici\\art\\passive-cast\\antonio\\master-candidate.png",
+    "width": 1254,
+    "height": 1254,
+    "sha256": "ae24f7c420c5e55012d67a28fbf97918fa0f1d82128c7b386d33bdbe80f3dd89",
+    "alpha": {
+      "transparent": 1266711,
+      "opaque": 1241,
+      "partial": 304564
+    },
+    "bbox": [
+      17,
+      17,
+      1242,
+      1234
+    ],
+    "visibleBboxAtAlpha128": [
+      381,
+      144,
+      874,
+      1173
+    ],
+    "bodyHeight": 1029,
+    "clipped": false,
+    "warnings": [
+      "Source has partial-alpha pixels; approved pixel finishing must make alpha binary.",
+      "Unregistered master candidate: not a runtime animation atlas."
+    ]
+  },
+  {
+    "file": "C:\\Users\\Admin\\Desktop\\amici\\CardGameAmici\\art\\passive-cast\\bruno\\master-candidate.png",
+    "width": 1199,
+    "height": 1312,
+    "sha256": "ab930f7c89145bed0657c0135aca0f4742048dbef509090f34b6128dd8a31942",
+    "alpha": {
+      "transparent": 1305911,
+      "opaque": 620,
+      "partial": 266557
+    },
+    "bbox": [
+      66,
+      171,
+      1025,
+      1220
+    ],
+    "visibleBboxAtAlpha128": [
+      354,
+      174,
+      823,
+      1214
+    ],
+    "bodyHeight": 1040,
+    "clipped": false,
+    "warnings": [
+      "Source has partial-alpha pixels; approved pixel finishing must make alpha binary.",
+      "Unregistered master candidate: not a runtime animation atlas."
+    ]
+  },
+  {
+    "file": "C:\\Users\\Admin\\Desktop\\amici\\CardGameAmici\\art\\passive-cast\\marco\\master-candidate-v2.png",
+    "width": 1086,
+    "height": 1448,
+    "sha256": "0b584c0b538f80cf87eec0fbae11a41f231683854de880a0ff2ff0fcd15206a9",
+    "alpha": {
+      "transparent": 1264609,
+      "opaque": 484,
+      "partial": 307435
+    },
+    "bbox": [
+      58,
+      70,
+      1072,
+      1358
+    ],
+    "visibleBboxAtAlpha128": [
+      285,
+      235,
+      811,
+      1235
+    ],
+    "bodyHeight": 1000,
+    "clipped": false,
+    "warnings": [
+      "Source has partial-alpha pixels; approved pixel finishing must make alpha binary.",
+      "Unregistered master candidate: not a runtime animation atlas."
+    ]
+  },
+  {
+    "file": "C:\\Users\\Admin\\Desktop\\amici\\CardGameAmici\\art\\passive-cast\\stepan\\master-candidate.png",
+    "width": 1199,
+    "height": 1312,
+    "sha256": "952a53a5a44044a6915c75fec992dd9987ecebf2763c9152d7dc6b46fe10fdd2",
+    "alpha": {
+      "transparent": 1225487,
+      "opaque": 610,
+      "partial": 346991
+    },
+    "bbox": [
+      74,
+      47,
+      1112,
+      1222
+    ],
+    "visibleBboxAtAlpha128": [
+      328,
+      116,
+      863,
+      1217
+    ],
+    "bodyHeight": 1101,
+    "clipped": false,
+    "warnings": [
+      "Source has partial-alpha pixels; approved pixel finishing must make alpha binary.",
+      "Unregistered master candidate: not a runtime animation atlas."
+    ]
+  }
+]

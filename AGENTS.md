@@ -9,7 +9,6 @@ Taratura locale2026-11-14 dopo playtest: Brezza40% perdita/cap10%HPmassimi; Step
 Completamento successivo2026-11-14: Michele invariato; Ugo conserva coefficienti/odds/costo/deadline, ma Ultima automatica attende la finestra stimata di2colpi jackpot e non sostituisce un jackpot attivo. HUD e resolver devono usare lo stesso helper. Bilanciamento locale concluso; riferimento docs/PASSIVE-BALANCE-COMPLETE-2026-11-14.md.
 
 ## Prima di iniziare ogni sessione
-Richiesta vigente2026-11-17: completare gli sprite del cast iniziando da Mario Postongino,nello stile illustrato del duo e Seedance2.5 con illimitate gratuite,integrare nel combattimento e fare deploy. Questo autorizza il rilascio manuale del lotto verificato sul progetto Vercel gachamico esistente e supera il divieto storico per questa consegna; mantenere `git.deploymentEnabled:false`,dominio/team/regole/salvataggi intatti. Ugo/Cesarini resta UNA CARTA con due alleati. Non dichiarare completo il cast dalle sole passive o dai master statici.
 Richiesta successiva2026-11-15: approvati merge in main e push del roster25/25, poi completamento sprite e animazioni passive Godot per tutti i personaggi. Superata l'attesa di approvazione del lotto roster; restano stile/pipeline e revisione dei nuovi master prima delle animazioni in docs/SPRITE-STANDARD.md. Normali/passive soltanto, nessun deploy Vercel.
 Aggiornamento vigente2026-11-15: utente chiede di completare TUTTI i personaggi, superando il limite storico dei soli cinque kit già definiti. Tutte25carte ora hanno passive esplicite e soli attacchi normali nel ramo work/complete-passive-roster; venti nuovi kit di due passive tramite catalogo/resolver condivisi, coefficienti iniziali e FX procedurali. Non ereditare automaticamente passive dai componenti dei duo e non ripristinare loadout casuali. I cinque kit precedenti, Michele incluso, restano invariati. Prove/stato/limiti correnti: docs/PASSIVE-ROSTER-COMPLETE-2026-11-15.md. Non confondere completamento gameplay con nuovi set sprite dedicati o bilanciamento PvP certificato. GitHub main aggiornato709bc5f per il lotto precedente; questo nuovo lotto resta separato finché verificato e revisionato.
 
@@ -61,12 +60,7 @@ Aggiornamento vigente2026-11-15: utente chiede di completare TUTTI i personaggi,
 8. Non segnare un task completato senza criteri di accettazione verificati.
 
 ## Ambito attuale
-Stato consolidato su `main` (`dda981e`, deploy `dpl_EvVSH5wNqrP9UkGfGJ6Q2xTdU6S2` READY su `https://gachamico.vercel.app`):
-- Hub animato (`HubDestinations`), `BattleLobby`, `BattleRewards` ridisegnati (`merge/animated-game-hub`), deep-link/refresh preservati in `PresentationGate`.
-- Roster 25/25 con solo attacchi normali e passive automatiche; pozioni usabili in battaglia (`B10`), 10-pull gacha pesato, duplicati convertiti in XP carta (`+25`), curva XP `level * 100` (`B8`), multi-level up (`B16`).
-- Arena Godot 2D su tutte le 6 zone (`foresta`, `città`, `torre`, `lungomare`, `trono`, `prova`), fallback `navigator.locks`, pruning automatico backup `localStorage`, security headers e `outputFileTracingRoot` in `next.config.mjs`.
-- CI GitHub Actions (`.github/workflows/verify.yml`) + smoke test E2E Playwright (`e2e/`).
-- Restano aperti: `B4` (aggiunte libere carte), `B14` (10 MP3 mancanti, gestiti senza 404), ampliamento cast illustrato Godot e copertura E2E estesa.
+B6/Trappola implementata secondo regola approvata: riflesso singolo del 50% del danno finale, per difetto, prossima risposta nemica inclusa quella immediata; ricarica4 invariata, sconfitta se entrambi a zero. 31 test mirati, suite220, typecheck/build e browser superati. B6 concluso, sei effetti attivi; salvataggi e altri effetti invariati. Prossimo task singolo B10/equipaggiamento: verificare e proporre i bonus prima di implementare; pozioni/economia/sblocchi separati. Merge/push del lotto autorizzati, solo GitHub e Vercel disabilitato.
 
 ## Formato della risposta finale dell'agente
 - **Task:** ...

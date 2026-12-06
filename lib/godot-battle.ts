@@ -17,8 +17,9 @@ export interface LiveBattleInput {
 export interface DisplayCue {
   id:number;kind:LiveCue['kind'];at:number;duration:number;side?:'player'|'enemy';
   face?:number;heads?:boolean;reels?:number[];
+  result?:'miss'|'pair'|'jackpot';heal?:number;atkGain?:number;luckGain?:number;
+  opened?:boolean;failedOpening?:boolean;blocked?:boolean;
   passive?:LiveAttackPassive;
-  result?:'miss'|'pair'|'jackpot';
 }
 export interface LiveBattleSnapshot extends Omit<LiveBattleInput,'cues'|'scene'> { scene:LiveBattleScene; nowMs:number; cues:DisplayCue[]; reducedEffects?:boolean }
 export interface GodotPacket { protocol:1;session:string;revision:number;type:'snapshot';snapshot:LiveBattleSnapshot }
@@ -27,10 +28,8 @@ export function recordGodotOutcome(current:LiveBattleInput['outcome'],settled:bo
   return current||(settled==='fled'?'fled':settled?'victory':'defeat');
 }
 
-export const GODOT_ZONES = ['foresta', 'città', 'torre', 'lungomare', 'trono', 'prova'] as const;
-
 export function supportsGodotBattle(cardName:string,enemyName:string,zoneId:string) {
-  return ['Ugo e Cesarini','Michele Castaldo','Antonio Marino','Michele e Bruno','Marco Manna'].includes(cardName)&&['Matteo Iazzetta','Mario Postongino'].includes(enemyName)&&(GODOT_ZONES as readonly string[]).includes(zoneId);
+  return ['Ugo e Cesarini','Michele Castaldo','Antonio Marino','Michele e Bruno'].includes(cardName)&&['Matteo Iazzetta','Mario Postongino'].includes(enemyName)&&['foresta','città'].includes(zoneId);
 }
 const fighter=(f:LiveFighter):LiveFighter=>({name:f.name,hp:Math.max(0,f.hp),maxHp:f.maxHp,attack:f.attack,defense:f.defense,speed:f.speed});
 export const GODOT_ACTION_MS=1600;
@@ -51,8 +50,9 @@ export function selectGodotSnapshot(input:LiveBattleInput,nowMs:number):LiveBatt
   const antonio=input.player.name==='Antonio Marino';
   const cues=input.cues.slice(-24).filter(c=>c.kind!=='canine-entry'||(antonio&&c.side==='player'));
   const contactAt=(cue:LiveCue)=>{
-    if(cue.kind!=='impact'&&cue.kind!=='founder')return cue.at;
-    const attack=cues.findLast(c=>c.kind==='attack'&&c.side!==cue.side&&c.at<=cue.at&&cue.at-c.at<=80);
+    const gain=input.player.name==='Ugo e Cesarini'&&(cue.kind==='hit'||cue.kind==='crit'||cue.kind==='regen');
+    if(cue.kind!=='impact'&&cue.kind!=='founder'&&!gain)return cue.at;
+    const attack=cues.findLast(c=>c.kind==='attack'&&(gain?c.side===(cue.kind==='regen'?'enemy':'player'):c.side!==cue.side)&&c.at<=cue.at&&cue.at-c.at<=80);
     if(!attack)return cue.at;
     return godotAttackContact(attack,input.player.name,input.playerForm);
   };
@@ -69,7 +69,15 @@ export function selectGodotSnapshot(input:LiveBattleInput,nowMs:number):LiveBatt
       if('face' in c&&c.face!==undefined)shown.face=c.face;
       if(c.kind==='coin'&&'heads' in c&&nowMs-c.at>=300)shown.heads=c.heads;
       if(c.kind==='slot'&&'reels' in c&&c.reels)shown.reels=c.reels.map((n,i)=>nowMs-c.at>=[1500,2100,2700][i]?n:-1);
-      if(c.kind==='slot'&&input.player.name==='Ugo e Cesarini'&&nowMs-c.at>=2700&&'result' in c&&['miss','pair','jackpot'].includes(c.result??''))shown.result=c.result;
+      if(input.player.name==='Ugo e Cesarini'){
+        const resolved=c as UgoVisualEvent,elapsed=nowMs-c.at;
+        const revealed=c.kind==='slot'?elapsed>=2700:c.kind==='coin'?elapsed>=300:c.kind==='dice'?elapsed>=1500:true;
+        if(revealed){
+          for(const key of ['heal','atkGain','luckGain'] as const){const value=resolved[key];if(typeof value==='number'&&Number.isFinite(value)&&value>=0)shown[key]=value;}
+          if(c.kind==='slot'&&resolved.result)shown.result=resolved.result;
+          if(c.kind==='dice')for(const key of ['opened','failedOpening','blocked'] as const){if(typeof resolved[key]==='boolean')shown[key]=resolved[key];}
+        }
+      }
       return shown;
     })};
 }

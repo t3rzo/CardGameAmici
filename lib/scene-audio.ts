@@ -8,7 +8,9 @@ interface AudioOptions {
 /** Campioni per scena: la rete precarica soltanto, senza avviare mai suoni in ritardo. */
 export function createSceneAudio<K extends string>(cues: Readonly<Record<K, SoundCue>>, options: AudioOptions = {}) {
   const now = options.now ?? (() => performance.now());
+  const customPipeline = Boolean(options.load || options.createContext);
   const createContext = options.createContext ?? (() => {
+    if (typeof window === 'undefined') return null;
     const Ctor = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
     return Ctor ? new Ctor() : null;
   });
@@ -19,6 +21,8 @@ export function createSceneAudio<K extends string>(cues: Readonly<Record<K, Soun
   });
   const abort = new AbortController();
   const buffers = new Map<K, AudioBuffer>();
+  const rawBuffers = new Map<K, ArrayBuffer>();
+  const decoding = new Set<K>();
   let context: AudioContext | null = null, bus: GainNode | null = null;
   let active: AudioBufferSourceNode | null = null;
   let pendingResume: Promise<void> | null = null;
@@ -34,6 +38,18 @@ export function createSceneAudio<K extends string>(cues: Readonly<Record<K, Soun
       return context?.state === 'closed' ? null : context;
     } catch { return null; }
   };
+  const decodePending = (audio: AudioContext) => {
+    for (const [key, raw] of rawBuffers.entries()) {
+      if (buffers.has(key) || decoding.has(key)) continue;
+      decoding.add(key);
+      void audio.decodeAudioData(raw.slice(0)).then(buffer => {
+        if (!disposed) {
+          buffers.set(key, buffer);
+          rawBuffers.delete(key);
+        }
+      }).catch(() => undefined).finally(() => { decoding.delete(key); });
+    }
+  };
   const stop = () => {
     generation++;
     if (active) {
@@ -46,18 +62,39 @@ export function createSceneAudio<K extends string>(cues: Readonly<Record<K, Soun
   if (typeof document !== 'undefined') document.addEventListener('visibilitychange', onVisibility);
   return {
     preload() {
-      const audio = available();
-      if (!audio || loading) return;
+      if (disposed || loading) return;
+      if (customPipeline) {
+        const audio = available();
+        if (!audio) return;
+        loading = true;
+        for (const key of Object.keys(cues) as K[]) {
+          void Promise.resolve().then(() => load(audio, cues[key].src, abort.signal)).then(buffer => {
+            if (!disposed) buffers.set(key, buffer);
+          }).catch(() => undefined);
+        }
+        return;
+      }
+      // Nel browser precarica solo i byte HTTP senza creare AudioContext prima del primo gesto utente.
       loading = true;
       for (const key of Object.keys(cues) as K[]) {
-        void Promise.resolve().then(() => load(audio, cues[key].src, abort.signal)).then(buffer => {
-          if (!disposed) buffers.set(key, buffer);
-        }).catch(() => undefined);
+        void fetch(cues[key].src, { cache: 'force-cache', signal: abort.signal })
+          .then(response => {
+            if (!response.ok) throw new Error('Effetto sonoro non disponibile');
+            return response.arrayBuffer();
+          })
+          .then(raw => {
+            if (disposed) return;
+            rawBuffers.set(key, raw);
+            if (context && context.state !== 'closed') decodePending(context);
+          })
+          .catch(() => undefined);
       }
     },
     unlock() {
       const audio = available();
-      if (!audio || audio.state === 'running' || pendingResume) return;
+      if (!audio) return;
+      if (!customPipeline) decodePending(audio);
+      if (audio.state === 'running' || pendingResume) return;
       try {
         const request = audio.resume();
         pendingResume = request;
@@ -66,7 +103,8 @@ export function createSceneAudio<K extends string>(cues: Readonly<Record<K, Soun
     },
     play(key: K) {
       stop();
-      const audio = available(), buffer = buffers.get(key);
+      const audio = customPipeline ? available() : (context && context.state !== 'closed' ? context : null);
+      const buffer = buffers.get(key);
       if (!audio || !buffer || muted || volume === 0 || !visible()) return;
       const version = generation, requested = now();
       const start = () => {
@@ -86,7 +124,7 @@ export function createSceneAudio<K extends string>(cues: Readonly<Record<K, Soun
     setMuted(value: boolean) { muted = value; updateVolume(); if (value) stop(); },
     dispose() {
       if (disposed) return;
-      disposed = true; stop(); abort.abort(); buffers.clear(); bus?.disconnect();
+      disposed = true; stop(); abort.abort(); buffers.clear(); rawBuffers.clear(); decoding.clear(); bus?.disconnect();
       if (typeof document !== 'undefined') document.removeEventListener('visibilitychange', onVisibility);
       try { if (context && context.state !== 'closed') void context.close().catch(() => undefined); } catch { /* API opzionale */ }
       context = null; bus = null;

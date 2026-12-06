@@ -16,7 +16,7 @@ before(async () => {
       builder.onLoad({ filter: /[\\/]components[\\/]GameProvider\.tsx$/ }, () => ({ contents: `export {useGame} from 'test-game'`, loader: 'ts' }));
       builder.onLoad({ filter: /[\\/]components[\\/]Battle\.tsx$/ }, async args => ({ contents: (await (await import('node:fs/promises')).readFile(args.path, 'utf8')) + '\nexport {BattleResult};', loader: 'tsx', resolveDir: process.cwd() + '/components' }));
       builder.onResolve({ filter: /^next\/navigation$/ }, () => ({ path: 'router', namespace: 'router' }));
-      builder.onLoad({ filter: /.*/, namespace: 'router' }, () => ({ contents: 'export function useRouter(){return {push(){throw Error("Unexpected navigation during render")}}}export function usePathname(){return "/"}', loader: 'js' }));
+      builder.onLoad({ filter: /.*/, namespace: 'router' }, () => ({ contents: 'export function useRouter(){return {push(){throw Error("Unexpected navigation during render")}}}', loader: 'js' }));
       builder.onResolve({ filter: /^test-game$/ }, () => ({ path: 'game', namespace: 'fixture' }));
       builder.onLoad({ filter: /.*/, namespace: 'fixture' }, () => ({ contents: 'let game;export function setGame(g){game=g}export function useGame(){return game}', loader: 'js' }));
     } }],
@@ -30,7 +30,7 @@ function game() {
   return { store, set: () => ui.setGame({ ...store.getState(), ...store, ready: true }) };
 }
 
-for (const screen of ['summon'] as const) {
+for (const screen of ['hub', 'summon'] as const) {
   test(`B11 UI: ${screen} rende raggiungibili premi giornalieri e collezione rapida`, () => {
     const g = game(); g.store.recordBattleWin(); g.set();
     const html = renderToStaticMarkup(createElement(ui.Home, { screen }));

@@ -21,7 +21,7 @@ export default function EquipModal({ slot, cardName, onPick, onClose, embedded =
   const items = stock.filter((s) => s.item.slot === slot && s.owned > 0);
   const label = SLOT_LABELS[slot];
   return (
-    <div className={embedded ? 'rs-equipment-surface' : 'modal-backdrop'} onClick={embedded ? undefined : onClose}>
+    <div className={embedded ? 'rs-equipment-surface' : 'modal-backdrop'} onClick={onClose}>
       <div className="modal-box" role={embedded ? undefined : 'dialog'} aria-modal={embedded ? undefined : true} aria-label={embedded ? undefined : `Equipaggia ${cardName}`} onClick={(e) => e.stopPropagation()}>
         <div className="modal-head">
           <h3>Equipaggia {cardName}</h3>

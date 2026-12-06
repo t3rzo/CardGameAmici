@@ -14,10 +14,9 @@ import UgoPassivesHUD, { UgoCardBadges } from './UgoPassivesHUD';
 import './redesign/ugo.css';
 import './redesign/ugo-hud.css';
 import './redesign/ugo-hakari.css';
-import { useEffect, useId, useReducer, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useReducer, useRef, useState } from 'react';
 import { useGame } from './GameProvider';
 import BattleRewards from './BattleRewards';
-import BattleLobby from './redesign/BattleLobby';
 import BattleCommands from './BattleCommands';
 import PassiveCombatFeedback, {type PassiveFeedbackEvent, type PassiveFeedbackKind} from './PassiveCombatFeedback';
 import { BattleScenery } from './BattleScenery';
@@ -27,10 +26,9 @@ import { Glyph } from './redesign/RisonanzaUI';
 import { CardAura } from './redesign/CardAura';
 import { rarityPresentation } from '@/lib/rarity-presentation';
 import './redesign/combat.css';
-import './redesign/arena.css';
-import './redesign/battle-result.css';
 import './redesign/michele.css';
 import './redesign/passives.css';
+import './redesign/battle-prep.css';
 import { actionReady, damageRange, skillPreview, formatCombatStat } from './redesign/combat-presentation';
 import { imageUrl } from '@/lib/assets';
 import { findCard } from '@/lib/data/cards';
@@ -38,7 +36,7 @@ import { isOwned, ownedCards } from '@/lib/game/collection';
 import type { Enemy } from '@/lib/data/enemies';
 import { SKILLS, type SkillDef } from '@/lib/data/skills';
 import { battleSkillKeys, passiveOnlyCombat } from '@/lib/game/combat-mode';
-import {createRosterPassives,beginRosterPlayerTurn,rosterStats,rosterAttackDamage,rosterIncomingDamage,resolveRosterAttack,resolveRosterResponse,resolveRosterTurnEnd,type RosterEvent} from '@/lib/game/roster-passives';
+import {createRosterPassives,rosterStats,rosterAttackDamage,rosterIncomingDamage,resolveRosterAttack,resolveRosterResponse,type RosterEvent} from '@/lib/game/roster-passives';
 import { BOSS_CHANCE, BATTLE_ZONES, TRAINING_ZONE, type Zone } from '@/lib/data/zones';
 import { encounterRewards } from '@/lib/game/battle-rewards';
 import { createSceneAudio } from '@/lib/scene-audio';
@@ -53,77 +51,448 @@ import { resolvePlayerAction } from '@/lib/game/player-actions';
 import { createMicheleBrunoPassives, recordDuoAction, duoStats, queueBreeze, consumeBreeze, clearDuoPassives } from '@/lib/game/michele-bruno-passives';
 import { createMichelePassives, passiveStats, resolveMicheleAttack, resolveMicheleResponse, completeMicheleTransformation, TRANSFORMATION_MS, SSJ3_IMAGE } from '@/lib/game/michele-passives';
 import { createTransformationAudio, type TransformationAudio } from '@/lib/transformation-audio';
-import { getAudioMuted, setAudioMuted } from '@/lib/audio-prefs';
 import CharacterPassivesPanel, { DuoPassivesProgress, StepanPassivesProgress } from './CharacterPassivesPanel';
 import MicheleTransformation from './MicheleTransformation';
 import MicheleKiAura from './MicheleKiAura';
 import {
-  applyPotionHeal,
   calcDamage,
   nextZone,
   pickEnemy,
   playerBattleStats,
+  resolveBattleCardName,
   resolveBattleZone,
   applyBattleOutcome,
   type VictoryResult,
 } from '@/lib/game/battle';
-
-const DEFAULT_CARD = 'Michele Castaldo';
+import {
+  AUTO_FARM_PRESETS,
+  autoFarmNextDelayMs,
+  autoFarmStopMessage,
+  canUseAutoFarm,
+  computeAutoFarmEfficiency,
+  createAutoFarmSession,
+  DEFAULT_AUTO_FARM_CONFIG,
+  loadAutoFarmConfig,
+  recordAutoFarmBattle,
+  saveAutoFarmConfig,
+  stopAutoFarmSession,
+  type AutoFarmBattleReport,
+  type AutoFarmConfig,
+  type AutoFarmSession,
+  type AutoFarmStopReason,
+  type AutoFarmZoneEfficiency,
+} from '@/lib/game/auto-farm';
+import { equippedSynergies } from '@/lib/game/equipment';
+import { enemyIntentForTurn, enemyPassivesFor } from '@/lib/data/enemy-passives';
+import { applyTonicToStats, createTonicState, findTonic, type TonicId } from '@/lib/game/tonics';
+import { appendBattleArchive, loadBattleArchive, type BattleArchiveEntry } from '@/lib/game/battle-archive';
+import {
+  buildGhostEnemyPips,
+  createGhostCharPassives,
+  ghostCritChance,
+  ghostEffectiveStats,
+  resolveGhostAttackPassives,
+  resolveGhostIncomingResponse,
+  resolveGhostPostAttack,
+  resolveGhostTurnStart,
+  type GhostCue,
+} from '@/lib/game/ghost-passives';
+import { terrainForZone } from '@/lib/game/arena-rules';
+import { dailyChallengeForDay, isoDayFromTimestamp, scoreDailyChallenge } from '@/lib/game/daily-challenge';
+import { ghostEncounterForDeck, normalizePvpStats, PVP_COST_CAP, type GhostFighterEnemy, type GhostPvpDeck } from '@/lib/game/pvp-rules';
+import { DEFAULT_COST_CAP, validateSquad } from '@/lib/game/squad';
+import { playAscendingPassiveChime, staggerDelayMs, type PassivePopItem } from '@/lib/game/passive-queue';
+import {
+  computeTurnStartHeals,
+  resolveIncomingMitigation,
+  resolveOffensiveMultipliers,
+  resolvePostDamageEffects,
+  resolvePreDamageStats,
+  resolveTurnEnvironment,
+  type PassiveImpactEntry,
+} from '@/lib/game/engine';
+import BattleScouting from './BattleScouting';
+import BattleIntroOverlay from './BattleIntroOverlay';
 
 interface Props {
   cardName?: string;
   zoneId?: string;
+  mode?: 'daily' | 'ghost';
+  ghostDeckId?: string;
+}
+
+const SKIP_SCOUTING_KEY = 'cga-skip-scouting';
+
+function readSkipScouting(): boolean {
+  try {
+    return typeof window !== 'undefined' && window.sessionStorage.getItem(SKIP_SCOUTING_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function writeSkipScouting(value: boolean) {
+  try {
+    if (typeof window !== 'undefined') {
+      if (value) window.sessionStorage.setItem(SKIP_SCOUTING_KEY, '1');
+      else window.sessionStorage.removeItem(SKIP_SCOUTING_KEY);
+    }
+  } catch {
+    // sessionStorage può essere indisponibile in contesti privati o SSR
+  }
 }
 
 /** Il nemico si sceglie a caso solo sul client, dopo il mount, per non rompere l'hydration. */
-export default function Battle({ cardName, zoneId }: Props) {
+export default function Battle({ cardName, zoneId, mode, ghostDeckId }: Props) {
   const game = useGame();
-  const card = findCard(cardName ?? DEFAULT_CARD);
-  const name = card?.name ?? DEFAULT_CARD;
+  const router = useRouter();
+  const resolvedName = resolveBattleCardName(cardName, game.collection);
+  const card = findCard(resolvedName);
+  const name = card?.name ?? resolvedName;
   const owned = !!card && isOwned(game.collection, card.name);
-  const { zone, allowed } = resolveBattleZone(zoneId, game.save.level);
+  const dailyMode = mode === 'daily';
+  const ghostMode = mode === 'ghost';
+  const [todayIso, setTodayIso] = useState<string | null>(null);
+  useEffect(() => {
+    setTodayIso(isoDayFromTimestamp(Date.now()));
+  }, []);
+  const dailySpec = useMemo(
+    () => (dailyMode && todayIso ? dailyChallengeForDay(todayIso) : null),
+    [dailyMode, todayIso],
+  );
+  const [selectedGhostId, setSelectedGhostId] = useState<string>(ghostDeckId ?? 'ghost-starter');
+  const ghostEncounter = ghostMode ? ghostEncounterForDeck(selectedGhostId) : null;
+  const resolvedZone = dailySpec
+    ? { zone: dailySpec.zone, allowed: true }
+    : ghostMode
+      ? { zone: TRAINING_ZONE, allowed: true }
+      : resolveBattleZone(zoneId, game.save.level);
+  const { zone, allowed } = resolvedZone;
   const [round, setRound] = useState(0);
-  const [transformationSound, setTransformationSound] = useState(() => ({ volume: .5, muted: getAudioMuted() }));
-  const key = `${name}|${zone.id}|${round}`;
-  const [picked, setPicked] = useState<{ key: string; enemy: Enemy } | null>(null);
+  const [scouting, setScouting] = useState(false);
+  const [skipScouting, setSkipScoutingState] = useState(false);
+  const skipScoutingRef = useRef(false);
+  const nextScoutingOverride = useRef<boolean | null>(null);
+  const [tonic, setTonic] = useState<TonicId>('none');
+  const [costCapEnabled, setCostCapEnabled] = useState(true);
+  const [battleIntro, setBattleIntro] = useState(false);
+  const [battleSpeed, setBattleSpeed] = useState<1 | 2>(1);
+  const [autoFarmConfig, setAutoFarmConfig] = useState<AutoFarmConfig>(DEFAULT_AUTO_FARM_CONFIG);
+  const [autoFarmSession, setAutoFarmSession] = useState<AutoFarmSession | null>(null);
+  const autoFarmSessionRef = useRef<AutoFarmSession | null>(null);
+  autoFarmSessionRef.current = autoFarmSession;
+  const autoFarmEligible = canUseAutoFarm(zone.id, { dailyMode, ghostMode });
+  const autoFarmEfficiency = computeAutoFarmEfficiency(game.save.level, zone.id);
+  const [squadNames, setSquadNames] = useState<string[]>([name]);
+  const squadHydrated = useRef(false);
+  const squadNamesRef = useRef<string[]>([name]);
+  squadNamesRef.current = squadNames;
+  const [transformationSound, setTransformationSound] = useState({ volume: .5, muted: false });
+  const key = `${name}|${zone.id}|${dailyMode ? `daily:${dailySpec?.day ?? 'pending'}` : ghostMode ? `ghost:${selectedGhostId}` : 'std'}|${round}`;
+  const [picked, setPicked] = useState<{ key: string; enemy: Enemy; enemyReserves?: GhostFighterEnemy[] } | null>(null);
 
   useEffect(() => {
-    if (!game.ready || !owned || !allowed) {
+    const saved = readSkipScouting();
+    skipScoutingRef.current = saved;
+    setSkipScoutingState(saved);
+    setAutoFarmConfig(loadAutoFarmConfig());
+  }, []);
+
+  useEffect(() => {
+    setAutoFarmSession(null);
+  }, [zone.id, name, dailyMode, ghostMode]);
+
+  function updateAutoFarmConfig(next: AutoFarmConfig) {
+    setAutoFarmConfig(next);
+    saveAutoFarmConfig(next);
+    setAutoFarmSession((prev) => (prev && prev.active ? { ...prev, config: { ...next } } : prev));
+  }
+
+  function startAutoFarm(configOverride?: AutoFarmConfig) {
+    if (!autoFarmEligible) return;
+    const cfg = configOverride ?? autoFarmConfig;
+    const session = createAutoFarmSession(cfg, Date.now());
+    autoFarmSessionRef.current = session;
+    setAutoFarmSession(session);
+    setTonic('none');
+    setBattleSpeed(cfg.speed);
+    setBattleIntro(false);
+    setScouting(false);
+  }
+
+  function stopAutoFarm(reason: AutoFarmStopReason = 'manual') {
+    setAutoFarmSession((prev) => {
+      if (!prev || !prev.active) return prev;
+      const stopped = stopAutoFarmSession(prev, reason);
+      autoFarmSessionRef.current = stopped;
+      return stopped;
+    });
+  }
+
+  function handleAutoFarmBattleComplete(report: AutoFarmBattleReport): {
+    continueAutoFarm: boolean;
+    session: AutoFarmSession | null;
+  } {
+    const current = autoFarmSessionRef.current;
+    if (!current || !current.active) return { continueAutoFarm: false, session: current };
+    const next = recordAutoFarmBattle(current, report);
+    autoFarmSessionRef.current = next;
+    setAutoFarmSession(next);
+    return { continueAutoFarm: next.active, session: next };
+  }
+
+  function handleAutoNextRound() {
+    nextScoutingOverride.current = false;
+    setTonic('none');
+    setBattleIntro(false);
+    setPicked(null);
+    setRound((r) => r + 1);
+  }
+
+  useEffect(() => {
+    if (ghostDeckId) setSelectedGhostId(ghostDeckId);
+  }, [ghostDeckId]);
+
+  function setSkipScouting(next: boolean) {
+    skipScoutingRef.current = next;
+    setSkipScoutingState(next);
+    writeSkipScouting(next);
+  }
+
+  function handleChangeSquad(next: string[]) {
+    squadNamesRef.current = next;
+    setSquadNames(next);
+    game.setSquad?.(next);
+  }
+
+  useEffect(() => {
+    setSquadNames((prev) => {
+      const source = !squadHydrated.current && game.ready && Array.isArray(game.squad) && game.squad.length > 0
+        ? game.squad
+        : prev;
+      if (game.ready) squadHydrated.current = true;
+      const rest = source.filter((n) => n !== name && isOwned(game.collection, n)).slice(0, 2);
+      const next = [name, ...rest];
+      squadNamesRef.current = next;
+      return next;
+    });
+  }, [name, game.collection, game.ready, game.squad]);
+
+  useEffect(() => {
+    if (!game.ready || !owned || !allowed || (dailyMode && !dailySpec)) {
       setPicked(null);
       return;
     }
-    setPicked({ key, enemy: pickEnemy(zone) });
-  }, [key, zone, game.ready, owned, allowed]);
+    if (ghostEncounter) {
+      setPicked({
+        key,
+        enemy: { ...ghostEncounter.lead, stats: { ...ghostEncounter.lead.stats } },
+        enemyReserves: ghostEncounter.reserves.map((r) => ({ ...r, stats: { ...r.stats } })),
+      });
+    } else {
+      const nextEnemy = dailySpec ? { ...dailySpec.enemy, stats: { ...dailySpec.enemy.stats } } : pickEnemy(zone);
+      setPicked({ key, enemy: nextEnemy });
+    }
+    const effectiveCap = ghostMode ? PVP_COST_CAP : dailyMode || costCapEnabled ? DEFAULT_COST_CAP : null;
+    const savedSource = !squadHydrated.current && Array.isArray(game.squad) && game.squad.length > 0
+      ? [name, ...game.squad.filter((n) => n !== name && isOwned(game.collection, n)).slice(0, 2)]
+      : squadNamesRef.current;
+    const squadValid = validateSquad(savedSource, { collection: game.collection, costCap: effectiveCap }).ok;
+    const override = nextScoutingOverride.current;
+    nextScoutingOverride.current = null;
+    if (!squadValid) {
+      setScouting(true);
+    } else if (override !== null) {
+      setScouting(override);
+    } else {
+      const skip = skipScoutingRef.current || readSkipScouting();
+      const shouldScout = ghostMode ? !skip : dailyMode ? true : zone.id !== TRAINING_ZONE.id && !skip;
+      setScouting(shouldScout);
+    }
+  }, [key, zone, game.ready, owned, allowed, dailySpec, ghostMode, selectedGhostId]);
 
-  if (!game.ready) return <CatalogFrame activePath="/battle"><p role="status">Preparazione del combattimento…</p></CatalogFrame>;
-  if (!cardName && !zoneId) return (
-    <CatalogFrame activePath="/battle"><BattleLobby roster={ownedCards(game.collection)} /></CatalogFrame>
-  );
-  if (!owned) return (
-    <CatalogFrame activePath="/battle">
-      <h1>{card ? 'Carta non sbloccata' : 'Carta non disponibile'}</h1>
-      <p>{card ? `Sblocca ${card.name} nelle evocazioni per usarla in combattimento.` : 'Questa carta non è presente nel catalogo.'}</p>
-      <Link href="/summon">Vai alle evocazioni</Link>{' · '}<Link href="/collection">Scegli dalla tua collezione</Link>
-    </CatalogFrame>
-  );
+  if (!game.ready || (dailyMode && !dailySpec)) return <CatalogFrame activePath="/battle"><p role="status">Preparazione del combattimento…</p></CatalogFrame>;
+  const ownedList = ownedCards(game.collection);
+  if (!owned) {
+    if (ownedList.length === 0) {
+      return (
+        <CatalogFrame activePath="/battle">
+          <section className="bp-empty-wrap" aria-labelledby="bp-empty-title">
+            <article className="bp-notice-card">
+              <div className="bp-notice-art">
+                <SafeImg src="/images/hub/summon.webp" alt="" />
+                <span className="bp-notice-pill">Altare della Risonanza</span>
+              </div>
+              <div className="bp-notice-body">
+                <h1 id="bp-empty-title">Nessun Amico nel tuo salvataggio</h1>
+                <p>
+                  Non hai ancora nessun personaggio per combattere. Evoca il tuo primo Amico all’Altare della Risonanza per entrare in arena.
+                </p>
+                <div className="bp-notice-actions">
+                  <Link href="/summon" className="rs-action bp-notice-cta">
+                    <span>Vai alle Evocazioni</span>
+                  </Link>
+                  <Link href="/hub" className="bp-notice-secondary">
+                    Torna all’Hub
+                  </Link>
+                </div>
+              </div>
+            </article>
+          </section>
+        </CatalogFrame>
+      );
+    }
+    return (
+      <CatalogFrame activePath="/battle">
+        <section className="bp-empty-wrap" aria-labelledby="bp-locked-title">
+          <article className="bp-notice-card">
+            <div className="bp-notice-body">
+              <h1 id="bp-locked-title">{card ? 'Carta non sbloccata' : 'Carta non disponibile'}</h1>
+              <p>{card ? `Sblocca ${card.name} nelle evocazioni per usarla in combattimento.` : 'Questa carta non è presente nel catalogo.'}</p>
+              <div className="bp-notice-actions">
+                <Link
+                  href={`/battle?card=${encodeURIComponent(ownedList[0].card.name)}&zone=${encodeURIComponent(zone.id)}`}
+                  className="rs-action bp-notice-cta"
+                >
+                  <span>Combatti con {ownedList[0].card.name}</span>
+                </Link>
+                <Link href="/summon" className="bp-notice-secondary">Vai alle Evocazioni</Link>
+                <Link href="/collection" className="bp-notice-secondary">Collezione</Link>
+              </div>
+            </div>
+          </article>
+        </section>
+      </CatalogFrame>
+    );
+  }
   if (!allowed) return (
     <CatalogFrame activePath="/battle">
-      <h1>Zona bloccata</h1>
-      <p>Questa zona richiede il livello {zone.livelloMin}. Il tuo livello è {game.save.level}.</p>
-      <Link href={`/battle?card=${encodeURIComponent(name)}&zone=foresta`}>Torna alla Foresta</Link>
+      <section className="bp-empty-wrap" aria-labelledby="bp-zone-title">
+        <article className="bp-notice-card">
+          <div className="bp-notice-body">
+            <h1 id="bp-zone-title">Zona bloccata</h1>
+            <p>Questa zona richiede il livello {zone.livelloMin}. Il tuo livello è {game.save.level}.</p>
+            <div className="bp-notice-actions">
+              <Link href={`/battle?card=${encodeURIComponent(name)}&zone=foresta`} className="rs-action bp-notice-cta">
+                <span>Torna alla Foresta</span>
+              </Link>
+            </div>
+          </div>
+        </article>
+      </section>
     </CatalogFrame>
   );
   if (!picked || picked.key !== key) return <CatalogFrame activePath="/battle"><p role="status">Preparazione del combattimento…</p></CatalogFrame>;
+  if (scouting) {
+    const isBoss = !ghostMode && (dailyMode || picked.enemy.nome === zone.boss);
+    return (
+      <CatalogFrame activePath="/battle">
+        <BattleScouting
+          cardName={name}
+          zone={zone}
+          enemy={picked.enemy}
+          isBoss={isBoss}
+          dailyMode={dailyMode}
+          dailyTitle={dailySpec?.title}
+          ghostMode={ghostMode}
+          ghostDeck={ghostEncounter?.deck}
+          onSelectGhostDeck={(deckId) => {
+            nextScoutingOverride.current = true;
+            setSelectedGhostId(deckId);
+            setPicked(null);
+            setRound((r) => r + 1);
+          }}
+          skipScouting={skipScouting}
+          onToggleSkipScouting={setSkipScouting}
+          selectedTonic={tonic}
+          onSelectTonic={setTonic}
+          squadNames={squadNames}
+          costCapEnabled={costCapEnabled}
+          onToggleCostCap={setCostCapEnabled}
+          onChangeSquad={handleChangeSquad}
+          onChangeCard={(nextCard) => {
+            nextScoutingOverride.current = true;
+            router.push(
+              `/battle?card=${encodeURIComponent(nextCard)}${
+                dailyMode ? '&mode=daily' : ghostMode ? `&mode=ghost&ghost=${encodeURIComponent(selectedGhostId)}` : `&zone=${encodeURIComponent(zone.id)}`
+              }`,
+            );
+          }}
+          onStartBattle={() => {
+            if (!ghostMode && tonic !== 'none' && (game.items.potions ?? 0) >= 1) {
+              game.updateItems((i) => ({ ...i, potions: Math.max(0, (i.potions ?? 0) - 1) }));
+            } else if (tonic !== 'none') {
+              setTonic('none');
+            }
+            setScouting(false);
+            setBattleIntro(true);
+          }}
+          autoFarmEligible={autoFarmEligible}
+          autoFarmConfig={autoFarmConfig}
+          autoFarmEfficiency={autoFarmEfficiency}
+          onChangeAutoFarmConfig={updateAutoFarmConfig}
+          onStartAutoFarm={() => startAutoFarm()}
+          onSwitchZone={(nextZoneId) => {
+            router.push(`/battle?card=${encodeURIComponent(name)}&zone=${encodeURIComponent(nextZoneId)}`);
+          }}
+        />
+      </CatalogFrame>
+    );
+  }
+  const reserveNames = squadNames.filter((n) => n !== name);
+  const playerStartStats = ghostMode
+    ? normalizePvpStats(card)
+    : applyTonicToStats(playerBattleStats(card, game.equipmentOwnership), tonic);
+  const isBoss = !ghostMode && (dailyMode || picked.enemy.nome === zone.boss);
   return (
-    <CatalogFrame activePath="/battle"><Fight
+    <CatalogFrame activePath="/battle">
+      {battleIntro && (
+        <BattleIntroOverlay
+          cardName={name}
+          squadNames={squadNames}
+          enemy={picked.enemy}
+          isBoss={isBoss}
+          zone={zone}
+          tonicId={ghostMode ? 'none' : tonic}
+          onComplete={() => setBattleIntro(false)}
+        />
+      )}
+      <Fight
       key={key}
       name={name}
-      player={playerBattleStats(card, game.equipmentOwnership)}
+      player={playerStartStats}
+      tonicId={ghostMode ? 'none' : tonic}
+      reserves={reserveNames}
+      dailySpec={dailySpec}
+      ghostDeck={ghostEncounter?.deck ?? null}
+      enemyReserves={picked.enemyReserves ?? []}
       zone={zone}
       enemy={picked.enemy}
       transformationSound={transformationSound}
       onTransformationSound={setTransformationSound}
-      onRetry={() => { setPicked(null); setRound((r) => r + 1); }}
+      onQuickRetry={() => {
+        nextScoutingOverride.current = false;
+        setTonic('none');
+        setPicked(null);
+        setRound((r) => r + 1);
+      }}
+      onRetryWithScouting={() => {
+        nextScoutingOverride.current = zone.id !== TRAINING_ZONE.id || ghostMode || dailyMode;
+        setTonic('none');
+        setPicked(null);
+        setRound((r) => r + 1);
+      }}
+      initialSpeed={battleSpeed}
+      onSpeedChange={setBattleSpeed}
+      autoFarmEligible={autoFarmEligible}
+      autoFarmConfig={autoFarmConfig}
+      autoFarmEfficiency={autoFarmEfficiency}
+      autoFarmSession={autoFarmSession}
+      onStartAutoFarm={() => startAutoFarm()}
+      onStopAutoFarm={() => stopAutoFarm('manual')}
+      onUpdateAutoFarmConfig={updateAutoFarmConfig}
+      onAutoFarmBattleComplete={handleAutoFarmBattleComplete}
+      onAutoNextRound={handleAutoNextRound}
     /></CatalogFrame>
   );
 }
@@ -131,40 +500,141 @@ export default function Battle({ cardName, zoneId }: Props) {
 interface FightProps {
   name: string;
   player: ReturnType<typeof playerBattleStats>;
+  tonicId: TonicId;
+  reserves: readonly string[];
+  dailySpec: ReturnType<typeof dailyChallengeForDay> | null;
+  ghostDeck: GhostPvpDeck | null;
+  enemyReserves: readonly GhostFighterEnemy[];
   zone: Zone;
   enemy: Enemy;
-  onRetry: () => void;
+  onQuickRetry: () => void;
+  onRetryWithScouting: () => void;
   transformationSound: { volume: number; muted: boolean };
   onTransformationSound: (settings: { volume: number; muted: boolean }) => void;
+  initialSpeed: 1 | 2;
+  onSpeedChange: (speed: 1 | 2) => void;
+  autoFarmEligible: boolean;
+  autoFarmConfig: AutoFarmConfig;
+  autoFarmEfficiency: AutoFarmZoneEfficiency;
+  autoFarmSession: AutoFarmSession | null;
+  onStartAutoFarm: () => void;
+  onStopAutoFarm: () => void;
+  onUpdateAutoFarmConfig: (next: AutoFarmConfig) => void;
+  onAutoFarmBattleComplete: (report: AutoFarmBattleReport) => {
+    continueAutoFarm: boolean;
+    session: AutoFarmSession | null;
+  };
+  onAutoNextRound: () => void;
 }
 
 interface LogEntry { id: number; text: string }
 interface Popup { id: number; side: 'player' | 'enemy'; text: string; tone: 'normal' | 'crit' | 'heal' | 'confusion' | 'bleed' }
-interface Outcome { lostXp?: number; training?: boolean; victory: boolean; result?: VictoryResult; next: Zone | null }
+interface Outcome {
+  training?: boolean;
+  daily?: boolean;
+  dailyScore?: number;
+  ghost?: { deckTitle: string; rating: number; rewardFragments: number; rewardDust: number };
+  victory: boolean;
+  result?: VictoryResult;
+  next: Zone | null;
+  impact?: PassiveImpactEntry[];
+  autoFarmSummary?: AutoFarmSession | null;
+}
+
+function createEnemyCharPassives(enemyName: string, enabled: boolean) {
+  return createGhostCharPassives(enemyName, enabled);
+}
 
 function randomSkillKeys(): string[] {
   return Object.keys(SKILLS).sort(() => Math.random() - 0.5).slice(0, 2);
 }
 
-function Fight({ name, player: initialPlayer, zone, enemy, onRetry, transformationSound, onTransformationSound }: FightProps) {
+function Fight({
+  name: initialName,
+  player: initialPlayer,
+  tonicId,
+  reserves,
+  dailySpec,
+  ghostDeck,
+  enemyReserves,
+  zone,
+  enemy: initialEnemy,
+  onQuickRetry,
+  onRetryWithScouting,
+  transformationSound,
+  onTransformationSound,
+  initialSpeed,
+  onSpeedChange,
+  autoFarmEligible,
+  autoFarmConfig,
+  autoFarmEfficiency,
+  autoFarmSession,
+  onStartAutoFarm,
+  onStopAutoFarm,
+  onUpdateAutoFarmConfig,
+  onAutoFarmBattleComplete,
+  onAutoNextRound,
+}: FightProps) {
   const game = useGame();
   const router = useRouter();
-  const [player] = useState(() => initialPlayer);
-  const training = zone.id === TRAINING_ZONE.id;
+  const ghostMode = !!ghostDeck;
+  const [activeFighter, setActiveFighter] = useState(() => ({ name: initialName, stats: initialPlayer }));
+  const [activeEnemy, setActiveEnemy] = useState<Enemy>(() => initialEnemy);
+  const [hudModalOpen, setHudModalOpen] = useState(false);
+  const hudDialogRef = useRef<HTMLDialogElement>(null);
+  const name = activeFighter.name;
+  const player = activeFighter.stats;
+  const enemy = activeEnemy;
+  const training = !ghostMode && zone.id === TRAINING_ZONE.id;
   const rewards = encounterRewards(zone, enemy);
   const secretWeight = (zone.rewards?.rarities.find(r => r.rarity === 'segreto')?.weight ?? 0) / 100;
-  const passiveOnly = passiveOnlyCombat(name);
-  const [skillKeys] = useState<readonly string[]>(() => battleSkillKeys(name, randomSkillKeys));
+  const passiveOnly = ghostMode || passiveOnlyCombat(name);
+  const [skillKeys] = useState<readonly string[]>(() => (ghostMode ? [] : battleSkillKeys(name, randomSkillKeys)));
   const liveSession = useId();
   const [liveActive,setLiveActive] = useState(false);
   const liveActiveRef = useRef(false);
   const pauseReasons = useRef(new PauseReasons());
   const liveCues = useRef<LiveCue[]>([]);
+  const [speed, setSpeed] = useState<1 | 2>(initialSpeed);
+  const speedRef = useRef<1 | 2>(initialSpeed);
+  const autoFarmActive = !!autoFarmSession?.active;
+  const autoFarmActiveRef = useRef(autoFarmActive);
+  autoFarmActiveRef.current = autoFarmActive;
+  const [autoBattle, setAutoBattle] = useState(autoFarmActive);
+  const [autoNextStatus, setAutoNextStatus] = useState<{
+    victory: boolean;
+    xpGain: number;
+    ffGain: number;
+    dropName?: string;
+    potion: boolean;
+    delayMs: number;
+  } | null>(null);
+  const autoNextTimerRef = useRef<number | null>(null);
+  const pendingAutoOutcomeRef = useRef<Outcome | null>(null);
+  const [passiveQueue, setPassiveQueue] = useState<PassivePopItem[]>([]);
+  const [kick, setKick] = useState<'left' | 'right' | null>(null);
+  const [archive, setArchive] = useState<BattleArchiveEntry[]>(() => loadBattleArchive());
+  const [renderVersion, render] = useReducer((n: number) => n + 1, 0);
+  const zoneTerrain = terrainForZone(ghostMode ? TRAINING_ZONE.id : zone.id);
+  const enemyPassives = ghostMode ? [] : enemyPassivesFor(enemy.nome);
+  const synergiesRef = useRef(ghostMode ? [] : equippedSynergies(initialName, game.equipmentOwnership));
+  const reservesRef = useRef<string[]>([...reserves]);
+  const enemyReservesRef = useRef<GhostFighterEnemy[]>([...enemyReserves]);
   const b = useRef({
     godotLoading: false,
     liveOutcome: '' as LiveBattleInput['outcome'],
-    playerHp: player.health,
-    enemyHp: enemy.stats.health,
+    activeName: initialName,
+    activePlayer: initialPlayer,
+    activeEnemy: initialEnemy,
+    playerHp: initialPlayer.health,
+    enemyHp: initialEnemy.stats.health,
+    turnCount: 1,
+    playerAttacks: 0,
+    enemyAttacks: 0,
+    playerHitsTaken: 0,
+    enemyHitsTaken: 0,
+    tonic: createTonicState(tonicId),
+    impact: {} as Record<string, PassiveImpactEntry>,
     playerTurn: false,
     over: false,
     cooldown: 0,
@@ -174,16 +644,16 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry, transformati
     trap: null as number | null,
     rapidity: null as 'pending' | 'active' | null,
     actionsRemaining: 0,
-    passives: createMichelePassives(name),
-    duo: createMicheleBrunoPassives(name),
-    stepan: createStepanCesariniPassives(name),
-    antonio: createAntonioPassives(name),
-    ugo: createUgoPassives(name),
-    roster: createRosterPassives(name),
+    passives: createMichelePassives(initialName),
+    duo: createMicheleBrunoPassives(initialName),
+    stepan: createStepanCesariniPassives(initialName),
+    antonio: createAntonioPassives(initialName),
+    ugo: createUgoPassives(initialName),
+    roster: createRosterPassives(initialName),
+    enemyChar: createEnemyCharPassives(initialEnemy.nome, ghostMode),
     ugoScene: null as string | null,
     transforming: false,
   });
-  const [, render] = useReducer((n: number) => n + 1, 0);
   const [log, setLog] = useState<LogEntry[]>([]);
   const [popups, setPopups] = useState<Popup[]>([]);
   const [passiveFeedback, setPassiveFeedback] = useState<PassiveFeedbackEvent|null>(null);
@@ -192,6 +662,7 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry, transformati
   const [enemyImgFailed, setEnemyImgFailed] = useState(false);
   const timers = useRef<number[]>([]);
   const seq = useRef(0);
+  const chainStep = useRef(0);
   const transformationAudio = useRef<TransformationAudio | null>(null);
   const combatAudio = useRef<ReturnType<typeof createSceneAudio<keyof typeof COMBAT_SOUNDS>> | null>(null);
   const ugoClock = useRef<BattleTimeline | null>(null);
@@ -210,6 +681,8 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry, transformati
 
   useEffect(() => {
     if (!b.current.passives) return;
+    const img = new window.Image();
+    img.src = SSJ3_IMAGE;
     const audio = createTransformationAudio();
     audio.setVolume(transformationSound.volume);
     audio.setMuted(transformationSound.muted);
@@ -218,20 +691,158 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry, transformati
   }, []);
 
   useEffect(() => {
-    if (!b.current.ugo && !supportsGodotBattle(name,enemy.nome,zone.id)) return;
+    if (!b.current.antonio) return;
+    const img = new window.Image();
+    img.src = ANTONIO_IMAGE;
+  }, []);
+
+  // BattleTimeline universale per tutte le 25 carte: cambio scheda mette sempre in pausa e velocità ×2 scala tutti i timer.
+  useEffect(() => {
     const clock = new BattleTimeline();
+    clock.setSpeed(speedRef.current);
     const audio = b.current.ugo ? createUgoAudio() : null;
     ugoClock.current = clock; ugoAudio.current = audio;
     audio?.setVolume(transformationSound.volume); audio?.setMuted(transformationSound.muted); audio?.preload();
-    const visibility = () => { pauseReasons.current.set('hidden',document.hidden); if (pauseReasons.current.paused) clock.pause(); else clock.resume(); render(); };
+    const visibility = () => { pauseReasons.current.set('hidden', document.hidden && !autoFarmActiveRef.current); if (pauseReasons.current.paused) clock.pause(); else clock.resume(); render(); };
     document.addEventListener('visibilitychange', visibility); visibility();
-    return () => { clock.dispose(); audio?.dispose(); document.removeEventListener('visibilitychange', visibility); ugoClock.current = null; ugoAudio.current = null; };
+    return () => {
+      if (autoNextTimerRef.current !== null) {
+        window.clearTimeout(autoNextTimerRef.current);
+        autoNextTimerRef.current = null;
+      }
+      clock.dispose(); audio?.dispose(); document.removeEventListener('visibilitychange', visibility); ugoClock.current = null; ugoAudio.current = null;
+    };
   }, []);
 
-  const later = (fn: () => void, ms: number) => {
-    if (ugoClock.current) ugoClock.current.schedule(fn, ms);
-    else timers.current.push(window.setTimeout(fn, ms));
+  useEffect(() => {
+    pauseReasons.current.set('hidden', typeof document !== 'undefined' && document.hidden && !autoFarmActive);
+    if (pauseReasons.current.paused) ugoClock.current?.pause();
+    else ugoClock.current?.resume();
+    render();
+    if (autoFarmActive) {
+      setAutoBattle(true);
+      const targetSpeed = autoFarmSession?.config.speed ?? 2;
+      if (speedRef.current !== targetSpeed) {
+        speedRef.current = targetSpeed;
+        setSpeed(targetSpeed);
+        ugoClock.current?.setSpeed(targetSpeed);
+        onSpeedChange(targetSpeed);
+      }
+    } else {
+      setAutoBattle(false);
+    }
+  }, [autoFarmActive]);
+
+  useEffect(() => {
+    if (!autoFarmActive || !b.current.transforming || !autoFarmConfig.autoSkipTransform) return;
+    const t = window.setTimeout(() => {
+      skipTransformation();
+    }, 450);
+    return () => window.clearTimeout(t);
+  }, [autoFarmActive, autoFarmConfig.autoSkipTransform, renderVersion]);
+
+  const later = (fn: () => void, ms: number, tag?: string) => {
+    if (ugoClock.current) ugoClock.current.schedule(fn, ms, tag);
+    else timers.current.push(window.setTimeout(fn, Math.max(0, ms / speedRef.current)));
   };
+  function toggleSpeed() {
+    const next: 1 | 2 = speedRef.current === 1 ? 2 : 1;
+    speedRef.current = next;
+    setSpeed(next);
+    ugoClock.current?.setSpeed(next);
+    onSpeedChange(next);
+  }
+  function handleManualStopAutoFarm() {
+    if (autoNextTimerRef.current !== null) {
+      window.clearTimeout(autoNextTimerRef.current);
+      autoNextTimerRef.current = null;
+    }
+    setAutoNextStatus(null);
+    onStopAutoFarm();
+    if (pendingAutoOutcomeRef.current) {
+      const stoppedSummary = autoFarmSession
+        ? stopAutoFarmSession(autoFarmSession, 'manual')
+        : null;
+      setOutcome({ ...pendingAutoOutcomeRef.current, autoFarmSummary: stoppedSummary });
+      pendingAutoOutcomeRef.current = null;
+    }
+  }
+  function skipTransformation() {
+    if (!b.current.transforming) return;
+    transformationAudio.current?.stop();
+    ugoClock.current?.flushTag('transform');
+    render();
+  }
+  function recordPassiveImpact(source: string, delta: { bonusDamage?: number; healing?: number; mitigated?: number }) {
+    const bucket = b.current.impact;
+    const entry = bucket[source] ?? { source, triggers: 0, bonusDamage: 0, healing: 0, mitigated: 0 };
+    entry.triggers += 1;
+    entry.bonusDamage += Math.max(0, Math.round(delta.bonusDamage ?? 0));
+    entry.healing += Math.max(0, Math.round(delta.healing ?? 0));
+    entry.mitigated += Math.max(0, Math.round(delta.mitigated ?? 0));
+    bucket[source] = entry;
+  }
+  function queuePassivePop(kind: PassiveFeedbackKind, label: string) {
+    const step = chainStep.current++;
+    const id = ++seq.current;
+    const delay = staggerDelayMs(step, speedRef.current);
+    later(() => {
+      playAscendingPassiveChime(step, transformationVolume, transformationMuted);
+      setPassiveQueue((q) => [...q.slice(-4), { id, kind, label, pitchIndex: step }]);
+      later(() => setPassiveQueue((q) => q.filter((item) => item.id !== id)), 1100);
+    }, delay);
+  }
+  function resetPassiveChain() {
+    chainStep.current = 0;
+  }
+  function tryRelayTagIn(): boolean {
+    if (b.current.playerHp > 0 || reservesRef.current.length === 0) return false;
+    const nextCardName = reservesRef.current.shift()!;
+    const nextCard = findCard(nextCardName);
+    if (!nextCard) return false;
+    const nextStats = ghostMode ? normalizePvpStats(nextCard) : playerBattleStats(nextCard, game.equipmentOwnership);
+    b.current.activeName = nextCard.name;
+    b.current.activePlayer = nextStats;
+    b.current.playerHp = nextStats.health;
+    b.current.playerAttacks = 0;
+    b.current.playerHitsTaken = 0;
+    b.current.shield = null;
+    b.current.trap = null;
+    b.current.guaranteedCrit = false;
+    b.current.passives = createMichelePassives(nextCard.name);
+    b.current.duo = createMicheleBrunoPassives(nextCard.name);
+    b.current.stepan = createStepanCesariniPassives(nextCard.name);
+    b.current.antonio = createAntonioPassives(nextCard.name);
+    b.current.ugo = createUgoPassives(nextCard.name);
+    b.current.roster = createRosterPassives(nextCard.name);
+    synergiesRef.current = ghostMode ? [] : equippedSynergies(nextCard.name, game.equipmentOwnership);
+    setActiveFighter({ name: nextCard.name, stats: nextStats });
+    queuePassivePop('growth', `Staffetta · entra ${nextCard.name}!`);
+    addLog(`🔄 Staffetta! ${nextCard.name} entra in campo (${nextStats.health} HP)!`);
+    return true;
+  }
+  function tryEnemyRelayTagIn(): boolean {
+    if (b.current.enemyHp > 0 || enemyReservesRef.current.length === 0) return false;
+    const nextGhost = enemyReservesRef.current.shift()!;
+    b.current.activeEnemy = nextGhost;
+    b.current.enemyHp = nextGhost.stats.health;
+    b.current.enemyAttacks = 0;
+    b.current.enemyHitsTaken = 0;
+    b.current.enemyChar = createEnemyCharPassives(nextGhost.nome, ghostMode);
+    if (b.current.antonio && b.current.antonio.bleedTurns > 0) {
+      b.current.antonio = { ...b.current.antonio, bleedTurns: 0 };
+    }
+    setActiveEnemy(nextGhost);
+    setEnemyImgFailed(false);
+    queuePassivePop('surge', `Staffetta avversaria · entra ${nextGhost.nome}!`);
+    addLog(`🔄 Staffetta avversaria! Entra ${nextGhost.nome} (${nextGhost.stats.health} HP)!`);
+    return true;
+  }
+  useEffect(() => {
+    const dialog = hudDialogRef.current;
+    if (hudModalOpen && dialog && !dialog.open) dialog.showModal();
+    else if (!hudModalOpen && dialog?.open) dialog.close();
+  }, [hudModalOpen]);
   function emitLive(kind:'attack'|'skill'|'impact'|'transformation'|'founder'|'canine-entry',side:'player'|'enemy',duration=350,passive?:LiveAttackPassive) {
     if (!ugoClock.current || b.current.over) return;
     liveCues.current.push({id:++seq.current,kind,side,at:ugoClock.current.now(),duration,...(passive?{passive}:{})});
@@ -245,14 +856,14 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry, transformati
     render();
   }
   function liveSnapshot(){
-    const state=b.current,stats=combatStats();
+    const state=b.current,stats=combatStats(),curEnemy=state.activeEnemy;
     const current=skillKeys.length?SKILLS[skillKeys[state.skillIdx%skillKeys.length]]:null;
     return selectGodotSnapshot({
       scene:{zoneId:zone.id,isBoss:rewards.isBoss},
       playerForm:state.passives?.form??'base',
       canineActive:state.antonio?.reinforcements==='active',
-      player:{name,hp:state.playerHp,maxHp:player.health,attack:stats.attack,defense:shieldDefense(stats.defense,state.shield),speed:stats.speed},
-      enemy:{name:enemy.nome,hp:state.enemyHp,maxHp:enemy.stats.health,attack:enemy.stats.attack,defense:enemy.stats.defense,speed:enemy.stats.speed},
+      player:{name:state.activeName,hp:state.playerHp,maxHp:state.activePlayer.health,attack:stats.attack,defense:shieldDefense(stats.defense,state.shield),speed:stats.speed},
+      enemy:{name:curEnemy.nome,hp:state.enemyHp,maxHp:curEnemy.stats.health,attack:curEnemy.stats.attack,defense:curEnemy.stats.defense,speed:curEnemy.stats.speed},
       phase:state.ugo?ugoPhase(state.ugo):'normal',turn:state.ugo?.turn??0,luck:state.ugo?.luck??0,
       skill:{name:current?.nome??'',cooldown:passiveOnly?0:state.cooldown},paused:pauseReasons.current.paused,
       outcome:state.liveOutcome,
@@ -282,11 +893,12 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry, transformati
     const delay=cue==='hit'?liveImpactDelay():liveActiveRef.current&&(cue==='victory'||cue==='defeat')?godotResultDelay(liveSnapshot(),cue==='victory'&&enemy.nome==='Mario Postongino'?1500:GODOT_ACTION_MS):0;
     if(delay)later(play,delay);else play();
   };
-  const addLog = (text: string) => setLog((l) => [{ id: ++seq.current, text }, ...l].slice(0, 10));
+  const addLog = (text: string) => setLog((l) => [{ id: ++seq.current, text }, ...l]);
   function feedback(kind:PassiveFeedbackKind,label:string) {
     const event={id:++seq.current,kind,label};
     const show=()=>{setPassiveFeedback(event);later(()=>setPassiveFeedback(current=>current?.id===event.id?null:current),900);};
     const delay=liveImpactDelay();if(delay)later(show,delay);else show();
+    queuePassivePop(kind, label);
   }
   function rosterFeedback(events:readonly RosterEvent[]) {
     if(events.length)feedback(events[events.length-1].kind,events.map(event=>event.label).join(' / '));
@@ -302,18 +914,40 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry, transformati
   };
   const hit = (side: 'player' | 'enemy') => {
     emitLive('impact',side);
-    const show=()=>{setShaking(side);later(() => setShaking(null),350);};
+    const show=()=>{
+      setShaking(side);
+      setKick(side === 'enemy' ? 'right' : 'left');
+      later(() => setShaking(null),350);
+      later(() => setKick(null), 190);
+    };
     const delay=liveImpactDelay();if(delay)later(show,delay);else show();
   };
 
   const skill: SkillDef | null = skillKeys.length ? SKILLS[skillKeys[b.current.skillIdx % skillKeys.length]] ?? null : null;
 
   function combatStats(offensive = false) {
-    return rosterStats(ugoStats(antonioStats(duoStats(passiveStats(player, b.current.passives), b.current.duo), b.current.antonio, offensive || !!b.current.antonio), b.current.ugo),b.current.roster);
+    const base = rosterStats(ugoStats(antonioStats(duoStats(passiveStats(b.current.activePlayer, b.current.passives), b.current.duo), b.current.antonio, offensive || !!b.current.antonio), b.current.ugo), b.current.roster);
+    return ghostMode && b.current.enemyChar.antonio
+      ? { ...base, attack: canineEnemyAttack(base.attack, b.current.enemyChar.antonio) }
+      : base;
+  }
+
+  function applyGhostCues(cues: readonly GhostCue[]) {
+    for (const c of cues) {
+      if (c.popup) popup(c.popup.side, c.popup.text, c.popup.tone);
+      if (c.pop) queuePassivePop(c.pop.kind, c.pop.label);
+      if (c.log) addLog(c.log);
+    }
+  }
+
+  function enemyCombatStats() {
+    const cur = b.current.activeEnemy;
+    const base = ghostMode ? ghostEffectiveStats(cur.stats, b.current.enemyChar) : cur.stats;
+    return { ...base, attack: canineEnemyAttack(base.attack, b.current.antonio) };
   }
 
   function startCanineSequence(damageTaken: number, resume: () => void) {
-    const activation = checkCanineActivation(b.current.antonio, b.current.playerHp, b.current.enemyHp, player.health, damageTaken);
+    const activation = checkCanineActivation(b.current.antonio, b.current.playerHp, b.current.enemyHp, b.current.activePlayer.health, damageTaken);
     if (!activation.activated) return false;
     b.current.antonio = activation.state;
     b.current.transforming = true;
@@ -328,13 +962,14 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry, transformati
         if (b.current.over || !b.current.transforming) return;
         b.current.antonio = completeCanineActivation(b.current.antonio);
         b.current.transforming = false;
+        recordPassiveImpact('Rinforzi canini', {});
         addLog('Rinforzi attivi: ATK +30% per due tuoi turni, due azioni nel primo. Il prossimo colpo applica sanguinamento.');
         resume();
         render();
-      }, CANINE_TRANSFORMATION_MS);
+      }, CANINE_TRANSFORMATION_MS, 'transform');
     };
     // Give the triggering impact time to appear before the Arena 2D entrance.
-    if (liveActiveRef.current) later(start,liveImpactDelay()+120);
+    if (liveActiveRef.current) later(start, liveImpactDelay() + 120);
     else start();
     return true;
   }
@@ -363,7 +998,7 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry, transformati
       ugoAudio.current?.play("rapidity");
       return false;
     }
-    const roll = rollUgoDie(state, b.current.playerHp, player.health);
+    const roll = rollUgoDie(state, b.current.playerHp, b.current.activePlayer.health);
     b.current.ugo = roll.state;
     b.current.playerHp = roll.playerHp;
     const die = roll.state.die!;
@@ -400,15 +1035,16 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry, transformati
       }
       ugoAudio.current?.setMusic("domain");
       render();
-    }, UGO_DICE_MS);
+    }, UGO_DICE_MS, 'transform');
     later(() => {
       if (b.current.over) return;
       b.current.transforming = false;
       b.current.ugoScene = null;
       b.current.playerTurn = true;
+      recordPassiveImpact('Apertura del Dominio', { healing: roll.healed });
       execute();
       render();
-    }, UGO_DICE_MS + UGO_DOMAIN_MS);
+    }, UGO_DICE_MS + UGO_DOMAIN_MS, 'transform');
     render();
     return true;
   }
@@ -419,7 +1055,7 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry, transformati
       b.current.ugo,
       critical,
       b.current.playerHp,
-      player.health,
+      b.current.activePlayer.health,
       b.current.enemyHp,
     );
     b.current.ugo = gain.state;
@@ -449,12 +1085,12 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry, transformati
         b.current.playerHp,
         b.current.enemyHp,
       ) ||
-      !canAutoUltimaFinisher(state,b.current.playerHp,player.health,player,b.current.enemyHp,enemy.stats.defense)
+      !canAutoUltimaFinisher(state,b.current.playerHp,b.current.activePlayer.health,b.current.activePlayer,b.current.enemyHp,enemyCombatStats().defense)
     )
       return false;
     ugoAudio.current?.unlock();
     ugoAudio.current?.cutTail();
-    const result = useUltima(state, b.current.playerHp, player.health);
+    const result = useUltima(state, b.current.playerHp, b.current.activePlayer.health);
     if (!result.activated) return false;
     b.current.ugo = { ...state, used: true };
     b.current.transforming = true;
@@ -510,24 +1146,156 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry, transformati
     b.current.rapidity = null;
     b.current.actionsRemaining = 0;
     render();
-    const settled = applyBattleOutcome(game, enemy, zone, victory);
+    const impactList = Object.values(b.current.impact).sort(
+      (a, c) => (c.bonusDamage + c.healing + c.mitigated) - (a.bonusDamage + a.healing + a.mitigated),
+    );
+    setArchive(appendBattleArchive({
+      id: `${Date.now()}-${++seq.current}`,
+      timestamp: Date.now(),
+      mode: ghostDeck ? 'ghost' : dailySpec ? 'daily' : training ? 'training' : 'zone',
+      zoneName: ghostDeck ? `Arena Fantasma · ${ghostDeck.title}` : dailySpec ? dailySpec.title : zone.nome,
+      playerCard: b.current.activeName,
+      enemyName: b.current.activeEnemy.nome,
+      victory,
+      turns: b.current.turnCount,
+      topImpact: impactList.slice(0, 3),
+    }));
     const revealOutcome = (value: Outcome) => {
       // Settlement is complete; the dialog waits for contact and the full defeat.
-      if (liveActiveRef.current) later(() => setOutcome(value),godotResultDelay(liveSnapshot(),victory&&enemy.nome==='Mario Postongino'?1500:GODOT_ACTION_MS));
+      if (liveActiveRef.current) later(() => setOutcome(value),godotResultDelay(liveSnapshot(),victory&&b.current.activeEnemy.nome==='Mario Postongino'?1500:GODOT_ACTION_MS));
       else setOutcome(value);
     };
+    if (ghostDeck) {
+      if (victory) {
+        playBattleSound('victory');
+        game.recordGhostWin(ghostDeck.title, ghostDeck.rewardFragments, ghostDeck.rewardDust);
+        const mastery = game.awardCardXp([initialName, ...reserves], 60);
+        for (const u of mastery) {
+          if (u.leveledUp) addLog(`⭐ Maestria: ${u.name} sale a Livello ${u.levelAfter}!`);
+        }
+        addLog(`🏆 Arena Fantasma vinta! +${ghostDeck.rewardFragments} Fragment, +${ghostDeck.rewardDust} Polvere di Risonanza.`);
+        revealOutcome({
+          victory: true,
+          ghost: {
+            deckTitle: ghostDeck.title,
+            rating: ghostDeck.rating,
+            rewardFragments: ghostDeck.rewardFragments,
+            rewardDust: ghostDeck.rewardDust,
+          },
+          next: null,
+          impact: impactList,
+        });
+      } else {
+        if (!ugoDeath.current) playBattleSound('defeat');
+        addLog('💀 Sconfitto nell’Arena Fantasma! Nessun XP perso: adatta la squadra e riprova.');
+        revealOutcome({
+          victory: false,
+          ghost: {
+            deckTitle: ghostDeck.title,
+            rating: ghostDeck.rating,
+            rewardFragments: 0,
+            rewardDust: 0,
+          },
+          next: null,
+          impact: impactList,
+        });
+      }
+      return;
+    }
+    const levelBefore = game.save.level;
+    const activeAutoFarm = autoFarmActiveRef.current && !training && !ghostDeck && !dailySpec;
+    const autoEff = activeAutoFarm ? computeAutoFarmEfficiency(levelBefore, zone.id) : null;
+    const rewardScale = autoEff && !autoEff.isFrontier
+      ? { xpFactor: autoEff.xpFactor, ffFactor: autoEff.ffFactor }
+      : undefined;
+    const settled = applyBattleOutcome(game, b.current.activeEnemy, zone, victory, Math.random, rewardScale);
     if ('training' in settled) {
       addLog('Prova conclusa. Nessuna ricompensa, perdita di XP o modifica alle giornaliere.');
-      revealOutcome({ training: true, victory, next: null });
+      revealOutcome({ training: true, victory, next: null, impact: impactList });
     } else if (settled.victory) {
       playBattleSound('victory');
       const r = settled.result;
+      const mastery = game.awardCardXp([initialName, ...reserves], Math.max(25, r.xpGain));
+      for (const u of mastery) {
+        if (u.leveledUp) addLog(`⭐ Maestria: ${u.name} sale a Livello ${u.levelAfter}!`);
+      }
+      let dailyScore: number | undefined;
+      if (dailySpec) {
+        dailyScore = scoreDailyChallenge(b.current.turnCount, b.current.playerHp / b.current.activePlayer.health);
+        game.recordDailyChallenge(dailySpec.day, b.current.turnCount, dailyScore, dailySpec.rewardFragments, dailySpec.rewardDust);
+      }
       addLog(`🏆 VITTORIA! +${r.xpGain} XP, +${r.ffGain} Fragment${r.potion ? ' 🧪 +1 Pozione' : ''}${r.drop ? ` 🎁 ${r.drop.nome}` : ''}`);
-      revealOutcome({ victory: true, result: r, next: nextZone(r.save.level, zone.id) });
+      const victoryOutcome: Outcome = { victory: true, daily: !!dailySpec, dailyScore, result: r, next: nextZone(r.save.level, zone.id), impact: impactList };
+      if (activeAutoFarm) {
+        const { continueAutoFarm, session: updatedSession } = onAutoFarmBattleComplete({
+          victory: true,
+          isBoss: r.isBoss,
+          xpGain: r.xpGain,
+          ffGain: r.ffGain,
+          potion: r.potion,
+          dropName: r.drop?.nome,
+          levelBefore,
+          levelAfter: r.save.level,
+          saving: game.saving,
+        });
+        if (continueAutoFarm) {
+          const delayMs = autoFarmNextDelayMs(speedRef.current);
+          pendingAutoOutcomeRef.current = victoryOutcome;
+          setAutoNextStatus({
+            victory: true,
+            xpGain: r.xpGain,
+            ffGain: r.ffGain,
+            dropName: r.drop?.nome,
+            potion: r.potion,
+            delayMs,
+          });
+          autoNextTimerRef.current = window.setTimeout(() => {
+            autoNextTimerRef.current = null;
+            pendingAutoOutcomeRef.current = null;
+            onAutoNextRound();
+          }, delayMs);
+        } else {
+          revealOutcome({ ...victoryOutcome, autoFarmSummary: updatedSession });
+        }
+      } else {
+        revealOutcome(victoryOutcome);
+      }
     } else {
       if (!ugoDeath.current) playBattleSound('defeat');
-      addLog(`💀 SCONFITTO! Perdi ${settled.lostXp} XP.`);
-      revealOutcome({ victory: false, lostXp: settled.lostXp, next: null });
+      addLog('💀 SCONFITTO! Nessun XP perso — riprova o cambia strategia.');
+      const defeatOutcome: Outcome = { victory: false, daily: !!dailySpec, next: null, impact: impactList };
+      if (activeAutoFarm) {
+        const { continueAutoFarm, session: updatedSession } = onAutoFarmBattleComplete({
+          victory: false,
+          isBoss: rewards.isBoss,
+          xpGain: 0,
+          ffGain: 0,
+          potion: false,
+          levelBefore,
+          levelAfter: levelBefore,
+          saving: game.saving,
+        });
+        if (continueAutoFarm) {
+          const delayMs = autoFarmNextDelayMs(speedRef.current);
+          pendingAutoOutcomeRef.current = defeatOutcome;
+          setAutoNextStatus({
+            victory: false,
+            xpGain: 0,
+            ffGain: 0,
+            potion: false,
+            delayMs,
+          });
+          autoNextTimerRef.current = window.setTimeout(() => {
+            autoNextTimerRef.current = null;
+            pendingAutoOutcomeRef.current = null;
+            onAutoNextRound();
+          }, delayMs);
+        } else {
+          revealOutcome({ ...defeatOutcome, autoFarmSummary: updatedSession });
+        }
+      } else {
+        revealOutcome(defeatOutcome);
+      }
     }
   }
 
@@ -539,7 +1307,7 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry, transformati
       const turn = beginUgoTurn(
         before,
         b.current.playerHp,
-        player.health,
+        b.current.activePlayer.health,
         b.current.enemyHp,
       );
       if (turn.lethal) {
@@ -590,7 +1358,7 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry, transformati
             `Slot ${slot.reels.join("–")} · ${slot.kind === "jackpot" ? "JACKPOT" : slot.kind === "pair" ? "COPPIA VINCENTE" : "nessuna corrispondenza"}${turn.healed ? ` · +${turn.healed} HP` : ""}.`,
           );
           render();
-        }, 2700);
+        }, 2700, 'transform');
         later(() => {
           if (b.current.over) return;
           if (slot.kind === "jackpot") {
@@ -605,14 +1373,14 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry, transformati
               b.current.ugoScene = null;
               openPlayerTurn();
               render();
-            }, 2000);
+            }, 2000, 'transform');
           } else {
             b.current.transforming = false;
             b.current.ugoScene = null;
             openPlayerTurn();
             render();
           }
-        }, 3000);
+        }, 3000, 'transform');
         render();
         return;
       }
@@ -630,11 +1398,40 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry, transformati
   }
 
   function openPlayerTurn() {
-    b.current.roster=beginRosterPlayerTurn(b.current.roster);
-    const recovery = consumeBreeze(b.current.duo, b.current.playerHp, player.health, b.current.enemyHp);
+    resetPassiveChain();
+    const maxHp = b.current.activePlayer.health;
+    const { activeTerrain, healMult, passiveScale } = resolveTurnEnvironment(
+      zoneTerrain,
+      b.current.ugo && isUgoDomain(b.current.ugo) ? { owner: 'player', label: 'Dominio di Ugo e Cesarini' } : null,
+      b.current.turnCount,
+    );
+
+    if (b.current.playerHp > 0) {
+      for (const h of computeTurnStartHeals({
+        terrainId: activeTerrain.terrain?.id,
+        turn: b.current.turnCount,
+        actorTurnIndex: b.current.playerAttacks + 1,
+        maxHp,
+        synergies: synergiesRef.current,
+        enemyPassives: [],
+        passiveScale,
+      })) {
+        const heal = Math.min(maxHp - b.current.playerHp, Math.floor(h.rawHeal * healMult));
+        if (heal > 0) {
+          b.current.playerHp += heal;
+          recordPassiveImpact(h.source, { healing: heal });
+          popup('player', `+${heal}`, 'heal');
+          queuePassivePop('siphon', `${h.source.replace(/^Terreno: /, '')} · +${heal} HP`);
+          addLog(`${h.kind === 'terrain' ? '🌿' : '✨'} ${h.source}: recuperi ${heal} HP.`);
+        }
+      }
+    }
+
+    const recovery = consumeBreeze(b.current.duo, b.current.playerHp, maxHp, b.current.enemyHp);
     b.current.duo = recovery.state;
     b.current.playerHp = recovery.playerHp;
     if (recovery.healed > 0) {
+      recordPassiveImpact('Leggera Brezza Amichevole', { healing: recovery.healed });
       feedback('breeze',`Leggera Brezza Amichevole · +${recovery.healed} HP`);
       popup('player', `+${recovery.healed}`, 'heal');
       addLog(`Leggera Brezza Amichevole: recuperi ${recovery.healed} HP.`);
@@ -648,64 +1445,273 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry, transformati
   }
 
   function enemyTurn() {
+    resetPassiveChain();
     emitLive('attack','enemy');
     if (b.current.over || b.current.transforming || b.current.playerHp <= 0 || b.current.enemyHp <= 0) return;
+    const currentEnemy = b.current.activeEnemy;
+    const currentEnemyPassives = ghostMode ? [] : enemyPassivesFor(currentEnemy.nome);
+    b.current.enemyAttacks += 1;
+    b.current.turnCount += 1;
+    const maxHp = b.current.activePlayer.health;
     const hpBeforeHit = b.current.playerHp;
     const shield = b.current.shield;
-    const incoming = resolveShieldedHit(canineEnemyAttack(enemy.stats.attack, b.current.antonio), combatStats().defense, shield);
-    let dmg=incoming.dmg;
-    const remainingShield=incoming.shield;
-    const rosterResponse=b.current.roster?resolveRosterResponse(b.current.roster,dmg,b.current.playerHp,b.current.enemyHp,player.health):null;
+    const { activeTerrain, sudden, healMult, passiveScale } = resolveTurnEnvironment(
+      zoneTerrain,
+      b.current.ugo && isUgoDomain(b.current.ugo) ? { owner: 'player', label: 'Dominio di Ugo e Cesarini' } : null,
+      b.current.turnCount,
+    );
+
+    // Enemy turn-start passive (Aura Divina) + Foresta regen via shared engine rules
+    for (const h of computeTurnStartHeals({
+      terrainId: activeTerrain.terrain?.id,
+      turn: b.current.turnCount,
+      actorTurnIndex: b.current.enemyAttacks,
+      maxHp: currentEnemy.stats.health,
+      synergies: [],
+      enemyPassives: currentEnemyPassives,
+      passiveScale,
+    })) {
+      const eHeal = Math.min(currentEnemy.stats.health - b.current.enemyHp, Math.floor(h.rawHeal * healMult));
+      if (eHeal > 0) {
+        b.current.enemyHp += eHeal;
+        popup('enemy', `+${eHeal}`, 'heal');
+        if (h.kind === 'enemy-passive') {
+          queuePassivePop('siphon', `${currentEnemy.nome} · ${h.source} +${eHeal} HP`);
+          addLog(`👾 ${h.source}: ${currentEnemy.nome} recupera ${eHeal} HP!`);
+        }
+      }
+    }
+
+    if (ghostMode) {
+      const gStart = resolveGhostTurnStart({
+        ec: b.current.enemyChar,
+        enemyName: currentEnemy.nome,
+        enemyBaseStats: currentEnemy.stats,
+        enemyHp: b.current.enemyHp,
+        enemyMaxHp: currentEnemy.stats.health,
+        playerHp: b.current.playerHp,
+        playerDefense: combatStats().defense,
+        healMult,
+      });
+      b.current.enemyChar = gStart.ec;
+      b.current.enemyHp = gStart.enemyHp;
+      applyGhostCues(gStart.cues);
+      if (gStart.lethal) {
+        const tagged = tryEnemyRelayTagIn();
+        if (!tagged) {
+          b.current.playerTurn = false;
+          later(() => finish(true), 400);
+          render();
+          return;
+        }
+        beginPlayerTurn();
+        render();
+        return;
+      }
+    }
+
+    const myStats = combatStats();
+    const curEnemyStats = enemyCombatStats();
+    const rawEnemyBaseCrit =
+      'critChance' in currentEnemy && typeof (currentEnemy as GhostFighterEnemy).critChance === 'number'
+        ? (currentEnemy as GhostFighterEnemy).critChance
+        : 0.1;
+    const enemyBaseCrit = ghostMode ? ghostCritChance(rawEnemyBaseCrit, b.current.enemyChar) : rawEnemyBaseCrit;
+    const preDamage = resolvePreDamageStats({
+      baseDef: myStats.defense,
+      baseCrit: enemyBaseCrit,
+      attackerSpeed: curEnemyStats.speed,
+      defenderSpeed: myStats.speed,
+      attackerAttacksBeforeHit: b.current.enemyAttacks - 1,
+      turn: b.current.turnCount,
+      terrainId: activeTerrain.terrain?.id,
+      passiveScale,
+      synergies: [],
+      enemyPassives: currentEnemyPassives,
+    });
+    const incoming = resolveShieldedHit(
+      curEnemyStats.attack,
+      preDamage.effectiveDef,
+      shield,
+      Math.random,
+      preDamage.critChance,
+    );
+    let dmg = incoming.dmg;
+    const remainingShield = incoming.shield;
+    if (incoming.isCrit && preDamage.critBoosts.length > 0) {
+      queuePassivePop('surge', `${preDamage.critBoosts[0].source} · colpo critico!`);
+    }
+    if (ghostMode) {
+      const gAtk = resolveGhostAttackPassives({
+        ec: b.current.enemyChar,
+        enemyName: currentEnemy.nome,
+        dmg,
+        enemyHp: b.current.enemyHp,
+        enemyMaxHp: currentEnemy.stats.health,
+        playerHp: b.current.playerHp,
+        playerMaxHp: maxHp,
+      });
+      b.current.enemyChar = gAtk.ec;
+      dmg = gAtk.dmg;
+      b.current.enemyHp = gAtk.enemyHp;
+      applyGhostCues(gAtk.cues);
+    }
+
+    const offensive = resolveOffensiveMultipliers({
+      dmg,
+      isCrit: incoming.isCrit,
+      synergies: [],
+      enemyPassives: currentEnemyPassives,
+      attackerHp: b.current.enemyHp,
+      attackerMaxHp: currentEnemy.stats.health,
+      targetHp: b.current.playerHp,
+      targetMaxHp: maxHp,
+      attacksMade: b.current.enemyAttacks,
+      passiveScale,
+      terrainId: activeTerrain.terrain?.id,
+      turn: b.current.turnCount,
+      sudden,
+    });
+    dmg = offensive.dmg;
+    for (const trig of offensive.triggers) {
+      queuePassivePop('surge', `${currentEnemy.nome} · ${trig.source} (+${trig.amount})`);
+      addLog(`⚡ ${trig.source} attiva: +${trig.amount} danni nemici!`);
+    }
+
+    const incomingMod = resolveIncomingMitigation({
+      dmg,
+      synergies: synergiesRef.current,
+      enemyPassives: [],
+      tonic: b.current.tonic,
+      defenderHp: b.current.playerHp,
+      defenderMaxHp: maxHp,
+      hitsTaken: b.current.playerHitsTaken,
+      passiveScale,
+    });
+    dmg = incomingMod.dmg;
+    if (incomingMod.bastionUsed) b.current.tonic.bastionHitsLeft -= 1;
+    for (const trig of incomingMod.triggers) {
+      recordPassiveImpact(trig.source, { mitigated: trig.amount });
+      queuePassivePop('ward', `${trig.source} · −${trig.amount} danni`);
+    }
+    b.current.playerHitsTaken += 1;
+
+    const rosterResponse=b.current.roster?resolveRosterResponse(b.current.roster,dmg,b.current.playerHp,b.current.enemyHp,maxHp):null;
     if(rosterResponse)dmg=rosterResponse.damage;
-    const response = resolveMicheleResponse(b.current.passives, dmg, b.current.playerHp, b.current.enemyHp, player.health, b.current.trap);
+    const response = resolveMicheleResponse(b.current.passives, dmg, b.current.playerHp, b.current.enemyHp, maxHp, b.current.trap);
     if(rosterResponse){
       b.current.roster=rosterResponse.state;
       response.playerHp=rosterResponse.playerHp;
       response.enemyHp=rosterResponse.enemyHp;
       rosterFeedback(rosterResponse.events);
-      if(rosterResponse.healed)popup('player',`+${rosterResponse.healed}`,'heal');
-      if(rosterResponse.reflected)popup('enemy',`-${rosterResponse.reflected}`,'normal');
+      if(rosterResponse.healed){recordPassiveImpact('Passiva difensiva', { healing: rosterResponse.healed });popup('player',`+${rosterResponse.healed}`,'heal');}
+      if(rosterResponse.reflected){recordPassiveImpact('Contrattacco', { bonusDamage: rosterResponse.reflected });popup('enemy',`-${rosterResponse.reflected}`,'normal');}
     }
     b.current.shield = remainingShield;
     b.current.playerHp = response.playerHp;
     b.current.enemyHp = response.enemyHp;
     b.current.trap = response.trap;
     b.current.passives = response.state;
-    const bleeding = resolveCanineBleed(b.current.antonio, b.current.enemyHp, enemy.stats.health);
+
+    // Shared post-damage effects: thorns reflect, magma-burn, Elisir Vitale emergency heal
+    const actualTaken = Math.max(0, hpBeforeHit - b.current.playerHp);
+    const postEffects = resolvePostDamageEffects({
+      dmg,
+      actualDamageTaken: actualTaken,
+      attackerSynergies: [],
+      attackerEnemyPassives: currentEnemyPassives,
+      defenderSynergies: synergiesRef.current,
+      defenderEnemyPassives: [],
+      defenderTonic: b.current.tonic,
+      attackerHp: b.current.enemyHp,
+      attackerMaxHp: currentEnemy.stats.health,
+      defenderHp: b.current.playerHp,
+      defenderMaxHp: maxHp,
+      attackerAttacksMade: b.current.enemyAttacks,
+      turn: b.current.turnCount,
+      passiveScale,
+      healMult,
+    });
+    for (const refl of postEffects.defenderReflects) {
+      if (b.current.enemyHp <= 0) break;
+      b.current.enemyHp = Math.max(0, b.current.enemyHp - refl.amount);
+      recordPassiveImpact(refl.source, { bonusDamage: refl.amount });
+      popup('enemy', `-${refl.amount}`, 'normal');
+      queuePassivePop('counter', `${refl.source} · riflette ${refl.amount}`);
+      addLog(`🛡️ ${refl.source}: rifletti ${refl.amount} danni!`);
+    }
+    for (const burn of postEffects.defenderBurns) {
+      if (b.current.playerHp <= 0) break;
+      b.current.playerHp = Math.max(0, b.current.playerHp - burn.amount);
+      popup('player', `-${burn.amount}`, 'bleed');
+      queuePassivePop('bleed', `${burn.source} · −${burn.amount} HP`);
+      addLog(`🔥 ${burn.source}: subisci ${burn.amount} danni da ustione!`);
+    }
+    if (postEffects.defenderEmergencyHeal > 0 && b.current.playerHp > 0) {
+      b.current.tonic.emergencyHealUsed = true;
+      const eHeal = Math.min(maxHp - b.current.playerHp, postEffects.defenderEmergencyHeal);
+      if (eHeal > 0) {
+        b.current.playerHp += eHeal;
+        recordPassiveImpact('Elisir Vitale', { healing: eHeal });
+        popup('player', `+${eHeal}`, 'heal');
+        queuePassivePop('siphon', `Elisir Vitale · +${eHeal} HP`);
+        addLog(`🧪 Elisir Vitale: recupero d’emergenza +${eHeal} HP!`);
+      }
+    }
+
+    const bleeding = resolveCanineBleed(b.current.antonio, b.current.enemyHp, currentEnemy.stats.health);
     b.current.antonio = bleeding.state;
     b.current.enemyHp = bleeding.enemyHp;
+    if (ghostMode) {
+      const gPost = resolveGhostPostAttack({
+        ec: b.current.enemyChar,
+        enemyName: currentEnemy.nome,
+        isCrit: incoming.isCrit,
+        enemyHp: b.current.enemyHp,
+        enemyMaxHp: currentEnemy.stats.health,
+        playerHp: b.current.playerHp,
+      });
+      b.current.enemyChar = gPost.ec;
+      b.current.enemyHp = gPost.enemyHp;
+      applyGhostCues(gPost.cues);
+    }
+    const playerTaggedIn = b.current.playerHp <= 0 && tryRelayTagIn();
+    if (b.current.enemyHp <= 0) tryEnemyRelayTagIn();
     const enemyOutcome = b.current.playerHp <= 0 ? 'defeat' : b.current.enemyHp <= 0 ? 'victory' : null;
-    b.current.duo = enemyOutcome
-      ? clearDuoPassives(b.current.duo)
-      : queueBreeze(b.current.duo, Math.max(0, hpBeforeHit - b.current.playerHp), player.health);
-    if (b.current.ugo && !enemyOutcome) {
-      const regen=recoverUgoDamage(b.current.ugo,hpBeforeHit,b.current.playerHp,player.health,b.current.enemyHp,'enemy');
-      b.current.playerHp=regen.playerHp;
-      if(regen.healed>0){visual('regen',250,{heal:regen.healed});ugoAudio.current?.play('regen',70);addLog(`REGEN: +${regen.healed} HP, 90% della perdita effettiva.`);}
+    if (!playerTaggedIn) {
+      b.current.duo = enemyOutcome
+        ? clearDuoPassives(b.current.duo)
+        : queueBreeze(b.current.duo, Math.max(0, hpBeforeHit - b.current.playerHp), maxHp);
+      if (b.current.ugo && !enemyOutcome) {
+        const regen=recoverUgoDamage(b.current.ugo,hpBeforeHit,b.current.playerHp,maxHp,b.current.enemyHp,'enemy');
+        b.current.playerHp=regen.playerHp;
+        if(regen.healed>0){recordPassiveImpact('REGEN', { healing: regen.healed });visual('regen',250,{heal:regen.healed});ugoAudio.current?.play('regen',70);addLog(`REGEN: +${regen.healed} HP, 90% della perdita effettiva.`);}
+      }
     }
     playBattleSound('hit');
     hit('player');
     popup('player', `-${dmg}`, 'normal');
-    addLog(`👾 ${enemy.nome} ti infligge ${dmg} danni!`);
-    if (response.founderActivated) {emitLive('founder','player',900);feedback('founder','Fondatore · resiste a 1 HP');addLog('Fondatore: resisti al colpo letale con 1 HP. Carica consumata.');}
+    addLog(`👾 ${currentEnemy.nome} ti infligge ${dmg} danni!`);
+    if (response.founderActivated) {recordPassiveImpact('Fondatore', { mitigated: dmg });emitLive('founder','player',900);feedback('founder','Fondatore · resiste a 1 HP');addLog('Fondatore: resisti al colpo letale con 1 HP. Carica consumata.');}
     if (shield && !remainingShield) addLog('🛡️ Scudo terminato.');
     if (response.reflected > 0) {
       popup('enemy', `-${response.reflected}`, 'normal');
       addLog(`🪤 Trappola riflette ${response.reflected} ${response.reflected === 1 ? 'danno' : 'danni'}!`);
     }
     if (bleeding.damage > 0) {
+      recordPassiveImpact('Sanguinamento', { bonusDamage: bleeding.damage });
       feedback('bleed',`Sanguinamento · −${bleeding.damage} HP`);
       popup('enemy', `-${bleeding.damage}`, 'bleed');
       addLog(`Sanguinamento: ${bleeding.damage} HP persi · ${bleeding.state!.bleedTurns} turni rimasti.${bleeding.state!.bleedTurns === 0 ? ' ATK nemico ripristinato.' : ''}`);
     }
-    settleStepanAction(Math.max(0, hpBeforeHit - b.current.playerHp));
+    if (!playerTaggedIn) settleStepanAction(Math.max(0, hpBeforeHit - b.current.playerHp));
     b.current.cooldown = Math.max(0, b.current.cooldown - 1);
     if (enemyOutcome) {
       b.current.playerTurn = false;
       b.current.rapidity = null;
       b.current.actionsRemaining = 0;
       later(() => finish(enemyOutcome === 'victory'), enemyOutcome === 'victory' ? 400 : 600);
-    } else if (b.current.passives?.form === 'charging') {
+    } else if (!playerTaggedIn && b.current.passives?.form === 'charging') {
       b.current.transforming = true;
       emitLive('transformation','player',TRANSFORMATION_MS);
       b.current.playerTurn = false;
@@ -714,17 +1720,18 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry, transformati
       addLog('Michele ritrova la sua forza… Risveglio!');
       later(() => {
         if (b.current.over || !b.current.transforming) return;
-        const transformed = completeMicheleTransformation(b.current.passives, b.current.playerHp, player.health);
+        const transformed = completeMicheleTransformation(b.current.passives, b.current.playerHp, maxHp);
         b.current.passives = transformed.state;
         b.current.playerHp = transformed.playerHp;
         b.current.transforming = false;
         transformationAudio.current?.stop();
+        recordPassiveImpact('Risveglio', { healing: transformed.healed });
         popup('player', `+${transformed.healed}`, 'heal');
-        addLog(`Risveglio: +${transformed.healed} HP, attacco +66%, difesa +33% fino alla fine dello scontro.`);
+        addLog(`Risveglio: +${transformed.healed} HP, ATK +66%, DEF +33% fino alla fine dello scontro.`);
         beginPlayerTurn();
         render();
-      }, TRANSFORMATION_MS);
-    } else if (startCanineSequence(Math.max(0, hpBeforeHit - b.current.playerHp), beginPlayerTurn)) {
+      }, TRANSFORMATION_MS, 'transform');
+    } else if (!playerTaggedIn && startCanineSequence(Math.max(0, hpBeforeHit - b.current.playerHp), beginPlayerTurn)) {
       // La continuazione apre il turno una sola volta, dopo la sequenza.
     } else if (b.current.duo) {
       // Mostra il recupero in attesa durante l'impatto, poi apre un solo turno.
@@ -736,7 +1743,7 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry, transformati
   }
 
   function settleStepanAction(damageTaken: number) {
-    const result = resolveRimpatriata(b.current.stepan, b.current.playerHp, b.current.enemyHp, player.health, damageTaken);
+    const result = resolveRimpatriata(b.current.stepan, b.current.playerHp, b.current.enemyHp, b.current.activePlayer.health, damageTaken);
     b.current.stepan = result.state;
     b.current.playerHp = result.playerHp;
     if (result.activated) {
@@ -783,22 +1790,7 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry, transformati
   }
 
   function continuePlayerAction() {
-    let next = resolvePlayerAction(b.current.actionsRemaining, b.current.enemyHp);
-    if(next.next!=='player'&&b.current.roster){
-      const ira=resolveRosterTurnEnd(b.current.roster,b.current.playerHp,b.current.enemyHp,player.health);
-      if(ira.events.length){
-        b.current.roster=ira.state;
-        b.current.playerHp=ira.playerHp;
-        b.current.enemyHp=ira.enemyHp;
-        rosterFeedback(ira.events);
-        if(ira.healed)popup('player',`+${ira.healed}`,'heal');
-        if(ira.damage){
-          hit('enemy');
-          popup('enemy',`-${ira.damage}`,'normal');
-        }
-        next=resolvePlayerAction(b.current.actionsRemaining,b.current.enemyHp);
-      }
-    }
+    const next = resolvePlayerAction(b.current.actionsRemaining, b.current.enemyHp);
     if (next.next !== 'player') closeAntonioTurn();
     b.current.actionsRemaining = next.actionsRemaining;
     b.current.playerTurn = false;
@@ -837,36 +1829,164 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry, transformati
   }
 
   function performAttack() {
+    resetPassiveChain();
+    const currentEnemy = b.current.activeEnemy;
+    const currentEnemyPassives = ghostMode ? [] : enemyPassivesFor(currentEnemy.nome);
     if (b.current.ugo) b.current.ugo=markUgoAction(b.current.ugo);
     b.current.playerTurn = false;
+    b.current.playerAttacks += 1;
+    b.current.turnCount += 1;
+    const maxHp = b.current.activePlayer.health;
     const hpBefore = b.current.playerHp;
+    const enemyHpBefore = b.current.enemyHp;
+    const { activeTerrain, sudden, healMult, passiveScale } = resolveTurnEnvironment(
+      zoneTerrain,
+      b.current.ugo && isUgoDomain(b.current.ugo) ? { owner: 'player', label: 'Dominio di Ugo e Cesarini' } : null,
+      b.current.turnCount,
+    );
+
+    const myStats = combatStats();
+    const curEnemyStats = enemyCombatStats();
+    const preDamage = resolvePreDamageStats({
+      baseDef: curEnemyStats.defense,
+      baseCrit: ugoCritChance(b.current.activePlayer.critChance, b.current.ugo),
+      attackerSpeed: myStats.speed,
+      defenderSpeed: curEnemyStats.speed,
+      attackerAttacksBeforeHit: b.current.playerAttacks - 1,
+      turn: b.current.turnCount,
+      terrainId: activeTerrain.terrain?.id,
+      passiveScale,
+      synergies: synergiesRef.current,
+      enemyPassives: [],
+    });
+    for (const ap of preDamage.armorPierces) {
+      recordPassiveImpact(ap.source, { bonusDamage: ap.estimatedBonus });
+      queuePassivePop('surge', `${ap.source} · perfora difesa`);
+    }
+    for (const cb of preDamage.critBoosts) {
+      recordPassiveImpact(cb.source, {});
+      queuePassivePop('surge', `${cb.source} · +CRIT`);
+    }
+
     const canineAttack = b.current.antonio?.reinforcements === 'active';
-    const hitResult = calcDamage(combatStats().attack, enemy.stats.defense, Math.random, b.current.guaranteedCrit, ugoCritChance(player.critChance,b.current.ugo));
+    const hitResult = calcDamage(myStats.attack, preDamage.effectiveDef, Math.random, b.current.guaranteedCrit, preDamage.critChance);
     if(b.current.antonio){feedback('popolano',`Popolano di Casoria · ATK +${15*(b.current.antonio.skillStep+1)}%`);b.current.antonio=consumePopolano(b.current.antonio);}
     const direct = resolveMicheleAttack(b.current.passives, hitResult.dmg);
+    if (direct.empowered) recordPassiveImpact('Il Terzo', { bonusDamage: Math.max(0, direct.damage - hitResult.dmg) });
     emitLive('attack','player',350,canineAttack?'rinforzi-canini':direct.empowered?'michele-il-terzo':undefined);
     b.current.passives = direct.state;
-    const rosterAttack=b.current.roster?resolveRosterAttack(b.current.roster,direct.damage,b.current.playerHp,b.current.enemyHp,player.health,enemy.stats.health):null;
+
+    const offensive = resolveOffensiveMultipliers({
+      dmg: direct.damage,
+      isCrit: hitResult.isCrit,
+      synergies: synergiesRef.current,
+      enemyPassives: [],
+      attackerHp: b.current.playerHp,
+      attackerMaxHp: maxHp,
+      targetHp: b.current.enemyHp,
+      targetMaxHp: currentEnemy.stats.health,
+      attacksMade: b.current.playerAttacks,
+      passiveScale,
+      terrainId: activeTerrain.terrain?.id,
+      turn: b.current.turnCount,
+      sudden,
+    });
+    let adjustedDmg = offensive.dmg;
+    for (const trig of offensive.triggers) {
+      recordPassiveImpact(trig.source, { bonusDamage: trig.amount });
+      queuePassivePop('surge', `${trig.source} · +${trig.amount}`);
+    }
+
+    const incomingMod = resolveIncomingMitigation({
+      dmg: adjustedDmg,
+      synergies: [],
+      enemyPassives: currentEnemyPassives,
+      defenderHp: b.current.enemyHp,
+      defenderMaxHp: currentEnemy.stats.health,
+      hitsTaken: b.current.enemyHitsTaken,
+      passiveScale,
+    });
+    adjustedDmg = incomingMod.dmg;
+    for (const trig of incomingMod.triggers) {
+      queuePassivePop('ward', `${currentEnemy.nome} · ${trig.source} (−${trig.amount})`);
+    }
+    b.current.enemyHitsTaken += 1;
+
+    const rosterAttack=b.current.roster?resolveRosterAttack(b.current.roster,adjustedDmg,b.current.playerHp,b.current.enemyHp,maxHp,currentEnemy.stats.health):null;
     let dmg:number;
     if(rosterAttack){
       b.current.roster=rosterAttack.state;b.current.playerHp=rosterAttack.playerHp;b.current.enemyHp=rosterAttack.enemyHp;dmg=rosterAttack.damage;
       rosterFeedback(rosterAttack.events);
-      if(rosterAttack.healed)popup('player',`+${rosterAttack.healed}`,'heal');
-    }else dmg=applyStepanAttack(direct.damage);
+      if(rosterAttack.healed){recordPassiveImpact('Passiva offensiva', { healing: rosterAttack.healed });popup('player',`+${rosterAttack.healed}`,'heal');}
+    }else dmg=applyStepanAttack(adjustedDmg);
+
+    if (ghostMode) {
+      const gResp = resolveGhostIncomingResponse({
+        ec: b.current.enemyChar,
+        enemyName: currentEnemy.nome,
+        dmg,
+        enemyHpBefore,
+        enemyHpAfterRaw: b.current.enemyHp,
+        enemyMaxHp: currentEnemy.stats.health,
+        playerHp: b.current.playerHp,
+      });
+      b.current.enemyChar = gResp.ec;
+      dmg = gResp.dmg;
+      b.current.enemyHp = gResp.enemyHp;
+      b.current.playerHp = gResp.playerHp;
+      applyGhostCues(gResp.cues);
+    }
+
+    const actualEnemyDamage = Math.max(0, enemyHpBefore - b.current.enemyHp);
+    const postEffects = resolvePostDamageEffects({
+      dmg,
+      actualDamageTaken: actualEnemyDamage,
+      attackerSynergies: synergiesRef.current,
+      attackerEnemyPassives: [],
+      defenderSynergies: [],
+      defenderEnemyPassives: currentEnemyPassives,
+      attackerHp: b.current.playerHp,
+      attackerMaxHp: maxHp,
+      defenderHp: b.current.enemyHp,
+      defenderMaxHp: currentEnemy.stats.health,
+      attackerAttacksMade: b.current.playerAttacks,
+      turn: b.current.turnCount,
+      passiveScale,
+      healMult,
+    });
+    for (const ah of postEffects.attackerHeals) {
+      const heal = Math.min(maxHp - b.current.playerHp, ah.amount);
+      if (heal > 0) {
+        b.current.playerHp += heal;
+        recordPassiveImpact(ah.source, { healing: heal });
+        popup('player', `+${heal}`, 'heal');
+        queuePassivePop('siphon', `${ah.source} · +${heal} HP`);
+      }
+    }
+    for (const refl of postEffects.defenderReflects) {
+      if (b.current.playerHp <= 0) break;
+      b.current.playerHp = Math.max(0, b.current.playerHp - refl.amount);
+      popup('player', `-${refl.amount}`, 'normal');
+      queuePassivePop('counter', `${currentEnemy.nome} · ${refl.source} (−${refl.amount})`);
+      addLog(`🪞 ${refl.source}: ${currentEnemy.nome} riflette ${refl.amount} danni!`);
+    }
+    const playerTaggedIn = b.current.playerHp <= 0 && tryRelayTagIn();
+    if (b.current.enemyHp <= 0) tryEnemyRelayTagIn();
+
     const { isCrit } = hitResult;
     b.current.guaranteedCrit = false;
     if (!b.current.ugo) {
       const delay=Math.max(0,liveImpactDelay()-120);
       if(delay)later(()=>combatAudio.current?.play('attack'),delay);else combatAudio.current?.play('attack');
     }
-    settleUgoHit(isCrit);
+    if (!playerTaggedIn) settleUgoHit(isCrit);
     hit('enemy');
     popup('enemy', `-${dmg}${isCrit ? '!' : ''}`, isCrit ? 'crit' : 'normal');
     addLog(`⚔️ ${isCrit ? 'CRITICO! ' : ''}Hai inflitto ${dmg} danni!`);
     if (direct.empowered) addLog('Il Terzo: colpo potenziato, +33% di danni finali!');
     b.current.cooldown = Math.max(0, b.current.cooldown - 1);
-    recordTasks('attack');
-    afterPlayerAction(hpBefore);
+    if (!playerTaggedIn) recordTasks('attack');
+    afterPlayerAction(playerTaggedIn ? b.current.playerHp : hpBefore);
   }
 
   function useSkill() {
@@ -927,24 +2047,6 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry, transformati
     afterPlayerAction(hpBefore);
   }
 
-  function usePotion() {
-    if (training || b.current.godotLoading) return;
-    if (ugoClock.current && document.hidden) return;
-    if (b.current.transforming || !actionReady(b.current.playerTurn, b.current.over, b.current.playerHp, b.current.enemyHp)) return;
-    if (b.current.playerHp >= player.health) return;
-    if (!game.usePotion()) return;
-    transformationAudio.current?.unlock();
-    combatAudio.current?.unlock();
-    if (b.current.ugo) b.current.ugo = markUgoAction(b.current.ugo);
-    b.current.playerTurn = false;
-    const hpBefore = b.current.playerHp;
-    const { hp, healed } = applyPotionHeal(hpBefore, player.health);
-    b.current.playerHp = hp;
-    popup('player', `+${healed}`, 'heal');
-    addLog(`🧪 Pozione usata: recuperi ${healed} HP!`);
-    afterPlayerAction(hpBefore);
-  }
-
   function flee() {
     if(b.current.godotLoading)return;
     if (ugoClock.current && document.hidden) return;
@@ -978,6 +2080,9 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry, transformati
     const t = timers.current;
     setLog([]); // in dev React monta due volte: evita la riga d'apertura duplicata
     addLog(`⚔️ ${enemy.nome} (Lv.${enemy.lvl}) appare!`);
+    const chosenTonic = findTonic(tonicId);
+    if (chosenTonic) addLog(`🧪 ${chosenTonic.nome} attivo (${chosenTonic.summary}).`);
+    if (zoneTerrain.id !== 'arena-neutra') addLog(`🌍 Terreno ${zoneTerrain.nome}: ${zoneTerrain.desc}`);
     later(() => {
       if (player.speed >= enemy.stats.speed) {
         beginPlayerTurn();
@@ -1003,12 +2108,63 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry, transformati
   const allyCard = findCard(name);
 
   const ready = !b.current.godotLoading && !transforming && actionReady(playerTurn, over, playerHp, enemyHp);
+  const { activeTerrain, sudden: suddenDeath } = resolveTurnEnvironment(
+    zoneTerrain,
+    b.current.ugo && isUgoDomain(b.current.ugo) ? { owner: 'player', label: 'Dominio di Ugo e Cesarini' } : null,
+    b.current.turnCount,
+  );
+  const nextEnemyIntent = ghostMode
+    ? { label: 'Attacco normale', detail: 'Combattimento PvP normalizzato: solo attacchi normali e passive.', tone: 'normal' as const }
+    : enemyIntentForTurn(enemy.nome, b.current.enemyAttacks + 1, enemyHp, enemy.stats.health);
+
+  // Auto-Battle: esegue automaticamente Attacca al turno del giocatore quando attivo.
+  useEffect(() => {
+    if (!autoBattle || !ready || over || transforming) return;
+    const handle = window.setTimeout(() => {
+      attack();
+    }, speed === 2 ? 180 : 360);
+    return () => window.clearTimeout(handle);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [autoBattle, ready, over, transforming, speed, renderVersion]);
+
+  const playerPips: Array<{ label: string; state: 'ready' | 'active' | 'spent' }> = [];
+  if (b.current.passives) {
+    playerPips.push({ label: `Il Terzo ${b.current.passives.attacks}/3`, state: b.current.passives.attacks === 2 ? 'ready' : 'active' });
+    playerPips.push({ label: b.current.passives.form === 'ssj3' ? 'Risveglio attivo' : b.current.passives.founderUsed ? 'Fondatore usato' : 'Fondatore pronto', state: b.current.passives.form === 'ssj3' ? 'active' : b.current.passives.founderUsed ? 'spent' : 'ready' });
+  } else if (b.current.ugo) {
+    playerPips.push({ label: `Carica ${b.current.ugo.charge}/2`, state: b.current.ugo.charge >= 2 ? 'ready' : 'active' });
+    playerPips.push({ label: `Fortuna ${b.current.ugo.luck}%`, state: isUgoJackpot(b.current.ugo) ? 'active' : 'ready' });
+  } else if (b.current.antonio) {
+    playerPips.push({ label: `Popolano +${15 * (b.current.antonio.skillStep + 1)}%`, state: 'active' });
+    playerPips.push({ label: b.current.antonio.reinforcements === 'active' ? 'Rinforzi attivi' : b.current.antonio.reinforcements === 'spent' ? 'Rinforzi usati' : 'Rinforzi pronti', state: b.current.antonio.reinforcements === 'active' ? 'active' : b.current.antonio.reinforcements === 'spent' ? 'spent' : 'ready' });
+  } else if (b.current.duo) {
+    playerPips.push({ label: b.current.duo.completed ? 'Compiti +20%' : 'Compiti in corso', state: b.current.duo.completed ? 'active' : 'ready' });
+    playerPips.push({ label: 'Brezza attiva', state: 'ready' });
+  } else if (b.current.stepan) {
+    playerPips.push({ label: `Combo ${b.current.stepan.attacks}/3`, state: b.current.stepan.attacks < 3 ? 'active' : 'spent' });
+    playerPips.push({ label: b.current.stepan.reunionUsed ? 'Rimpatriata usata' : 'Rimpatriata pronta', state: b.current.stepan.reunionUsed ? 'spent' : 'ready' });
+  } else {
+    playerPips.push({ label: 'Passiva attiva', state: 'active' });
+    if (synergiesRef.current[0]) playerPips.push({ label: synergiesRef.current[0].nome, state: 'ready' });
+  }
+  const enemyPips: Array<{ label: string; state: 'ready' | 'active' | 'spent' }> = [];
+  if (ghostMode) {
+    enemyPips.push(...buildGhostEnemyPips(b.current.enemyChar));
+  } else {
+    for (const ep of enemyPassives.slice(0, 2)) {
+      enemyPips.push({
+        label: ep.nome,
+        state: nextEnemyIntent.label.startsWith(ep.nome) ? 'ready' : 'active',
+      });
+    }
+  }
+  const combatEnemy = enemyCombatStats();
   const defense = shieldDefense(combatPlayer.defense, b.current.shield);
   const thirdPercent = b.current.stepan && b.current.stepan.attacks < 3 ? 150 : b.current.passives?.attacks === 2 ? 133 : 100;
-  const rawEstimate = damageRange(combatPlayer.attack, enemy.stats.defense, 1, b.current.guaranteedCrit, thirdPercent);
+  const rawEstimate = damageRange(combatPlayer.attack, combatEnemy.defense, 1, b.current.guaranteedCrit, thirdPercent);
   const estimate = {min:rosterAttackDamage(b.current.roster,rawEstimate.min,enemyHp,enemy.stats.health),max:rosterAttackDamage(b.current.roster,rawEstimate.max,enemyHp,enemy.stats.health)};
-  const ability = skillPreview(skill, combatStats(!!skill?.multiplier), enemy.stats, playerHp, b.current.guaranteedCrit, thirdPercent);
-  const rawReply = damageRange(canineEnemyAttack(enemy.stats.attack, b.current.antonio), defense);
+  const ability = skillPreview(skill, combatStats(!!skill?.multiplier), combatEnemy, playerHp, b.current.guaranteedCrit, thirdPercent);
+  const rawReply = damageRange(combatEnemy.attack, defense);
   const reply = {min:rosterIncomingDamage(b.current.roster,rawReply.min),max:rosterIncomingDamage(b.current.roster,rawReply.max)};
   const nextSkill = skillKeys.length ? SKILLS[skillKeys[(b.current.skillIdx + 1) % skillKeys.length]] : null;
   const ugoPresentationPhase = b.current.ugo && !over ? ugoPhase(b.current.ugo) : 'normal';
@@ -1017,26 +2173,61 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry, transformati
   return (
     <section className="rs-combat-scene" aria-labelledby="rs-combat-title" data-zone={zone.id} data-boss={rewards.isBoss}>
       {b.current.ugo && !liveActive && <UgoJackpotAtmosphere phase={ugoPresentationPhase} over={over} getTime={() => ugoClock.current?.now() ?? 0} />}
-      {b.current.antonio && <link rel="preload" as="image" href={ANTONIO_IMAGE} />}
-      {b.current.passives && <link rel="preload" as="image" href={SSJ3_IMAGE} />}
       <header className="rs-combat-intro">
-        <div><h1 id="rs-combat-title">{zone.nome}</h1></div>
+        <div>
+          <h1 id="rs-combat-title">{ghostDeck ? `Arena Fantasma · ${ghostDeck.title}` : dailySpec ? dailySpec.title : zone.nome}</h1>
+          <p>{ghostDeck ? `PvP asincrono 1v1 · Rating ${ghostDeck.rating} · Statistiche normalizzate` : zone.descrizione}</p>
+        </div>
+        <div className="rs-zone-control">
+          {!ghostMode && !dailySpec && <>
+            <label htmlFor="rs-zone-select">Cambia zona</label>
+            <select id="rs-zone-select" value={zone.id} disabled={transforming} onChange={(e) => router.push(`/battle?card=${encodeURIComponent(name)}&zone=${encodeURIComponent(e.target.value)}`)}>
+              {BATTLE_ZONES.map((z) => <option key={z.id} value={z.id} disabled={!resolveBattleZone(z.id, game.save.level).allowed}>{z.nome} (Lv≥{z.livelloMin})</option>)}
+            </select>
+          </>}
+          {training && <div className="rs-training-card-control"><label htmlFor="rs-training-card-select">Carta da provare</label><select id="rs-training-card-select" value={name} disabled={transforming} onChange={e => router.push(`/battle?card=${encodeURIComponent(e.target.value)}&zone=${TRAINING_ZONE.id}`)}>
+            {ownedCards(game.collection).map(({ card }) => <option key={card.name} value={card.name}>{card.name}</option>)}
+          </select></div>}
+        </div>
       </header>
-      {rewards.isBoss && <div className="rs-boss-alert" role="status">
+      <div className="rs-encounter-guide">
+        {ghostDeck ? <p>Arena Fantasma asincrona (<strong>Rating {ghostDeck.rating}</strong>). Statistiche normalizzate, solo attacchi normali e passive automatiche. Vittoria: <strong>+{ghostDeck.rewardFragments} Fragment</strong> e <strong>+{ghostDeck.rewardDust} Polvere</strong>.</p> : training ? <p>Avversario da <strong>100.000 HP</strong>. Risponde ai tuoi attacchi: puoi provare anche le passive a bassa vita. Termina e ricomincia quando vuoi, senza premi o penalità.</p> : <>
+        <p>Boss della zona: <strong>{zone.boss}</strong> · {BOSS_CHANCE * 100}% a ogni nuovo incontro</p>
+        <details>
+          <summary>Ricompense della zona</summary>
+          <p>Ogni incontro è indipendente: il boss può apparire subito, più volte di seguito oppure dopo molti scontri. Non è garantito un boss ogni 20 scontri.</p>
+          {zone.rewards && <>
+            <p>Equipaggiamento dopo una vittoria: <strong>{zone.rewards.equipmentChance * 100}% nemico normale · {zone.rewards.bossEquipmentChance * 100}% boss</strong>. Al massimo un oggetto, senza garanzia di ritrovamento.</p>
+            <p>Rarità, soltanto se trovi un oggetto: {zone.rewards.rarities.map(r => `${r.rarity} ${r.weight}%`).join(' · ')}.</p>
+            {secretWeight > 0 && <p>Un oggetto segreto ha quindi il {(zone.rewards.equipmentChance * secretWeight * 100).toLocaleString('it-IT')}% di probabilità dopo una vittoria normale e il {(zone.rewards.bossEquipmentChance * secretWeight * 100).toLocaleString('it-IT')}% dopo una vittoria boss.</p>}
+          </>}
+        </details>
+        </>}
+      </div>
+      {!ghostMode && rewards.isBoss && <div className="rs-boss-alert" role="status">
         <Glyph name="sword" size={24} />
         <div><strong>È apparso il boss della zona!</strong><p>Vittoria: bonus garantito +{rewards.bossXpBonus} XP e +{rewards.bossFfBonus} Fragment</p></div>
       </div>}
-      <div className="rs-combat-stage" data-godot={liveActive} data-impact={shaking ?? 'none'} data-ssj3={transformed} data-canine={canineForm} data-ugo-phase={b.current.ugo && !over ? ugoPhase(b.current.ugo) : undefined} aria-busy={transforming}>
-
+      <div className="rs-arena-badges" aria-label="Condizioni dell’arena">
+        <span className="rs-terrain-badge">{ghostDeck ? `Arena Fantasma · Rating ${ghostDeck.rating}` : activeTerrain.label}</span>
+        {suddenDeath.active && <span className="rs-sudden-death-badge" role="status">🔥 {suddenDeath.label}</span>}
+        {reservesRef.current.length > 0 && <span className="rs-squad-badge">Staffetta · {reservesRef.current.length} {reservesRef.current.length === 1 ? 'riserva' : 'riserve'}</span>}
+        {enemyReservesRef.current.length > 0 && <span className="rs-squad-badge">Avversario · {enemyReservesRef.current.length} {enemyReservesRef.current.length === 1 ? 'riserva' : 'riserve'}</span>}
+      </div>
+      <div className="rs-combat-stage" data-godot={liveActive} data-impact={shaking ?? 'none'} data-kick={kick ?? 'none'} data-ssj3={transformed} data-canine={canineForm} data-ugo-phase={b.current.ugo && !over ? ugoPhase(b.current.ugo) : undefined} aria-busy={transforming}>
+        <PassiveCombatFeedback event={passiveFeedback} />
+        {passiveQueue.length > 0 && (
+          <div className="rs-passive-queue" aria-live="polite">
+            {passiveQueue.map((item) => (
+              <span key={item.id} className="rs-passive-pop">{item.label}</span>
+            ))}
+          </div>
+        )}
         {transforming && !b.current.ugo && !liveActive && (b.current.antonio?.reinforcements === 'charging' ? <CanineActivation /> : <MicheleTransformation />)}
         <BattleScenery zone={zone.id} isBoss={rewards.isBoss} />
         {b.current.ugo && !liveActive && <UgoFeverCanvas events={ugoEvents.current} phase={ugoPhase(b.current.ugo)} charge={b.current.ugo.charge} luck={b.current.ugo.luck} turns={ugoTurns(b.current.ugo)} turn={b.current.ugo.turn} getTime={() => ugoClock.current?.now() ?? 0} over={over} />}
-        <div className="rs-arena-heading"><span className="rs-arena-rule"><Glyph name="sword" size={16} />Duello a turni</span><div className="rs-turn-status" role="status" data-ready={ready}><span />{turnText}</div><span className="rs-arena-rule">{player.speed >= enemy.stats.speed ? 'Prima mossa: tua' : 'Prima mossa: nemico'}</span></div>
-        <div className="arena-scoreboard">
-          <div data-side="player"><small>Alleato</small><strong>{name}</strong><HealthBar name={name} current={playerHp} max={player.health} percent={pp} /></div>
-          <div data-side="enemy"><small>Avversario</small><strong>{enemy.nome}</strong><HealthBar name={enemy.nome} current={enemyHp} max={enemy.stats.health} percent={ep} /></div>
-        </div>
-        {supportsGodotBattle(name,enemy.nome,zone.id)&&<GodotBattleView session={liveSession} cardName={name} getSnapshot={liveSnapshot} getNow={()=>ugoClock.current?.now()??0} onPauseChange={pauseLive} onActiveChange={active=>{liveActiveRef.current=active;setLiveActive(active);}} />}
+        <div className="rs-arena-heading"><span className="rs-arena-rule"><Glyph name="sword" size={16} />Turno {b.current.turnCount}</span><div className="rs-turn-status" role="status" data-ready={ready}><span />{turnText}</div><span className="rs-arena-rule">{nextEnemyIntent.label}</span></div>
+        {!ghostMode && !autoFarmActive && supportsGodotBattle(name,enemy.nome,zone.id)&&<GodotBattleView session={liveSession} cardName={name} getSnapshot={liveSnapshot} getNow={()=>ugoClock.current?.now()??0} stateVersion={renderVersion} onPauseChange={pauseLive} onActiveChange={active=>{liveActiveRef.current=active;setLiveActive(active);}} />}
         <div className="rs-duel">
           <article className={`rs-fighter rs-fighter-player${shaking === 'player' ? ' is-hit' : ''}${shaking === 'enemy' ? ' is-attacking' : ''}`} data-confusion={popups.some(p => p.side === 'player' && p.tone === 'confusion')} data-healing={popups.some(p => p.side === 'player' && p.tone === 'heal')}>
             {b.current.ugo && <UgoHakariAura phase={ugoPresentationPhase} over={over} getTime={() => ugoClock.current?.now() ?? 0} />}
@@ -1047,7 +2238,11 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry, transformati
               <div className="rs-fighter-portrait"><SafeImg src={canineForm ? ANTONIO_IMAGE : transformed ? SSJ3_IMAGE : imageUrl(name)} alt={canineForm ? `${name} — Rinforzi canini` : transformed ? `${name} — Risveglio` : name} fetchPriority="high" /></div>
               {allyCard && !canineForm && <CardAura card={allyCard} />}
               <div className="rs-fighter-edition"><Glyph name="star" size={14} /><span>{allyCard ? rarityPresentation(allyCard).label : 'Il tuo alleato'}</span></div>
-              <div className="rs-fighter-copy"><h2>{name}{canineForm && <small className="rs-canine-form">Rinforzi canini</small>}{transformed && <small className="rs-ssj3-form">Risveglio</small>}</h2></div>
+              <div className="rs-fighter-copy"><h2>{name}{canineForm && <small className="rs-canine-form">Rinforzi canini</small>}{transformed && <small className="rs-ssj3-form">Risveglio</small>}</h2><HealthBar name={name} current={playerHp} max={player.health} percent={pp} />
+                <div className="rs-passive-pips" aria-label={`Passive di ${name}`}>
+                  {playerPips.slice(0, 2).map((pip) => <span key={pip.label} className="rs-passive-pip" data-state={pip.state}><i aria-hidden="true" />{pip.label}</span>)}
+                </div>
+              </div>
               <span className="rs-hit-spark" aria-hidden="true" />
             </div>
             </div>
@@ -1066,14 +2261,25 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry, transformati
               <div className="rs-fighter-portrait">
                 {training || enemyImgFailed ? <span className="rs-enemy-fallback" aria-label={enemy.nome}><Glyph name="sword" size={72} /></span> : (
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img src={`/images/${encodeURIComponent(enemy.img)}`} alt={enemy.nome} style={enemy.nome === 'Cesarini Shadow' ? { objectPosition: 'center top' } : undefined} onError={() => setEnemyImgFailed(true)} />
+                  <img
+                    src={'portraitUrl' in enemy && (enemy as GhostFighterEnemy).portraitUrl ? (enemy as GhostFighterEnemy).portraitUrl : `/images/${encodeURIComponent(enemy.img)}`}
+                    alt={enemy.nome}
+                    style={enemy.nome === 'Cesarini Shadow' ? { objectPosition: 'center top' } : undefined}
+                    onError={() => setEnemyImgFailed(true)}
+                  />
                 )}
               </div>
-              <div className="rs-fighter-edition"><Glyph name="sword" size={14} /><span>{training ? 'Prova' : rewards.isBoss ? 'BOSS' : 'Avversario'} · Lv. {enemy.lvl}</span></div>
-              <div className="rs-fighter-copy"><h2>{enemy.nome}</h2></div>
+              <div className="rs-fighter-edition"><Glyph name="sword" size={14} /><span>{ghostMode ? 'Fantasma' : training ? 'Prova' : rewards.isBoss ? 'BOSS' : 'Avversario'} · Lv. {enemy.lvl}</span></div>
+              <div className="rs-fighter-copy"><h2>{enemy.nome}</h2><HealthBar name={enemy.nome} current={enemyHp} max={enemy.stats.health} percent={ep} />
+                {enemyPips.length > 0 && (
+                  <div className="rs-passive-pips" aria-label={`Passive di ${enemy.nome}`}>
+                    {enemyPips.map((pip) => <span key={pip.label} className="rs-passive-pip" data-state={pip.state}><i aria-hidden="true" />{pip.label}</span>)}
+                  </div>
+                )}
+              </div>
               <span className="rs-hit-spark" aria-hidden="true" />
             </div>
-            <CombatStats name={enemy.nome} stats={{ ...enemy.stats, attack: canineEnemyAttack(enemy.stats.attack, b.current.antonio) }} />
+            <CombatStats name={enemy.nome} stats={combatEnemy} />
             {popups.filter((p) => p.side === 'enemy').map((p) => <div key={p.id} className={`rs-damage tone-${p.tone}`} aria-hidden="true"><small>{p.tone === 'crit' ? 'Colpo potente' : p.tone === 'confusion' ? 'Confusione' : p.tone === 'bleed' ? 'Sanguinamento' : 'Danno'}</small>{p.text}</div>)}
           </article>
           {b.current.stepan && <StepanPassivesProgress state={b.current.stepan} />}
@@ -1081,43 +2287,125 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry, transformati
           {b.current.antonio && <AntonioPassivesProgress state={b.current.antonio} />}
         </div>
         {b.current.ugo && <UgoCardBadges state={b.current.ugo} />}
-        <div className="arena-cues"><PassiveCombatFeedback event={passiveFeedback} /><div className="rs-battle-moment" role="status"><span aria-hidden="true">✦</span><p key={log[0]?.id}>{log[0]?.text ?? 'I combattenti prendono posizione.'}</p></div></div>
-        <BattleCommands passiveOnly={passiveOnly} ready={ready} over={over} transforming={transforming} training={training}
-          estimate={estimate} guaranteedCrit={b.current.guaranteedCrit} skill={skill} ability={ability} cooldown={cooldown}
-          potions={game.items.potions ?? 0} canUsePotion={ready && !training && (game.items.potions ?? 0) > 0 && playerHp < player.health}
-          onAttack={attack} onSkill={useSkill} onUsePotion={usePotion} onFlee={flee} onEndTraining={() => finish(false)} />
+        <div className="rs-battle-moment" role="status"><span aria-hidden="true">✦</span><p key={log[0]?.id}>{log[0]?.text ?? 'I combattenti prendono posizione.'}</p></div>
+        {autoFarmActive && autoFarmSession && (
+          <section className="rs-autofarm-bar" aria-label="Stato Auto-Farm AFK">
+            <div className="rs-autofarm-top">
+              <div className="rs-autofarm-title">
+                <span className="rs-autofarm-dot" aria-hidden="true" />
+                <strong>AUTO-FARM AFK</strong>
+                <span className="rs-autofarm-count">
+                  Scontro {autoFarmSession.runsCompleted + (over ? 0 : 1)}
+                  {autoFarmSession.config.maxRuns !== null ? ` / ${autoFarmSession.config.maxRuns}` : ' · ∞'}
+                </span>
+              </div>
+              <span className={`rs-autofarm-eff ${autoFarmEfficiency.isFrontier ? 'is-frontier' : 'is-behind'}`}>
+                {autoFarmEfficiency.isFrontier
+                  ? '100% resa · Frontiera'
+                  : `${Math.round(autoFarmEfficiency.ffFactor * 100)}% FF · ${Math.round(autoFarmEfficiency.xpFactor * 100)}% XP`}
+              </span>
+              {!autoFarmEfficiency.isFrontier && (
+                <button
+                  type="button"
+                  className="rs-toggle-pill"
+                  onClick={() => {
+                    handleManualStopAutoFarm();
+                    router.push(`/battle?card=${encodeURIComponent(name)}&zone=${encodeURIComponent(autoFarmEfficiency.frontierZone.id)}`);
+                  }}
+                >
+                  Passa a {autoFarmEfficiency.frontierZone.nome}
+                </button>
+              )}
+            </div>
+            <div className="rs-autofarm-mid">
+              <div className="rs-autofarm-stats">
+                <span>{autoFarmSession.wins}V / {autoFarmSession.defeats}S</span>
+                <span>+{autoFarmSession.totalXp} XP</span>
+                <span>+{autoFarmSession.totalFragments} FF</span>
+                {autoFarmSession.totalPotions > 0 && <span>{autoFarmSession.totalPotions} poz.</span>}
+                {autoFarmSession.drops.length > 0 && <span>{autoFarmSession.drops.length} equip.</span>}
+              </div>
+              <div className="rs-autofarm-controls">
+                {AUTO_FARM_PRESETS.map((preset) => (
+                  <button
+                    key={preset === null ? 'inf' : preset}
+                    type="button"
+                    className="rs-toggle-pill"
+                    aria-pressed={autoFarmSession.config.maxRuns === preset}
+                    onClick={() => onUpdateAutoFarmConfig({ ...autoFarmConfig, maxRuns: preset })}
+                  >
+                    {preset === null ? '∞' : `${preset}×`}
+                  </button>
+                ))}
+                <button
+                  type="button"
+                  className="rs-toggle-pill"
+                  aria-pressed={autoFarmSession.config.stopOnZoneUnlock}
+                  onClick={() =>
+                    onUpdateAutoFarmConfig({
+                      ...autoFarmConfig,
+                      stopOnZoneUnlock: !autoFarmConfig.stopOnZoneUnlock,
+                    })
+                  }
+                >
+                  Stop nuova zona
+                </button>
+                <button type="button" className="rs-toggle-pill is-stop" onClick={handleManualStopAutoFarm}>
+                  Ferma
+                </button>
+              </div>
+            </div>
+            {autoNextStatus && (
+              <p className="rs-autofarm-next" role="status">
+                {autoNextStatus.victory
+                  ? `Vittoria (+${autoNextStatus.xpGain} XP, +${autoNextStatus.ffGain} FF${autoNextStatus.dropName ? `, ${autoNextStatus.dropName}` : ''}). `
+                  : 'Sconfitta. '}
+                Prossimo scontro automatico tra {(autoNextStatus.delayMs / 1000).toFixed(1)}s…
+              </p>
+            )}
+          </section>
+        )}
+        <div className="rs-thumb-bar">
+          <div className="rs-battle-utilities">
+            <div className="rs-battle-toggles">
+              <button type="button" className="rs-toggle-pill" aria-pressed={speed === 2} onClick={toggleSpeed}>
+                Velocità ×{speed}
+              </button>
+              <button type="button" className="rs-toggle-pill" aria-pressed={autoBattle} onClick={() => setAutoBattle((v) => !v)}>
+                Auto: {autoBattle ? 'On' : 'Off'}
+              </button>
+              {autoFarmEligible && (
+                <button
+                  type="button"
+                  className="rs-toggle-pill rs-autofarm-toggle"
+                  aria-pressed={autoFarmActive}
+                  onClick={() => (autoFarmActive ? handleManualStopAutoFarm() : onStartAutoFarm())}
+                >
+                  {autoFarmActive ? 'Auto-Farm: On' : 'Auto-Farm AFK'}
+                </button>
+              )}
+              <button type="button" className="rs-toggle-pill rs-hud-drawer-trigger" aria-expanded={hudModalOpen} onClick={() => setHudModalOpen(true)}>
+                {b.current.ugo ? 'HUD Ugo / Passive' : 'Passive'}
+              </button>
+              {transforming && (
+                <button type="button" className="rs-toggle-pill is-skip" onClick={skipTransformation}>
+                  Salta animazione ⏭
+                </button>
+              )}
+            </div>
+          </div>
+          <BattleCommands passiveOnly={passiveOnly} ready={ready} over={over} transforming={transforming} training={training}
+            estimate={estimate} guaranteedCrit={b.current.guaranteedCrit} skill={skill} ability={ability} cooldown={cooldown}
+            onAttack={attack} onSkill={useSkill} onFlee={flee} onEndTraining={() => finish(false)} />
+        </div>
       </div>
 {!liveActive && ugoPresentationPhase === 'jackpot' && b.current.ugo && <UgoJackpotBanner turns={ugoTurns(b.current.ugo)} />}
 {b.current.ugo && <UgoPassivesHUD state={b.current.ugo} maxHp={player.health} hp={playerHp} stats={player} enemyHp={enemyHp} enemyDefense={enemy.stats.defense} />}
       <CharacterPassivesPanel name={name} state={b.current.passives} duoState={b.current.duo} stepanState={b.current.stepan} antonioState={b.current.antonio} ugoState={b.current.ugo} rosterState={b.current.roster} context="battle" />
-      <details className="arena-settings"><summary>Zona e preparazione</summary>
-        <div className="rs-zone-control"><label htmlFor="rs-zone-select">Cambia zona</label><select id="rs-zone-select" value={zone.id} disabled={transforming} onChange={(e) => router.push(`/battle?card=${encodeURIComponent(name)}&zone=${encodeURIComponent(e.target.value)}`)}>
-          {BATTLE_ZONES.map((z) => <option key={z.id} value={z.id} disabled={!resolveBattleZone(z.id, game.save.level).allowed}>{z.nome} (Lv≥{z.livelloMin})</option>)}
-        </select>
-          {training && <div className="rs-training-card-control"><label htmlFor="rs-training-card-select">Carta da provare</label><select id="rs-training-card-select" value={name} disabled={transforming} onChange={e => router.push(`/battle?card=${encodeURIComponent(e.target.value)}&zone=${TRAINING_ZONE.id}`)}>
-            {ownedCards(game.collection).map(({ card }) => <option key={card.name} value={card.name}>{card.name}</option>)}
-          </select></div>}
-        </div>
-
-      <div className="rs-encounter-guide">
-        {training ? <p>Avversario da <strong>100.000 HP</strong>. Risponde ai tuoi attacchi: puoi provare anche le passive a bassa vita. Termina e ricomincia quando vuoi, senza premi o penalità.</p> : <>
-        <p>Boss della zona: <strong>{zone.boss}</strong> · {BOSS_CHANCE * 100}% a ogni nuovo incontro</p>
-        <details>
-          <summary>Ricompense della zona</summary>
-          <p>Ogni incontro è indipendente: il boss può apparire subito, più volte di seguito oppure dopo molti scontri. Non è garantito un boss ogni 20 scontri.</p>
-          {zone.rewards && <>
-            <p>Equipaggiamento dopo una vittoria: <strong>{zone.rewards.equipmentChance * 100}% nemico normale · {zone.rewards.bossEquipmentChance * 100}% boss</strong>. Al massimo un oggetto, senza garanzia di ritrovamento.</p>
-            <p>Rarità, soltanto se trovi un oggetto: {zone.rewards.rarities.map(r => `${r.rarity} ${r.weight}%`).join(' · ')}.</p>
-            {secretWeight > 0 && <p>Un oggetto segreto ha quindi il {(zone.rewards.equipmentChance * secretWeight * 100).toLocaleString('it-IT')}% di probabilità dopo una vittoria normale e il {(zone.rewards.bossEquipmentChance * secretWeight * 100).toLocaleString('it-IT')}% dopo una vittoria boss.</p>}
-          </>}
-        </details>
-        </>}
-      </div>
-      </details>
       <fieldset className="rs-transformation-audio">
         <legend>Audio combattimento</legend>
         <button type="button" aria-pressed={transformationMuted} onClick={() => {
-          const muted = !transformationMuted; setAudioMuted(muted); onTransformationSound({ ...transformationSound, muted }); transformationAudio.current?.setMuted(muted); combatAudio.current?.setMuted(muted); ugoAudio.current?.setMuted(muted);
+          const muted = !transformationMuted; onTransformationSound({ ...transformationSound, muted }); transformationAudio.current?.setMuted(muted); combatAudio.current?.setMuted(muted); ugoAudio.current?.setMuted(muted);
         }}>{transformationMuted ? 'Riattiva audio combattimento' : 'Silenzia audio combattimento'}</button>
         <label>Volume <input aria-label="Volume combattimento" type="range" min="0" max="1" step="0.05" value={transformationVolume} onChange={e => {
           const volume = Number(e.target.value); onTransformationSound({ ...transformationSound, volume }); transformationAudio.current?.setVolume(volume); combatAudio.current?.setVolume(volume); ugoAudio.current?.setVolume(volume);
@@ -1130,8 +2418,75 @@ function Fight({ name, player: initialPlayer, zone, enemy, onRetry, transformati
           {!passiveOnly && <p><strong>Rotazione abilità.</strong> {skill?.nome ?? 'Nessuna abilità'}{nextSkill ? `, poi ${nextSkill.nome}` : ''}. Le abilità ruotano dopo l’uso; la ricarica scende dopo un attacco base o un attacco nemico.</p>}
           <p>Le stime sono indicative: gli HP possono fermarsi a zero e la cura non supera la vita massima.</p></div></details>
         <details className="rs-combat-journal"><summary>Cronaca dello scontro<span>{log.length === 1 ? '1 evento' : `${log.length} eventi`}</span></summary><ol>{log.map((l) => <li key={l.id}>{l.text}</li>)}</ol></details>
+        {archive.length > 0 && (
+          <details className="rs-combat-archive">
+            <summary>Archivio ultimi {archive.length} scontri<span>Sessione corrente</span></summary>
+            <ol>
+              {archive.map((entry) => (
+                <li key={entry.id}>
+                  <strong>{entry.victory ? 'Vittoria' : 'Sconfitta'}</strong> · {entry.playerCard} vs {entry.enemyName} ({entry.turns} turni · {entry.zoneName})
+                  {entry.topImpact.length > 0 && (
+                    <small> — {entry.topImpact.map((im) => `${im.source}${im.bonusDamage ? ` +${im.bonusDamage} dmg` : ''}${im.healing ? ` +${im.healing} HP` : ''}${im.mitigated ? ` −${im.mitigated} subiti` : ''}`).join(' · ')}</small>
+                  )}
+                </li>
+              ))}
+            </ol>
+          </details>
+        )}
       </div>
-      {outcome && <BattleResult outcome={outcome} name={name} enemyName={enemy.nome} portrait={outcome.victory || training ? imageUrl(name) : `/images/${encodeURIComponent(enemy.img)}`} zoneName={zone.nome} onRetry={onRetry} onNavigate={(href) => router.push(href)} />}
+      <dialog
+        ref={hudDialogRef}
+        className="rs-landscape-hud-dialog"
+        aria-label="Scheda passive e stato scontro"
+        onCancel={(e) => { e.preventDefault(); setHudModalOpen(false); }}
+        onClick={(e) => { if (e.target === e.currentTarget) setHudModalOpen(false); }}
+      >
+        <div className="rs-landscape-hud-head">
+          <h2>{name} · Passive e stato</h2>
+          <div style={{ display: 'flex', gap: 8 }}>
+            {!training && (
+              <button
+                type="button"
+                className="rs-toggle-pill"
+                onClick={() => { setHudModalOpen(false); onRetryWithScouting(); }}
+              >
+                Cambia preparazione
+              </button>
+            )}
+            <button type="button" className="rs-toggle-pill" onClick={() => setHudModalOpen(false)}>Chiudi</button>
+          </div>
+        </div>
+        <div className="rs-landscape-hud-body">
+          {b.current.ugo && <UgoPassivesHUD state={b.current.ugo} maxHp={player.health} hp={playerHp} stats={player} enemyHp={enemyHp} enemyDefense={enemy.stats.defense} />}
+          <CharacterPassivesPanel name={name} state={b.current.passives} duoState={b.current.duo} stepanState={b.current.stepan} antonioState={b.current.antonio} ugoState={b.current.ugo} rosterState={b.current.roster} context="battle" />
+          <details className="rs-combat-journal" open><summary>Cronaca ({log.length})</summary><ol>{log.slice(0, 12).map((l) => <li key={l.id}>{l.text}</li>)}</ol></details>
+          {archive.length > 0 && (
+            <details className="rs-combat-archive">
+              <summary>Archivio scontri ({archive.length})</summary>
+              <ol>
+                {archive.map((entry) => (
+                  <li key={entry.id}>
+                    <strong>{entry.victory ? 'Vittoria' : 'Sconfitta'}</strong> · {entry.playerCard} vs {entry.enemyName} ({entry.turns} turni)
+                  </li>
+                ))}
+              </ol>
+            </details>
+          )}
+        </div>
+      </dialog>
+      {outcome && (
+        <BattleResult
+          outcome={outcome}
+          name={name}
+          enemyName={enemy.nome}
+          zoneName={ghostDeck ? `Arena Fantasma · ${ghostDeck.title}` : zone.nome}
+          onQuickRetry={onQuickRetry}
+          onRetryWithScouting={onRetryWithScouting}
+          onRestartAutoFarm={autoFarmEligible ? onStartAutoFarm : undefined}
+          autoFarmEfficiency={autoFarmEfficiency}
+          onNavigate={(href) => router.push(href)}
+        />
+      )}
     </section>
   );
 }
@@ -1144,42 +2499,118 @@ function HealthBar({ name, current, max, percent }: { name: string; current: num
   return <div className={`rs-combat-health${percent < 30 ? ' is-low' : ''}`}><div><span>HP</span><span>{Math.max(0, current)} <small>/ {max}</small></span></div><div className="rs-combat-health-track" role="progressbar" aria-label={`HP di ${name}`} aria-valuemin={0} aria-valuemax={max} aria-valuenow={Math.max(0, current)}><span className="rs-hp-trail" style={{ width: `${percent}%` }} /><span className="rs-hp-current" style={{ width: `${percent}%` }} /></div></div>;
 }
 
-function BattleResult({ outcome, name, enemyName, portrait, zoneName, onRetry, onNavigate }: { outcome: Outcome; name: string; enemyName: string; portrait: string; zoneName: string; onRetry: () => void; onNavigate: (href: string) => void }) {
+function BattleResult({
+  outcome,
+  name,
+  enemyName,
+  zoneName,
+  onQuickRetry,
+  onRetryWithScouting,
+  onRestartAutoFarm,
+  autoFarmEfficiency,
+  onNavigate,
+}: {
+  outcome: Outcome;
+  name: string;
+  enemyName: string;
+  zoneName: string;
+  onQuickRetry: () => void;
+  onRetryWithScouting: () => void;
+  onRestartAutoFarm?: () => void;
+  autoFarmEfficiency?: AutoFarmZoneEfficiency;
+  onNavigate: (href: string) => void;
+}) {
   const game = useGame();
   const available = game.dailyTasks.tasks.filter(task => task.completed && !task.claimed);
+  const summary = outcome.autoFarmSummary;
+  const unlockedZone = summary?.unlockedZoneId ? BATTLE_ZONES.find((z) => z.id === summary.unlockedZoneId) : undefined;
+  const targetAdvanceZone = unlockedZone ?? (autoFarmEfficiency && !autoFarmEfficiency.isFrontier ? autoFarmEfficiency.frontierZone : null);
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const el = dialog.current;
     if (el && !el.open) el.showModal();
     return () => { if (el?.open) el.close(); };
   }, []);
-  const title = outcome.training ? 'Prova conclusa' : outcome.victory ? 'Vittoria' : 'Sconfitta';
-  const winner = outcome.victory ? name : enemyName;
-  return <dialog ref={dialog} className="rs-battle-result fight-result"
-    data-verdict={outcome.training ? 'training' : outcome.victory ? 'win' : 'loss'}
-    aria-labelledby="rs-result-title" aria-describedby="rs-result-winner">
-    <div className="result-scroll" tabIndex={0} aria-label="Riepilogo dello scontro">
-      <header className="result-poster">
-        <SafeImg className="result-photo-wash" src={portrait} alt="" />
-        <SafeImg className="result-photo" src={portrait} alt="" />
-        <div className="result-verdict"><p>{zoneName}</p><h2 id="rs-result-title">{title}</h2>
-          <p id="rs-result-winner">{outcome.training ? name : <>Vince <strong>{winner}</strong></>}</p>
+  return <dialog ref={dialog} className="rs-battle-result" aria-labelledby="rs-result-title" onCancel={(e) => e.preventDefault()}>
+    <div className="rs-result-emblem" aria-hidden="true"><Glyph name={outcome.victory ? 'star' : 'sword'} size={48} /></div>
+    <h2 id="rs-result-title">{outcome.training ? 'Prova conclusa' : outcome.victory ? outcome.ghost ? 'Arena Fantasma vinta!' : outcome.daily ? 'Sfida del Giorno superata!' : outcome.result?.isBoss ? 'Boss sconfitto!' : 'Vittoria!' : 'Sconfitto.'}</h2>
+    <p>{enemyName} · {zoneName}{outcome.dailyScore ? ` · Punteggio ${outcome.dailyScore}` : ''}</p>
+    {summary ? (
+      <section className="rs-autofarm-summary" aria-label="Riepilogo Auto-Farm AFK">
+        <h3>Riepilogo Auto-Farm AFK</h3>
+        <p className="rs-autofarm-stop-reason">{autoFarmStopMessage(summary.stopReason, unlockedZone?.nome)}</p>
+        <div className="rs-autofarm-summary-grid">
+          <div><small>Scontri</small><strong>{summary.wins}V / {summary.defeats}S</strong></div>
+          <div><small>Esperienza</small><strong>+{summary.totalXp} XP</strong></div>
+          <div><small>Fragment</small><strong>+{summary.totalFragments}</strong></div>
+          <div><small>Bottino</small><strong>{summary.totalPotions} poz. · {summary.drops.length} equip.</strong></div>
         </div>
-      </header>
-      <section className="result-ledger" aria-label="Ricompense dello scontro">
-        {outcome.training ? <p>Allenamento concluso. Nessuna ricompensa o perdita di XP.</p>
-          : outcome.victory && outcome.result ? <>
-            <h3>{outcome.result.isBoss ? 'Ricompense del boss' : 'Ricompense'}</h3>
-            <BattleRewards result={outcome.result} cardName={name} saving={game.saving} saveWarning={game.saveWarning} />
-          </> : <><h3>Nessuna ricompensa</h3><p>{outcome.lostXp ? `Esperienza persa: ${outcome.lostXp} XP.` : 'Hai conservato tutta la tua esperienza.'}</p></>}
-        {!outcome.training && outcome.victory && available.length > 0 && <p className="daily-task-result" role="status">Premi giornalieri disponibili: {available.map(task => task.nome).join(', ')}. Apri i Task giornalieri e premi Riscuoti.</p>}
-        {outcome.next && <button type="button" className="result-next" onClick={() => onNavigate(`/battle?card=${encodeURIComponent(name)}&zone=${encodeURIComponent(outcome.next!.id)}`)}>Prosegui: {outcome.next.nome}</button>}
+        {summary.levelsGained > 0 && (
+          <p className="rs-battle-levelup">Livelli guadagnati in sessione: +{summary.levelsGained}</p>
+        )}
+        {summary.drops.length > 0 && (
+          <p className="rs-autofarm-drops">Equipaggiamenti ottenuti: {[...new Set(summary.drops)].join(', ')}</p>
+        )}
       </section>
+    ) : outcome.training ? (
+      <p>Nessun premio, perdita di XP o progresso nelle giornaliere. Puoi ricominciare o scegliere un’altra carta.</p>
+    ) : outcome.ghost ? (
+      outcome.victory ? (
+        <div className="rs-battle-rewards">
+          <div>+{outcome.ghost.rewardFragments}<small>Fragment</small></div>
+          <div>+{outcome.ghost.rewardDust}<small>Polvere</small></div>
+        </div>
+      ) : (
+        <p className="rs-defeat-note">La squadra fantasma ha prevalso.<br />Nessun XP perso: cambia squadra o riprova.</p>
+      )
+    ) : outcome.victory && outcome.result ? (
+      <BattleRewards result={outcome.result} cardName={name} saving={game.saving} saveWarning={game.saveWarning} />
+    ) : (
+      <p className="rs-defeat-note">Il nemico è stato più forte.<br />Nessun XP perso: riprova o cambia strategia.</p>
+    )}
+    {outcome.impact && outcome.impact.length > 0 && (
+      <section className="rs-passive-impact" aria-label="Impatto delle passive">
+        <h3>Impatto delle passive</h3>
+        <ul>
+          {outcome.impact.slice(0, 6).map((row) => (
+            <li key={row.source}>
+              <span>{row.source} (×{row.triggers})</span>
+              <strong>
+                {[
+                  row.bonusDamage > 0 ? `+${row.bonusDamage} DMG` : '',
+                  row.healing > 0 ? `+${row.healing} HP` : '',
+                  row.mitigated > 0 ? `−${row.mitigated} subiti` : '',
+                ].filter(Boolean).join(' · ') || 'Attivata'}
+              </strong>
+            </li>
+          ))}
+        </ul>
+      </section>
+    )}
+    {!outcome.training && outcome.victory && available.length > 0 && <p className="daily-task-result" role="status">Premi giornalieri disponibili: {available.map(task => task.nome).join(', ')}. Apri i Task giornalieri e premi Riscuoti.</p>}
+    <div className="rs-result-actions">
+      {targetAdvanceZone && (
+        <button type="button" className="rs-action" onClick={() => onNavigate(`/battle?card=${encodeURIComponent(name)}&zone=${encodeURIComponent(targetAdvanceZone.id)}`)}>
+          <span>Vai a {targetAdvanceZone.nome} (100% resa)</span>
+        </button>
+      )}
+      {!targetAdvanceZone && outcome.next && <button type="button" className="rs-action" onClick={() => onNavigate(`/battle?card=${encodeURIComponent(name)}&zone=${encodeURIComponent(outcome.next!.id)}`)}><span>Vai a: {outcome.next.nome}</span></button>}
+      {summary && onRestartAutoFarm && (
+        <button
+          type="button"
+          className="rs-toggle-pill"
+          onClick={() => {
+            onRestartAutoFarm();
+            onQuickRetry();
+          }}
+        >
+          Nuovo ciclo Auto-Farm
+        </button>
+      )}
+      <button type="button" className="rs-action" onClick={onQuickRetry}><span>{outcome.training ? 'Ricomincia la prova' : 'Nuovo incontro (rapido)'}</span></button>
+      {!outcome.training && <button type="button" className="rs-toggle-pill" onClick={onRetryWithScouting}>Cambia preparazione</button>}
+      {outcome.training && <button type="button" className="rs-result-home" onClick={() => onNavigate('/collection')}>Scegli un’altra carta</button>}
+      <button type="button" className="rs-result-home" onClick={() => onNavigate('/summon')}>Torna alle evocazioni</button>
     </div>
-    <footer className="result-controls">
-      <button type="button" className="result-retry" autoFocus onClick={onRetry}><Glyph name="sword" size={18} />{outcome.training ? 'Ripeti la prova' : 'Combatti ancora'}</button>
-      <button type="button" onClick={() => onNavigate('/battle')}>Cambia combattente</button>
-      <button type="button" onClick={() => onNavigate('/hub')}>Torna al menu</button>
-    </footer>
   </dialog>;
 }

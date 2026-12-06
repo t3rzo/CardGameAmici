@@ -2,7 +2,23 @@ extends Control
 ## Read-only host presentation. No combat resolver, RNG, rewards, storage or audio.
 signal summary_changed(text: String)
 const Arena = preload("res://battle/arena.tscn")
+const PassiveFx = preload("res://battle/passive_fx.gd")
 const MICHELE_BRUNO_MANIFEST := "res://assets/illustrated-cast/michele-bruno.json"
+const ANTONIO_MANIFEST := "res://assets/illustrated-cast/antonio.json"
+## Heavy player fighters stream on demand from packs/<id>.pck. Mario, Matteo, maps, fonts and scripts stay in index.pck.
+const FIGHTER_PACKS := {
+	"michele_base": {"id": "michele", "probe": "res://assets/battle/michele-original/base-idle.png"},
+	"michele_ss3": {"id": "michele", "probe": "res://assets/battle/michele-original/base-idle.png"},
+	"ugo": {"id": "ugo", "probe": "res://assets/illustrated-duo/ugo-idle.png"},
+	"antonio": {"id": "antonio", "probe": "res://assets/illustrated-cast/antonio/antonio-idle.png"},
+	"duo_michele": {"id": "michele_bruno", "probe": "res://assets/illustrated-cast/michele-bruno/michele-idle.png"},
+}
+const PACK_PROBES := {
+	"michele": "res://assets/battle/michele-original/base-idle.png",
+	"ugo": "res://assets/illustrated-duo/ugo-idle.png",
+	"antonio": "res://assets/illustrated-cast/antonio/antonio-idle.png",
+	"michele_bruno": "res://assets/illustrated-cast/michele-bruno/michele-idle.png",
+}
 var safe_insets := Vector4.ZERO
 var session := ""
 var snapshot: Dictionary = {}
@@ -23,7 +39,7 @@ var _window
 var _callback
 var _listener
 var _outcome := ""
-var _player_key := "ugo"
+var _player_key := ""
 var _enemy_key := "matteo"
 var _aura: Sprite2D
 var _blast: Sprite2D
@@ -35,43 +51,25 @@ var _duo_fx: Node2D
 var _motion_fx: Node2D
 var _response_seen: Dictionary = {}
 var _canine: Node2D
+var _passive_fx: Node2D
+var _loaded_packs: Dictionary = {}
+var _prepared_packs: Dictionary = {}
+var _loading_pack := ""
+var _pending_packet: Dictionary = {}
+var _pack_http: HTTPRequest
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_meta = JSON.parse_string(FileAccess.get_file_as_string("res://assets/battle/manifest.json"))
-	preload("res://battle/illustrated_duo.gd").apply_to(_meta)
 	preload("res://battle/illustrated_cast.gd").apply_to(_meta)
-	preload("res://battle/illustrated_michele.gd").apply_to(_meta)
-	var antonio: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/illustrated-cast/antonio.json"))
-	_meta.fighters.merge(antonio.fighters)
-	if FileAccess.file_exists(MICHELE_BRUNO_MANIFEST):
-		var duo = JSON.parse_string(FileAccess.get_file_as_string(MICHELE_BRUNO_MANIFEST))
-		if duo is Dictionary and duo.get("fighters") is Dictionary:
-			for member in ["michele","bruno"]:
-				if duo.fighters.get(member) is Dictionary:
-					_meta.fighters["duo_"+member] = duo.fighters[member]
 	_arena = Arena.instantiate()
 	add_child(_arena)
 	fighters = {"player":_arena.get_node("Player"),"enemy":_arena.get_node("Enemy")}
-	fighters.player.configure(_meta.fighters.ugo)
-	fighters.player.add_partner(_meta.fighters.cesarini)
 	fighters.enemy.configure(_meta.fighters.matteo)
-	for effect_name in ["transformation_aura","ki_blast","kamehameha"]:
-		var info: Dictionary = _meta.effects[effect_name]
-		var texture: Texture2D = load(info.texture)
-		var textures: Array = []
-		for frame in info.frames:
-			var atlas := AtlasTexture.new()
-			atlas.atlas = texture
-			atlas.region = Rect2(frame.region[0],frame.region[1],frame.region[2],frame.region[3])
-			textures.append(atlas)
-		_effect_textures[effect_name] = textures
 	_aura = _effect_sprite(0)
 	_aura.offset = -Vector2(256,256)
 	_arena.move_child(_aura,_arena.get_node("Player").get_index())
 	_blast = _effect_sprite(2)
-	var origin: Array = _meta.effects.ki_blast.origin
-	_blast.offset = -Vector2(origin[0],origin[1])
 	_beam = _effect_sprite(2)
 	_beam_tail = _effect_sprite(2)
 	_title = _label(40)
@@ -82,6 +80,19 @@ func _ready() -> void:
 	_motion_fx = preload("res://live/motion_fx.gd").new()
 	_arena.add_child(_motion_fx)
 	_arena.move_child(_motion_fx,_arena.get_node("Player").get_index())
+	_passive_fx = PassiveFx.new()
+	_passive_fx.z_index = 4
+	_arena.add_child(_passive_fx)
+	# Local/headless runs already contain every pack: prepare them at once, exactly like the full bundle.
+	# The web build ships only index.pck, so probes fail there and fighters stream in on demand.
+	for pack_id in PACK_PROBES:
+		if ResourceLoader.exists(PACK_PROBES[pack_id]):
+			_loaded_packs[pack_id] = true
+			_prepare_pack(pack_id)
+	if _prepared_packs.get("ugo",false):
+		fighters.player.configure(_meta.fighters.ugo)
+		fighters.player.add_partner(_meta.fighters.cesarini)
+		_player_key = "ugo"
 	layout_for_size(get_viewport_rect().size)
 	_arena.hide()
 	if OS.has_feature("web"):
@@ -91,6 +102,117 @@ func _ready() -> void:
 		JavaScriptBridge.eval("window.__installLiveBattle=function(callback){const listener=e=>{if(e.source===parent&&e.origin===location.origin)callback(e)};addEventListener('message',listener);return listener}")
 		_listener = _window.__installLiveBattle(_callback)
 		JavaScriptBridge.eval("parent.postMessage({protocol:1,type:'ready',session:"+JSON.stringify(session)+"},location.origin)")
+
+func _ensure_michele_effects() -> void:
+	for effect_name in ["transformation_aura","ki_blast","kamehameha"]:
+		if _effect_textures.has(effect_name) or not _meta.effects.has(effect_name): continue
+		var info: Dictionary = _meta.effects[effect_name]
+		var texture: Texture2D = load(info.texture)
+		if texture == null: continue
+		var textures: Array = []
+		for frame in info.frames:
+			var atlas := AtlasTexture.new()
+			atlas.atlas = texture
+			atlas.region = Rect2(frame.region[0],frame.region[1],frame.region[2],frame.region[3])
+			textures.append(atlas)
+		_effect_textures[effect_name] = textures
+
+func _read_manifest(path: String) -> Dictionary:
+	if not FileAccess.file_exists(path): return {}
+	var parsed = JSON.parse_string(FileAccess.get_file_as_string(path))
+	return parsed if parsed is Dictionary else {}
+
+## Merge a pack's manifests only after its files are mounted. Idempotent and presentation-only.
+func _prepare_pack(pack_id: String) -> bool:
+	if _prepared_packs.get(pack_id,false): return true
+	match pack_id:
+		"michele":
+			if not FileAccess.file_exists("res://assets/battle/michele-original/manifest.json"): return false
+			preload("res://battle/illustrated_michele.gd").apply_to(_meta)
+			_ensure_michele_effects()
+			var origin: Array = _meta.effects.ki_blast.origin
+			_blast.offset = -Vector2(origin[0],origin[1])
+		"ugo":
+			if not FileAccess.file_exists("res://assets/illustrated-duo/manifest.json"): return false
+			preload("res://battle/illustrated_duo.gd").apply_to(_meta)
+		"antonio":
+			var antonio := _read_manifest(ANTONIO_MANIFEST)
+			if not antonio.get("fighters") is Dictionary: return false
+			_meta.fighters.merge(antonio.fighters)
+		"michele_bruno":
+			var duo := _read_manifest(MICHELE_BRUNO_MANIFEST)
+			if not duo.get("fighters") is Dictionary: return false
+			for member in ["michele","bruno"]:
+				if duo.fighters.get(member) is Dictionary:
+					_meta.fighters["duo_"+member] = duo.fighters[member]
+		_:
+			return false
+	_prepared_packs[pack_id] = true
+	return true
+
+func _pack_ready(player_key: String) -> bool:
+	if not FIGHTER_PACKS.has(player_key): return true
+	var spec: Dictionary = FIGHTER_PACKS[player_key]
+	var pack_id: String = spec.id
+	if not _loaded_packs.get(pack_id, false):
+		if not ResourceLoader.exists(spec.probe): return false
+		_loaded_packs[pack_id] = true
+	return _prepare_pack(pack_id)
+
+func _request_fighter_pack(pack_id: String, packet: Dictionary) -> void:
+	_pending_packet = packet.duplicate(true)
+	var s: Dictionary = packet.snapshot
+	var stage: Dictionary = s.get("scene",{"zoneId":"foresta","isBoss":false})
+	if _arena.show_scene(stage.zoneId,stage.isBoss,"normal"):
+		layout_for_size(get_viewport_rect().size)
+	fighters.player.hide()
+	_arena.show()
+	_badge.text = "CARICAMENTO COMBATTENTE…"
+	if not _loading_pack.is_empty(): return
+	if not OS.has_feature("web"):
+		_notify_pack_error()
+		return
+	_loading_pack = pack_id
+	if _pack_http == null:
+		_pack_http = HTTPRequest.new()
+		_pack_http.download_chunk_size = 4194304
+		_pack_http.request_completed.connect(_on_pack_loaded)
+		add_child(_pack_http)
+	var url := str(JavaScriptBridge.eval("new URL('packs/' + " + JSON.stringify(pack_id) + " + '.pck', location.href).href"))
+	if _pack_http.request(url) != OK:
+		_loading_pack = ""
+		_notify_pack_error()
+
+func _on_pack_loaded(result: int, response_code: int, _headers: PackedStringArray, body: PackedByteArray) -> void:
+	var pack_id := _loading_pack
+	_loading_pack = ""
+	if pack_id.is_empty() or result != HTTPRequest.RESULT_SUCCESS or response_code != 200 or body.is_empty():
+		_notify_pack_error()
+		return
+	var local_path := "user://%s.pck" % pack_id
+	var f := FileAccess.open(local_path, FileAccess.WRITE)
+	if f == null:
+		_notify_pack_error()
+		return
+	f.store_buffer(body)
+	f.close()
+	if not ProjectSettings.load_resource_pack(local_path, false):
+		_notify_pack_error()
+		return
+	_loaded_packs[pack_id] = true
+	if not _prepare_pack(pack_id):
+		_notify_pack_error()
+		return
+	if not _pending_packet.is_empty():
+		var pending := _pending_packet
+		_pending_packet = {}
+		if not accept_packet(pending): _notify_pack_error()
+
+func _notify_pack_error() -> void:
+	_pending_packet = {}
+	_badge.text = ""
+	if OS.has_feature("web"):
+		JavaScriptBridge.eval("parent.postMessage({protocol:1,type:'error',session:"+JSON.stringify(session)+"},location.origin)")
 
 func _effect_sprite(layer: int) -> Sprite2D:
 	var effect := Sprite2D.new()
@@ -130,9 +252,8 @@ func accept_packet(packet: Dictionary) -> bool:
 	var s = packet.get("snapshot")
 	if not s is Dictionary or not s.get("player") is Dictionary or not s.get("enemy") is Dictionary: return false
 	var player_name = s.player.get("name")
-	var is_michele_bruno: bool = player_name == "Michele e Bruno" and _meta.fighters.has("duo_michele") and _meta.fighters.has("duo_bruno")
-	var is_marco: bool = player_name == "Marco Manna" and _meta.fighters.has("marco")
-	if (not is_michele_bruno and not is_marco and not player_name in ["Ugo e Cesarini","Michele Castaldo","Antonio Marino"]) or not s.enemy.get("name") in ["Matteo Iazzetta","Mario Postongino"]: return false
+	var is_michele_bruno: bool = player_name == "Michele e Bruno"
+	if not player_name in ["Ugo e Cesarini","Michele Castaldo","Antonio Marino","Michele e Bruno"] or not s.enemy.get("name") in ["Matteo Iazzetta","Mario Postongino"]: return false
 	var form = s.get("playerForm","base")
 	if not form in ["base","charging","ssj3"]: return false
 	var is_michele: bool = s.player.name == "Michele Castaldo"
@@ -174,18 +295,21 @@ func accept_packet(packet: Dictionary) -> bool:
 		if cue.kind == "dice":
 			var face = cue.get("face")
 			if not (face is int or face is float) or face!=floorf(float(face)) or face<1 or face>6: return false
+	var player_key: String = ("michele_ss3" if form == "ssj3" else "michele_base") if is_michele else "ugo"
+	if is_antonio: player_key = "antonio"
+	if is_michele_bruno: player_key = "duo_michele"
+	if not _pack_ready(player_key):
+		_request_fighter_pack(FIGHTER_PACKS[player_key].id, packet)
+		return true
+	if not _meta.fighters.has(player_key) or (is_antonio and not _meta.fighters.has("antonio_dog")) or (is_michele_bruno and not (_meta.fighters.has("duo_michele") and _meta.fighters.has("duo_bruno"))): return false
 	_revision = int(revision)
 	snapshot = s.duplicate(true)
 	_now = float(now)
 	_host_paused = s.paused
-	var player_key: String = "ugo"
-	if is_marco: player_key = "marco"
-	elif is_michele: player_key = "michele_ss3" if form == "ssj3" else "michele_base"
-	elif is_antonio: player_key = "antonio"
-	if is_michele_bruno: player_key = "duo_michele"
 	if player_key != _player_key:
 		fighters.player.clear_partner()
 		fighters.player.configure(_meta.fighters[player_key])
+		fighters.player.show()
 		if player_key == "ugo": fighters.player.add_partner(_meta.fighters.cesarini)
 		if is_michele_bruno: fighters.player.add_partner(_meta.fighters.duo_bruno,"Bruno")
 		if is_antonio and _canine == null:
@@ -322,6 +446,8 @@ func layout_for_size(view: Vector2) -> void:
 	_title.add_theme_font_size_override("font_size",int(clampf(view.y*0.10,20,44)))
 	_badge.position = Vector2(0,view.y*0.12)
 	_badge.size = Vector2(view.x,70)
+	if _passive_fx != null and _homes.has("player"):
+		_passive_fx.position = _homes.player + Vector2(0,-minf(120.0,view.y*0.26))
 
 func set_host_hidden(value: bool) -> void:
 	_host_paused = value
@@ -458,6 +584,31 @@ func _draw_cues() -> void:
 				for n in cue.get("reels",[-1,-1,-1]): digits.append(str(n) if n>=0 else str(int(_now/47)%10))
 				_badge.text = "  ".join(digits)
 			"jackpot": _badge.text = "JACKPOT"
+	_sample_passive_fx()
+
+func _sample_passive_fx() -> void:
+	if _passive_fx == null or snapshot.is_empty(): return
+	var fx_events: Array = []
+	for cue in snapshot.cues:
+		var visual := ""
+		var passive_id := ""
+		if cue.get("passive") == "michele-il-terzo":
+			visual = "surge"; passive_id = "michele-il-terzo"
+		elif cue.kind == "founder":
+			visual = "ward"; passive_id = "michele-fondatore"
+		elif cue.kind == "regen":
+			visual = "siphon"; passive_id = "ugo-regen"
+		elif cue.kind == "jackpot":
+			visual = "growth"; passive_id = "ugo-jackpot"
+		if not visual.is_empty():
+			fx_events.append({
+				"id": cue.id,
+				"at": cue.at,
+				"duration": minf(900.0, float(cue.duration)),
+				"visual": visual,
+				"passive_id": passive_id,
+			})
+	_passive_fx.sample_events(fx_events, _now, snapshot.get("reducedEffects", false))
 
 func _present_antonio_canine() -> void:
 	if _canine == null: return

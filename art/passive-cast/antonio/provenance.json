@@ -1,0 +1,14 @@
+{
+  "character": "Antonio Marino",
+  "created": "2026-11-15",
+  "status": "master-candidate-awaiting-user-review",
+  "route": "host-image_gen",
+  "model": null,
+  "cost": null,
+  "transparent_background": true,
+  "identity_reference": "public/images/Antonio Marino.png",
+  "style_reference": "art/ugo-cesarini/ugo-master/master_rgba.png",
+  "source": "C:/Users/Admin/.codex/generated_images/01a1d9b0-8abb-7eb0-b223-39ab5fad37e6/exec-378edf27-b41f-4376-9ac9-6db7f2d080f8.png",
+  "project_asset": "master-candidate.png",
+  "runtime_ready": false
+}

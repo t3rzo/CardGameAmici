@@ -1,0 +1,1022 @@
+/* Pannello iniziale AMICI — vetrina carte a sfogliata rapida + caduta AMICI + THUD prolungato */
+
+.sp-root {
+  --sp-bg: #07090f;
+  --sp-surface: rgba(13, 18, 28, 0.84);
+  --sp-surface-strong: rgba(18, 24, 38, 0.94);
+  --sp-ink: #f5efe2;
+  --sp-muted: #a9b4c7;
+  --sp-gold: #f4be5e;
+  --sp-gold-bright: #ffe2a3;
+  --sp-ember: #d97e24;
+  --sp-line: rgba(244, 190, 94, 0.28);
+  --sp-line-soft: rgba(169, 180, 199, 0.22);
+  --sp-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --sp-display: 'Unbounded', 'Orbitron', system-ui, sans-serif;
+  --sp-body: 'Figtree', system-ui, sans-serif;
+
+  position: relative;
+  width: 100%;
+  min-height: 100dvh;
+  height: 100dvh;
+  overflow: clip;
+  background: var(--sp-bg);
+  color: var(--sp-ink);
+  font-family: var(--sp-body);
+  isolation: isolate;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: opacity 0.26s var(--sp-ease-out), transform 0.26s var(--sp-ease-out);
+}
+
+.sp-root[data-exiting='true'] {
+  opacity: 0;
+  transform: scale(1.018);
+  pointer-events: none;
+}
+
+.sp-root *,
+.sp-root *::before,
+.sp-root *::after {
+  box-sizing: border-box;
+}
+
+/* Pivot visivo dedicato allo screen-shake (non altera mai il layout) */
+.sp-camera-pivot {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: max(18px, env(safe-area-inset-top)) max(26px, env(safe-area-inset-right))
+    max(18px, env(safe-area-inset-bottom)) max(26px, env(safe-area-inset-left));
+  will-change: transform;
+}
+
+/* Sfondo atmosferico con artwork reale del gioco */
+.sp-backdrop {
+  position: absolute;
+  inset: -18px;
+  z-index: -2;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.sp-backdrop-art {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 42%;
+  filter: saturate(0.78) contrast(1.12) brightness(0.46);
+  transform: scale(1.04);
+  transition: transform 1.1s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.sp-root[data-impacted='true'] .sp-backdrop-art {
+  transform: scale(1.01);
+}
+
+.sp-backdrop-vignette {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 68% 58% at 50% 44%, rgba(217, 126, 36, 0.16) 0%, rgba(7, 9, 15, 0.54) 56%, rgba(7, 9, 15, 0.96) 100%),
+    linear-gradient(180deg, rgba(7, 9, 15, 0.86) 0%, rgba(7, 9, 15, 0.26) 38%, rgba(7, 9, 15, 0.92) 100%);
+}
+
+/* Barra superiore: teaser Arena 2D / Sfida del Giorno + controlli Audio e Replay Intro */
+.sp-topbar {
+  position: relative;
+  z-index: 4;
+  width: 100%;
+  max-width: min(1680px, 100%);
+  margin-inline: auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  opacity: 0;
+  transform: translate3d(0, -10px, 0);
+  animation: sp-reveal-up 0.42s var(--sp-ease-out) 0.48s forwards;
+}
+
+.sp-teaser-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  max-width: min(100%, 520px);
+  padding: 8px 15px;
+  border-radius: 999px;
+  border: 1px solid var(--sp-line-soft);
+  background: var(--sp-surface);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  font-size: 13px;
+  line-height: 1.25;
+  color: var(--sp-ink);
+}
+
+.sp-teaser-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--sp-gold);
+  box-shadow: 0 0 10px rgba(244, 190, 94, 0.78);
+}
+
+.sp-teaser-text {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sp-teaser-text strong {
+  color: var(--sp-gold-bright);
+  font-weight: 600;
+}
+
+.sp-teaser-sep {
+  color: var(--sp-muted);
+  opacity: 0.7;
+}
+
+.sp-teaser-zone {
+  color: var(--sp-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sp-controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.sp-control-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 10px;
+  border: 1px solid var(--sp-line-soft);
+  background: var(--sp-surface);
+  color: var(--sp-ink);
+  font: 600 13px/1 var(--sp-body);
+  cursor: pointer;
+  white-space: nowrap;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  transition: transform 0.16s var(--sp-ease-out), border-color 0.18s ease, background-color 0.18s ease, color 0.18s ease;
+}
+
+.sp-control-btn:hover {
+  border-color: var(--sp-line);
+  background: var(--sp-surface-strong);
+  transform: translateY(-1px);
+}
+
+.sp-control-btn:active {
+  transform: translateY(1px) scale(0.97);
+}
+
+.sp-control-btn:focus-visible {
+  outline: 2px solid var(--sp-gold-bright);
+  outline-offset: 3px;
+}
+
+.sp-control-btn[data-highlight='true'] {
+  border-color: rgba(244, 190, 94, 0.72);
+  color: var(--sp-gold-bright);
+  animation: sp-audio-cue-pulse 2.2s ease-in-out infinite;
+}
+
+.sp-thud-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 6px;
+  border-radius: 5px;
+  background: rgba(244, 190, 94, 0.14);
+  border: 1px solid rgba(244, 190, 94, 0.34);
+  color: var(--sp-gold);
+  font: 700 10px/1 'Share Tech Mono', monospace;
+  letter-spacing: 0.08em;
+}
+
+/* Centro scenografico: Vetrina Carte a mescolata rapida costante + AMICI + PLAY */
+.sp-stage {
+  position: relative;
+  z-index: 3;
+  flex: 1;
+  width: 100%;
+  max-width: min(1440px, 100%);
+  margin-inline: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: clamp(10px, 1.8vh, 22px);
+  padding-block: 4px;
+}
+
+.sp-hero-column {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(10px, 1.6vh, 18px);
+  width: 100%;
+}
+
+/* Mescolata rapida e continua di carte grandi (nessuna pausa tra una carta e l'altra) */
+.sp-deck-showcase {
+  --sp-card-w: clamp(150px, min(14vw, 22.5vh), 230px);
+  --sp-card-h: calc(var(--sp-card-w) * 1.36);
+
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: min(100%, calc(var(--sp-card-w) * 2.9));
+  height: calc(var(--sp-card-h) + 34px);
+  perspective: 1100px;
+  opacity: 0;
+  transform: translate3d(0, 12px, 0) scale(0.96);
+  animation: sp-deck-enter 0.42s var(--sp-ease-out) 0.16s forwards;
+}
+
+.sp-deck-fan {
+  position: relative;
+  width: var(--sp-card-w);
+  height: var(--sp-card-h);
+  transform-style: preserve-3d;
+}
+
+.sp-deck-card {
+  position: absolute;
+  inset: 0;
+  border-radius: 15px;
+  overflow: hidden;
+  background: #0d121d;
+  border: 2px solid color-mix(in srgb, var(--card-accent, #f4be5e) 82%, #fff 18%);
+  box-shadow:
+    0 18px 42px rgba(0, 0, 0, 0.72),
+    0 0 28px color-mix(in srgb, var(--card-accent, #f4be5e) 28%, transparent);
+  transform-origin: center 72%;
+  backface-visibility: hidden;
+  will-change: transform, opacity;
+  transition: transform 0.24s var(--sp-ease-out), opacity 0.22s var(--sp-ease-out);
+}
+
+.sp-deck-card img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 18%;
+}
+
+.sp-deck-card-gloss {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(155deg, rgba(255, 255, 255, 0.18) 0%, transparent 40%, rgba(7, 9, 15, 0.88) 100%);
+  pointer-events: none;
+}
+
+.sp-deck-card-name {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border-radius: 9px;
+  background: rgba(7, 9, 15, 0.84);
+  border: 1px solid color-mix(in srgb, var(--card-accent, #f4be5e) 46%, transparent);
+  color: var(--sp-ink);
+  font: 700 12.5px/1.2 var(--sp-body);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-align: center;
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+
+.sp-deck-card-dot {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--card-accent, #f4be5e);
+  box-shadow: 0 0 8px var(--card-accent, #f4be5e);
+}
+
+/* Ventaglio di 4 carte grandi pronte al lancio continuo */
+.sp-deck-card[data-slot='3'] {
+  z-index: 1;
+  opacity: 0.46;
+  transform: translate3d(58px, 12px, -42px) rotateZ(12deg) scale(0.86);
+}
+
+.sp-deck-card[data-slot='2'] {
+  z-index: 2;
+  opacity: 0.72;
+  transform: translate3d(-54px, 9px, -28px) rotateZ(-11deg) scale(0.91);
+}
+
+.sp-deck-card[data-slot='1'] {
+  z-index: 3;
+  opacity: 0.9;
+  transform: translate3d(26px, 4px, -14px) rotateZ(5deg) scale(0.955);
+}
+
+.sp-deck-card[data-slot='0'] {
+  z-index: 4;
+  opacity: 1;
+  transform: translate3d(0, 0, 0) rotateZ(0deg) scale(1);
+}
+
+/* Carte in uscita sovrapposte: frustata alternata destra/sinistra + dissolvenza fluida (460ms) */
+.sp-deck-card[data-role='flying'] {
+  z-index: 7;
+  pointer-events: none;
+}
+
+.sp-deck-card[data-role='flying'][data-dir='right'] {
+  animation: sp-shuffle-fly-right 0.46s var(--sp-ease-out) forwards;
+}
+
+.sp-deck-card[data-role='flying'][data-dir='left'] {
+  animation: sp-shuffle-fly-left 0.46s var(--sp-ease-out) forwards;
+}
+
+.sp-deck-counter {
+  margin-top: 16px;
+  font: 600 11.5px/1 'Share Tech Mono', monospace;
+  letter-spacing: 0.08em;
+  color: var(--sp-muted);
+  text-transform: uppercase;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Blocco titolo AMICI + pavimento d'impatto */
+.sp-title-arena {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  padding-bottom: 12px;
+}
+
+.sp-title {
+  position: relative;
+  z-index: 3;
+  margin: 0;
+  font-family: var(--sp-display);
+  font-weight: 800;
+  font-size: clamp(64px, 12.2vw, 168px);
+  line-height: 0.94;
+  letter-spacing: -0.04em;
+  color: #fff6e0;
+  text-transform: uppercase;
+  background: linear-gradient(180deg, #fffdf7 0%, #f9ebd0 48%, #f0b954 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  filter:
+    drop-shadow(0 4px 0 #7a4b10)
+    drop-shadow(0 10px 0 #321c05)
+    drop-shadow(0 24px 36px rgba(0, 0, 0, 0.88))
+    drop-shadow(0 0 32px rgba(244, 190, 94, 0.28));
+  transform-origin: center bottom;
+  will-change: transform, opacity;
+  animation: sp-gravity-slam 0.68s linear forwards;
+}
+
+/* Linea d'impatto, onda d'urto e bagliore ambrato sul pavimento (sincronizzati a 280ms) */
+.sp-floor-line {
+  position: relative;
+  z-index: 2;
+  width: min(580px, 78vw);
+  height: 2px;
+  margin-top: 10px;
+  background: linear-gradient(90deg, transparent 0%, rgba(244, 190, 94, 0.88) 50%, transparent 100%);
+  transform-origin: center;
+  opacity: 0;
+  transform: scaleX(0.12);
+  animation: sp-floor-line-in 0.62s var(--sp-ease-out) 0.27s forwards;
+}
+
+.sp-floor-glow {
+  position: absolute;
+  left: 50%;
+  bottom: 2px;
+  width: min(680px, 86vw);
+  height: 82px;
+  transform: translate3d(-50%, 0, 0) scale(0.35);
+  border-radius: 50%;
+  background: radial-gradient(ellipse at center, rgba(244, 190, 94, 0.62) 0%, rgba(217, 126, 36, 0.24) 45%, transparent 72%);
+  pointer-events: none;
+  opacity: 0;
+  animation: sp-amber-flash 0.85s cubic-bezier(0.16, 1, 0.3, 1) 0.27s forwards;
+}
+
+.sp-shockwave {
+  position: absolute;
+  left: 50%;
+  bottom: 8px;
+  width: min(600px, 80vw);
+  height: 56px;
+  border-radius: 50%;
+  border: 2px solid rgba(244, 190, 94, 0.82);
+  pointer-events: none;
+  opacity: 0;
+  transform: translate3d(-50%, 0, 0) scale(0.18);
+  animation: sp-shockwave-burst 0.72s cubic-bezier(0.12, 0.8, 0.2, 1) 0.27s forwards;
+}
+
+/* 16 particelle di polvere/scintille ambrate all'impatto (solo transform + opacity) */
+.sp-sparks {
+  position: absolute;
+  left: 50%;
+  bottom: 14px;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.sp-spark {
+  position: absolute;
+  width: var(--sz, 5px);
+  height: var(--sz, 5px);
+  border-radius: 50%;
+  background: var(--sp-gold-bright);
+  box-shadow: 0 0 8px rgba(244, 190, 94, 0.85);
+  opacity: 0;
+  transform: translate3d(0, 0, 0) scale(0.4);
+  animation: sp-spark-fly var(--dur, 0.72s) cubic-bezier(0.15, 0.82, 0.25, 1) var(--delay, 0.27s) forwards;
+}
+
+.sp-subtitle {
+  margin: 0;
+  font-size: clamp(14px, 1.5vw, 18px);
+  line-height: 1.4;
+  color: #c5cedf;
+  max-width: 52ch;
+  text-wrap: balance;
+  opacity: 0;
+  transform: translate3d(0, 12px, 0);
+  animation: sp-reveal-up 0.42s var(--sp-ease-out) 0.36s forwards;
+}
+
+/* Pulsante PLAY primario + cue italiano */
+.sp-cta-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  opacity: 0;
+  transform: translate3d(0, 14px, 0);
+  animation: sp-reveal-up 0.46s var(--sp-ease-out) 0.4s forwards;
+}
+
+.sp-play-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  min-width: 260px;
+  min-height: 64px;
+  padding: 14px 36px;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 232, 179, 0.84);
+  background: linear-gradient(135deg, #ffe2a0 0%, #f4be5e 52%, #d98722 100%);
+  color: #15110a;
+  cursor: pointer;
+  overflow: hidden;
+  box-shadow:
+    0 14px 34px rgba(0, 0, 0, 0.56),
+    0 0 38px rgba(244, 190, 94, 0.26),
+    inset 0 1px 0 rgba(255, 255, 255, 0.72);
+  transition: transform 0.16s var(--sp-ease-out), box-shadow 0.2s ease, filter 0.18s ease;
+}
+
+.sp-play-btn::after {
+  content: '';
+  position: absolute;
+  inset: -40% -25%;
+  background: linear-gradient(110deg, transparent 36%, rgba(255, 255, 255, 0.55) 49%, transparent 62%);
+  transform: translateX(-120%);
+  transition: transform 0.65s ease;
+  pointer-events: none;
+}
+
+.sp-play-btn:hover {
+  transform: translateY(-2px);
+  filter: brightness(1.04);
+  box-shadow:
+    0 18px 42px rgba(0, 0, 0, 0.62),
+    0 0 46px rgba(244, 190, 94, 0.36),
+    inset 0 1px 0 rgba(255, 255, 255, 0.88);
+}
+
+.sp-play-btn:hover::after {
+  transform: translateX(120%);
+}
+
+.sp-play-btn:active {
+  transform: translateY(1px) scale(0.97);
+}
+
+.sp-play-btn:focus-visible {
+  outline: 3px solid var(--sp-gold-bright);
+  outline-offset: 4px;
+}
+
+.sp-play-copy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: left;
+  gap: 2px;
+}
+
+.sp-play-word {
+  font-family: var(--sp-display);
+  font-weight: 800;
+  font-size: 24px;
+  line-height: 1;
+  letter-spacing: 0.06em;
+}
+
+.sp-play-cue {
+  font: 600 12px/1.1 var(--sp-body);
+  opacity: 0.84;
+}
+
+.sp-play-icon {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: rgba(21, 17, 10, 0.14);
+  transition: transform 0.18s var(--sp-ease-out);
+}
+
+.sp-play-btn:hover .sp-play-icon {
+  transform: translateX(2px);
+}
+
+/* Fascia inferiore: stato salvataggio sola lettura */
+.sp-footer {
+  position: relative;
+  z-index: 4;
+  width: 100%;
+  max-width: min(1680px, 100%);
+  margin-inline: auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  opacity: 0;
+  transform: translate3d(0, 12px, 0);
+  animation: sp-reveal-up 0.44s var(--sp-ease-out) 0.48s forwards;
+}
+
+.sp-save-strip {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 18px;
+  padding: 10px 18px;
+  border-radius: 12px;
+  border: 1px solid var(--sp-line-soft);
+  background: var(--sp-surface);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  font-size: 13px;
+  line-height: 1.2;
+}
+
+.sp-save-status {
+  font-weight: 700;
+  color: var(--sp-gold-bright);
+}
+
+.sp-save-metrics {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-variant-numeric: tabular-nums;
+  color: var(--sp-ink);
+}
+
+.sp-save-metric {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+}
+
+.sp-save-metric small {
+  font-size: 11px;
+  color: var(--sp-muted);
+}
+
+.sp-save-metric strong {
+  font-weight: 700;
+}
+
+.sp-identity-note {
+  font-size: 12px;
+  color: var(--sp-muted);
+  white-space: nowrap;
+}
+
+/* Keyframes: caduta gravitazionale + squash/overshoot + sfogliata carte + shockwave + scintille */
+@keyframes sp-gravity-slam {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -145%, 0) scale(0.92, 1.16);
+    animation-timing-function: cubic-bezier(0.55, 0.03, 0.92, 0.35);
+  }
+  12% {
+    opacity: 1;
+    animation-timing-function: cubic-bezier(0.55, 0.03, 0.92, 0.35);
+  }
+  42% {
+    opacity: 1;
+    transform: translate3d(0, 6px, 0) scale(1.16, 0.84);
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  62% {
+    opacity: 1;
+    transform: translate3d(0, -4px, 0) scale(0.97, 1.04);
+    animation-timing-function: ease-out;
+  }
+  80% {
+    opacity: 1;
+    transform: translate3d(0, 1px, 0) scale(1.015, 0.99);
+    animation-timing-function: ease-out;
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1, 1);
+  }
+}
+
+@keyframes sp-deck-enter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0) scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes sp-shuffle-fly-right {
+  0% {
+    opacity: 1;
+    transform: translate3d(0, 0, 12px) rotateY(0deg) rotateZ(0deg) scale(1);
+  }
+  34% {
+    opacity: 0.92;
+    transform: translate3d(68px, -14px, 32px) rotateY(-24deg) rotateZ(11deg) scale(1.025);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(156px, -22px, 42px) rotateY(-50deg) rotateZ(21deg) scale(0.91);
+  }
+}
+
+@keyframes sp-shuffle-fly-left {
+  0% {
+    opacity: 1;
+    transform: translate3d(0, 0, 12px) rotateY(0deg) rotateZ(0deg) scale(1);
+  }
+  34% {
+    opacity: 0.92;
+    transform: translate3d(-68px, -14px, 32px) rotateY(24deg) rotateZ(-11deg) scale(1.025);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(-156px, -22px, 42px) rotateY(50deg) rotateZ(-21deg) scale(0.91);
+  }
+}
+
+@keyframes sp-floor-line-in {
+  0% {
+    opacity: 0;
+    transform: scaleX(0.1);
+  }
+  30% {
+    opacity: 1;
+    transform: scaleX(1.04);
+  }
+  100% {
+    opacity: 0.78;
+    transform: scaleX(1);
+  }
+}
+
+@keyframes sp-amber-flash {
+  0% {
+    opacity: 0;
+    transform: translate3d(-50%, 0, 0) scale(0.35);
+  }
+  18% {
+    opacity: 0.92;
+    transform: translate3d(-50%, 0, 0) scale(1.05);
+  }
+  100% {
+    opacity: 0.24;
+    transform: translate3d(-50%, 0, 0) scale(1);
+  }
+}
+
+@keyframes sp-shockwave-burst {
+  0% {
+    opacity: 0.92;
+    transform: translate3d(-50%, 0, 0) scale(0.18, 0.35);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(-50%, 0, 0) scale(1.36, 1.22);
+  }
+}
+
+@keyframes sp-spark-fly {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 0, 0) scale(0.35);
+  }
+  14% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--dx, 0px), var(--dy, -40px), 0) scale(0.15);
+  }
+}
+
+@keyframes sp-reveal-up {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes sp-audio-cue-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(244, 190, 94, 0.28);
+  }
+  50% {
+    box-shadow: 0 0 0 6px rgba(244, 190, 94, 0);
+  }
+}
+
+/* Mobile landscape compatto (844x390 e 667x375): vetrina carte a sinistra + AMICI & PLAY a destra, zero scroll */
+@media (max-height: 460px) {
+  .sp-camera-pivot {
+    padding: max(10px, env(safe-area-inset-top)) max(18px, env(safe-area-inset-right))
+      max(10px, env(safe-area-inset-bottom)) max(18px, env(safe-area-inset-left));
+  }
+
+  .sp-topbar {
+    gap: 8px;
+  }
+
+  .sp-teaser-badge {
+    min-height: 44px;
+    padding: 6px 12px;
+    font-size: 12px;
+    max-width: 50vw;
+  }
+
+  .sp-control-btn {
+    min-height: 44px;
+    padding: 0 11px;
+    font-size: 12px;
+  }
+
+  .sp-stage {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    justify-content: center;
+    gap: clamp(18px, 3.8vw, 44px);
+    max-width: 820px;
+    padding-block: 0;
+  }
+
+  .sp-deck-showcase {
+    --sp-card-w: 136px;
+    --sp-card-h: 184px;
+    width: 248px;
+    height: 214px;
+  }
+
+  .sp-deck-card-name {
+    left: 6px;
+    right: 6px;
+    bottom: 6px;
+    padding: 4px 7px;
+    font-size: 11px;
+  }
+
+  .sp-deck-card[data-slot='3'] {
+    transform: translate3d(40px, 8px, -36px) rotateZ(11deg) scale(0.86);
+  }
+
+  .sp-deck-card[data-slot='2'] {
+    transform: translate3d(-38px, 6px, -24px) rotateZ(-10deg) scale(0.9);
+  }
+
+  .sp-deck-card[data-slot='1'] {
+    transform: translate3d(18px, 3px, -12px) rotateZ(5deg) scale(0.95);
+  }
+
+  .sp-hero-column {
+    gap: 8px;
+  }
+
+  .sp-title-arena {
+    padding-bottom: 4px;
+  }
+
+  .sp-title {
+    font-size: clamp(48px, 9.6vw, 80px);
+  }
+
+  .sp-floor-line {
+    margin-top: 6px;
+    width: min(320px, 46vw);
+  }
+
+  .sp-subtitle {
+    font-size: 12.5px;
+  }
+
+  .sp-play-btn {
+    min-width: 214px;
+    min-height: 50px;
+    padding: 9px 24px;
+    gap: 12px;
+  }
+
+  .sp-play-word {
+    font-size: 20px;
+  }
+
+  .sp-play-icon {
+    width: 30px;
+    height: 30px;
+  }
+
+  .sp-footer {
+    gap: 10px;
+  }
+
+  .sp-save-strip {
+    padding: 7px 14px;
+    font-size: 12px;
+    gap: 8px 14px;
+  }
+
+  .sp-identity-note {
+    font-size: 11px;
+  }
+}
+
+/* Schermi stretti portrait */
+@media (max-width: 640px) and (min-height: 461px) {
+  .sp-camera-pivot {
+    padding: max(14px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
+  }
+
+  .sp-topbar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .sp-teaser-badge {
+    max-width: 100%;
+    justify-content: center;
+  }
+
+  .sp-controls {
+    justify-content: center;
+  }
+
+  .sp-deck-showcase {
+    --sp-card-w: 84px;
+    --sp-card-h: 118px;
+  }
+
+  .sp-footer {
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 8px;
+  }
+
+  .sp-save-strip {
+    justify-content: center;
+  }
+}
+
+/* Mobile landscape molto stretto (667x375) */
+@media (max-width: 700px) and (max-height: 420px) {
+  .sp-teaser-sep,
+  .sp-teaser-zone {
+    display: none;
+  }
+
+  .sp-deck-showcase {
+    --sp-card-w: 118px;
+    --sp-card-h: 160px;
+    width: 214px;
+    height: 188px;
+  }
+
+  .sp-identity-note {
+    display: none;
+  }
+
+  .sp-footer {
+    justify-content: center;
+  }
+}
+
+/* Accessibilità: prefers-reduced-motion disattiva caduta, shake, sfogliata rapida e particelle */
+@media (prefers-reduced-motion: reduce) {
+  .sp-root,
+  .sp-backdrop-art,
+  .sp-control-btn,
+  .sp-play-btn,
+  .sp-play-btn::after,
+  .sp-play-icon,
+  .sp-deck-card {
+    transition: none !important;
+  }
+
+  .sp-title,
+  .sp-deck-showcase,
+  .sp-subtitle,
+  .sp-cta-wrap,
+  .sp-topbar,
+  .sp-footer,
+  .sp-floor-line,
+  .sp-control-btn[data-highlight='true'] {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+
+  .sp-deck-card[data-role='flying'] {
+    display: none !important;
+  }
+
+  .sp-floor-glow {
+    animation: none !important;
+    opacity: 0.24 !important;
+    transform: translate3d(-50%, 0, 0) scale(1) !important;
+  }
+
+  .sp-shockwave,
+  .sp-sparks {
+    display: none !important;
+  }
+}
+
+html[data-rs-hidden='true'] .sp-root *,
+html[data-rs-hidden='true'] .sp-root *::before,
+html[data-rs-hidden='true'] .sp-root *::after {
+  animation-play-state: paused !important;
+}

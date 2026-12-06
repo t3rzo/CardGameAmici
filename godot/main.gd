@@ -1,6 +1,5 @@
 extends Control
 
-const Battle = preload("res://battle/battle_scene.tscn")
 const Live = preload("res://live/main.gd")
 const Browser = preload("res://platform/browser.gd")
 var battle: Control
@@ -8,7 +7,7 @@ var bridge: Node
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	battle = Live.new() if OS.has_feature("live_battle") else Battle.instantiate()
+	battle = Live.new() if OS.has_feature("live_battle") else load("res://battle/battle_scene.tscn").instantiate()
 	battle.summary_changed.connect(_announce)
 	add_child(battle)
 	bridge = Browser.new()

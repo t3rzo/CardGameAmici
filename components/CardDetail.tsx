@@ -12,11 +12,12 @@ import { useGame } from './GameProvider';
 import RarityCounter from './RarityCounter';
 import SafeImg from './SafeImg';
 import { hasCardSound, imageUrl, soundUrl } from '@/lib/assets';
-import { getAudioMuted, setAudioMuted as persistAudioMuted } from '@/lib/audio-prefs';
 import type { Card } from '@/lib/data/cards';
 import { SLOT_LABELS, type EquipmentItem, type EquipSlot } from '@/lib/data/equipment';
 import type { EquipmentReason } from '@/lib/game/equipment-ownership';
 import { isOwned } from '@/lib/game/collection';
+import { MAX_PRESTIGE_RANK, PRESTIGE_DUST_COSTS } from '@/lib/game/pity-and-duplicates';
+import { cardMasteryTitle, cardMasteryXpNeeded, MAX_CARD_MASTERY_LEVEL } from '@/lib/game/card-mastery';
 import { flash, pastaRain, playGlitchSound, spawnParticles } from '@/lib/fx';
 import { RARITY_COLORS } from '@/lib/rarity';
 import { sumStats } from '@/lib/game/stats';
@@ -49,8 +50,8 @@ export default function CardDetail({ card, onCyber }: { card: Card; onCyber: () 
   const router = useRouter();
   const [barsOn, setBarsOn] = useState(false);
   const [audioState, setAudioState] = useState<CardAudioState | 'waiting'>('waiting');
-  const [audioMuted, setAudioMuted] = useState(() => getAudioMuted());
-  const mutedRef = useRef(audioMuted);
+  const [audioMuted, setAudioMuted] = useState(false);
+  const mutedRef = useRef(false);
   const [phase, setPhase] = useState<Phase>('normal');
   const [slot, setSlot] = useState<EquipSlot | null>(null);
   const [equipmentMessage, setEquipmentMessage] = useState('');
@@ -60,7 +61,14 @@ export default function CardDetail({ card, onCyber }: { card: Card; onCyber: () 
   onCyberRef.current = onCyber;
 
   const isCyberCard = card.name === CYBER_CARD;
+  const hasAudio = hasCardSound(card.name);
   const owned = isOwned(game.collection, card.name);
+  const meta = game.cardMeta?.[card.name];
+  const resonanceDust = game.resonanceDust ?? 0;
+  const copies = owned ? (meta?.copies ?? 1) : 0;
+  const prestige = owned ? (meta?.prestige ?? 0) : 0;
+  const nextPrestigeCost = prestige < MAX_PRESTIGE_RANK ? (PRESTIGE_DUST_COSTS[prestige] ?? 250) : null;
+  const canUpgradePrestige = owned && game.ready && game.saving !== false && nextPrestigeCost !== null && resonanceDust >= nextPrestigeCost;
   const stats = playerBattleStats(card, game.equipmentOwnership);
   const equipped = owned ? game.save.equipped[card.name] ?? {} : {};
   const assignments = game.equipmentOwnership.assignments.filter(a => a.cardName === card.name || a.status === 'pending');
@@ -72,10 +80,12 @@ export default function CardDetail({ card, onCyber }: { card: Card; onCyber: () 
     const later = (fn: () => void, ms: number) => timers.push(window.setTimeout(fn, ms));
     let activeAudio: CardAudioController | null = null;
     setAudioState('waiting');
+    setAudioMuted(false);
+    mutedRef.current = false;
 
     const startAudio = () => {
-      if (!hasCardSound(card.name)) {
-        setAudioState('error');
+      if (!hasAudio) {
+        setAudioState('idle');
         return;
       }
       activeAudio = createCardAudio(soundUrl(card.name), setAudioState);
@@ -111,7 +121,7 @@ export default function CardDetail({ card, onCyber }: { card: Card; onCyber: () 
       if (audioRef.current === activeAudio) audioRef.current = null;
       document.body.classList.remove('body-segreto');
     };
-  }, [card.name, card.rarity, isCyberCard]);
+  }, [card.name, card.rarity, hasAudio, isCyberCard]);
 
   function fight() {
     if (game.ready && isOwned(game.snapshot().collection, card.name)) router.push(`/battle?card=${encodeURIComponent(card.name)}`);
@@ -145,11 +155,12 @@ export default function CardDetail({ card, onCyber }: { card: Card; onCyber: () 
   const { props: portrait } = getImageProps({ src: imageUrl(card.name), alt: card.name, width: 900, height: 1125, priority: true, sizes: '(max-width: 800px) 90vw, 40vw' });
 
   return (
-    <article className="rs-detail" data-phase={phase} style={{ '--card-rarity': RARITY_COLORS[card.rarity], '--portrait-position': card.name === 'Umberto Cesarini' ? '15% 50%' : undefined } as CSSProperties} aria-labelledby="rs-detail-name">
+    <article className="rs-detail" data-phase={phase} data-prestige={prestige > 0 ? prestige : undefined} style={{ '--card-rarity': RARITY_COLORS[card.rarity], '--portrait-position': card.name === 'Umberto Cesarini' ? '15% 50%' : undefined } as CSSProperties} aria-labelledby="rs-detail-name">
       <div className="rs-detail-visual">
         <div className="rs-detail-photo"><SafeImg {...portrait} fetchPriority="high" /><div className="rs-detail-photo-shade" /><CardAura card={isCyberCard && !cyber ? { name: card.name, rarity: 'comune' } : card} /></div>
         <span className="rs-detail-rarity"><Glyph name="star" size={17} />{badgeText}</span>
-        <div className="rs-detail-photo-caption"><span>Una carta. Una storia.</span><strong>{owned ? `Nella collezione · livello ${game.collection[card.name].level}` : 'Ancora da incontrare'}</strong></div>
+        {prestige > 0 && <span className="rs-detail-prestige-badge" aria-label={`Prestigio ${prestige}`}>{'★'.repeat(prestige)} Prestigio {prestige}</span>}
+        <div className="rs-detail-photo-caption"><span>Una carta. Una storia.</span><strong>{owned ? `Nella collezione · livello ${game.collection[card.name].level}${copies > 1 ? ` · ×${copies} copie` : ''}` : 'Ancora da incontrare'}</strong></div>
         {isCyberCard && <span className="rs-detail-signal" role="status">{cyber ? 'Connessione stabilita' : 'Connessione in corso…'}</span>}
       </div>
 
@@ -168,24 +179,25 @@ export default function CardDetail({ card, onCyber }: { card: Card; onCyber: () 
         </section>
 
         <section className="rs-card-audio" aria-label="Audio della carta">
-          <div className="rs-detail-audio">
-            <button type="button" className="rs-audio-start" aria-describedby="rs-card-audio-status" disabled={audioState === 'waiting' || !hasCardSound(card.name)} onClick={() => pausable ? audioRef.current?.pause() : audioRef.current?.play()}>
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d={pausable ? 'M8 4v16M16 4v16' : 'm8 4 12 8-12 8Z'} /></svg>
-              {audioState === 'waiting' ? 'Audio in preparazione' : audioState === 'loading' ? 'Annulla avvio audio' : audioState === 'playing' ? 'Pausa audio' : audioState === 'paused' ? 'Riprendi audio' : audioState === 'ended' ? 'Riascolta audio' : audioState === 'error' ? 'Riprova audio' : 'Riproduci audio'}
-            </button>
-            <button type="button" className="rs-audio-start" aria-pressed={audioMuted} aria-describedby="rs-card-audio-status" onClick={() => {
-              const muted = !mutedRef.current;
-              mutedRef.current = muted;
-              setAudioMuted(muted);
-              persistAudioMuted(muted);
-              audioRef.current?.setMuted(muted);
-            }}>
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="M11 4 6 8H3v8h3l5 4Z" />{audioMuted ? <path d="m16 9 5 6m0-6-5 6" /> : <path d="M15 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14" />}</svg>
-              Silenzia audio
-            </button>
-            {audioState === 'playing' && !audioMuted && <div className="audio-viz" aria-hidden="true">{Array.from({ length: 7 }, (_, i) => <div key={i} className="bar" />)}</div>}
-          </div>
-          <p id="rs-card-audio-status" role="status">{audioState === 'blocked' ? 'Il browser non ha avviato l’audio. Premi Riproduci audio per ascoltarlo.' : audioState === 'error' ? 'Audio non disponibile per questa carta. Puoi riprovare.' : audioState === 'ended' ? 'Riproduzione terminata.' : audioState === 'paused' ? 'Audio in pausa.' : audioState === 'playing' ? 'Riproduzione in corso.' : audioState === 'idle' ? 'Premi Riproduci audio per ascoltare la carta.' : ''}{audioMuted ? ' Audio silenziato.' : ''}</p>
+          {hasAudio ? <>
+            <div className="rs-detail-audio">
+              <button type="button" className="rs-audio-start" aria-describedby="rs-card-audio-status" disabled={audioState === 'waiting'} onClick={() => pausable ? audioRef.current?.pause() : audioRef.current?.play()}>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d={pausable ? 'M8 4v16M16 4v16' : 'm8 4 12 8-12 8Z'} /></svg>
+                {audioState === 'waiting' ? 'Audio in preparazione' : audioState === 'loading' ? 'Annulla avvio audio' : audioState === 'playing' ? 'Pausa audio' : audioState === 'paused' ? 'Riprendi audio' : audioState === 'ended' ? 'Riascolta audio' : audioState === 'error' ? 'Riprova audio' : 'Riproduci audio'}
+              </button>
+              <button type="button" className="rs-audio-start" aria-pressed={audioMuted} aria-describedby="rs-card-audio-status" onClick={() => {
+                const muted = !mutedRef.current;
+                mutedRef.current = muted;
+                setAudioMuted(muted);
+                audioRef.current?.setMuted(muted);
+              }}>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="M11 4 6 8H3v8h3l5 4Z" />{audioMuted ? <path d="m16 9 5 6m0-6-5 6" /> : <path d="M15 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14" />}</svg>
+                Silenzia audio
+              </button>
+              {audioState === 'playing' && !audioMuted && <div className="audio-viz" aria-hidden="true">{Array.from({ length: 7 }, (_, i) => <div key={i} className="bar" />)}</div>}
+            </div>
+            <p id="rs-card-audio-status" role="status">{audioState === 'blocked' ? 'Il browser non ha avviato l’audio. Premi Riproduci audio per ascoltarlo.' : audioState === 'error' ? 'Audio non disponibile per questa carta. Puoi riprovare.' : audioState === 'ended' ? 'Riproduzione terminata.' : audioState === 'paused' ? 'Audio in pausa.' : audioState === 'playing' ? 'Riproduzione in corso.' : audioState === 'idle' ? 'Premi Riproduci audio per ascoltare la carta.' : ''}{audioMuted ? ' Audio silenziato.' : ''}</p>
+          </> : <p id="rs-card-audio-status" role="status">Nessuna traccia audio associata a questa carta.</p>}
         </section>
 
         <div className="rs-detail-actions">
@@ -210,6 +222,49 @@ export default function CardDetail({ card, onCyber }: { card: Card; onCyber: () 
               <button type="button" className="rs-detail-collect" aria-label={`Rimuovi ${a.itemName} da ${a.cardName}`} onClick={() => unequip(a.cardName, a.slot)}>Rimuovi assegnazione</button>
             </li>
           ))}</ul>}
+        </section>
+
+        <section className="rs-detail-prestige" aria-label="Maestria e Prestigio">
+          <div className="rs-detail-prestige-head">
+            <h2>Maestria e Prestigio</h2>
+            <span className="rs-detail-prestige-dust">Polvere di Risonanza: <strong>{resonanceDust}</strong></span>
+          </div>
+          <div className="rs-detail-prestige-meta">
+            <span>Grado: <strong>{prestige}/{MAX_PRESTIGE_RANK}</strong>{prestige > 0 ? ` ${'★'.repeat(prestige)}` : ''}</span>
+            <span>{owned ? `Copie trovate: ×${copies}` : 'Sblocca la carta per potenziarne il Prestigio'}</span>
+            {owned && (() => {
+              const entry = game.collection[card.name];
+              const needed = cardMasteryXpNeeded(entry.level);
+              const atCap = entry.level >= MAX_CARD_MASTERY_LEVEL;
+              return (
+                <span className="rs-detail-mastery-xp">
+                  Maestria: <strong>Lv. {entry.level} · {cardMasteryTitle(entry.level)}</strong> ({atCap ? 'Livello massimo' : `${entry.xp}/${needed} XP`})
+                </span>
+              );
+            })()}
+          </div>
+          <p>Il Prestigio è puramente cosmetico: impreziosisce cornice e sigillo della carta senza alterare le statistiche di combattimento.</p>
+          {owned && nextPrestigeCost !== null && (
+            <div className="rs-detail-prestige-actions">
+              <button
+                type="button"
+                className="rs-prestige-upgrade"
+                disabled={!canUpgradePrestige}
+                onClick={() => {
+                  const ok = game.upgradePrestige?.(card.name);
+                  if (!ok) game.notify('Polvere di Risonanza insufficiente o salvataggio non disponibile.');
+                }}
+              >
+                ✦ Potenzia a Prestigio {prestige + 1} · {nextPrestigeCost} Polvere
+              </button>
+              {resonanceDust < nextPrestigeCost && (
+                <p className="rs-prestige-hint">Servono altri {nextPrestigeCost - resonanceDust} Polvere (da duplicati, traguardi o Sfida del Giorno).</p>
+              )}
+            </div>
+          )}
+          {owned && nextPrestigeCost === null && (
+            <p className="rs-prestige-max" role="status">★ Prestigio massimo raggiunto ({MAX_PRESTIGE_RANK}/{MAX_PRESTIGE_RANK}).</p>
+          )}
         </section>
         {card.extraGif && <details className="rs-detail-scene"><summary>Il suo mondo</summary><SafeImg src={card.extraGif} loading="lazy" alt={`Scena di ${card.name}`} /><p className="rs-detail-motion-note">La scena animata è nascosta perché hai attivato la riduzione del movimento.</p></details>}
       </div>

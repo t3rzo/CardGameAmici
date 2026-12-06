@@ -4,11 +4,16 @@ import { EQUIPMENT } from '../lib/data/equipment';
 import { formatBonus } from '../lib/game/equipment';
 import { STAT_KEYS } from '../lib/game/stats';
 
-test('17 oggetti: 6 armi, 5 armature, 6 accessori, nomi unici', () => {
-  assert.equal(EQUIPMENT.length, 17);
-  assert.equal(new Set(EQUIPMENT.map((i) => i.nome)).size, 17);
+test('24 oggetti: 8 armi, 8 armature, 8 accessori (tutte le rarità in ogni slot), nomi unici', () => {
+  assert.equal(EQUIPMENT.length, 24);
+  assert.equal(new Set(EQUIPMENT.map((i) => i.nome)).size, 24);
   const count = (slot: string) => EQUIPMENT.filter((i) => i.slot === slot).length;
-  assert.deepEqual([count('weapon'), count('armor'), count('accessory')], [6, 5, 6]);
+  assert.deepEqual([count('weapon'), count('armor'), count('accessory')], [8, 8, 8]);
+  for (const slot of ['weapon', 'armor', 'accessory'] as const) {
+    for (const rarity of ['comune', 'non-comune', 'raro', 'epico', 'esotico', 'leggendario', 'mitico', 'segreto'] as const) {
+      assert.ok(EQUIPMENT.some((i) => i.slot === slot && i.rarity === rarity), `${slot} ${rarity} mancante`);
+    }
+  }
 });
 
 test('i bonus usano solo le chiavi canoniche e sono numeri interi', () => {

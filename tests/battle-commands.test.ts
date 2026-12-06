@@ -25,15 +25,15 @@ const noop = () => {};
 const defaults: BattleCommandsProps = {
   passiveOnly: false, ready: true, over: false, transforming: false, training: false,
   estimate: { min: 21, max: 31 }, guaranteedCrit: false, skill: SKILLS.potere_furia,
-  ability: skillPreview(SKILLS.potere_furia, player, enemy, 100), cooldown: 0, potions: 0, canUsePotion: false,
-  onAttack: noop, onSkill: noop, onUsePotion: noop, onFlee: noop, onEndTraining: noop,
+  ability: skillPreview(SKILLS.potere_furia, player, enemy, 100), cooldown: 0,
+  onAttack: noop, onSkill: noop, onFlee: noop, onEndTraining: noop,
 };
 const render = (props: Partial<BattleCommandsProps> = {}) => renderToStaticMarkup(createElement(Commands, { ...defaults, ...props }));
 const button = (html: string, className: string) => html.match(new RegExp(`<button\\b[^>]*class="[^"]*\\b${className}\\b[^"]*"[^>]*>`))?.[0] ?? '';
 
 test('legacy: keeps attack, active skill and retreat controls with existing copy', () => {
   const html = render();
-  assert.equal((html.match(/<button\b/g) ?? []).length, 4);
+  assert.equal((html.match(/<button\b/g) ?? []).length, 3);
   assert.match(html, /aria-label="Azioni di combattimento"/);
   assert.match(html, /Attacco base/);
   assert.match(html, /21–31/);
@@ -81,7 +81,7 @@ test('training: end control remains available between turns and locks on outcome
 test('passive-only: exposes one normal attack and retreat, ignoring stale active skill and cooldown props', () => {
   for (const skill of [SKILLS.potere_furia, SKILLS.scudo_duramento, null]) {
     const html = render({ passiveOnly: true, skill, ability: skillPreview(skill, player, enemy, 100), cooldown: 4 });
-    assert.equal((html.match(/<button\b/g) ?? []).length, 3);
+    assert.equal((html.match(/<button\b/g) ?? []).length, 2);
     assert.match(html, /data-passive-only="true"/);
     assert.match(html, /Attacco normale/);
     assert.match(html, /Le passive si attivano automaticamente\./);

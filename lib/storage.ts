@@ -22,25 +22,7 @@ export function readJSON<T>(key: string, fallback: T): T {
 
 export const SAVE_KEY = 'cardGame';
 
-type KeyValueStore = Pick<Storage, 'getItem' | 'setItem'> & Partial<Pick<Storage, 'length' | 'key' | 'removeItem'>>;
-
-function pruneBackupKeys(storage: KeyValueStore, prefix: string, keep = 3): void {
-  if (typeof storage.length !== 'number' || typeof storage.key !== 'function' || typeof storage.removeItem !== 'function') return;
-  try {
-    const keys: string[] = [];
-    for (let i = 0; i < storage.length; i++) {
-      const k = storage.key(i);
-      if (k && k.startsWith(prefix)) keys.push(k);
-    }
-    if (keys.length <= keep) return;
-    keys.sort();
-    for (const old of keys.slice(0, keys.length - keep)) {
-      storage.removeItem(old);
-    }
-  } catch {
-    // Best-effort pruning; never block save/import.
-  }
-}
+type KeyValueStore = Pick<Storage, 'getItem' | 'setItem'>;
 
 export type BackupResult =
   | { ok: true; raw: string }
@@ -138,7 +120,6 @@ export function loadGameSave(storage: KeyValueStore | null, clock: () => number 
         if (storage.getItem(recoveryKey) !== previous) return { ok: false, reason: 'recovery-failed' };
         storage.setItem(IMPORT_RECOVERY_KEY, recoveryKey);
         if (storage.getItem(IMPORT_RECOVERY_KEY) !== recoveryKey) return { ok: false, reason: 'recovery-failed' };
-        pruneBackupKeys(storage, `${SAVE_KEY}.beforeImport.`);
       } catch {
         return { ok: false, reason: 'recovery-failed' };
       }
@@ -212,7 +193,6 @@ export function loadGameSave(storage: KeyValueStore | null, clock: () => number 
     case 'corrupt':
       try {
         storage.setItem(`${SAVE_KEY}.backup.${now}`, result.raw);
-        pruneBackupKeys(storage, `${SAVE_KEY}.backup.`);
       } catch (err) {
         console.error('Copia di sicurezza del salvataggio illeggibile fallita', err);
         return session('corrupt', result.save, [result.reason], false);

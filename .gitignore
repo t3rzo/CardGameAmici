@@ -1,4 +1,5 @@
 node_modules
+/public/combat-lab/lab.js
 .next
 out
 next-env.d.ts
@@ -14,13 +15,8 @@ next-env.d.ts
 /godot/build/
 /godot/assets/battle/work/
 
-# Reproducible intermediate frames and native capture scratch for the duo.
-/art/higgsfield-duo/decoded/
-/art/higgsfield-duo/*.avi
-/art/illustrated-cast/**/decoded/
+# Generated local Python cache and isolated Michele reviews
 /tools/godot/__pycache__/
-
-# Playwright
-/playwright-report/
-/test-results/
-/blob-report/
+/godot/assets/battle/michele-original-review/
+/godot/assets/battle/ugo-cesarini-original-review/
+.env*

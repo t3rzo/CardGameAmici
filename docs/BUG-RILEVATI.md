@@ -1,15 +1,16 @@
 # Bug rilevati e stato delle verifiche
 
-Aggiornato il **2026-12-02**, allineato allo stato di `main` (`dda981e`, deploy `dpl_EvVSH5wNqrP9UkGfGJ6Q2xTdU6S2` READY su `gachamico.vercel.app`). Salvataggi invariati.
+Aggiornato il **2026-10-25**, dopo B6/Trappola, base main `b188768`. Regola approvata dall’utente e implementata; B6 concluso. Salvataggi invariati. Pubblicazione solo GitHub, Vercel disabilitato; nessuna nuova prova del sito pubblico.
 
 ## Quadro attuale e priorità
 
-Resta **1 problema funzionale confermato** (`B4` carte gratuite). `B1`, `B5`, `B6`, `B7`, `B8`, `B9`, `B10`, `B11`, `B13`, `B15`, `B16` e `B17` sono risolti o superati. `B14` (10 MP3 mancanti) è gestito senza fetch 404.
+Restano **3 problemi funzionali confermati**: B4, B10 e B11. Non sono 3 crash: comprendono funzionalità incomplete e regole non applicate. B1 è già bloccato nella UI, B5, B6, B7, B9 e B13 corretti; B15 è superato dall’avviso già presente in Gallery. B16 è un caso limite sintetico, B8 bilanciamento e B14 contenuti mancanti: separati dal conteggio funzionale.
 
 | Priorità | ID | Impatto attuale | Prossima azione |
 |---|---|---|---|
 | Alta, decisione necessaria | B4 | Carte gratuite ancora da decidere; possesso equipaggiamento corretto | Concordare separatamente le aggiunte libere delle carte |
-| Bassa (contenuti) | B14 | 10 carte senza MP3; nessun 404 grazie a `hasCardSound` | Registrare gli MP3 mancanti quando disponibili |
+| Alta | B10 | Bonus equipaggiamento e pozioni non utilizzabili nel combattimento | Integrare prima i bonus, poi il consumo delle pozioni in un task distinto |
+| Media | B11 | Missioni giornaliere mostrate senza completamento/premi operativi | Collegare eventi e ricompense una sola volta, senza migrare tutto insieme |
 
 **Ordine pratico:** B9 corretto e verificato; merge/push GitHub autorizzati dall’utente il 2026-10-25, Vercel disabilitato. Prossimo singolo punto B10: identità/ripetibilità dei boss prima delle altre regole. B4/economia, pozioni e B11 restano separati.
 
@@ -29,22 +30,26 @@ Resta **1 problema funzionale confermato** (`B4` carte gratuite). `B1`, `B5`, `B
 - **Comportamento verificato:** URL diretto/città codificata, confini4/5 e7/8, ritorno con carta preservata, fallback canonici, cleanup del timer su accesso revocato e nessun riavvio per livello ancora consentito. Blocco/ritorno non scrivono il salvataggio.
 - **Prove:** tre test RED prima del fix; 15 test mirati, suite223/223, typecheck/build, QA1–10 sul Battle reale e store in memoria. Fixture provider/router sostituiti: non E2E Next. Piano e riepilogo in [B9](superpowers/plans/2026-10-25-b9-accesso-zone.md). Merge --no-ff e unico push GitHub successivamente autorizzati dall’utente il 2026-10-25; nessun deploy/preview, Vercel disabilitato.
 
-### B10 — ✓ Equipaggiamento e pozioni integrati nello scontro
+### B10 — Equipaggiamento e pozioni non sono integrati nello scontro
 
-- **Stato:** Risolto. I bonus equipaggiamento (`equipmentBonuses`) sono integrati in `playerBattleStats` (`lib/game/battle.ts`). Le pozioni sono utilizzabili in battaglia tramite `GameStore.usePotion()` e `applyPotionHeal` (`+35% HP` fino a `maxHp`) in `Battle.tsx` / `BattleCommands.tsx`.
+- **Impatto:** equipaggiare un oggetto non cambia i valori usati dal combattimento; le pozioni ottenute non hanno un comando d’uso nell’arena.
+- **Verifica:** confermato nel codice: [playerBattleStats](../lib/game/battle.ts) legge le statistiche della carta, senza equipaggiamento; `Battle` offre attacco, abilità e fuga, senza consumo delle pozioni.
+- **Intervento proposto:** definire e testare il calcolo dei bonus e, separatamente, il costo in turni dell’uso di una pozione. **Priorità media; nuove regole da concordare.**
 
-### B11 — ✓ Task giornalieri operativi
+### B11 — I task giornalieri mostrano premi senza una procedura di completamento
 
-- **Stato:** Risolto (2026-10-26). `lib/game/store.ts` (`advanceDailyTasks`, `claimDailyTask`, `refreshDailyTasks`) aggiorna e riscuote i 4 task giornalieri con reset Europe/Rome.
+- **Impatto:** le attività nel pannello non avanzano con le normali azioni e i premi mostrati non vengono assegnati.
+- **Verifica:** confermato dalla ricerca mirata nei componenti e in `lib`: [RisonanzaPanels](../components/redesign/RisonanzaPanels.tsx) legge la chiave legacy `dailyTasks`; non esiste un flusso operativo che aggiorni quei task dopo vittorie/evocazioni e assegni i relativi premi. Il formato canonico conserva `dailyTasks`, ma la presenza del campo non implementa il sistema.
+- **Intervento proposto:** collegare eventi, progressi, giorno di riferimento e premi una sola volta, con test contro duplicazioni. **Priorità media.**
 
 ## 2. Rischi residui e punti da verificare
 
 | ID | Stato attuale e verifica necessaria |
 |---|---|
-| B1 | Protezione UI a HP zero già presente. Nel lotto Rapidità, handler protetti anche da HP/turno e `finish` protetto da `over`, necessari alla doppia azione. |
-| B8 | ✓ **Risolto:** curva XP ammorbidita in `lib/game/battle.ts` (`xpToReach(level) = level * 100`). |
-| B14 | **Contenuti:** 25 carte, 10 senza MP3 corrispondente (Antonio Marino, Antonio e Bruno, Marco e Stepan, Marco e Bruno, Marco Manna, Michele Castaldo, Michele e Antonio, Michele e Bruno, Michele e Ugo, Stepan e Cesarini). `hasCardSound` in `lib/assets.ts` evita fetch 404 e mostra stato pulito in UI. |
-| B16 | ✓ **Risolto:** `resolveVictory` in `lib/game/battle.ts` usa `while (xp >= xpToReach(level + 1))` per supportare passaggi di livello multipli in una sola vittoria. |
+| B1 | Protezione UI a HP zero già presente. Nel lotto Rapidità, handler protetti anche da HP/turno e `finish` protetto da `over`, necessari alla doppia azione. Browser QA: doppio clic al primo colpo letale, nessuna seconda azione/risposta e premio unico35XP/16 Fragment stabile. Non è una certificazione generale di ogni percorso legacy. |
+| B8 | Bilanciamento: le soglie attuali fino al livello 5 sommano 5400 XP. La stima storica di circa 197 vittorie presuppone 27,5 XP medi per vittoria e nessuna sconfitta. È una scelta di progressione da valutare, non un crash dimostrato. |
+| B14 | **Contenuti ricontrollati:** 25 carte, 10 senza MP3 corrispondente (non 11): Antonio Marino, Antonio e Bruno, Marco e Stepan, Marco e Bruno, Marco Manna, Michele Castaldo, Michele e Antonio, Michele e Bruno, Michele e Ugo, Stepan e Cesarini. Stepan e Ugo ha un’immagine ma non una voce nel catalogo; non aggiungerla senza dati/regola forniti. Il fallback audio esiste: contenuto mancante distinto da errore del controller. |
+| B16 | **Caso limite sintetico confermato:** `resolveVictory` con 10000 XP al livello 1 restituisce livello 2 e 9620 XP residui, ancora sufficienti per un altro livello. Usa un solo `if`. Non dimostrato nel percorso ordinario con premi correnti; priorità bassa, comportamento voluto da definire. |
 
 ## 3. Segnalazioni già corrette o superate
 

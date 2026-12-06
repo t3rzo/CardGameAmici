@@ -42,7 +42,6 @@ const BASE_CARDS: CardSeed[] = [
   {
     name: 'Ugo e Cesarini',
     desc: 'Hakari non ha mai imparato la tecnica maledetta inversa... JACKPOT!',
-    extraGif: '/gif/hakari.gif',
     rarity: 'mitico',
   },
   {

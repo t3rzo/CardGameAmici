@@ -156,7 +156,7 @@ const UGO_PASSIVES: readonly PassiveDescription[] = [
   },
   {
     id: "sindrome-giocatore",
-    name: "Espansione del dominio: Sindrome del giocatore sfrenato",
+    name: "Circuito della Fortuna",
     kind: "automatic",
     effect:
       "All’apertura cura il 20% degli HP massimi, ATK +15%, DEF +20%. Dura il turno corrente e il successivo. Raddoppia i benefici positivi del dado, incluso quello che apre il dominio; probabilità e penalità restano invariate.",

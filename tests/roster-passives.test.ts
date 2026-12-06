@@ -24,7 +24,7 @@ test('Bruno blocks each second incoming hit, then counters real loss once with a
  assert.equal(resolveRosterResponse(s,50,1,300,300).reflected,0); // dead defenders never counter
 });
 test('percentage arithmetic floors exact decimal results rather than binary floating point artifacts',()=>{
- const s={...createRosterPassives('Stepan Maksyimiv')!,responses:2};
+ const s={...createRosterPassives('Marco Manna')!,responses:2};
  assert.equal(rosterIncomingDamage(s,90),63);
 });
 test('growth is capped, starts after completed attacks and never edits base stats',()=>{

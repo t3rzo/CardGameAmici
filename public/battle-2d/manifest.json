@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "id": "9e98daeca4479532",
-  "entry": "/battle-2d/9e98daeca4479532/index.html",
+  "id": "ae535d3808cab509",
+  "entry": "/battle-2d/ae535d3808cab509/index.html",
   "files": {
     "index.apple-touch-icon.png": {
       "sha256": "01d4f63e525941e06ce74f5187dad030d20a8d52a07ce365ae4e94af97a3b1f5",
@@ -16,7 +16,7 @@
       "bytes": 7298
     },
     "index.html": {
-      "sha256": "c877264fbbe72d04208bdba1d01a7636be741c5635959bc1915273ee3dfbb840",
+      "sha256": "410be1d3dddb507099c095a66c19b97e601719b8cd09ef7770421eb05be0becd",
       "bytes": 3023
     },
     "index.icon.png": {
@@ -28,8 +28,8 @@
       "bytes": 279815
     },
     "index.pck": {
-      "sha256": "075d248f63c9afa250b5a243c62b2a01b9cb0c238f09c82cbde7cb72d49938ce",
-      "bytes": 84698696
+      "sha256": "93d0c2f09f5b90bebbdad8e12b342ea3ca6c7bbffe0c3dc8f56088bfcc7609b9",
+      "bytes": 23101916
     },
     "index.png": {
       "sha256": "3cb4495c0b98dfbe4b663cbf2b6836473572339beb66d902367893162a70be0e",
@@ -38,6 +38,22 @@
     "index.wasm": {
       "sha256": "fc74679e3b97f76878947fcd4fbe1268cbfa6188182a2e33bbc3f5dc9bfa57d0",
       "bytes": 39514754
+    },
+    "packs/antonio.pck": {
+      "sha256": "029e7fdb3ac540c339f96c7a500c1777a34726618c04ca11d3453411c788a8e6",
+      "bytes": 6890648
+    },
+    "packs/michele.pck": {
+      "sha256": "44ba549f074b440cc5c70c8c72aa5b965d134eae27cc447aadbfcc24b0a301c8",
+      "bytes": 18061072
+    },
+    "packs/michele_bruno.pck": {
+      "sha256": "69d1db069c3307b909b7896cd7a5794211cc45f0d7cda9a2c4b293e2d3146b07",
+      "bytes": 6396008
+    },
+    "packs/ugo.pck": {
+      "sha256": "953aa5e92bc650fc406a809f38945ce7ee556d8427eb5e3b328fe24bce36b17c",
+      "bytes": 21755440
     }
   }
 }

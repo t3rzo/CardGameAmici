@@ -17,7 +17,12 @@ interface GameApi {
   summon: GameStore['summon'];
   recordBattleWin: GameStore['recordBattleWin'];
   claimDailyTask: GameStore['claimDailyTask'];
-  usePotion: GameStore['usePotion'];
+  claimMilestone: GameStore['claimMilestone'];
+  upgradePrestige: GameStore['upgradePrestige'];
+  setSquad: GameStore['setSquad'];
+  recordDailyChallenge: GameStore['recordDailyChallenge'];
+  recordGhostWin: GameStore['recordGhostWin'];
+  awardCardXp: GameStore['awardCardXp'];
   equip: GameStore['equip'];
   unequip: GameStore['unequip'];
   exportBackup: GameStore['exportBackup'];
@@ -35,6 +40,11 @@ interface GameApi {
 const EMPTY: GameSnapshot = {
   save: DEFAULT_SAVE,
   collection: {},
+  cardMeta: {},
+  resonanceDust: 0,
+  pity: { epicOrHigher: 0, mythicOrHigher: 0 },
+  milestones: [],
+  squad: [],
   currency: 0,
   dailyTasks: dailyTaskView({ dailyTasks: {} }, 0),
   items: {},
@@ -96,7 +106,12 @@ export default function GameProvider({ children }: { children: ReactNode }) {
         store?.refreshDailyTasks();
         return claimed;
       },
-      usePotion: () => store?.usePotion() ?? false,
+      claimMilestone: (id) => store?.claimMilestone(id) ?? false,
+      upgradePrestige: (cardName) => store?.upgradePrestige(cardName) ?? false,
+      setSquad: (names) => store?.setSquad(names) ?? false,
+      recordDailyChallenge: (day, turns, score, ff, dust) => store?.recordDailyChallenge(day, turns, score, ff, dust) ?? false,
+      recordGhostWin: (title, ff, dust) => store?.recordGhostWin(title, ff, dust) ?? false,
+      awardCardXp: (names, xpGain) => store?.awardCardXp(names, xpGain) ?? [],
       exportBackup: () => store?.exportBackup() ?? { ok: false, reason: 'unavailable' },
       exportRecovery: () => store?.exportRecovery() ?? { ok: false, reason: 'unavailable' },
       importBackup: (raw) => {

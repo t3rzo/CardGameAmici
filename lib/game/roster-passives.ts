@@ -1,41 +1,19 @@
 import {ROSTER_PASSIVES,type RosterPassive,type RosterRule,type RosterFX} from '../data/roster-passives';
 import type {Stats} from './stats';
 
-export interface RosterState {name:string;attacks:number;responses:number;used:readonly string[];marcoCompletedTurns?:number;marcoActiveTurn?:number;marcoAttackedThisTurn?:boolean}
+export interface RosterState {name:string;attacks:number;responses:number;used:readonly string[]}
 export interface RosterEvent {kind:RosterFX;label:string}
 export function createRosterPassives(name:string):RosterState|null {
- return Object.hasOwn(ROSTER_PASSIVES,name)?{name,attacks:0,responses:0,used:[],...(name==='Marco Manna'?{marcoCompletedTurns:0,marcoActiveTurn:1,marcoAttackedThisTurn:false}:{})}:null;
+ return Object.hasOwn(ROSTER_PASSIVES,name)?{name,attacks:0,responses:0,used:[]}:null;
 }
 const kit=(s:RosterState|null)=>s?ROSTER_PASSIVES[s.name]??[]:[];
 const due=(n:number,every:number,opening?:number)=>opening!==undefined?n<=opening:n%every===0;
 // All catalog percentages are exact to a basis point before final integer flooring.
 const portion=(value:number,pct:number)=>Math.floor(value*Math.round(pct*10000)/10000);
 const stacks=(s:RosterState,r:Extract<RosterRule,{kind:'growth'}>)=>Math.min(r.stacks,Math.floor(s.attacks/r.every));
-const isMarco=(s:RosterState|null):s is RosterState=>s?.name==='Marco Manna';
-export function beginRosterPlayerTurn(s:RosterState|null):RosterState|null {
- if(!isMarco(s))return s;
- return {...s,marcoActiveTurn:(s.marcoCompletedTurns??0)+1,marcoAttackedThisTurn:false};
-}
-function markMarcoAttackTurn(s:RosterState|null):RosterState|null {
- if(!isMarco(s)||s.marcoAttackedThisTurn)return s;
- const turn=s.marcoActiveTurn??((s.marcoCompletedTurns??0)+1);
- return {...s,marcoActiveTurn:turn,marcoCompletedTurns:turn,marcoAttackedThisTurn:true};
-}
-function marcoModifiers(s:RosterState|null){
- if(!isMarco(s))return {attack:0,defense:0};
- const cooking=kit(s).find(p=>p.rule.kind==='cooking');
- const rage=kit(s).find(p=>p.rule.kind==='rage');
- if(!cooking||cooking.rule.kind!=='cooking'||!rage)return {attack:0,defense:0};
- const c=cooking.rule,rageDone=s.used.includes(rage.id),turn=s.marcoActiveTurn??((s.marcoCompletedTurns??0)+1);
- const attack=turn<=c.prepareTurns?c.attackPenalty:turn<=c.prepareTurns+c.poweredTurns&&!rageDone?c.attackBonus:rageDone&&rage.rule.kind==='rage'?rage.rule.attackBonus:0;
- const defense=turn<=c.prepareTurns?c.defensePenalty:turn<=c.prepareTurns+c.poweredTurns?c.defenseBonus+(rageDone&&rage.rule.kind==='rage'?rage.rule.defenseBonus:0):rageDone&&rage.rule.kind==='rage'?rage.rule.defenseBonus:0;
- return {attack,defense};
-}
 export function rosterStats<T extends Stats>(base:T,s:RosterState|null):T {
  let attack=0;for(const p of kit(s))if(p.rule.kind==='growth')attack+=stacks(s!,p.rule)*p.rule.attack;
- const marco=marcoModifiers(s);attack+=marco.attack;
- const defense=marco.defense;
- return attack||defense?{...base,attack:base.attack*(1+attack),defense:base.defense*(1+defense)}:base;
+ return attack?{...base,attack:base.attack*(1+attack)}:base;
 }
 function strikes(p:RosterPassive,s:RosterState,enemyHp:number,enemyMaxHp:number){
  const r=p.rule;return r.kind==='strike'&&due(s.attacks+1,r.every,r.opening)&&(r.below===undefined||enemyHp<enemyMaxHp*r.below);
@@ -53,9 +31,8 @@ export function resolveRosterAttack(s:RosterState|null,damage:number,playerHp:nu
  const events:RosterEvent[]=[];
  if(playerHp<=0||enemyHp<=0)return {state:s,damage:0,playerHp:Math.max(0,playerHp),enemyHp:Math.max(0,enemyHp),healed:0,events};
  const final=rosterAttackDamage(s,damage,enemyHp,enemyMaxHp),removed=Math.min(enemyHp,final);
- let next=s?{...s,attacks:s.attacks+1}:null;
- if(isMarco(next))next=markMarcoAttackTurn(next);
- let healed=0,totalDamage=final,target=Math.max(0,enemyHp-final);
+ const next=s?{...s,attacks:s.attacks+1}:null;
+ let healed=0;
  for(const p of kit(s)){
   const r=p.rule;
   if(strikes(p,s!,enemyHp,enemyMaxHp)&&r.kind==='strike')events.push({kind:p.fx,label:`${p.name} · danni +${Math.round(r.bonus*100)}%`});
@@ -65,30 +42,7 @@ export function resolveRosterAttack(s:RosterState|null,damage:number,playerHp:nu
    healed+=amount;if(amount)events.push({kind:p.fx,label:`${p.name} · +${amount} HP`});
   }
  }
- if(isMarco(s)&&isMarco(next)){
-  const cooking=kit(s).find(p=>p.rule.kind==='cooking');
-  if(cooking?.rule.kind==='cooking'&&!s.marcoAttackedThisTurn&&next.marcoCompletedTurns!==s.marcoCompletedTurns){
-   const turn=next.marcoCompletedTurns??0;
-   if(turn<=cooking.rule.prepareTurns)events.push({kind:'growth',label:`Pasta e Piselli · preparazione ${turn}/${cooking.rule.prepareTurns} turni`});
-   if(turn===cooking.rule.prepareTurns&&!next.used.includes(cooking.id)){
-    const amount=Math.min(portion(maxHp,cooking.rule.prepareHeal),Math.max(0,maxHp-playerHp-healed));
-    healed+=amount;next={...next,used:[...next.used,cooking.id]};
-    events.push({kind:'growth',label:`Pasta e Piselli pronta · +${amount} HP · prossimi ${cooking.rule.poweredTurns} turni potenziati`});
-   }else if(turn>cooking.rule.prepareTurns&&turn<=cooking.rule.prepareTurns+cooking.rule.poweredTurns){
-    events.push({kind:'growth',label:`Pasta e Piselli · turno potenziato ${turn-cooking.rule.prepareTurns}/${cooking.rule.poweredTurns}`});
-   }
-  }
- }
- return {state:next,damage:totalDamage,playerHp:Math.min(maxHp,playerHp+healed),enemyHp:target,healed,events};
-}
-export function resolveRosterTurnEnd(s:RosterState|null,playerHp:number,enemyHp:number,maxHp:number){
- const empty={state:s,damage:0,playerHp:Math.max(0,playerHp),enemyHp:Math.max(0,enemyHp),healed:0,events:[] as RosterEvent[]};
- if(!isMarco(s)||playerHp<=0||!s.marcoAttackedThisTurn)return empty;
- const rage=kit(s).find(p=>p.rule.kind==='rage');
- if(!rage||rage.rule.kind!=='rage'||(s.marcoActiveTurn??0)!==rage.rule.afterTurns||s.used.includes(rage.id))return empty;
- const damage=Math.min(enemyHp,portion(enemyHp,rage.rule.damagePct));
- const healed=Math.min(portion(maxHp,rage.rule.healPct),Math.max(0,maxHp-playerHp));
- return {state:{...s,used:[...s.used,rage.id]},damage,playerHp:Math.min(maxHp,playerHp+healed),enemyHp:Math.max(0,enemyHp-damage),healed,events:[{kind:'surge' as const,label:`Ira del Murcia · pentola lanciata · −${damage} HP · +${healed} HP · ATK +${Math.round(rage.rule.attackBonus*100)}% / DIF +${Math.round(rage.rule.defenseBonus*100)}% permanenti`}]};
+ return {state:next,damage:final,playerHp:playerHp+healed,enemyHp:Math.max(0,enemyHp-final),healed,events};
 }
 export function resolveRosterResponse(s:RosterState|null,damage:number,playerHp:number,enemyHp:number,maxHp:number){
  const events:RosterEvent[]=[];
@@ -114,20 +68,6 @@ export function resolveRosterResponse(s:RosterState|null,damage:number,playerHp:
 export function rosterPassiveStatus(s:RosterState,id:string):string {
  const p=kit(s).find(p=>p.id===id);if(!p)return '';
  const r=p.rule;
- if(r.kind==='cooking'){
-  const turns=s.marcoCompletedTurns??0;
-  const rage=kit(s).find(candidate=>candidate.rule.kind==='rage');
-  if(s.used.includes(rage?.id??''))return 'Conclusa · bonus permanente attivo';
-  if(s.used.includes(id))return `Piatto pronto · ${Math.max(0,Math.min(r.poweredTurns,turns-r.prepareTurns))}/${r.poweredTurns} turni potenziati`;
-  return `${Math.min(turns,r.prepareTurns)}/${r.prepareTurns} turni di preparazione · ATK −15% / DIF −5%`;
- }
- if(r.kind==='rage'){
-  if(s.used.includes(id))return 'Usata · ATK +50% / DIF +20% permanenti';
-  const turns=s.marcoCompletedTurns??0;
-  if(turns<r.afterTurns-2)return `Si carica dopo ${Math.min(turns,2)}/2 turni di preparazione`;
-  if(turns<r.afterTurns)return `Ira dopo il secondo turno potenziato · ${Math.max(0,turns-(r.afterTurns-2))}/2`;
-  return 'Pronta · si attiva a fine turno';
- }
  if(r.kind==='heal')return s.used.includes(id)?'Consumata':'Disponibile';
  if(r.kind==='growth')return `${stacks(s,r)}/${r.stacks} cariche · ATK +${Math.round(stacks(s,r)*r.attack*100)}%`;
  if(r.kind==='strike'&&r.below)return `Bonus sotto il ${Math.round(r.below*100)}% HP nemico`;

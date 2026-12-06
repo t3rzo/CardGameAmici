@@ -9,11 +9,21 @@ import type { Stats } from './stats';
 import { equipmentBonuses } from './equipment';
 import type { EquipmentOwnership } from './equipment-ownership';
 import { DEFAULT_ENCOUNTER_REWARDS, encounterRewards, rollEquipmentDrop } from './battle-rewards';
+import { ownedCards, type CollectionData } from './collection';
+
+export const DEFAULT_BATTLE_CARD = 'Michele Castaldo';
+
+/** Se l'URL non specifica `?card=`, sceglie la prima carta posseduta (evita il vicolo cieco dei nuovi giocatori). */
+export function resolveBattleCardName(requested: string | undefined, collection: CollectionData): string {
+  if (requested && requested.trim().length > 0) return requested;
+  const firstOwned = ownedCards(collection)[0]?.card.name;
+  return firstOwned ?? DEFAULT_BATTLE_CARD;
+}
 
 export const HP_MULTIPLIER = 5;
 const CRIT_CHANCE = 0.1;
 const POTION_DROP_CHANCE = 0.3;
-const DEFEAT_XP_LOSS = 0.1;
+export const DEFEAT_XP_LOSS = 0;
 
 export interface PlayerBattleStats extends Stats { critChance: number; }
 
@@ -52,18 +62,9 @@ export function pickEnemy(zone: Zone, rng: Rng = Math.random): Enemy {
   return { ...base, stats: { ...stats }, lvl: Math.max(base.lvl, zone.livelloMin) };
 }
 
-export const POTION_HEAL_PCT = 0.35;
-
-export function applyPotionHeal(hp: number, maxHp: number): { hp: number; healed: number } {
-  if (hp <= 0 || maxHp <= 0 || hp >= maxHp) return { hp, healed: 0 };
-  const amount = Math.max(1, Math.floor(maxHp * POTION_HEAL_PCT));
-  const next = Math.min(maxHp, hp + amount);
-  return { hp: next, healed: next - hp };
-}
-
 /** XP necessari per raggiungere il livello dato. */
 export function xpToReach(level: number): number {
-  return level * 100;
+  return level ** 2 * 100;
 }
 
 export function availableZones(playerLevel: number): Zone[] {
@@ -82,6 +83,11 @@ export function nextZone(playerLevel: number, currentId: string): Zone | null {
   return available[idx + 1] ?? null;
 }
 
+export interface RewardScale {
+  xpFactor: number;
+  ffFactor: number;
+}
+
 export interface VictoryResult {
   save: SaveData;
   baseXpGain: number;
@@ -95,6 +101,13 @@ export interface VictoryResult {
   levelUp: boolean;
   potion: boolean;
   drop?: EquipmentItem;
+  rewardScale?: RewardScale;
+}
+
+function scalePositive(raw: number, factor: number): number {
+  if (raw <= 0) return 0;
+  if (factor >= 1) return raw;
+  return Math.max(1, Math.floor(raw * factor));
 }
 
 export function resolveVictory(
@@ -102,13 +115,21 @@ export function resolveVictory(
   enemy: Enemy,
   zoneOrMultiplier: Zone | number,
   rng: Rng = Math.random,
+  rewardScale?: RewardScale,
 ): VictoryResult {
   const ffMultiplier = typeof zoneOrMultiplier === 'number' ? zoneOrMultiplier : zoneOrMultiplier.ffRewardMultiplier;
   const rewards = typeof zoneOrMultiplier === 'number' ? DEFAULT_ENCOUNTER_REWARDS : encounterRewards(zoneOrMultiplier, enemy);
-  const baseXpGain = Math.floor(enemy.xpDrop * ffMultiplier);
-  const baseFfGain = Math.floor((rng() * (enemy.ffMax - enemy.ffMin + 1) + enemy.ffMin) * ffMultiplier);
-  const xpGain = baseXpGain + rewards.bossXpBonus;
-  const ffGain = baseFfGain + rewards.bossFfBonus;
+  const rawBaseXp = Math.floor(enemy.xpDrop * ffMultiplier);
+  const rawBaseFf = Math.floor((rng() * (enemy.ffMax - enemy.ffMin + 1) + enemy.ffMin) * ffMultiplier);
+  const xpFactor = rewardScale ? Math.min(1, Math.max(0, rewardScale.xpFactor)) : 1;
+  const ffFactor = rewardScale ? Math.min(1, Math.max(0, rewardScale.ffFactor)) : 1;
+  const scaled = xpFactor < 1 || ffFactor < 1;
+  const baseXpGain = scaled ? scalePositive(rawBaseXp, xpFactor) : rawBaseXp;
+  const bossXpBonus = scaled ? scalePositive(rewards.bossXpBonus, xpFactor) : rewards.bossXpBonus;
+  const baseFfGain = scaled ? scalePositive(rawBaseFf, ffFactor) : rawBaseFf;
+  const bossFfBonus = scaled ? scalePositive(rewards.bossFfBonus, ffFactor) : rewards.bossFfBonus;
+  const xpGain = baseXpGain + bossXpBonus;
+  const ffGain = baseFfGain + bossFfBonus;
   const potion = rng() < POTION_DROP_CHANCE;
   const drop = rollEquipmentDrop(rewards, rng);
 
@@ -120,15 +141,25 @@ export function resolveVictory(
     level += 1;
     levelUp = true;
   }
-  return { save: { ...save, level, xp }, baseXpGain, baseFfGain,
-    bossXpBonus: rewards.bossXpBonus, bossFfBonus: rewards.bossFfBonus,
-    isBoss: rewards.isBoss, equipmentDropChance: rewards.equipmentDropChance,
-    xpGain, ffGain, levelUp, potion, drop };
+  return {
+    save: { ...save, level, xp },
+    baseXpGain,
+    baseFfGain,
+    bossXpBonus,
+    bossFfBonus,
+    isBoss: rewards.isBoss,
+    equipmentDropChance: rewards.equipmentDropChance,
+    xpGain,
+    ffGain,
+    levelUp,
+    potion,
+    drop,
+    ...(scaled ? { rewardScale: { xpFactor, ffFactor } } : {}),
+  };
 }
 
 export function resolveDefeat(save: SaveData): { save: SaveData; lostXp: number } {
-  const lostXp = Math.floor(save.xp * DEFEAT_XP_LOSS);
-  return { save: { ...save, xp: Math.max(0, save.xp - lostXp) }, lostXp };
+  return { save: { ...save }, lostXp: 0 };
 }
 
 type BattleProgress = Pick<GameStore, 'updateSave' | 'earn' | 'updateItems' | 'recordBattleWin'> & {
@@ -142,11 +173,16 @@ type BattleSettlement =
 
 /** Unico confine degli effetti persistenti: la prova esce prima di qualsiasi premio o penalità. */
 export function applyBattleOutcome(
-  game: BattleProgress, enemy: Enemy, zone: Zone, victory: boolean, rng: Rng = Math.random,
+  game: BattleProgress,
+  enemy: Enemy,
+  zone: Zone,
+  victory: boolean,
+  rng: Rng = Math.random,
+  rewardScale?: RewardScale,
 ): BattleSettlement {
   if (zone.id === TRAINING_ZONE.id) return { training: true, victory };
   if (victory) {
-    const result = resolveVictory(game.snapshot().save, enemy, zone, rng);
+    const result = resolveVictory(game.snapshot().save, enemy, zone, rng, rewardScale);
     game.updateSave(() => result.save);
     game.earn(result.ffGain);
     if (result.potion) game.updateItems(i => ({ ...i, potions: (i.potions ?? 0) + 1 }));

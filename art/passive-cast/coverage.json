@@ -1,0 +1,777 @@
+{
+  "note": "Source candidates and native FX prepared; no new card enabled in Godot before approved motion and live integration.",
+  "bodies": {
+    "michele": {
+      "status": "ready",
+      "key": "michele_base",
+      "atlas": "godot/assets/battle/michele-base-24f.png"
+    },
+    "ugo": {
+      "status": "ready",
+      "key": "ugo",
+      "atlas": "godot/assets/battle/ugo-fighter-24f.png"
+    },
+    "cesarini": {
+      "status": "ready",
+      "key": "cesarini",
+      "atlas": "godot/assets/battle/umberto-fighter-24f.png"
+    },
+    "antonio": {
+      "status": "master-review",
+      "key": "antonio",
+      "master": "art/passive-cast/antonio/master-candidate.png"
+    },
+    "bruno": {
+      "status": "master-review",
+      "key": "bruno",
+      "master": "art/passive-cast/bruno/master-candidate.png"
+    },
+    "marco": {
+      "status": "master-review",
+      "key": "marco",
+      "master": "art/passive-cast/marco/master-candidate-v2.png"
+    },
+    "stepan": {
+      "status": "master-review",
+      "key": "stepan",
+      "master": "art/passive-cast/stepan/master-candidate.png"
+    }
+  },
+  "enemies": {
+    "Mario Postongino": {
+      "body": "mario",
+      "status": "ready"
+    },
+    "Matteo Iazzetta": {
+      "body": "matteo",
+      "status": "ready"
+    },
+    "Cesarini Shadow": {
+      "body": "cesarini-shadow",
+      "status": "missing-variant"
+    },
+    "Bruno il Pinguino": {
+      "body": "bruno",
+      "status": "missing-motion"
+    },
+    "Stepan il Guerriero": {
+      "body": "stepan",
+      "status": "missing-motion"
+    },
+    "Umberto il Dio": {
+      "body": "cesarini-divine",
+      "status": "missing-variant"
+    },
+    "Stepan Il Parthenopeo": {
+      "body": "stepan-parthenopeo",
+      "status": "missing-variant"
+    },
+    "Pinguino (Posa Akainu)": {
+      "body": "bruno-akainu",
+      "status": "missing-variant"
+    }
+  },
+  "cards": [
+    {
+      "name": "Antonio e Bruno (VARIANT)",
+      "bodies": [
+        "antonio",
+        "bruno"
+      ],
+      "motionReady": false,
+      "passives": [
+        {
+          "id": "brezza-prismatica",
+          "name": "Brezza prismatica",
+          "fx": "ward",
+          "godotPresentation": "prepared-overlay-awaiting-integration",
+          "bodyAction": "brace",
+          "bodyMotion": "to-author-after-master-approval"
+        },
+        {
+          "id": "ritorno-di-corrente",
+          "name": "Ritorno di corrente",
+          "fx": "siphon",
+          "godotPresentation": "prepared-overlay-awaiting-integration",
+          "bodyAction": "recover",
+          "bodyMotion": "to-author-after-master-approval"
+        }
+      ],
+      "liveGodotReady": false
+    },
+    {
+      "name": "Antonio e Cesarini",
+      "bodies": [
+        "antonio",
+        "cesarini"
+      ],
+      "motionReady": false,
+      "passives": [
+        {
+          "id": "intesa-inflessibile",
+          "name": "Intesa inflessibile",
+          "fx": "surge",
+          "godotPresentation": "prepared-overlay-awaiting-integration",
+          "bodyAction": "release",
+          "bodyMotion": "to-author-after-master-approval"
+        },
+        {
+          "id": "fronte-compatto",
+          "name": "Fronte compatto",
+          "fx": "ward",
+          "godotPresentation": "prepared-overlay-awaiting-integration",
+          "bodyAction": "brace",
+          "bodyMotion": "to-author-after-master-approval"
+        }
+      ],
+      "liveGodotReady": false
+    },
+    {
+      "name": "Antonio Marino",
+      "bodies": [
+        "antonio"
+      ],
+      "motionReady": false,
+      "passives": [
+        {
+          "id": "popolano-di-casoria",
+          "name": "Popolano di Casoria",
+          "fx": "surge",
+          "godotPresentation": "prepared-overlay-awaiting-integration",
+          "bodyAction": "release",
+          "bodyMotion": "to-author-after-master-approval"
+        },
+        {
+          "id": "rinforzi-canini",
+          "name": "Rinforzi canini",
+          "fx": "surge",
+          "godotPresentation": "prepared-overlay-awaiting-integration",
+          "bodyAction": "release",
+          "bodyMotion": "to-author-after-master-approval"
+        }
+      ],
+      "liveGodotReady": false
+    },
+    {
+      "name": "Antonio e Bruno",
+      "bodies": [
+        "antonio",
+        "bruno"
+      ],
+      "motionReady": false,
+      "passives": [
+        {
+          "id": "secondo-respiro",
+          "name": "Secondo respiro",
+          "fx": "siphon",
+          "godotPresentation": "prepared-overlay-awaiting-integration",
+          "bodyAction": "recover",
+          "bodyMotion": "to-author-after-master-approval"
+        },
+        {
+          "id": "brezza-di-ritorno",
+          "name": "Brezza di ritorno",
+          "fx": "siphon",
+          "godotPresentation": "prepared-overlay-awaiting-integration",
+          "bodyAction": "recover",
+          "bodyMotion": "to-author-after-master-approval"
+        }
+      ],
+      "liveGodotReady": false
+    },
+    {
+      "name": "Antonio e Stepan",
+      "bodies": [
+        "antonio",
+        "stepan"
+      ],
+      "motionReady": false,
+      "passives": [
+        {
+          "id": "alleanza-indissolubile",
+          "name": "Alleanza indissolubile",
+          "fx": "growth",
+          "godotPresentation": "prepared-overlay-awaiting-integration",
+          "bodyAction": "focus",
+          "bodyMotion": "to-author-after-master-approval"
+        },
+        {
+          "id": "ita-fasc-comporta-bini",
+          "name": "Ita fasc comporta bini",
+          "fx": "surge",
+          "godotPresentation": "prepared-overlay-awaiting-integration",
+          "bodyAction": "release",
+          "bodyMotion": "to-author-after-master-approval"
+        }
+      ],
+      "liveGodotReady": false
+    },
+    {
+      "name": "Marco e Antonio",
+      "bodies": [
+        "marco",
+        "antonio"
+      ],
+      "motionReady": false,
+      "passives": [
+        {
+          "id": "uno-due",
+          "name": "Uno due",
+          "fx": "surge",
+          "godotPresentation": "prepared-overlay-awaiting-integration",
+          "bodyAction": "release",
+          "bodyMotion": "to-author-after-master-approval"
+        },
+        {
+          "id": "ancora-in-piedi",
+          "name": "Ancora in piedi",
+          "fx": "siphon",
+          "godotPresentation": "prepared-overlay-awaiting-integration",
+          "bodyAction": "recover",
+          "bodyMotion": "to-author-after-master-approval"
+        }
+      ],
+      "liveGodotReady": false
+    },
+    {
+      "name": "Marco e Cesarini",
+      "bodies": [
+        "marco",
+        "cesarini"
+      ],
+      "motionReady": false,
+      "passives": [
+        {
+          "id": "istinto-del-killer",
+          "name": "Istinto del killer",
+          "fx": "surge",
+          "godotPresentation": "prepared-overlay-awaiting-integration",
+          "bodyAction": "release",
+          "bodyMotion": "to-author-after-master-approval"
+        },
+        {
+          "id": "conto-in-sospeso",
+          "name": "Conto in sospeso",
+          "fx": "counter",
+          "godotPresentation": "prepared-overlay-awaiting-integration",
+          "bodyAction": "riposte",
+          "bodyMotion": "to-author-after-master-approval"
+        }
+      ],
+      "liveGodotReady": false
+    },
+    {
+      "name": "Marco e Stepan",
+      "bodies": [
+        "marco",
+        "stepan"
+      ],
+      "motionReady": false,
+      "passives": [
+        {
+          "id": "impatto-di-fusione",
+          "name": "Impatto di fusione",
+          "fx": "surge",
+          "godotPresentation": "prepared-overlay-awaiting-integration",
+          "bodyAction": "release",
+          "bodyMotion": "to-author-after-master-approval"
+        },
+        {
+          "id": "sincronia-crescente",
+          "name": "Sincronia crescente",
+          "fx": "growth",
+          "godotPresentation": "prepared-overlay-awaiting-integration",
+          "bodyAction": "focus",
+          "bodyMotion": "to-author-after-master-approval"
+        }
+      ],
+      "liveGodotReady": false
+    },
+    {
+      "name": "Marco e Bruno",
+      "bodies": [
+        "marco",
+        "bruno"
+      ],
+      "motionReady": false,
+      "passives": [
+        {
+          "id": "calma-prima-del-colpo",
+          "name": "Calma prima del colpo",
+          "fx": "ward",
+          "godotPresentation": "prepared-overlay-awaiting-integration",
+          "bodyAction": "brace",
+          "bodyMotion": "to-author-after-master-approval"
+        },
+        {
+          "id": "scatto-inatteso",
+          "name": "Scatto inatteso",
+          "fx": "surge",
+          "godotPresentation": "prepared-overlay-awaiting-integration",
+          "bodyAction": "release",
+          "bodyMotion": "to-author-after-master-approval"
+        }
+      ],
+      "liveGodotReady": false
+    },
+    {
+      "name": "Marco Manna",
+      "bodies": [
+        "marco"
+      ],
+      "motionReady": false,
+      "passives": [
+        {
+          "id": "ritmo-murcia",
+          "name": "Ritmo Murcia",
+          "fx": "surge",
+          "godotPresentation": "prepared-overlay-awaiting-integration",
+          "bodyAction": "release",
+          "bodyMotion": "to-author-after-master-approval"
+        },
+        {
+          "id": "passo-laterale",
+          "name": "Passo laterale",
+          "fx": "ward",
+          "godotPresentation": "prepared-overlay-awaiting-integration",
+          "bodyAction": "brace",
+          "bodyMotion": "to-author-after-master-approval"
+        }
+      ],
+      "liveGodotReady": false
+    },
+    {
+      "name": "Michele Castaldo",
+      "bodies": [
+        "michele"
+      ],
+      "motionReady": true,
+      "passives": [
+        {
+          "id": "il-terzo",
+          "name": "Il Terzo",
+          "fx": "existing-cinematic",
+          "godotPresentation": "existing",
+          "bodyAction": "existing",
+          "bodyMotion": "existing"
+        },
+        {
+          "id": "fondatore",
+          "name": "Fondatore",
+          "fx": "ward",
+          "godotPresentation": "prepared-overlay-awaiting-integration",
+          "bodyAction": "brace",
+          "bodyMotion": "to-author-after-master-approval"
+        },
+        {
+          "id": "super-saiyan-3",
+          "name": "Super Saiyan 3",
+          "fx": "existing-cinematic",
+          "godotPresentation": "existing",
+          "bodyAction": "existing",
+          "bodyMotion": "existing"
+        }
+      ],
+      "liveGodotReady": true
+    },
+    {
+      "name": "Michele e Antonio",
+      "bodies": [
+        "michele",
+        "antonio"
+      ],
+      "motionReady": false,
+      "passives": [
+        {
+          "id": "gas-condiviso",
+          "name": "Gas condiviso",
+          "fx": "surge",
+          "godotPresentation": "prepared-overlay-awaiting-integration",
+          "bodyAction": "release",
+          "bodyMotion": "to-author-after-master-approval"
+        },
+        {
+          "id": "spalla-amica",
+          "name": "Spalla amica",
+          "fx": "siphon",
+          "godotPresentation": "prepared-overlay-awaiting-integration",
+          "bodyAction": "recover",
+          "bodyMotion": "to-author-after-master-approval"
+        }
+      ],
+      "liveGodotReady": false
+    },
+    {
+      "name": "Michele e Bruno",
+      "bodies": [
+        "michele",
+        "bruno"
+      ],
+      "motionReady": false,
+      "passives": [
+        {
+          "id": "leggera-brezza-amichevole",
+          "name": "Leggera Brezza Amichevole",
+          "fx": "siphon",
+          "godotPresentation": "prepared-overlay-awaiting-integration",
+          "bodyAction": "recover",
+          "bodyMotion": "to-author-after-master-approval"
+        },
+        {
+          "id": "compiti-da-svolgere",
+          "name": "Compiti da svolgere",
+          "fx": "growth",
+          "godotPresentation": "prepared-overlay-awaiting-integration",
+          "bodyAction": "focus",
+          "bodyMotion": "to-author-after-master-approval"
+        }
+      ],
+      "liveGodotReady": false
+    },
+    {
+      "name": "Michele e Marco",
+      "bodies": [
+        "michele",
+        "marco"
+      ],
+      "motionReady": false,
+      "passives": [
+        {
+          "id": "farm-coordinato",
+          "name": "Farm coordinato",
+          "fx": "growth",
+          "godotPresentation": "prepared-overlay-awaiting-integration",
+          "bodyAction": "focus",
+          "bodyMotion": "to-author-after-master-approval"
+        },
+        {
+          "id": "raccolto-condiviso",
+          "name": "Raccolto condiviso",
+          "fx": "siphon",
+          "godotPresentation": "prepared-overlay-awaiting-integration",
+          "bodyAction": "recover",
+          "bodyMotion": "to-author-after-master-approval"
+        }
+      ],
+      "liveGodotReady": false
+    },
+    {
+      "name": "Michele e Stepan",
+      "bodies": [
+        "michele",
+        "stepan"
+      ],
+      "motionReady": false,
+      "passives": [
+        {
+          "id": "pasta-e-piselli",
+          "name": "Pasta e Piselli",
+          "fx": "surge",
+          "godotPresentation": "prepared-overlay-awaiting-integration",
+          "bodyAction": "release",
+          "bodyMotion": "to-author-after-master-approval"
+        },
+        {
+          "id": "dimora-dei-cantini",
+          "name": "Dimora dei Cantini",
+          "fx": "siphon",
+          "godotPresentation": "prepared-overlay-awaiting-integration",
+          "bodyAction": "recover",
+          "bodyMotion": "to-author-after-master-approval"
+        }
+      ],
+      "liveGodotReady": false
+    },
+    {
+      "name": "Michele e Ugo",
+      "bodies": [
+        "michele",
+        "ugo"
+      ],
+      "motionReady": true,
+      "passives": [
+        {
+          "id": "rivincita-di-brawlhalla",
+          "name": "Rivincita di Brawlhalla",
+          "fx": "surge",
+          "godotPresentation": "prepared-overlay-awaiting-integration",
+          "bodyAction": "release",
+          "bodyMotion": "to-author-after-master-approval"
+        },
+        {
+          "id": "competizione-amichevole",
+          "name": "Competizione amichevole",
+          "fx": "siphon",
+          "godotPresentation": "prepared-overlay-awaiting-integration",
+          "bodyAction": "recover",
+          "bodyMotion": "to-author-after-master-approval"
+        }
+      ],
+      "liveGodotReady": false
+    },
+    {
+      "name": "Stepan Maksyimiv",
+      "bodies": [
+        "stepan"
+      ],
+      "motionReady": false,
+      "passives": [
+        {
+          "id": "oltre-il-limite",
+          "name": "Oltre il limite",
+          "fx": "growth",
+          "godotPresentation": "prepared-overlay-awaiting-integration",
+          "bodyAction": "focus",
+          "bodyMotion": "to-author-after-master-approval"
+        },
+        {
+          "id": "fiato-sotto-controllo",
+          "name": "Fiato sotto controllo",
+          "fx": "ward",
+          "godotPresentation": "prepared-overlay-awaiting-integration",
+          "bodyAction": "brace",
+          "bodyMotion": "to-author-after-master-approval"
+        }
+      ],
+      "liveGodotReady": false
+    },
+    {
+      "name": "Ugo e Cesarini",
+      "bodies": [
+        "ugo",
+        "cesarini"
+      ],
+      "motionReady": true,
+      "passives": [
+        {
+          "id": "fortuna",
+          "name": "Fortuna",
+          "fx": "stat-only",
+          "godotPresentation": "stat-value-only",
+          "bodyAction": "none",
+          "bodyMotion": "not-required-stat-only"
+        },
+        {
+          "id": "volonta-ludopatica",
+          "name": "Volontà Ludopatica",
+          "fx": "growth",
+          "godotPresentation": "prepared-overlay-awaiting-integration",
+          "bodyAction": "focus",
+          "bodyMotion": "to-author-from-approved-master"
+        },
+        {
+          "id": "scommettitore-nato",
+          "name": "Scommettitore nato",
+          "fx": "surge",
+          "godotPresentation": "dice-label-only",
+          "bodyAction": "dice-roll",
+          "bodyMotion": "to-author-from-approved-master"
+        },
+        {
+          "id": "sindrome-giocatore",
+          "name": "Espansione del dominio: Sindrome del giocatore sfrenato",
+          "fx": "existing-cinematic",
+          "godotPresentation": "domain-body-existing-slot-jackpot-labels-only",
+          "bodyAction": "domain-existing-slot-jackpot-to-author",
+          "bodyMotion": "partial-domain-existing"
+        },
+        {
+          "id": "ultima-puntata",
+          "name": "Ultima puntata · Jolly Mitica",
+          "fx": "surge",
+          "godotPresentation": "coin-label-only",
+          "bodyAction": "coin-toss",
+          "bodyMotion": "to-author-from-approved-master"
+        }
+      ],
+      "liveGodotReady": true
+    },
+    {
+      "name": "Umberto Cesarini",
+      "bodies": [
+        "cesarini"
+      ],
+      "motionReady": true,
+      "passives": [
+        {
+          "id": "tekken-god",
+          "name": "Tekken God",
+          "fx": "surge",
+          "godotPresentation": "prepared-overlay-awaiting-integration",
+          "bodyAction": "release",
+          "bodyMotion": "to-author-after-master-approval"
+        },
+        {
+          "id": "punizione-divina",
+          "name": "Punizione divina",
+          "fx": "counter",
+          "godotPresentation": "prepared-overlay-awaiting-integration",
+          "bodyAction": "riposte",
+          "bodyMotion": "to-author-after-master-approval"
+        }
+      ],
+      "liveGodotReady": false
+    },
+    {
+      "name": "Bruno Silvati",
+      "bodies": [
+        "bruno"
+      ],
+      "motionReady": false,
+      "passives": [
+        {
+          "id": "immobile",
+          "name": "Immobile",
+          "fx": "ward",
+          "godotPresentation": "prepared-overlay-awaiting-integration",
+          "bodyAction": "brace",
+          "bodyMotion": "to-author-after-master-approval"
+        },
+        {
+          "id": "riposta",
+          "name": "Riposta",
+          "fx": "counter",
+          "godotPresentation": "prepared-overlay-awaiting-integration",
+          "bodyAction": "riposte",
+          "bodyMotion": "to-author-after-master-approval"
+        }
+      ],
+      "liveGodotReady": false
+    },
+    {
+      "name": "Il Trio Tarallo",
+      "bodies": [
+        "michele",
+        "antonio",
+        "marco"
+      ],
+      "motionReady": false,
+      "passives": [
+        {
+          "id": "allineamento-astrale",
+          "name": "Allineamento astrale",
+          "fx": "surge",
+          "godotPresentation": "prepared-overlay-awaiting-integration",
+          "bodyAction": "release",
+          "bodyMotion": "to-author-after-master-approval"
+        },
+        {
+          "id": "tre-colonne",
+          "name": "Tre colonne",
+          "fx": "siphon",
+          "godotPresentation": "prepared-overlay-awaiting-integration",
+          "bodyAction": "recover",
+          "bodyMotion": "to-author-after-master-approval"
+        }
+      ],
+      "liveGodotReady": false
+    },
+    {
+      "name": "Michele e Cesarini",
+      "bodies": [
+        "michele",
+        "cesarini"
+      ],
+      "motionReady": true,
+      "passives": [
+        {
+          "id": "system-override",
+          "name": "System Override",
+          "fx": "ward",
+          "godotPresentation": "prepared-overlay-awaiting-integration",
+          "bodyAction": "brace",
+          "bodyMotion": "to-author-after-master-approval"
+        },
+        {
+          "id": "kernel-panic",
+          "name": "Kernel Panic",
+          "fx": "surge",
+          "godotPresentation": "prepared-overlay-awaiting-integration",
+          "bodyAction": "release",
+          "bodyMotion": "to-author-after-master-approval"
+        }
+      ],
+      "liveGodotReady": false
+    },
+    {
+      "name": "Bruno e Stepan",
+      "bodies": [
+        "bruno",
+        "stepan"
+      ],
+      "motionReady": false,
+      "passives": [
+        {
+          "id": "ferro-e-sudore",
+          "name": "Ferro e sudore",
+          "fx": "growth",
+          "godotPresentation": "prepared-overlay-awaiting-integration",
+          "bodyAction": "focus",
+          "bodyMotion": "to-author-after-master-approval"
+        },
+        {
+          "id": "un-passo-ancora",
+          "name": "Un passo ancora",
+          "fx": "siphon",
+          "godotPresentation": "prepared-overlay-awaiting-integration",
+          "bodyAction": "recover",
+          "bodyMotion": "to-author-after-master-approval"
+        }
+      ],
+      "liveGodotReady": false
+    },
+    {
+      "name": "Ugo Verola",
+      "bodies": [
+        "ugo"
+      ],
+      "motionReady": true,
+      "passives": [
+        {
+          "id": "grind-infinito",
+          "name": "Grind infinito",
+          "fx": "growth",
+          "godotPresentation": "prepared-overlay-awaiting-integration",
+          "bodyAction": "focus",
+          "bodyMotion": "to-author-after-master-approval"
+        },
+        {
+          "id": "raccolto-del-farmer",
+          "name": "Raccolto del farmer",
+          "fx": "siphon",
+          "godotPresentation": "prepared-overlay-awaiting-integration",
+          "bodyAction": "recover",
+          "bodyMotion": "to-author-after-master-approval"
+        }
+      ],
+      "liveGodotReady": false
+    },
+    {
+      "name": "Stepan e Cesarini",
+      "bodies": [
+        "stepan",
+        "cesarini"
+      ],
+      "motionReady": false,
+      "passives": [
+        {
+          "id": "rimpatriata",
+          "name": "Rimpatriata",
+          "fx": "siphon",
+          "godotPresentation": "prepared-overlay-awaiting-integration",
+          "bodyAction": "recover",
+          "bodyMotion": "to-author-after-master-approval"
+        },
+        {
+          "id": "combinazione-inaspettata",
+          "name": "Combinazione inaspettata",
+          "fx": "surge",
+          "godotPresentation": "prepared-overlay-awaiting-integration",
+          "bodyAction": "release",
+          "bodyMotion": "to-author-after-master-approval"
+        }
+      ],
+      "liveGodotReady": false
+    }
+  ]
+}

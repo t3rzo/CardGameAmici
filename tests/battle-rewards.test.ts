@@ -27,7 +27,7 @@ for (const [index, xp, min, max, bonusXp, bonusFf] of [
       assert.equal(r.baseXpGain + r.bossXpBonus, r.xpGain);
       assert.equal(r.baseFfGain + r.bossFfBonus, r.ffGain);
       assert.equal(r.isBoss, true);
-      assert.equal(r.save.xp, xp === 400 ? 200 : xp);
+      assert.equal(r.save.xp, xp === 400 ? 0 : xp);
       assert.equal(r.save.level, xp === 400 ? 2 : 1);
     }
   });

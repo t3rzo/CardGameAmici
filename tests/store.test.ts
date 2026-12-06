@@ -324,12 +324,8 @@ for (const count of [1, 10] as const) {
     const refreshed = open(storage).store.getState();
     assert.equal(refreshed.currency, 0);
     assert.deepEqual(Object.keys(refreshed.collection).sort(), names);
-    for (const [cardName, entry] of Object.entries(refreshed.collection)) {
-      if (count === 10 && cardName === expected[0].name) {
-        assert.deepEqual(entry, { collectedAt: NOW, level: 2, xp: 100 });
-      } else {
-        assert.deepEqual(entry, { collectedAt: NOW, level: 1, xp: 0 });
-      }
+    for (const entry of Object.values(refreshed.collection)) {
+      assert.deepEqual(entry, { collectedAt: NOW, level: 1, xp: 0 });
     }
     assert.deepEqual(store.summon(count, () => { throw new Error('Non deve estrarre senza saldo'); }),
       { ok: false, reason: 'insufficient-funds' });
@@ -395,7 +391,7 @@ test('evocazione duplicata: mantiene livello, XP e data della carta già possedu
   assert.equal(result.cards[0].name, selected.name);
   assert.equal(store.getState().currency, 50);
   assert.deepEqual(Object.keys(store.getState().collection), [selected.name]);
-  assert.deepEqual(open(storage).store.getState().collection[selected.name], { ...entry, xp: entry.xp + 25 });
+  assert.deepEqual(open(storage).store.getState().collection[selected.name], entry);
   assert.deepEqual(storage.writes, [SAVE_KEY]);
   assert.equal(snapshot(storage), legacy, 'le chiavi legacy rimangono intatte');
 });

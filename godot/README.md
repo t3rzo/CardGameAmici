@@ -48,6 +48,4 @@ The phase/status of each implementation task is tracked in the plan and `PROGRES
 
 ## Live site integration
 
-The approved illustrated Ugo/Cesarini profile is now used by the real-battle renderer: one card, two allied bodies, alternating contact poses and shared passive/result/defeat presentation. `battle/illustrated_duo.gd` adapts source pixels once; combat rules remain in the host. See [integration evidence](../docs/DUO-LIVE-INTEGRATION-2026-11-17.md). On restricted Windows checkouts, point `APPDATA`, `TEMP`, and `TMP` to writable subfolders inside `.tools/` before importing/exporting with the official4.7.2 binary. The matched Web templates live in `.tools/godot/templates/`.
-
 The optional real-battle renderer is a separate `Integrated Web` export using the `live_battle` feature. The site remains authoritative for ownership, stats, RNG, actions and reward settlement; the renderer accepts presentation snapshots only. Export then run `node --import tsx tools/godot/package_web.mts` to materialize the content-addressed `public/battle-2d` package. The Next production config verifies its hashes even when npm lifecycle scripts are bypassed. Do not publish a standalone synthetic scene as a real encounter. See the approved2026-11-03live-progression design/plan and release evidence for first supported pairs and remaining physical-device checks.

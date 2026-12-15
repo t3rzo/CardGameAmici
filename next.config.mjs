@@ -5,7 +5,9 @@ import { checkWeb } from './tools/godot/package_core.mjs';
 /** Verify the renderer even when Next is invoked without npm lifecycle scripts. */
 export default async function nextConfig(phase) {
   if (phase === PHASE_PRODUCTION_BUILD) {
-    await checkWeb(fileURLToPath(new URL('./public/battle-2d/',import.meta.url)));
+    await checkWeb(fileURLToPath(new URL('./public/battle-2d/',import.meta.url)), {
+      cdnUrl: process.env.NEXT_PUBLIC_BATTLE_2D_CDN_URL,
+    });
   }
   return {
     reactStrictMode: true,

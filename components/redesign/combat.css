@@ -775,3 +775,229 @@
   .rs-autofarm-controls .rs-toggle-pill { min-height: 26px; padding: 2px 8px; font-size: 10px; }
   .rs-autofarm-stats { font-size: 11px; gap: 7px; }
 }
+
+/* Laboratorio di prova — Manichino, danni configurabili, passive e trasformazioni */
+.rs-training-lab {
+  margin-top: 20px;
+  padding: 20px 22px;
+  border-radius: 18px 18px 28px 18px;
+  border: 1px solid rgba(245, 206, 135, 0.34);
+  background: linear-gradient(155deg, rgba(20, 26, 54, 0.94), rgba(11, 16, 34, 0.96));
+  box-shadow: 0 18px 46px rgba(0, 0, 0, 0.35), inset 0 1px rgba(255, 255, 255, 0.06);
+  display: grid;
+  gap: 18px;
+}
+.rs-training-lab-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid rgba(171, 180, 210, 0.16);
+}
+.rs-training-lab-eyebrow {
+  display: block;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: var(--rs-gold);
+  margin-bottom: 4px;
+}
+.rs-training-lab-head h2 {
+  margin: 0;
+  font: 600 clamp(17px, 1.9vw, 22px)/1.25 var(--rs-display);
+  color: var(--rs-ivory);
+}
+.rs-training-lab-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.rs-training-chip {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: rgba(171, 180, 210, 0.1);
+  border: 1px solid rgba(171, 180, 210, 0.22);
+  color: var(--rs-silver);
+}
+.rs-training-chip.is-gold {
+  color: var(--rs-gold);
+  border-color: rgba(245, 206, 135, 0.42);
+  background: rgba(245, 206, 135, 0.1);
+}
+.rs .rs-training-reset {
+  min-height: 36px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(245, 206, 135, 0.55);
+  background: rgba(245, 206, 135, 0.14);
+  color: var(--rs-gold);
+  font-size: 12px;
+  font-weight: 600;
+  transition: transform 0.14s ease, background 0.14s ease;
+}
+.rs .rs-training-reset:hover {
+  background: rgba(245, 206, 135, 0.24);
+  transform: translateY(-1px);
+}
+.rs-training-lab-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.rs-training-group {
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: rgba(8, 12, 28, 0.62);
+  border: 1px solid rgba(171, 180, 210, 0.15);
+  display: grid;
+  gap: 10px;
+  align-content: start;
+}
+.rs-training-group-title {
+  display: grid;
+  gap: 2px;
+}
+.rs-training-group-title strong {
+  font-size: 14px;
+  color: var(--rs-ivory);
+}
+.rs-training-group-title span {
+  font-size: 12px;
+  color: var(--rs-silver);
+}
+.rs-training-sublabel {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--rs-silver);
+  margin-top: 2px;
+}
+.rs-training-row,
+.rs-training-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.rs .rs-training-btn,
+.rs .rs-training-pill {
+  min-height: 36px;
+  padding: 6px 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(171, 180, 210, 0.28);
+  background: rgba(23, 30, 62, 0.85);
+  color: var(--rs-ivory);
+  font-size: 12px;
+  font-weight: 500;
+  transition: transform 0.14s ease, border-color 0.14s ease, background 0.14s ease;
+}
+.rs .rs-training-btn:hover:enabled,
+.rs .rs-training-pill:hover:enabled {
+  border-color: var(--rs-gold);
+  transform: translateY(-1px);
+}
+.rs .rs-training-btn:active:enabled,
+.rs .rs-training-pill:active:enabled {
+  transform: scale(0.97);
+}
+.rs .rs-training-btn:disabled,
+.rs .rs-training-pill:disabled {
+  opacity: 0.48;
+  cursor: not-allowed;
+}
+.rs .rs-training-btn[aria-pressed="true"],
+.rs .rs-training-pill[aria-pressed="true"] {
+  border-color: var(--rs-gold);
+  background: linear-gradient(120deg, rgba(245, 206, 135, 0.28), rgba(172, 149, 255, 0.22));
+  color: #fff6df;
+  font-weight: 600;
+  box-shadow: 0 0 0 1px rgba(245, 206, 135, 0.25);
+}
+.rs .rs-training-btn.is-accent,
+.rs .rs-training-pill.is-gold {
+  border-color: rgba(245, 206, 135, 0.55);
+  background: linear-gradient(120deg, rgba(255, 224, 152, 0.2), rgba(226, 174, 88, 0.16));
+  color: #ffe9b8;
+  font-weight: 600;
+}
+.rs .rs-training-pill.is-danger {
+  border-color: rgba(241, 123, 116, 0.45);
+  color: #fecaca;
+}
+.rs .rs-training-pill.is-danger[aria-pressed="true"] {
+  border-color: #f87171;
+  background: rgba(185, 28, 28, 0.42);
+  color: #fff;
+}
+.rs-training-safety-row {
+  margin-top: 2px;
+}
+.rs-training-char-actions {
+  display: grid;
+  gap: 12px;
+  padding-top: 4px;
+}
+.rs-training-action-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 10px;
+}
+.rs .rs-training-action-card {
+  display: grid;
+  gap: 4px;
+  text-align: left;
+  padding: 12px 14px;
+  border-radius: 12px 12px 18px 12px;
+  border: 1px solid rgba(172, 149, 255, 0.34);
+  background: rgba(21, 27, 56, 0.88);
+  transition: transform 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+}
+.rs .rs-training-action-card strong {
+  font-size: 13px;
+  color: var(--rs-ivory);
+}
+.rs .rs-training-action-card span {
+  font-size: 11px;
+  line-height: 1.45;
+  color: var(--rs-silver);
+}
+.rs .rs-training-action-card.tone-transform {
+  border-color: rgba(245, 206, 135, 0.5);
+  background: linear-gradient(135deg, rgba(46, 35, 62, 0.92), rgba(20, 24, 48, 0.92));
+}
+.rs .rs-training-action-card.tone-transform strong {
+  color: var(--rs-gold);
+}
+.rs .rs-training-action-card.tone-form {
+  border-color: rgba(125, 211, 252, 0.42);
+}
+.rs .rs-training-action-card.tone-danger {
+  border-color: rgba(248, 113, 113, 0.48);
+}
+.rs .rs-training-action-card.tone-danger strong {
+  color: #fca5a5;
+}
+.rs .rs-training-action-card:hover:enabled {
+  transform: translateY(-2px);
+  border-color: var(--rs-gold);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35);
+}
+.rs .rs-training-action-card:active:enabled {
+  transform: scale(0.98);
+}
+.rs .rs-training-action-card:disabled {
+  opacity: 0.48;
+  cursor: not-allowed;
+}
+@media (max-width: 860px) {
+  .rs-training-lab-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 580px) {
+  .rs-training-lab { padding: 14px; gap: 14px; }
+  .rs-training-action-cards { grid-template-columns: 1fr; }
+}

@@ -31,6 +31,7 @@ export function recordGodotOutcome(current:LiveBattleInput['outcome'],settled:bo
 
 export const GODOT_CHARACTER_FIGHTERS = ['Ugo e Cesarini', 'Michele Castaldo', 'Antonio Marino', 'Michele e Bruno', 'Marco Manna'] as const;
 export const GODOT_ENEMY_FIGHTERS = ['Matteo Iazzetta', 'Mario Postongino'] as const;
+export const GODOT_TRAINING_DUMMY = 'Avversario di prova';
 export const GODOT_PVE_ZONES = ['foresta', 'città'] as const;
 export const GODOT_ARENA_ZONES = ['foresta', 'città', 'torre', 'lungomare', 'trono', 'prova'] as const;
 
@@ -44,6 +45,7 @@ export function hasGodotEnemySprites(enemyName:string):boolean {
 
 export function supportsGodotBattle(cardName:string,enemyName:string,zoneId:string) {
   if (!hasGodotCharacterSprites(cardName)) return false;
+  if (enemyName === GODOT_TRAINING_DUMMY) return zoneId === 'prova';
   if (hasGodotEnemySprites(enemyName)) return (GODOT_PVE_ZONES as readonly string[]).includes(zoneId);
   if (hasGodotCharacterSprites(enemyName)) return (GODOT_ARENA_ZONES as readonly string[]).includes(zoneId);
   return false;

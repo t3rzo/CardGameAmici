@@ -26,3 +26,7 @@ static func apply_to(metadata: Dictionary) -> void:
 		profile.animations.skill.fps = 10
 		profile.idle_cycle = ["idle","skill"]
 		metadata.fighters[member] = profile
+	if FileAccess.file_exists("res://assets/illustrated-cast/dummy.json"):
+		var dummy: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/illustrated-cast/dummy.json"))
+		if dummy.get("fighters") is Dictionary and dummy.fighters.has("dummy"):
+			metadata.fighters["dummy"] = dummy.fighters["dummy"].duplicate(true)

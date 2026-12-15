@@ -83,3 +83,33 @@ test('Next production phase itself rejects missing PCK even when npm lifecycle i
     await assert.rejects(async()=>load('phase-production-build'));
   }finally{await rm(root,{recursive:true,force:true});}
 });
+
+test('checkWeb verifies offloaded .wasm and .pck files on CDN via HEAD when excluded locally',async()=>{
+  const root=await mkdtemp(join(tmpdir(),'godot-cdn-'));
+  try{
+    const {mkdir}=await import('node:fs/promises');
+    const source=join(root,'source'),destination=join(root,'public');
+    await mkdir(join(source,'packs'),{recursive:true});
+    for(const file of ['index.html','index.js','index.wasm','index.pck'])await writeFile(join(source,file),file);
+    await writeFile(join(source,'packs','marco.pck'),'marco-pack-bytes');
+    const manifest=await packageWeb(source,destination);
+    // Simulate .vercelignore removing heavy binaries before Vercel build.
+    await rm(join(destination,manifest.id,'index.wasm'));
+    await rm(join(destination,manifest.id,'index.pck'));
+    await rm(join(destination,manifest.id,'packs','marco.pck'));
+    await assert.rejects(()=>checkWeb(destination),/NEXT_PUBLIC_BATTLE_2D_CDN_URL/);
+    const checked:string[]=[];
+    const okFetch=(async(url:string)=>{
+      checked.push(url);
+      const rel=url.split(`/battle-2d/${manifest.id}/`)[1];
+      const info=manifest.files[rel];
+      return new Response(null,{status:200,headers:{'content-length':String(info.bytes)}});
+    }) as typeof fetch;
+    await checkWeb(destination,{cdnUrl:'https://pub-123.r2.dev/',fetchImpl:okFetch});
+    assert.equal(checked.length,3);
+    const badSizeFetch=(async()=>new Response(null,{status:200,headers:{'content-length':'999999'}})) as typeof fetch;
+    await assert.rejects(()=>checkWeb(destination,{cdnUrl:'https://pub-123.r2.dev',fetchImpl:badSizeFetch}),/size mismatch/i);
+    const missingFetch=(async()=>new Response(null,{status:404})) as typeof fetch;
+    await assert.rejects(()=>checkWeb(destination,{cdnUrl:'https://pub-123.r2.dev',fetchImpl:missingFetch}),/missing/i);
+  }finally{await rm(root,{recursive:true,force:true});}
+});

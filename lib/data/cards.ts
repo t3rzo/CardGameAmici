@@ -19,7 +19,7 @@ const BASE_CARDS: CardSeed[] = [
   {
     name: 'Antonio e Stepan',
     desc: "Uniti da origini ucraine e rumene, Antonio e Stepan fondono forza e astuzia in un'alleanza indissolubile. Il loro legame è sigillato da una frase diventata leggenda — \"Ita fasc comporta bini\" — eco dell'amico Matteo Iazzetta. Insieme avanzano come un solo corpo per opporsi all'ascesa di Mario Postongino, trasformando la diversità in potere assoluto.",
-    extraGif: '/gif/matteo.gif',
+    extraGif: '/gif/matteo.mp4',
     rarity: 'mitico',
   },
   { name: 'Marco e Antonio', desc: 'Un duo che ricorda Rocky e Apollo Creed!', rarity: 'leggendario' },
@@ -34,7 +34,7 @@ const BASE_CARDS: CardSeed[] = [
   {
     name: 'Michele e Stepan',
     desc: "Eredi della stirpe dei Cantini, custodi di una dimora a 11 m e 55 dove la realtà si piega. Con la loro Pasta e Piselli hanno il potere di abbattere le mura dell anima.",
-    extraGif: '/gif/casa11m55.gif',
+    extraGif: '/gif/casa11m55.mp4',
     rarity: 'mitico',
   },
   { name: 'Michele e Ugo', desc: 'Un duo che ancora litiga su brawlhalla!', rarity: 'raro' },
@@ -47,13 +47,13 @@ const BASE_CARDS: CardSeed[] = [
   {
     name: 'Umberto Cesarini',
     desc: 'Un Dio del Conflitto generato da un soffio celeste, egli è il Tekken GOD...',
-    extraGif: '/gif/eldenring.gif',
+    extraGif: '/gif/eldenring.mp4',
     rarity: 'mitico',
   },
   {
     name: 'Bruno Silvati',
     desc: "Immobile come un antico custode, il Pinguino osserva il mondo con calma eterna. Si dice che gli sia morto il cazzo: non per debolezza, ma per scelta, avendo eletto l'indifferenza a via suprema. Un po' impallato solo in apparenza: in realtà è già avanti. Non corre, non attacca. Aspetta. E vince.",
-    extraGif: '/gif/bruno.gif',
+    extraGif: '/gif/bruno.mp4',
     rarity: 'mitico',
   },
   {

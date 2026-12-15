@@ -7,7 +7,7 @@ const MICHELE_BRUNO_MANIFEST := "res://assets/illustrated-cast/michele-bruno.jso
 const ANTONIO_MANIFEST := "res://assets/illustrated-cast/antonio.json"
 const MARCO_MANIFEST := "res://assets/illustrated-cast/marco.json"
 const PLAYABLE_FIGHTERS := ["Ugo e Cesarini","Michele Castaldo","Antonio Marino","Michele e Bruno","Marco Manna"]
-const PVE_ENEMIES := ["Matteo Iazzetta","Mario Postongino"]
+const PVE_ENEMIES := ["Matteo Iazzetta","Mario Postongino","Avversario di prova"]
 ## Heavy player fighters stream on demand from packs/<id>.pck. Mario, Matteo, maps, fonts and scripts stay in index.pck.
 const FIGHTER_PACKS := {
 	"michele_base": {"id": "michele", "probe": "res://assets/battle/michele-original/base-idle.png"},
@@ -181,6 +181,7 @@ func _fighter_key_for(fighter_name: String, form: String = "base") -> String:
 		"Michele e Bruno": return "duo_michele"
 		"Mario Postongino": return "mario"
 		"Matteo Iazzetta": return "matteo"
+		"Avversario di prova": return "dummy"
 		_: return ""
 
 func _has_fighter_assets(fighter_name: String, fighter_key: String) -> bool:
@@ -220,7 +221,7 @@ func _request_fighter_pack(pack_id: String, packet: Dictionary) -> void:
 		_pack_http.download_chunk_size = 4194304
 		_pack_http.request_completed.connect(_on_pack_loaded)
 		add_child(_pack_http)
-	var url := str(JavaScriptBridge.eval("new URL('packs/' + " + JSON.stringify(pack_id) + " + '.pck', location.href).href"))
+	var url := str(JavaScriptBridge.eval("new URL('packs/' + " + JSON.stringify(pack_id) + " + '.pck', window.__BATTLE_2D_ASSET_BASE__ || location.href).href"))
 	if _pack_http.request(url) != OK:
 		_loading_pack = ""
 		_notify_pack_error()

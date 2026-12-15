@@ -1,6 +1,7 @@
 'use client';
 import { useEffect,useRef,useState } from 'react';
 import runtime from '../public/battle-2d/manifest.json';
+import { buildBattle2dIframeSrc } from '../lib/battle2d-cdn';
 import { GodotViewLifecycle,isGodotReply,type GodotPacket,type LiveBattleSnapshot } from '../lib/godot-battle';
 import './redesign/godot-battle.css';
 
@@ -91,7 +92,7 @@ export default function GodotBattleView(props:Props){
     </div>
     {(mode==='loading'||mode==='ready')&&<div className="rs-live-frame" aria-busy={mode==='loading'}>
       {mode==='loading'&&<p role="status">Preparazione dell’arena… Il primo caricamento può richiedere qualche istante.</p>}
-      <iframe ref={frame} title="Arena 2D del combattimento reale" src={`${runtime.entry}#${encodeURIComponent(token)}`} style={{visibility:mode==='ready'?'visible':'hidden'}} tabIndex={-1} onError={()=>{
+      <iframe ref={frame} title="Arena 2D del combattimento reale" src={buildBattle2dIframeSrc(runtime.entry,token)} style={{visibility:mode==='ready'?'visible':'hidden'}} tabIndex={-1} onError={()=>{
         if(life.current.reply('error',life.current.attempt)){setMode('error');props.onActiveChange(false);props.onPauseChange('godot-loading',false);}
       }} />
     </div>}

@@ -268,6 +268,45 @@ func run(tree: SceneTree) -> Array[String]:
 		if pvp.accept_packet(pvp_packet):
 			failures.append("Characters without Godot sprites must be rejected cleanly")
 	pvp.queue_free()
+	var dummy_scene = script.new()
+	tree.root.add_child(dummy_scene)
+	await tree.process_frame
+	dummy_scene.session = "training-dummy"
+	var dummy_snapshot := {
+		"player":{"name":"Marco Manna","hp":240,"maxHp":240,"attack":60,"defense":24,"speed":40},
+		"enemy":{"name":"Avversario di prova","hp":100000,"maxHp":100000,"attack":80,"defense":30,"speed":40},
+		"scene":{"zoneId":"prova","isBoss":false},
+		"playerForm":"base","phase":"normal","turn":1,"luck":0,"skill":{"name":"","cooldown":0},
+		"nowMs":0,"paused":false,"outcome":"",
+		"cues":[]
+	}
+	var dummy_packet := {"protocol":1,"type":"snapshot","session":"training-dummy","revision":1,"snapshot":dummy_snapshot}
+	if not dummy_scene.accept_packet(dummy_packet):
+		failures.append("Training dummy must be accepted in prova zone")
+	else:
+		if dummy_scene._enemy_key != "dummy":
+			failures.append("Training dummy must resolve to dummy fighter key")
+		if not dummy_scene.fighters.enemy.sprite.texture.atlas.resource_path.ends_with("dummy-idle.png"):
+			failures.append("Training dummy must render dummy-idle.png on idle")
+		dummy_packet.revision = 2
+		dummy_snapshot.nowMs = 200
+		dummy_snapshot.cues = [{"id":10,"kind":"impact","side":"enemy","at":0,"duration":600}]
+		if not dummy_scene.accept_packet(dummy_packet) or not dummy_scene.fighters.enemy.sprite.texture.atlas.resource_path.ends_with("dummy-hit.png"):
+			failures.append("Training dummy must play dummy-hit.png on impact")
+		dummy_packet.revision = 3
+		dummy_snapshot.nowMs = 880
+		dummy_snapshot.cues = [{"id":11,"kind":"attack","side":"enemy","at":0,"duration":1600}]
+		if not dummy_scene.accept_packet(dummy_packet) or not dummy_scene.fighters.enemy.sprite.texture.atlas.resource_path.ends_with("dummy-attack.png"):
+			failures.append("Training dummy must play dummy-attack.png when attacking")
+		if dummy_scene.fighters.enemy.position.x >= dummy_scene._homes.enemy.x:
+			failures.append("Training dummy attack must lunge toward player")
+		dummy_packet.revision = 4
+		dummy_snapshot.nowMs = 2200
+		dummy_snapshot.outcome = "victory"
+		dummy_snapshot.cues = []
+		if not dummy_scene.accept_packet(dummy_packet) or dummy_scene.fighters.enemy._kind != "defeat":
+			failures.append("Training dummy must play defeat animation on victory")
+	dummy_scene.queue_free()
 	scene.queue_free()
 	await tree.process_frame
 	return failures

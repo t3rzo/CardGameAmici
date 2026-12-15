@@ -38,5 +38,5 @@ export const ENEMY_ZONE_STATS: Readonly<Record<string, Readonly<Record<string, S
 export const TRAINING_ENEMY: Enemy = {
   nome: 'Avversario di prova', lvl: 1,
   stats: { attack: 80, health: 100000, defense: 30, speed: 40 },
-  xpDrop: 0, ffMin: 0, ffMax: 0, img: '',
+  xpDrop: 0, ffMin: 0, ffMax: 0, img: 'training-dummy.png',
 };

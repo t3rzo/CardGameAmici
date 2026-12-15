@@ -297,7 +297,7 @@ export default function CardDetail({ card, onCyber }: { card: Card; onCyber: () 
             <p className="rs-prestige-max" role="status">★ Prestigio massimo raggiunto ({MAX_PRESTIGE_RANK}/{MAX_PRESTIGE_RANK}).</p>
           )}
         </section>
-        {card.extraGif && <details className="rs-detail-scene"><summary>Il suo mondo</summary><SafeImg src={card.extraGif} loading="lazy" alt={`Scena di ${card.name}`} /><p className="rs-detail-motion-note">La scena animata è nascosta perché hai attivato la riduzione del movimento.</p></details>}
+        {card.extraGif && <details className="rs-detail-scene"><summary>Il suo mondo</summary>{card.extraGif.endsWith('.mp4') ? <video src={card.extraGif} autoPlay loop muted playsInline preload="metadata" aria-label={`Scena di ${card.name}`} /> : <SafeImg src={card.extraGif} loading="lazy" alt={`Scena di ${card.name}`} />}<p className="rs-detail-motion-note">La scena animata è nascosta perché hai attivato la riduzione del movimento.</p></details>}
       </div>
 
       <CharacterPassivesPanel name={card.name} id="rs-card-passives" />

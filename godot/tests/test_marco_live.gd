@@ -24,14 +24,29 @@ func run(tree: SceneTree) -> Array[String]:
 	if scene._player_key != "marco_pasta" or not marco.sprite.texture.atlas.resource_path.ends_with("/marco-pasta-idle.png"):
 		failures.append("Phase 1 must start in marco_pasta idle with marco-pasta-idle.png")
 
-	# Phase 1 attack: dash-in -> pasta_attack -> hitstop on final frame -> return idle
+	# Phase 1 attack: burst dash-in (lean + lift + shadow separation + windup pose + trails) -> pasta_attack -> return backstep glide
+	packet.revision += 1
+	state.nowMs = 420
+	state.cues = [{"id":1,"kind":"attack","side":"player","at":100,"duration":1600}]
+	if not scene.accept_packet(packet) or marco.position.x <= scene._homes.player.x + 10.0 or marco.position.y >= scene._homes.player.y - 1.0:
+		failures.append("Phase 1 dash-in must burst forward with low glide lift off the floor")
+	if marco.sprite.skew <= 0.05 or marco._shadow_drop <= 0.5 or not marco.sprite.texture.atlas.resource_path.ends_with("/marco-pasta-attack.png"):
+		failures.append("Phase 1 dash-in must lean forward, keep shadow grounded, and hold combat windup pose")
+	if not scene._motion_fx._ghosts[0].visible or scene._motion_fx._ghosts[0].position.x <= scene._homes.player.x:
+		failures.append("Phase 1 dash-in must trail visible afterimages behind Marco's live moving position")
+
 	packet.revision += 1
 	state.nowMs = 980
-	state.cues = [{"id":1,"kind":"attack","side":"player","at":100,"duration":1600}]
 	if not scene.accept_packet(packet) or marco._kind != "attack" or not marco.sprite.texture.atlas.resource_path.ends_with("/marco-pasta-attack.png"):
-		failures.append("Phase 1 attack must sample marco-pasta-attack.png")
-	if marco.position == scene._homes.player:
-		failures.append("Phase 1 attack must dash toward the enemy via Tween interpolation")
+		failures.append("Phase 1 attack must sample marco-pasta-attack.png at strike range")
+	if marco.position == scene._homes.player or absf(marco.sprite.skew) > 0.01:
+		failures.append("Phase 1 attack must plant upright at strike range")
+
+	# Return backstep glide (t ~ 0.84 -> nowMs = 1444)
+	packet.revision += 1
+	state.nowMs = 1444
+	if not scene.accept_packet(packet) or marco.position.y >= scene._homes.player.y - 1.0 or marco.sprite.skew >= -0.04:
+		failures.append("Phase 1 return must perform an airborne backstep glide with backward lean")
 
 	# Phase 1 hit: keeps pot + spoon intact via marco-pasta-hit.png
 	packet.revision += 1

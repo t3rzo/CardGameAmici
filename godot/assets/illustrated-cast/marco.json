@@ -13,7 +13,7 @@
         34
       ],
       "locomotion": {
-        "mode": "burst",
+        "mode": "dash",
         "color": "c9a86a"
       },
       "texture": "res://assets/illustrated-cast/marco/marco-pasta-idle.png",
@@ -322,6 +322,7 @@
           "hframes": 6,
           "vframes": 4,
           "contact_frame": 12,
+          "dash_frame": 6,
           "hitstop_hold_ms": 120,
           "hand": [
             72.0,
@@ -1824,7 +1825,7 @@
         34
       ],
       "locomotion": {
-        "mode": "burst",
+        "mode": "dash",
         "color": "e66c3e"
       },
       "texture": "res://assets/illustrated-cast/marco/marco-rage-idle.png",
@@ -2133,6 +2134,7 @@
           "hframes": 6,
           "vframes": 4,
           "contact_frame": 11,
+          "dash_frame": 5,
           "hand": [
             58.5,
             -86.0

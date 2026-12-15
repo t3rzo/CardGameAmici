@@ -18,6 +18,7 @@ var _shadow_drop := 0.0
 var _layout_bounds := Vector2(-64,64)
 var _locomotion: Dictionary = {}
 var _idle_cycle: Array = []
+var _base_sprite_scale := 1.0
 @onready var sprite: Sprite2D = $Sprite
 
 func configure(info: Dictionary) -> void:
@@ -28,7 +29,9 @@ func configure(info: Dictionary) -> void:
 	_idle_cycle = info.get("idle_cycle",[]).duplicate()
 	var bounds: Array = info.get("layout_bounds",[-64.0,64.0])
 	_layout_bounds = Vector2(bounds[0],bounds[1])
-	sprite.scale = Vector2.ONE * float(info.get("texture_scale",1.0))
+	_base_sprite_scale = float(info.get("texture_scale",1.0))
+	sprite.scale = Vector2.ONE * _base_sprite_scale
+	sprite.skew = 0.0
 	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR if info.get("smooth",false) else CanvasItem.TEXTURE_FILTER_NEAREST
 	sprite.material = null
 	if info.get("powered_material",false):
@@ -106,6 +109,32 @@ func strike_origin() -> Vector2:
 	var actor := active_actor()
 	var point: Array = actor._animations.get("attack",{}).get("hand",[70.0,-86.0])
 	return actor.sprite.global_position+Vector2(point[0],point[1])*scale
+
+func uses_dash_glide() -> bool:
+	var mode: String = _locomotion.get("mode", "burst")
+	return mode == "dash" or (mode == "burst" and not _animations.has("advance"))
+
+func set_dash_pose(skew_rad: float = 0.0, stretch: Vector2 = Vector2.ONE) -> void:
+	sprite.skew = skew_rad
+	sprite.scale = Vector2(_base_sprite_scale * stretch.x, _base_sprite_scale * stretch.y)
+	if companion != null:
+		companion.set_dash_pose(0.0, Vector2.ONE)
+
+func sample_dash_frame(returning: bool) -> void:
+	if not returning and _animations.has("attack"):
+		var anim: Dictionary = _animations.attack
+		var fallback: int = mini(6, maxi(1, int(anim.get("contact_frame", 10)) - 4))
+		var idx: int = clampi(int(anim.get("dash_frame", fallback)), 0, anim.frames.size() - 1)
+		_host_sampled = true
+		_kind = "attack"
+		_finished = false
+		_render(idx)
+		return
+	if _animations.has("idle"):
+		_host_sampled = true
+		_kind = "idle"
+		_finished = false
+		_render(0)
 
 # Distance drives footfalls, so slowing the approach cannot make the feet skate.
 func sample_locomotion(distance: float, total_distance: float, returning: bool) -> void:

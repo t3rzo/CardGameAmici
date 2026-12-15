@@ -546,6 +546,7 @@ func _draw_cues() -> void:
 	_pot_projectile.hide()
 	for side in fighters:
 		fighters[side].sprite.modulate = Color.WHITE
+		fighters[side].set_dash_pose()
 	for side in _pose_cues.keys():
 		var pose: Dictionary = _pose_cues[side]
 		var elapsed := _now-float(pose.at)
@@ -562,13 +563,18 @@ func _draw_cues() -> void:
 		var side_ranged: bool = (side=="player" and _player_key=="michele_ss3") or (side=="enemy" and _enemy_key=="michele_ss3")
 		if pose.kind == "attack" and not pose.has("passive") and not side_ranged:
 			var t := elapsed/maxf(1,float(pose.duration))
-			var actor_anims: Dictionary = fighters[side].active_actor()._animations
-			if not actor_anims.has("advance"):
-				# Dash-tween melee fighter (e.g. Marco Manna): dash in -> strike -> hitstop beat -> return idle.
-				if t < 0.40 or t >= 0.72:
-					fighters[side].sample_action("idle", elapsed, maxf(1.0, float(pose.duration)))
+			var actor_node: Node2D = fighters[side].active_actor()
+			var actor_anims: Dictionary = actor_node._animations
+			if actor_node.uses_dash_glide():
+				# Reusable anime dash-glide for fighters without advance sheets (Marco Manna + future pipeline fighters):
+				# crouch anticipation (0..0.07) -> burst dash-in (0.07..0.36) -> plant + strike (0.36..0.72) -> backstep glide (0.72..0.96).
+				if t < 0.36:
+					actor_node.sample_dash_frame(false)
 					continue
-				var progress := 0.5*clampf((t-0.40)/0.15,0,1) if t<0.55 else 0.5+0.499*clampf((t-0.55)/0.08,0,1) if t<0.63 else 0.999
+				if t >= 0.72:
+					actor_node.sample_dash_frame(true)
+					continue
+				var progress := 0.5*clampf((t-0.36)/0.19,0,1) if t<0.55 else 0.5+0.499*clampf((t-0.55)/0.08,0,1) if t<0.63 else 0.999
 				elapsed = progress*float(pose.duration)
 			else:
 				# Run into a planted wind-up, strike, contact hold, then recover.
@@ -611,27 +617,76 @@ func _draw_cues() -> void:
 				_show_kamehameha(t)
 			elif not attack_ranged:
 				var actor: Node2D = fighters[side].active_actor()
-				var returning := t >= 0.70
-				var phase := recovery if returning else approach
-				var travel := smoothstep(0.0,1.0,phase)
-				var pose_progress := travel
-				if actor._locomotion.get("mode") == "mechanical":
-					# Two eased footfalls with a stop between them. The atlas still plays through the stop.
-					travel = 0.5*(smoothstep(0.12,0.42,phase)+smoothstep(0.55,0.90,phase))
-					pose_progress = phase
-				var amount := 1.0-travel if returning else travel
+				var reduced: bool = snapshot.get("reducedEffects", false)
 				var reach: float = fighters[side].strike_reach()*absf(fighters[side].scale.x)
 				var padding: float = actor._animations.get("attack",{}).get("target_padding",0.0)*absf(fighters[target].scale.x)
 				var offset := (reach+padding)*(-1.0 if target=="enemy" else 1.0)
 				var end: Vector2 = _homes[target]+fighters[target].contact_offset()+Vector2(offset,0)-fighters[side].contact_offset()
-				fighters[side].position = _homes[side].lerp(end,amount)
-				fighters[side].apply_travel(_homes[side],amount)
-				if (t>0.08 and t<0.4) or (t>0.70 and t<0.98):
-					var total: float = _homes[side].distance_to(end)/absf(fighters[side].scale.x)
-					fighters[side].sample_locomotion((1.0+pose_progress if returning else pose_progress)*total,total,returning)
-					if actor._locomotion.get("mode","burst") == "burst":
-						var direction := signf(end.x-_homes[side].x)*(-1.0 if t>0.70 else 1.0)
-						_motion_fx.present(actor,direction,recovery if t>0.70 else approach,snapshot.get("reducedEffects",false))
+				if actor.uses_dash_glide():
+					var lift := 0.0
+					var amount := 0.0
+					var unit_scale := absf(fighters[side].scale.y)
+					var fx_dir := 0.0
+					var fx_prog := -1.0
+					if t < 0.07:
+						# Brief anticipation crouch before launching forward.
+						var coil := sin(clampf(t / 0.07, 0.0, 1.0) * PI * 0.5)
+						if not reduced:
+							actor.set_dash_pose(0.08 * coil, Vector2(1.0 + 0.06 * coil, 1.0 - 0.09 * coil))
+					elif t < 0.36:
+						# Snappy cubic ease-out burst dash-in with forward lean, speed stretch, low glide arc and trails.
+						var p := clampf((t - 0.07) / 0.29, 0.0, 1.0)
+						amount = 1.0 - pow(1.0 - p, 3.0)
+						var vel := pow(1.0 - p, 1.2) * sin(clampf(p * 3.2, 0.0, 1.0) * PI * 0.5)
+						lift = sin(p * PI) * 14.0 * unit_scale
+						if not reduced:
+							actor.set_dash_pose(0.22 * vel, Vector2(1.0 + 0.11 * vel, 1.0 - 0.07 * vel))
+						fx_dir = signf(end.x - _homes[side].x)
+						fx_prog = p
+					elif t < 0.72:
+						# Planted at strike range with quick brake settle into full strike + hitstop.
+						amount = 1.0
+						if t < 0.41 and not reduced:
+							var settle := sin(clampf((t - 0.36) / 0.05, 0.0, 1.0) * PI)
+							actor.set_dash_pose(0.05 * settle, Vector2(1.0 + 0.05 * settle, 1.0 - 0.06 * settle))
+					elif t < 0.96:
+						# Crisp airborne backstep glide returning home.
+						var p := clampf((t - 0.72) / 0.24, 0.0, 1.0)
+						amount = 1.0 - (1.0 - pow(1.0 - p, 2.2))
+						var arc := sin(p * PI)
+						lift = arc * 20.0 * unit_scale
+						if not reduced:
+							actor.set_dash_pose(-0.14 * arc, Vector2(1.0 - 0.04 * arc, 1.0 + 0.05 * arc))
+						fx_dir = -signf(end.x - _homes[side].x)
+						fx_prog = p
+					else:
+						# Landing settle back at home.
+						amount = 0.0
+						if not reduced:
+							var land := sin(clampf((t - 0.96) / 0.04, 0.0, 1.0) * PI)
+							actor.set_dash_pose(0.0, Vector2(1.0 + 0.05 * land, 1.0 - 0.06 * land))
+					fighters[side].position = _homes[side].lerp(end, amount) - Vector2(0.0, lift)
+					fighters[side].apply_travel(_homes[side], amount)
+					if fx_prog >= 0.0:
+						_motion_fx.present(actor, fx_dir, fx_prog, reduced, true)
+				else:
+					var returning := t >= 0.70
+					var phase := recovery if returning else approach
+					var travel := smoothstep(0.0,1.0,phase)
+					var pose_progress := travel
+					if actor._locomotion.get("mode") == "mechanical":
+						# Two eased footfalls with a stop between them. The atlas still plays through the stop.
+						travel = 0.5*(smoothstep(0.12,0.42,phase)+smoothstep(0.55,0.90,phase))
+						pose_progress = phase
+					var amount := 1.0-travel if returning else travel
+					fighters[side].position = _homes[side].lerp(end,amount)
+					fighters[side].apply_travel(_homes[side],amount)
+					if (t>0.08 and t<0.4) or (t>0.70 and t<0.98):
+						var total: float = _homes[side].distance_to(end)/absf(fighters[side].scale.x)
+						fighters[side].sample_locomotion((1.0+pose_progress if returning else pose_progress)*total,total,returning)
+						if actor._locomotion.get("mode","burst") == "burst" and actor._animations.has("advance"):
+							var direction := signf(end.x-_homes[side].x)*(-1.0 if t>0.70 else 1.0)
+							_motion_fx.present(actor,direction,recovery if t>0.70 else approach,reduced)
 				var is_ugo_attack: bool = (side == "player" and _player_key == "ugo") or (side == "enemy" and _enemy_key == "ugo")
 				if is_ugo_attack and t >= 0.55 and t < 0.70:
 					_duo_fx.present({"kind":"impact","origin":_duo_fx.to_local(fighters[side].strike_origin()),"member":fighters[side]._active_member,"strength":1.0-(t-0.55)/0.15,"size":clampf(absf(fighters[side].scale.x),0.6,1.4),"reduced":snapshot.get("reducedEffects",false)})

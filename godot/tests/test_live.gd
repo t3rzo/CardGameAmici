@@ -188,9 +188,12 @@ func run(tree: SceneTree) -> Array[String]:
 			if not mario.fighters.enemy.sprite.texture.atlas.resource_path.ends_with("mario-attack.png"): failures.append("Mario must use his own illustrated attack atlas")
 			if mario.fighters.enemy._kind != "attack" or mario.fighters.enemy.sprite.texture.region == Rect2(0,0,320,320): failures.append("Mario must visibly wind up after locomotion and before contact")
 			if mario_meta.animations.idle.fps != 10 or mario_meta.animations.defeat.fps != 16: failures.append("Mario idle and defeat must use the requested moderate slowdown")
+		mario._now = 340
+		mario._draw_cues()
+		if mario.fighters.enemy._kind != "attack": failures.append("Mario strike must remain visible through the strike window")
 		mario._now = 499
 		mario._draw_cues()
-		if mario.fighters.enemy._kind != "attack": failures.append("Mario attack must remain visible until500ms")
+		if mario.fighters.enemy._kind != "advance": failures.append("Mario return settle must hold advance guard until 500ms without flashing attack")
 		mario._now = 500
 		mario._draw_cues()
 		if mario.fighters.enemy._kind != "idle" or mario.fighters.enemy.position != mario._homes.enemy: failures.append("Mario must recover to home and idle at500ms")

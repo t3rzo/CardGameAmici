@@ -577,6 +577,11 @@ func _draw_cues() -> void:
 				var progress := 0.5*clampf((t-0.36)/0.19,0,1) if t<0.55 else 0.5+0.499*clampf((t-0.55)/0.08,0,1) if t<0.63 else 0.999
 				elapsed = progress*float(pose.duration)
 			else:
+				# Hold standing guard outside the planted strike window so boundary frames
+				# (0..0.08, 0.70, 0.98..1.00) never flash a stray attack frame for any fighter.
+				if t < 0.40 or t >= 0.70:
+					actor_node.sample_idle_guard()
+					continue
 				# Run into a planted wind-up, strike, contact hold, then recover.
 				var progress := 0.5*clampf((t-0.4)/0.15,0,1) if t<0.55 else 0.5 if t<0.585 else 0.5+0.499*clampf((t-0.585)/0.115,0,1)
 				var animation: Dictionary = actor_anims.get("attack",{})
@@ -681,12 +686,12 @@ func _draw_cues() -> void:
 					var amount := 1.0-travel if returning else travel
 					fighters[side].position = _homes[side].lerp(end,amount)
 					fighters[side].apply_travel(_homes[side],amount)
-					if (t>0.08 and t<0.4) or (t>0.70 and t<0.98):
+					if (t>0.08 and t<0.40) or (t>=0.70 and t<1.0):
 						var total: float = _homes[side].distance_to(end)/absf(fighters[side].scale.x)
 						fighters[side].sample_locomotion((1.0+pose_progress if returning else pose_progress)*total,total,returning)
-						if actor._locomotion.get("mode","burst") == "burst" and actor._animations.has("advance"):
-							var direction := signf(end.x-_homes[side].x)*(-1.0 if t>0.70 else 1.0)
-							_motion_fx.present(actor,direction,recovery if t>0.70 else approach,reduced)
+						if actor._locomotion.get("mode","burst") == "burst" and actor._animations.has("advance") and t < 0.98:
+							var direction := signf(end.x-_homes[side].x)*(-1.0 if t>=0.70 else 1.0)
+							_motion_fx.present(actor,direction,recovery if t>=0.70 else approach,reduced)
 				var is_ugo_attack: bool = (side == "player" and _player_key == "ugo") or (side == "enemy" and _enemy_key == "ugo")
 				if is_ugo_attack and t >= 0.55 and t < 0.70:
 					_duo_fx.present({"kind":"impact","origin":_duo_fx.to_local(fighters[side].strike_origin()),"member":fighters[side]._active_member,"strength":1.0-(t-0.55)/0.15,"size":clampf(absf(fighters[side].scale.x),0.6,1.4),"reduced":snapshot.get("reducedEffects",false)})

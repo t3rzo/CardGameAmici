@@ -24,10 +24,16 @@ func run(tree: SceneTree) -> Array[String]:
 	if scene._player_key != "marco_pasta" or not marco.sprite.texture.atlas.resource_path.ends_with("/marco-pasta-idle.png"):
 		failures.append("Phase 1 must start in marco_pasta idle with marco-pasta-idle.png")
 
+	# Phase 1 attack boundary: pre-approach (t=0.04) must stay in idle guard, never flash attack frame 0
+	packet.revision += 1
+	state.nowMs = 164
+	state.cues = [{"id":1,"kind":"attack","side":"player","at":100,"duration":1600}]
+	if not scene.accept_packet(packet) or marco._kind != "idle":
+		failures.append("Phase 1 pre-approach (t<0.08) must hold idle guard without flashing attack")
+
 	# Phase 1 attack: burst stride advance (marco-pasta-advance.png + motion trails) -> pasta_attack -> reversed advance return
 	packet.revision += 1
 	state.nowMs = 420
-	state.cues = [{"id":1,"kind":"attack","side":"player","at":100,"duration":1600}]
 	if not scene.accept_packet(packet) or marco.position.x <= scene._homes.player.x + 10.0:
 		failures.append("Phase 1 advance must move Marco smoothly toward the target")
 	if marco._kind != "advance" or not marco.sprite.texture.atlas.resource_path.ends_with("/marco-pasta-advance.png"):
@@ -42,11 +48,24 @@ func run(tree: SceneTree) -> Array[String]:
 	if marco.position == scene._homes.player:
 		failures.append("Phase 1 attack must hold at strike range")
 
+	# Exact return start boundary (t=0.70 -> nowMs = 1220) must enter advance immediately
+	packet.revision += 1
+	state.nowMs = 1220
+	if not scene.accept_packet(packet) or marco._kind != "advance" or not marco.sprite.texture.atlas.resource_path.ends_with("/marco-pasta-advance.png"):
+		failures.append("Phase 1 return start (t=0.70) must immediately scrub marco-pasta-advance.png")
+
 	# Return stride glide (t ~ 0.84 -> nowMs = 1444)
 	packet.revision += 1
 	state.nowMs = 1444
 	if not scene.accept_packet(packet) or marco._kind != "advance" or not marco.sprite.texture.atlas.resource_path.ends_with("/marco-pasta-advance.png"):
 		failures.append("Phase 1 return must scrub marco-pasta-advance.png in reverse")
+
+	# Post-return settle boundary (t=0.99 -> nowMs = 1684) must hold advance frame 0 guard, NEVER flash final attack frame
+	packet.revision += 1
+	state.nowMs = 1684
+	var p1_adv_f0: Array = marco._animations.advance.frames[0].region
+	if not scene.accept_packet(packet) or marco._kind != "advance" or marco.sprite.texture.region != Rect2(p1_adv_f0[0], p1_adv_f0[1], p1_adv_f0[2], p1_adv_f0[3]):
+		failures.append("Phase 1 post-return settle (t=0.98..1.00) must hold standing advance guard and never flash attack")
 
 	# Phase 1 hit: keeps pot + spoon intact via marco-pasta-hit.png
 	packet.revision += 1
@@ -106,6 +125,13 @@ func run(tree: SceneTree) -> Array[String]:
 	state.nowMs = 7544
 	if not scene.accept_packet(packet) or marco._kind != "advance" or not marco.sprite.texture.atlas.resource_path.ends_with("/marco-rage-advance.png"):
 		failures.append("Phase 2 return must exclusively scrub marco-rage-advance.png")
+
+	# Phase 2 post-return settle (t=0.99 -> nowMs = 7784) must hold standing rage advance guard, never flash rage attack
+	packet.revision += 1
+	state.nowMs = 7784
+	var p2_adv_f0: Array = marco._animations.advance.frames[0].region
+	if not scene.accept_packet(packet) or marco._kind != "advance" or marco.sprite.texture.region != Rect2(p2_adv_f0[0], p2_adv_f0[1], p2_adv_f0[2], p2_adv_f0[3]):
+		failures.append("Phase 2 post-return settle (t=0.98..1.00) must hold standing rage advance guard without flashing rage attack")
 
 	# Phase 2 hit -> marco-rage-hit.png
 	packet.revision += 1

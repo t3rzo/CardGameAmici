@@ -120,6 +120,13 @@ func set_dash_pose(skew_rad: float = 0.0, stretch: Vector2 = Vector2.ONE) -> voi
 	if companion != null:
 		companion.set_dash_pose(0.0, Vector2.ONE)
 
+func sample_idle_guard() -> void:
+	if _animations.has("idle"):
+		_host_sampled = true
+		_kind = "idle"
+		_finished = false
+		_render(0)
+
 func sample_dash_frame(returning: bool) -> void:
 	if not returning and _animations.has("attack"):
 		var anim: Dictionary = _animations.attack
@@ -130,11 +137,7 @@ func sample_dash_frame(returning: bool) -> void:
 		_finished = false
 		_render(idx)
 		return
-	if _animations.has("idle"):
-		_host_sampled = true
-		_kind = "idle"
-		_finished = false
-		_render(0)
+	sample_idle_guard()
 
 # Distance drives footfalls, so slowing the approach cannot make the feet skate.
 func sample_locomotion(distance: float, total_distance: float, returning: bool) -> void:

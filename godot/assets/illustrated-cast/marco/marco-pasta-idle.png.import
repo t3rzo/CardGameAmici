@@ -3,20 +3,19 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://b2y8ef5ftfbhu"
-path.s3tc="res://.godot/imported/marco-pasta-idle.png-36f5f55814abc0c0b2d974a5488a916a.s3tc.ctex"
+path="res://.godot/imported/marco-pasta-idle.png-36f5f55814abc0c0b2d974a5488a916a.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
-"vram_texture": true
+"vram_texture": false
 }
 
 [deps]
 
 source_file="res://assets/illustrated-cast/marco/marco-pasta-idle.png"
-dest_files=["res://.godot/imported/marco-pasta-idle.png-36f5f55814abc0c0b2d974a5488a916a.s3tc.ctex"]
+dest_files=["res://.godot/imported/marco-pasta-idle.png-36f5f55814abc0c0b2d974a5488a916a.ctex"]
 
 [params]
 
-compress/mode=2
+compress/mode=0
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

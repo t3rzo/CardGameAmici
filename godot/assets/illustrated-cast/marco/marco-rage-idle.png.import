@@ -3,20 +3,19 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://ccuavwux3loej"
-path.s3tc="res://.godot/imported/marco-rage-idle.png-cec5faab3439f4af334d70a98776305c.s3tc.ctex"
+path="res://.godot/imported/marco-rage-idle.png-cec5faab3439f4af334d70a98776305c.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
-"vram_texture": true
+"vram_texture": false
 }
 
 [deps]
 
 source_file="res://assets/illustrated-cast/marco/marco-rage-idle.png"
-dest_files=["res://.godot/imported/marco-rage-idle.png-cec5faab3439f4af334d70a98776305c.s3tc.ctex"]
+dest_files=["res://.godot/imported/marco-rage-idle.png-cec5faab3439f4af334d70a98776305c.ctex"]
 
 [params]
 
-compress/mode=2
+compress/mode=0
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

@@ -3,20 +3,19 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://crhjdicv6sy4e"
-path.s3tc="res://.godot/imported/marco-defeat.png-b17686c03352c5f178f12f6b3a61796c.s3tc.ctex"
+path="res://.godot/imported/marco-defeat.png-b17686c03352c5f178f12f6b3a61796c.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
-"vram_texture": true
+"vram_texture": false
 }
 
 [deps]
 
 source_file="res://assets/illustrated-cast/marco/marco-defeat.png"
-dest_files=["res://.godot/imported/marco-defeat.png-b17686c03352c5f178f12f6b3a61796c.s3tc.ctex"]
+dest_files=["res://.godot/imported/marco-defeat.png-b17686c03352c5f178f12f6b3a61796c.ctex"]
 
 [params]
 
-compress/mode=2
+compress/mode=0
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

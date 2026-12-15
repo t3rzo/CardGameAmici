@@ -1,5 +1,14 @@
 # Standard sprite del combattimento
 
+## Standard Pipeline Personaggi Google Flow / Web + Mobile (2026-12-15)
+
+Standard definitivo confermato dall'utente per Marco Manna e **tutti i futuri personaggi** da aggiungere e deployare in produzione:
+
+- **Import Godot Web + Mobile (obbligatorio su tutti gli sprite sheet e proiettili):** `compress/mode=0` (Lossless), `metadata={"vram_texture": false}`, `mipmaps/generate=false`, `process/fix_alpha_border=true`. Allineato a tutti gli altri 121 asset del cast: riduce il peso dei `.pck` on-demand di ~5× rispetto a VRAM S3TC (`compress/mode=2`) e garantisce compatibilità WebGL 100% su desktop e smartphone senza dipendere da estensioni S3TC.
+- **Pack on-demand:** ogni nuovo personaggio vive in `godot/assets/illustrated-cast/<id>/` + `<id>.json`, escluso dal preset `Integrated Web` (`index.pck`) e caricato solo quando entra in campo tramite il proprio preset `Pack <Nome>` → `build/integrated/packs/<id>.pck` in `godot/export_presets.cfg`.
+- **Esportazione & Despill:** griglia `6×4` (24 frame pieni, zero pad neri), taglio mirato di pause/hold morti, `colorkey=0xFF00FF:0.18:0.06` seguito da despill dei bordi magenta (`0` pixel magenta residui). Celle standard `384×384` (`2304×1536`) oppure celle larghe a rapporto esatto (`crop_w = 15×k` → `scale_w = 8×k, scale_h = 384`) per attacchi/avanzate ampie senza clipping, mantenendo identica scala del corpo e allineamento sub-pixel dell'`offset` con `idle` frame 0.
+- **Locomozione & Confini:** con sheet `*-advance.png`, usare `locomotion: { "mode": "burst" }` + `advance` (24 frame, `loop: false`, stesso glide con scia di Mario Postongino / Antonio / Marco Manna). Il renderer (`godot/live/main.gd`) mantiene guardia `idle` fuori dalla finestra `[0.40, 0.70)` e rientro `advance`/`retreat` fino a `t < 1.0`, prevenendo qualsiasi flash di frame `attack` al rientro. Senza `advance`, subentra automaticamente il dash-glide riutilizzabile.
+
 ## Direzione vigente 2026-11-16
 
 **Lotto successivo autorizzato:** Michele completato localmente; nuova richiesta Ugo e Cesarini con design originali, pose idle differenti e diverse espressioni per entrambi, aura ed effetti dedicati al duo. Corpi separati riutilizzabili nelle altre combinazioni quando autorizzate; stati jackpot riusano le azioni con FX separati. Non estendere automaticamente il lotto alle altre carte. Master nuovi sempre da rivedere prima delle animazioni. [Ambito](../art/ugo-cesarini/higgsfield/SCOPE.md).

@@ -3,20 +3,19 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://do0ihnejm8pq2"
-path.s3tc="res://.godot/imported/marco-rage-advance.png-fa972563a177b9a44e7b0c280fc3c006.s3tc.ctex"
+path="res://.godot/imported/marco-rage-advance.png-fa972563a177b9a44e7b0c280fc3c006.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
-"vram_texture": true
+"vram_texture": false
 }
 
 [deps]
 
 source_file="res://assets/illustrated-cast/marco/marco-rage-advance.png"
-dest_files=["res://.godot/imported/marco-rage-advance.png-fa972563a177b9a44e7b0c280fc3c006.s3tc.ctex"]
+dest_files=["res://.godot/imported/marco-rage-advance.png-fa972563a177b9a44e7b0c280fc3c006.ctex"]
 
 [params]
 
-compress/mode=2
+compress/mode=0
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

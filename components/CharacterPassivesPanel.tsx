@@ -1,8 +1,10 @@
 import type { UgoState } from '../lib/game/ugo-cesarini-passives';
-import {rosterPassiveStatus,type RosterState} from '../lib/game/roster-passives';
+import { rosterPassiveStatus, type RosterState } from '../lib/game/roster-passives';
 import { ugoPassiveStatus } from './UgoPassivesHUD';
 import React, { useId } from 'react';
 import { characterPassives, type PassiveDescription } from '../lib/data/passives';
+import { passiveDensity, passiveVisualMeta } from '../lib/passive-format';
+import PassiveText from './PassiveText';
 import type { MicheleBrunoPassives } from '../lib/game/michele-bruno-passives';
 import type { StepanCesariniPassives } from '../lib/game/stepan-cesarini-passives';
 import type { AntonioPassives } from '../lib/game/antonio-passives';
@@ -68,19 +70,55 @@ export default function CharacterPassivesPanel({ name, state, duoState, stepanSt
 }) {
   const title = useId();
   const passives = characterPassives(name);
+  const density = passiveDensity(passives.length);
   const liveState = context === 'battle' ? state : null;
   const liveDuo = context === 'battle' ? duoState : null;
   const liveStepan = context === 'battle' ? stepanState : null;
   const liveAntonio = context === 'battle' ? antonioState : null;
-  return <section id={id} className="rs-character-passives" aria-label={`Passive di ${name}`} aria-describedby={title}>
-    <header className="rs-passives-heading"><h2 id={title}>Passive</h2><p>Effetti automatici e regole di attivazione.</p></header>
-    {passives.length ? <div className="rs-passives-list">{passives.map(passive => <article key={passive.id} className="rs-passive" data-active={(liveState?.form === 'ssj3' && passive.kind === 'transformation') || (passive.id === 'compiti-da-svolgere' && liveDuo?.completed) || (passive.id === 'combinazione-inaspettata' && !!liveStepan && liveStepan.attacks < 3) || (passive.id === 'rinforzi-canini' && liveAntonio?.reinforcements === 'active')}>
-      <header><h3>{passive.name}</h3><span className="rs-passive-status" role={context === 'battle' ? 'status' : undefined}>{context === 'battle' && rosterState ? rosterPassiveStatus(rosterState,passive.id) : context === 'battle' && ugoState ? ugoPassiveStatus(passive.id, ugoState) : passiveStatus(passive, liveState, liveDuo, liveStepan, liveAntonio)}</span></header>
-      <dl>
-        <div className="rs-passive-effect"><dt>Effetto</dt><dd>{passive.effect}</dd></div>
-        <div><dt>Condizioni</dt><dd>{passive.conditions}</dd></div>
-        <div><dt>Limiti</dt><dd>{passive.limits.map(limit => <p key={limit}>{limit}</p>)}</dd></div>
-      </dl>
-    </article>)}</div> : <div className="rs-passives-pending"><strong>Passive da definire</strong><p>Le passive di questo personaggio non sono ancora state definite.</p></div>}
+  return <section id={id} className="rs-character-passives" data-density={density} data-count={passives.length} data-context={context} aria-label={`Passive di ${name}`} aria-describedby={title}>
+    <header className="rs-passives-heading">
+      <div className="rs-passives-heading-row">
+        <h2 id={title}>Passive</h2>
+        {passives.length > 0 && (
+          <span className="rs-passives-count">
+            {passives.length === 1 ? '1 passiva' : `${passives.length} passive`}
+          </span>
+        )}
+      </div>
+      <p>Effetti automatici e regole di attivazione.</p>
+    </header>
+    {passives.length ? <div className="rs-passives-list" data-density={density} data-count={passives.length}>{passives.map(passive => {
+      const meta = passiveVisualMeta(passive);
+      const active = (liveState?.form === 'ssj3' && passive.kind === 'transformation')
+        || (passive.id === 'compiti-da-svolgere' && liveDuo?.completed)
+        || (passive.id === 'combinazione-inaspettata' && !!liveStepan && liveStepan.attacks < 3)
+        || (passive.id === 'rinforzi-canini' && liveAntonio?.reinforcements === 'active');
+      const statusText = context === 'battle' && rosterState
+        ? rosterPassiveStatus(rosterState, passive.id)
+        : context === 'battle' && ugoState
+          ? ugoPassiveStatus(passive.id, ugoState)
+          : passiveStatus(passive, liveState, liveDuo, liveStepan, liveAntonio);
+      return <article
+        key={passive.id}
+        id={context === 'catalog' ? `rs-passive-${passive.id}` : undefined}
+        className="rs-passive"
+        data-tone={meta.tone}
+        data-kind={passive.kind}
+        data-active={active}
+      >
+        <header className="rs-passive-head">
+          <div className="rs-passive-title-group">
+            <span className="rs-passive-category">{meta.category}</span>
+            <h3 className="rs-passive-name">{passive.name}</h3>
+          </div>
+          <span className="rs-passive-status" role={context === 'battle' ? 'status' : undefined}>{statusText}</span>
+        </header>
+        <dl className="rs-passive-details">
+          <div className="rs-passive-effect"><dt>Effetto</dt><dd><PassiveText text={passive.effect} /></dd></div>
+          <div className="rs-passive-conditions"><dt>Condizioni</dt><dd><PassiveText text={passive.conditions} /></dd></div>
+          <div className="rs-passive-limits"><dt>Limiti</dt><dd>{passive.limits.map(limit => <p key={limit}><PassiveText text={limit} /></p>)}</dd></div>
+        </dl>
+      </article>;
+    })}</div> : <div className="rs-passives-pending"><strong>Passive da definire</strong><p>Le passive di questo personaggio non sono ancora state definite.</p></div>}
   </section>;
 }

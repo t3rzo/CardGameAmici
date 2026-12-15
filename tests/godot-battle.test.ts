@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { supportsGodotBattle, selectGodotSnapshot, godotResultDelay, isGodotReply, PauseReasons, GodotViewLifecycle, recordGodotOutcome, type LiveBattleInput } from '../lib/godot-battle';
+import { supportsGodotBattle, hasGodotCharacterSprites, hasGodotEnemySprites, GODOT_CHARACTER_FIGHTERS, selectGodotSnapshot, godotResultDelay, isGodotReply, PauseReasons, GodotViewLifecycle, recordGodotOutcome, type LiveBattleInput } from '../lib/godot-battle';
 
 const input: LiveBattleInput = {
   player:{name:'Ugo e Cesarini',hp:410,maxHp:450,attack:91,defense:80,speed:81},
@@ -173,4 +173,94 @@ test('the first authoritative settlement wins, including a simultaneous reflecte
   assert.equal(recordGodotOutcome(outcome,true),'defeat');
   assert.equal(recordGodotOutcome('','fled'),'fled');
   assert.equal(recordGodotOutcome('victory',false),'victory');
+});
+test('Ghost PvP character-vs-character sprite resolution covers both/one/neither defined and mirror matches',()=>{
+  for (const name of GODOT_CHARACTER_FIGHTERS) {
+    assert.equal(hasGodotCharacterSprites(name), true, `${name} should have sprites`);
+    assert.equal(hasGodotEnemySprites(name), false, `${name} is a playable character, not a PvE enemy`);
+  }
+  assert.equal(hasGodotCharacterSprites('Stepan Maksyimiv'), false);
+  assert.equal(hasGodotCharacterSprites('Marco Manna'), true);
+  assert.equal(hasGodotEnemySprites('Matteo Iazzetta'), true);
+  assert.equal(hasGodotEnemySprites('Mario Postongino'), true);
+
+  // Both characters have sprites defined (including mirror matches) on Arena Fantasma ('prova') and standard zones
+  for (const player of GODOT_CHARACTER_FIGHTERS) {
+    for (const opponent of GODOT_CHARACTER_FIGHTERS) {
+      assert.equal(supportsGodotBattle(player, opponent, 'prova'), true, `${player} vs ${opponent} on prova`);
+      assert.equal(supportsGodotBattle(player, opponent, 'foresta'), true, `${player} vs ${opponent} on foresta`);
+    }
+  }
+
+  // Only player has sprites -> graceful fallback to portraits
+  assert.equal(supportsGodotBattle('Michele Castaldo', 'Stepan Maksyimiv', 'prova'), false);
+  assert.equal(supportsGodotBattle('Ugo e Cesarini', 'Bruno Silvati', 'prova'), false);
+  assert.equal(supportsGodotBattle('Antonio Marino', 'Antonio e Bruno', 'prova'), false);
+  assert.equal(supportsGodotBattle('Marco Manna', 'Stepan Maksyimiv', 'prova'), false);
+
+  // Only opponent has sprites -> graceful fallback to portraits
+  assert.equal(supportsGodotBattle('Stepan Maksyimiv', 'Marco Manna', 'prova'), false);
+  assert.equal(supportsGodotBattle('Stepan Maksyimiv', 'Ugo e Cesarini', 'prova'), false);
+  assert.equal(supportsGodotBattle('Bruno Silvati', 'Michele e Bruno', 'prova'), false);
+
+  // Neither character has sprites -> graceful fallback to portraits
+  assert.equal(supportsGodotBattle('Ugo Verola', 'Stepan Maksyimiv', 'prova'), false);
+  assert.equal(supportsGodotBattle('Bruno Silvati', 'Marco e Antonio', 'prova'), false);
+
+  // Unknown zone rejected even when both characters have sprites
+  assert.equal(supportsGodotBattle('Michele Castaldo', 'Antonio Marino', 'unknown-zone'), false);
+});
+test('Marco Manna Ira del Murcia cue and rage form are forwarded only for Marco Manna',()=>{
+  const marcoSource:LiveBattleInput={
+    ...input,
+    scene:{zoneId:'foresta',isBoss:false},
+    player:{...input.player,name:'Marco Manna'},
+    enemy:{...input.enemy,name:'Mario Postongino'},
+    playerForm:'charging',
+    cues:[{id:95,kind:'marco-ira',side:'player',at:100,duration:2950}],
+  };
+  const chargingSnap=selectGodotSnapshot(marcoSource,500);
+  assert.equal(chargingSnap.playerForm,'charging');
+  assert.equal(chargingSnap.cues.length,1);
+  assert.equal(chargingSnap.cues[0].kind,'marco-ira');
+  const rageSnap=selectGodotSnapshot({...marcoSource,playerForm:'rage',cues:[]},4000);
+  assert.equal(rageSnap.playerForm,'rage');
+  const enemyMarcoSnap=selectGodotSnapshot({
+    ...input,
+    scene:{zoneId:'prova',isBoss:false},
+    player:{...input.player,name:'Antonio Marino'},
+    enemy:{...input.enemy,name:'Marco Manna'},
+    enemyForm:'rage',
+    cues:[{id:96,kind:'marco-ira',side:'enemy',at:100,duration:2950}],
+  },500);
+  assert.equal(enemyMarcoSnap.enemyForm,'rage');
+  assert.equal(enemyMarcoSnap.cues.length,1);
+  // Non-Marco fighters drop marco-ira cues
+  const filtered=selectGodotSnapshot({
+    ...input,
+    player:{...input.player,name:'Antonio Marino'},
+    enemy:{...input.enemy,name:'Mario Postongino'},
+    cues:[{id:97,kind:'marco-ira',side:'player',at:100,duration:2950}],
+  },500);
+  assert.equal(filtered.cues.length,0);
+});
+test('enemy Michele Risveglio form is forwarded only for enemy Michele Castaldo and aligns ranged contact timing',()=>{
+  const source:LiveBattleInput={
+    ...input,
+    scene:{zoneId:'prova',isBoss:false},
+    player:{...input.player,name:'Antonio Marino'},
+    enemy:{...input.enemy,name:'Michele Castaldo'},
+    enemyForm:'ssj3',
+    cues:[
+      {id:90,kind:'attack',side:'enemy',at:100,duration:350},
+      {id:91,kind:'impact',side:'player',at:100,duration:350},
+    ],
+  };
+  const snap=selectGodotSnapshot(source,100);
+  assert.equal(snap.enemyForm,'ssj3');
+  assert.equal(snap.cues.find(c=>c.id===91)?.at,100+Math.round(1600*0.80625));
+  const nonMichele=selectGodotSnapshot({...source,enemy:{...source.enemy,name:'Antonio Marino'}},100);
+  assert.equal('enemyForm' in nonMichele,false);
+  const baseMichele=selectGodotSnapshot({...source,enemyForm:'base'},100);
+  assert.equal('enemyForm' in baseMichele,false);
 });

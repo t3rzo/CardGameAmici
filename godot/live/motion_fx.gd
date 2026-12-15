@@ -26,7 +26,7 @@ func present(actor: Node2D, direction: float, progress: float, reduced: bool) ->
 		ghost.texture = actor.sprite.texture
 		ghost.texture_filter = actor.sprite.texture_filter
 		ghost.offset = actor.sprite.offset
-		ghost.scale = actor.global_scale*actor.sprite.scale
+		ghost.scale = Vector2(actor.global_transform.x.x,actor.global_transform.y.y)*actor.sprite.scale
 		ghost.position = to_local(actor.sprite.global_position)-Vector2(direction*(index+1)*18*strength,0)
 		ghost.modulate = Color(color,0.12*strength/(index+1))
 	queue_redraw()

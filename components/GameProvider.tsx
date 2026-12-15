@@ -20,6 +20,7 @@ interface GameApi {
   claimMilestone: GameStore['claimMilestone'];
   upgradePrestige: GameStore['upgradePrestige'];
   setSquad: GameStore['setSquad'];
+  setFighterName: GameStore['setFighterName'];
   recordDailyChallenge: GameStore['recordDailyChallenge'];
   recordGhostWin: GameStore['recordGhostWin'];
   awardCardXp: GameStore['awardCardXp'];
@@ -45,6 +46,8 @@ const EMPTY: GameSnapshot = {
   pity: { epicOrHigher: 0, mythicOrHigher: 0 },
   milestones: [],
   squad: [],
+  fighterName: null,
+  fighterNameChangedAt: null,
   currency: 0,
   dailyTasks: dailyTaskView({ dailyTasks: {} }, 0),
   items: {},
@@ -109,6 +112,7 @@ export default function GameProvider({ children }: { children: ReactNode }) {
       claimMilestone: (id) => store?.claimMilestone(id) ?? false,
       upgradePrestige: (cardName) => store?.upgradePrestige(cardName) ?? false,
       setSquad: (names) => store?.setSquad(names) ?? false,
+      setFighterName: (rawName) => store?.setFighterName(rawName) ?? { ok: false, reason: 'save-unavailable' },
       recordDailyChallenge: (day, turns, score, ff, dust) => store?.recordDailyChallenge(day, turns, score, ff, dust) ?? false,
       recordGhostWin: (title, ff, dust) => store?.recordGhostWin(title, ff, dust) ?? false,
       awardCardXp: (names, xpGain) => store?.awardCardXp(names, xpGain) ?? [],

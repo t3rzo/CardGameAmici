@@ -15,9 +15,9 @@
 .rs-company-progress { width:120px; height:4px; overflow:hidden; border-radius:4px; background:#abb4d222; }
 .rs-company-progress>span { display:block; height:100%; background:var(--rs-amethyst); transition:width .5s; }
 .rs-company-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px; }
-.rs-company-card { min-width:0; display:grid; grid-template-columns:122px minmax(0,1fr); gap:16px 20px; padding:18px; border:1px solid var(--rs-line); border-radius:15px 15px 32px 15px; background:linear-gradient(125deg,#151c3b,#111831); transition:border-color .2s; }
+.rs-company-card { min-width:0; display:grid; grid-template-columns:122px minmax(0,1fr); grid-template-rows:auto auto 1fr auto; gap:14px 20px; padding:18px; border:1px solid var(--rs-line); border-radius:15px 15px 32px 15px; background:linear-gradient(125deg,#151c3b,#111831); transition:border-color .2s; }
 .rs-company-card:hover { border-color:var(--card-rarity); }
-.rs-company-portrait { grid-row:1/4; overflow:hidden; border-radius:8px 8px 22px 8px; background:#080c24; min-height:160px; }
+.rs-company-portrait { grid-row:1/3; overflow:hidden; border-radius:8px 8px 22px 8px; background:#080c24; min-height:150px; }
 .rs-company-portrait>img { display:block; width:100%; height:100%; object-fit:cover; object-position:var(--portrait-position,50% 25%); }
 .rs-company-card-heading { min-width:0; }
 .rs-company-card-heading h2 { font:500 18px/1.4 var(--rs-display); letter-spacing:-.6px; overflow-wrap:anywhere; margin-block:7px 9px; }
@@ -90,9 +90,155 @@
 .rs-company-card-heading h2 a { color:inherit; text-decoration:none; }
 .rs-company-card-heading h2 a:hover { color:var(--rs-gold); }
 .rs-company-equip { font-size:10px; padding:2px 7px; border-radius:999px; background:#78ead018; border:1px solid #78ead04d; color:#8ef0da; }
-.rs-company-archetypes { display:flex; flex-wrap:wrap; gap:5px; margin-top:7px; }
-.rs-company-archetypes span { font-size:10px; padding:2px 7px; border-radius:6px; background:#abb4d214; color:var(--rs-silver); border:1px solid #abb4d224; }
-.rs-company-card-actions { grid-column:2; display:flex; align-items:center; justify-content:space-between; gap:10px; padding-top:8px; }
+.rs-company-archetypes { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; }
+.rs-company-archetypes span {
+  font-size:11px;
+  font-weight:600;
+  padding:2.5px 8px;
+  border-radius:999px;
+  background:var(--passive-bg, rgba(171, 180, 210, 0.14));
+  color:var(--passive-accent, var(--rs-ivory));
+  border:1px solid var(--passive-border, rgba(171, 180, 210, 0.28));
+}
+
+/* Anteprima passive ad alta leggibilità sulle carte della Collezione. */
+.rs-company-passives {
+  grid-column:1/-1;
+  display:flex;
+  flex-direction:column;
+  gap:8px;
+  padding:11px 12px;
+  border-radius:11px;
+  background:rgba(8, 12, 36, 0.58);
+  border:1px solid rgba(171, 180, 210, 0.18);
+  min-width:0;
+}
+.rs-company-passives-head {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+}
+.rs-company-passives-label {
+  font-size:10.5px;
+  font-weight:700;
+  letter-spacing:.08em;
+  text-transform:uppercase;
+  color:#9eb0db;
+}
+.rs-company-passives-count {
+  font-size:10.5px;
+  font-weight:600;
+  color:var(--rs-gold, #f5ce87);
+  font-variant-numeric:tabular-nums;
+}
+.rs-company-passives-list {
+  margin:0;
+  padding:0;
+  list-style:none;
+  display:grid;
+  grid-template-columns:1fr;
+  gap:7px;
+  min-width:0;
+}
+.rs-company-passive-item {
+  display:flex;
+  flex-direction:column;
+  gap:4px;
+  padding:8px 10px;
+  border-radius:8px;
+  background:linear-gradient(135deg, var(--passive-bg, rgba(171, 180, 210, 0.08)), rgba(13, 19, 43, 0.85));
+  border:1px solid var(--passive-border, rgba(171, 180, 210, 0.22));
+  border-left:3px solid var(--passive-accent, var(--rs-gold));
+  min-width:0;
+}
+.rs-company-passive-title-row {
+  display:flex;
+  align-items:baseline;
+  justify-content:space-between;
+  gap:8px;
+  min-width:0;
+}
+.rs-company-passive-name {
+  color:var(--passive-accent, var(--rs-ivory));
+  font-size:13px;
+  font-weight:700;
+  line-height:1.3;
+  overflow-wrap:anywhere;
+}
+.rs-company-passive-cat {
+  flex-shrink:0;
+  font-size:9.5px;
+  font-weight:700;
+  letter-spacing:.06em;
+  text-transform:uppercase;
+  color:var(--passive-accent, var(--rs-silver));
+  opacity:.9;
+}
+.rs-company-passive-effect {
+  margin:0;
+  color:#dde5f7;
+  font-size:12.5px;
+  line-height:1.48;
+  overflow-wrap:anywhere;
+  display:-webkit-box;
+  -webkit-line-clamp:2;
+  -webkit-box-orient:vertical;
+  overflow:hidden;
+}
+.rs-company-passive-effect .rs-pt-num {
+  padding:0 0.24em;
+}
+
+/* Densità compatta (3-4 passive, es. Michele Castaldo). */
+.rs-company-passives[data-density="compact"] {
+  padding:9px 10px;
+  gap:6px;
+}
+.rs-company-passives[data-density="compact"] .rs-company-passives-list {
+  gap:6px;
+}
+.rs-company-passives[data-density="compact"] .rs-company-passive-item {
+  padding:7px 9px;
+  gap:3px;
+}
+.rs-company-passives[data-density="compact"] .rs-company-passive-name {
+  font-size:12.25px;
+}
+.rs-company-passives[data-density="compact"] .rs-company-passive-effect {
+  font-size:11.75px;
+  line-height:1.44;
+  -webkit-line-clamp:2;
+}
+
+/* Densità elevata (5+ passive, es. Ugo e Cesarini): griglia compatta 2 colonne su desktop. */
+.rs-company-passives[data-density="dense"] {
+  padding:9px 10px;
+  gap:6px;
+}
+.rs-company-passives[data-density="dense"] .rs-company-passives-list {
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:6px;
+}
+.rs-company-passives[data-density="dense"] .rs-company-passive-item {
+  padding:6px 8px;
+  gap:3px;
+  border-left-width:2.5px;
+}
+.rs-company-passives[data-density="dense"] .rs-company-passive-name {
+  font-size:11.5px;
+  line-height:1.25;
+}
+.rs-company-passives[data-density="dense"] .rs-company-passive-cat {
+  font-size:8.5px;
+}
+.rs-company-passives[data-density="dense"] .rs-company-passive-effect {
+  font-size:11px;
+  line-height:1.38;
+  -webkit-line-clamp:2;
+}
+
+.rs-company-card-actions { grid-column:1/-1; display:flex; align-items:center; justify-content:space-between; gap:10px; padding-top:10px; border-top:1px solid var(--rs-line); }
 .rs-company-card-fight { display:inline-flex; align-items:center; gap:6px; padding:7px 12px; border-radius:8px; background:linear-gradient(120deg,#ffe5af,#e7c07d); color:#1b1628; font-size:12px; font-weight:600; text-decoration:none; }
 .rs-company-card-fight:hover { filter:brightness(1.06); }
 .rs-codex { margin:28px 0 18px; border:1px solid #abb4d22b; border-radius:14px; background:#0d1329d9; padding:4px 18px; }
@@ -100,9 +246,9 @@
 .rs-codex summary span { font-size:11px; font-weight:400; color:var(--rs-silver); }
 .rs-codex-body { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:20px; padding:6px 0 18px; border-top:1px solid #abb4d21f; }
 .rs-codex-body h3 { font-size:12px; color:var(--rs-gold); margin:0 0 10px; text-transform:uppercase; letter-spacing:.05em; }
-.rs-codex-list { margin:0; padding:0; list-style:none; display:grid; gap:8px; font-size:12px; color:var(--rs-silver); line-height:1.55; }
+.rs-codex-list { margin:0; padding:0; list-style:none; display:grid; gap:8px; font-size:12.5px; color:#d0d9ef; line-height:1.58; }
 .rs-codex-list strong { color:var(--rs-ivory); font-weight:600; }
-.rs-codex-list em { color:#9ddcb9; font-style:normal; }
-@media(max-width:1100px) { .rs-company-card-actions { grid-column:1/-1; } }
+.rs-codex-list em { color:#74e8be; font-style:normal; font-weight:600; }
+@media(max-width:1100px) { .rs-company-card-actions { grid-column:1/-1; } .rs-company-passives[data-density="dense"] .rs-company-passives-list { grid-template-columns:1fr; } }
 @media(max-width:800px) { .rs-codex-body { grid-template-columns:1fr; } }
-@media(max-width:580px) { .rs-company-toolbar label { min-width:130px; } .rs-company-filter-meta { width:100%; justify-content:space-between; margin-left:0; } }
+@media(max-width:580px) { .rs-company-toolbar label { min-width:130px; } .rs-company-filter-meta { width:100%; justify-content:space-between; margin-left:0; } .rs-company-passives { padding:9px 10px; } .rs-company-passives[data-density="dense"] .rs-company-passives-list { grid-template-columns:1fr; } .rs-company-passive-effect { font-size:12px; } }

@@ -36,7 +36,8 @@ import { isOwned, ownedCards } from '@/lib/game/collection';
 import type { Enemy } from '@/lib/data/enemies';
 import { SKILLS, type SkillDef } from '@/lib/data/skills';
 import { battleSkillKeys, passiveOnlyCombat } from '@/lib/game/combat-mode';
-import {createRosterPassives,rosterStats,rosterAttackDamage,rosterIncomingDamage,resolveRosterAttack,resolveRosterResponse,type RosterEvent} from '@/lib/game/roster-passives';
+import {createRosterPassives,beginRosterPlayerTurn,isMarcoIraReady,isMarcoRageActive,MARCO_IRA_IMPACT_MS,MARCO_IRA_MS,rosterStats,rosterAttackDamage,rosterIncomingDamage,resolveRosterAttack,resolveRosterResponse,resolveRosterTurnEnd,type RosterEvent} from '@/lib/game/roster-passives';
+import { createCombatSfx, type CombatSfxEngine } from '@/lib/audio/combat-sfx';
 import { BOSS_CHANCE, BATTLE_ZONES, TRAINING_ZONE, type Zone } from '@/lib/data/zones';
 import { encounterRewards } from '@/lib/game/battle-rewards';
 import { createSceneAudio } from '@/lib/scene-audio';
@@ -653,6 +654,7 @@ function Fight({
     enemyChar: createEnemyCharPassives(initialEnemy.nome, ghostMode),
     ugoScene: null as string | null,
     transforming: false,
+    marcoIraCharging: false,
   });
   const [log, setLog] = useState<LogEntry[]>([]);
   const [popups, setPopups] = useState<Popup[]>([]);
@@ -665,11 +667,23 @@ function Fight({
   const chainStep = useRef(0);
   const transformationAudio = useRef<TransformationAudio | null>(null);
   const combatAudio = useRef<ReturnType<typeof createSceneAudio<keyof typeof COMBAT_SOUNDS>> | null>(null);
+  const combatSfx = useRef<CombatSfxEngine | null>(null);
   const ugoClock = useRef<BattleTimeline | null>(null);
   const ugoAudio = useRef<ReturnType<typeof createUgoAudio> | null>(null);
   const ugoEvents = useRef<UgoVisualEvent[]>([]);
   const ugoDeath = useRef(false);
   const { volume: transformationVolume, muted: transformationMuted } = transformationSound;
+
+  useEffect(() => {
+    const sfx = createCombatSfx({ initialVolume: transformationSound.volume, initialMuted: transformationSound.muted });
+    combatSfx.current = sfx;
+    return () => { sfx.dispose(); combatSfx.current = null; };
+  }, []);
+
+  useEffect(() => {
+    combatSfx.current?.setVolume(transformationVolume);
+    combatSfx.current?.setMuted(transformationMuted);
+  }, [transformationVolume, transformationMuted]);
 
   useEffect(() => {
     if (b.current.ugo) return;
@@ -817,6 +831,7 @@ function Fight({
     b.current.roster = createRosterPassives(nextCard.name);
     synergiesRef.current = ghostMode ? [] : equippedSynergies(nextCard.name, game.equipmentOwnership);
     setActiveFighter({ name: nextCard.name, stats: nextStats });
+    combatSfx.current?.playSwitch();
     queuePassivePop('growth', `Staffetta · entra ${nextCard.name}!`);
     addLog(`🔄 Staffetta! ${nextCard.name} entra in campo (${nextStats.health} HP)!`);
     return true;
@@ -834,6 +849,7 @@ function Fight({
     }
     setActiveEnemy(nextGhost);
     setEnemyImgFailed(false);
+    combatSfx.current?.playSwitch();
     queuePassivePop('surge', `Staffetta avversaria · entra ${nextGhost.nome}!`);
     addLog(`🔄 Staffetta avversaria! Entra ${nextGhost.nome} (${nextGhost.stats.health} HP)!`);
     return true;
@@ -843,7 +859,7 @@ function Fight({
     if (hudModalOpen && dialog && !dialog.open) dialog.showModal();
     else if (!hudModalOpen && dialog?.open) dialog.close();
   }, [hudModalOpen]);
-  function emitLive(kind:'attack'|'skill'|'impact'|'transformation'|'founder'|'canine-entry',side:'player'|'enemy',duration=350,passive?:LiveAttackPassive) {
+  function emitLive(kind:'attack'|'skill'|'impact'|'transformation'|'founder'|'canine-entry'|'marco-ira',side:'player'|'enemy',duration=350,passive?:LiveAttackPassive) {
     if (!ugoClock.current || b.current.over) return;
     liveCues.current.push({id:++seq.current,kind,side,at:ugoClock.current.now(),duration,...(passive?{passive}:{})});
     if(liveCues.current.length>24)liveCues.current.shift();
@@ -860,7 +876,8 @@ function Fight({
     const current=skillKeys.length?SKILLS[skillKeys[state.skillIdx%skillKeys.length]]:null;
     return selectGodotSnapshot({
       scene:{zoneId:zone.id,isBoss:rewards.isBoss},
-      playerForm:state.passives?.form??'base',
+      playerForm:state.activeName==='Marco Manna'?(state.marcoIraCharging?'charging':isMarcoRageActive(state.roster)?'rage':'base'):(state.passives?.form??'base'),
+      enemyForm:ghostMode?(curEnemy.nome==='Marco Manna'?(isMarcoRageActive(state.enemyChar.roster)?'rage':'base'):(state.enemyChar.passives?.form??'base')):'base',
       canineActive:state.antonio?.reinforcements==='active',
       player:{name:state.activeName,hp:state.playerHp,maxHp:state.activePlayer.health,attack:stats.attack,defense:shieldDefense(stats.defense,state.shield),speed:stats.speed},
       enemy:{name:curEnemy.nome,hp:state.enemyHp,maxHp:curEnemy.stats.health,attack:curEnemy.stats.attack,defense:curEnemy.stats.defense,speed:curEnemy.stats.speed},
@@ -879,10 +896,14 @@ function Fight({
     if(!liveActiveRef.current)return 0;
     const snapshot=liveSnapshot();
     const attack=snapshot.cues.findLast(c=>c.kind==='attack');
-    return attack?Math.max(0,godotAttackContact(attack,name,snapshot.playerForm)-snapshot.nowMs):0;
+    return attack?Math.max(0,godotAttackContact(attack,b.current.activeName,snapshot.playerForm,b.current.activeEnemy.nome,snapshot.enemyForm)-snapshot.nowMs):0;
   }
   const playBattleSound = (cue: keyof typeof COMBAT_SOUNDS) => {
     const play = () => {
+    if (cue === 'attack') combatSfx.current?.playAttack();
+    else if (cue === 'hit') combatSfx.current?.playHit(false);
+    else if (cue === 'victory') combatSfx.current?.playVictory();
+    else if (cue === 'defeat') combatSfx.current?.playDefeat();
     if (b.current.ugo) {
       if (cue==='hit') ugoAudio.current?.play('battle-hit');
       if (cue==='skill') ugoAudio.current?.play('battle-skill');
@@ -896,7 +917,7 @@ function Fight({
   const addLog = (text: string) => setLog((l) => [{ id: ++seq.current, text }, ...l]);
   function feedback(kind:PassiveFeedbackKind,label:string) {
     const event={id:++seq.current,kind,label};
-    const show=()=>{setPassiveFeedback(event);later(()=>setPassiveFeedback(current=>current?.id===event.id?null:current),900);};
+    const show=()=>{setPassiveFeedback(event);combatSfx.current?.playPassive(kind);later(()=>setPassiveFeedback(current=>current?.id===event.id?null:current),900);};
     const delay=liveImpactDelay();if(delay)later(show,delay);else show();
     queuePassivePop(kind, label);
   }
@@ -1427,6 +1448,7 @@ function Fight({
       }
     }
 
+    b.current.roster = beginRosterPlayerTurn(b.current.roster);
     const recovery = consumeBreeze(b.current.duo, b.current.playerHp, maxHp, b.current.enemyHp);
     b.current.duo = recovery.state;
     b.current.playerHp = recovery.playerHp;
@@ -1673,6 +1695,7 @@ function Fight({
       });
       b.current.enemyChar = gPost.ec;
       b.current.enemyHp = gPost.enemyHp;
+      b.current.playerHp = gPost.playerHp;
       applyGhostCues(gPost.cues);
     }
     const playerTaggedIn = b.current.playerHp <= 0 && tryRelayTagIn();
@@ -1789,8 +1812,80 @@ function Fight({
     continuePlayerAction();
   }
 
+  function startMarcoIraSequence() {
+    if (!isMarcoIraReady(b.current.roster, b.current.playerHp, b.current.enemyHp)) return false;
+    b.current.transforming = true;
+    b.current.marcoIraCharging = true;
+    b.current.playerTurn = false;
+    b.current.actionsRemaining = 0;
+    const launch = () => {
+      if (b.current.over || !b.current.transforming) return;
+      const ira = resolveRosterTurnEnd(b.current.roster, b.current.playerHp, b.current.enemyHp, b.current.activePlayer.health);
+      if (!ira.events.length) {
+        b.current.marcoIraCharging = false;
+        b.current.transforming = false;
+        later(enemyTurn, 350);
+        render();
+        return;
+      }
+      if (liveActiveRef.current) emitLive('marco-ira', 'player', MARCO_IRA_MS);
+      addLog('🔥 Ira del Murcia! Marco scopre la pentola vuota e si prepara al lancio!');
+      const impactDelay = liveActiveRef.current ? MARCO_IRA_IMPACT_MS : 250;
+      const finishDelay = liveActiveRef.current ? MARCO_IRA_MS : 600;
+      let impactApplied = false;
+      const applyImpact = () => {
+        if (impactApplied || b.current.over) return;
+        impactApplied = true;
+        b.current.playerHp = ira.playerHp;
+        b.current.enemyHp = ira.enemyHp;
+        if (ira.healed) {
+          recordPassiveImpact('Ira del Murcia', { healing: ira.healed });
+          popup('player', `+${ira.healed}`, 'heal');
+        }
+        if (ira.damage) {
+          recordPassiveImpact('Ira del Murcia', { bonusDamage: ira.damage });
+          if (liveActiveRef.current) emitLive('impact', 'enemy', 600);
+          else hit('enemy');
+          combatSfx.current?.playHit(true);
+          popup('enemy', `-${ira.damage}`, 'crit');
+        }
+        render();
+      };
+      later(applyImpact, impactDelay, 'transform');
+      later(() => {
+        if (b.current.over || !b.current.transforming) return;
+        applyImpact();
+        b.current.roster = ira.state;
+        b.current.marcoIraCharging = false;
+        b.current.transforming = false;
+        rosterFeedback(ira.events);
+        if (b.current.enemyHp <= 0) {
+          if (tryEnemyRelayTagIn()) {
+            later(enemyTurn, 500);
+          } else {
+            b.current.trap = null;
+            b.current.rapidity = null;
+            later(() => finish(true), 400);
+          }
+        } else {
+          if (b.current.rapidity === 'active') b.current.rapidity = null;
+          later(enemyTurn, liveActiveRef.current ? 450 : 600);
+        }
+        render();
+      }, finishDelay, 'transform');
+      render();
+    };
+    if (liveActiveRef.current) later(launch, liveImpactDelay() + 260, 'transform');
+    else launch();
+    render();
+    return true;
+  }
+
   function continuePlayerAction() {
     const next = resolvePlayerAction(b.current.actionsRemaining, b.current.enemyHp);
+    if (next.next !== 'player' && next.next !== 'victory' && startMarcoIraSequence()) {
+      return;
+    }
     if (next.next !== 'player') closeAntonioTurn();
     b.current.actionsRemaining = next.actionsRemaining;
     b.current.playerTurn = false;
@@ -1823,6 +1918,7 @@ function Fight({
     if (b.current.transforming || !actionReady(b.current.playerTurn, b.current.over, b.current.playerHp, b.current.enemyHp)) return;
     transformationAudio.current?.unlock();
     combatAudio.current?.unlock();
+    combatSfx.current?.unlock();
     if (b.current.ugo && ultimaPuntata(attack)) return;
     if (prepareUgoAttack(performAttack)) return;
     performAttack();
@@ -1977,7 +2073,10 @@ function Fight({
     b.current.guaranteedCrit = false;
     if (!b.current.ugo) {
       const delay=Math.max(0,liveImpactDelay()-120);
-      if(delay)later(()=>combatAudio.current?.play('attack'),delay);else combatAudio.current?.play('attack');
+      if(delay)later(()=>{combatAudio.current?.play('attack');combatSfx.current?.playAttack();combatSfx.current?.playHit(isCrit);},delay);
+      else {combatAudio.current?.play('attack');combatSfx.current?.playAttack();combatSfx.current?.playHit(isCrit);}
+    } else if (isCrit) {
+      combatSfx.current?.playHit(true);
     }
     if (!playerTaggedIn) settleUgoHit(isCrit);
     hit('enemy');
@@ -1996,6 +2095,7 @@ function Fight({
     if (b.current.transforming || !actionReady(b.current.playerTurn, b.current.over, b.current.playerHp, b.current.enemyHp) || b.current.cooldown > 0 || !skill) return;
     transformationAudio.current?.unlock();
     combatAudio.current?.unlock();
+    combatSfx.current?.unlock();
     if (skill.multiplier && prepareUgoAttack(performSkill)) return;
     performSkill();
   }
@@ -2143,6 +2243,17 @@ function Fight({
   } else if (b.current.stepan) {
     playerPips.push({ label: `Combo ${b.current.stepan.attacks}/3`, state: b.current.stepan.attacks < 3 ? 'active' : 'spent' });
     playerPips.push({ label: b.current.stepan.reunionUsed ? 'Rimpatriata usata' : 'Rimpatriata pronta', state: b.current.stepan.reunionUsed ? 'spent' : 'ready' });
+  } else if (b.current.roster?.name === 'Marco Manna') {
+    const marcoRage = isMarcoRageActive(b.current.roster);
+    const turns = b.current.roster.marcoCompletedTurns ?? 0;
+    playerPips.push({
+      label: marcoRage ? 'Pasta finita' : turns >= 2 ? `Pasta pronta ${Math.min(2, turns - 2)}/2` : `Cottura ${turns}/2`,
+      state: marcoRage ? 'spent' : turns >= 2 ? 'active' : 'ready',
+    });
+    playerPips.push({
+      label: marcoRage ? 'Ira del Murcia +50%' : turns >= 3 ? 'Ira imminente' : 'Ira del Murcia',
+      state: marcoRage ? 'active' : turns >= 3 ? 'ready' : 'spent',
+    });
   } else {
     playerPips.push({ label: 'Passiva attiva', state: 'active' });
     if (synergiesRef.current[0]) playerPips.push({ label: synergiesRef.current[0].nome, state: 'ready' });

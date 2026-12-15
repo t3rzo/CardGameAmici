@@ -65,7 +65,7 @@
 
 .bp-header h2 {
   margin: 0;
-  font-size: clamp(16px, 1.4vw, 22px);
+  font-size: clamp(18px, 1.6vw, 26px);
   font-weight: 700;
   color: #ffffff;
 }
@@ -74,11 +74,12 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  padding: 5px 12px;
+  padding: 6px 14px;
   border-radius: 999px;
   background: rgba(92, 242, 255, 0.1);
   border: 1px solid rgba(92, 242, 255, 0.32);
-  font-size: 12px;
+  font-size: 13.5px;
+  font-weight: 600;
   color: #d6f9ff;
 }
 
@@ -122,7 +123,7 @@
   justify-content: space-between;
   gap: 8px;
   margin: 0;
-  font-size: 14px;
+  font-size: clamp(15px, 1.15vw, 18px);
   font-weight: 700;
   color: var(--bp-gold);
 }
@@ -190,12 +191,12 @@
 }
 
 .bp-stat-cell small {
-  font-size: 10px;
+  font-size: 11px;
   color: #9ba8c7;
 }
 
 .bp-stat-cell strong {
-  font-size: 13px;
+  font-size: 15px;
   color: #ffffff;
 }
 
@@ -206,24 +207,24 @@
 }
 
 .bp-intent-box {
-  padding: 8px 10px;
+  padding: 10px 12px;
   border-radius: 10px;
   background: rgba(255, 92, 106, 0.09);
   border: 1px solid rgba(255, 92, 106, 0.26);
-  font-size: 12px;
-  line-height: 1.4;
+  font-size: 13.5px;
+  line-height: 1.48;
 }
 
 .bp-passive-item {
   width: 100%;
   text-align: left;
-  padding: 8px 10px;
+  padding: 10px 12px;
   border-radius: 10px;
   background: rgba(20, 29, 56, 0.75);
   border: 1px solid rgba(255, 255, 255, 0.1);
   color: #e8eefc;
   cursor: pointer;
-  font-size: 12px;
+  font-size: 13.5px;
   transition: border-color 150ms ease, background-color 150ms ease;
 }
 
@@ -231,6 +232,19 @@
 .bp-passive-item[aria-expanded='true'] {
   border-color: rgba(241, 198, 108, 0.45);
   background: rgba(28, 40, 74, 0.92);
+}
+
+.bp-passive-item > strong {
+  color: #ff9f87;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.bp-passive-item-desc {
+  margin-top: 6px;
+  color: #d7e0f5;
+  font-size: 13.5px;
+  line-height: 1.52;
 }
 
 .bp-ghost-squad-mini {
@@ -343,16 +357,16 @@
 }
 
 .bp-slot-role {
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 700;
   color: var(--bp-gold);
 }
 
 .bp-slot-name {
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 700;
   text-align: center;
-  line-height: 1.2;
+  line-height: 1.25;
 }
 
 .bp-slot-cost {
@@ -615,12 +629,19 @@
 
 .bp-inspector {
   display: grid;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 13px;
+  background: linear-gradient(155deg, rgba(13, 20, 44, 0.94), rgba(8, 12, 28, 0.96));
+  border: 1px solid rgba(92, 242, 255, 0.28);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  font-size: 12px;
+  min-width: 0;
+}
+
+.bp-inspector[data-density="dense"] {
   gap: 8px;
   padding: 10px 12px;
-  border-radius: 12px;
-  background: rgba(8, 12, 28, 0.78);
-  border: 1px solid rgba(92, 242, 255, 0.25);
-  font-size: 12px;
 }
 
 .bp-inspector-head {
@@ -628,13 +649,216 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: 8px 12px;
+  min-width: 0;
+}
+
+.bp-inspector-title-block {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.bp-inspector-title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+}
+
+.bp-inspector-name {
+  font-size: 15px;
+  font-weight: 700;
+  color: #f7f3ea;
+  line-height: 1.25;
+}
+
+.bp-inspector-meta {
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.bp-inspector-count {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--bp-gold, #f1c66c);
+  background: rgba(241, 198, 108, 0.12);
+  border: 1px solid rgba(241, 198, 108, 0.32);
+}
+
+.bp-inspector-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  font-size: 11.5px;
+  color: #a8b7da;
+}
+
+.bp-inspector-stats b {
+  color: #f3f6ff;
+  font-weight: 700;
 }
 
 .bp-inspector-actions {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
+}
+
+/* Griglia passive adattiva nell'ispettore della sala tattica */
+.bp-inspector-passives {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px;
+  min-width: 0;
+}
+
+.bp-inspector-passives[data-count="1"] {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.bp-inspector-passive {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 9px 11px;
+  border-radius: 10px;
+  background:
+    radial-gradient(ellipse at 0% 0%, var(--passive-glow, rgba(245, 206, 135, 0.14)), transparent 65%),
+    linear-gradient(145deg, rgba(22, 31, 64, 0.92), rgba(11, 16, 36, 0.96));
+  border: 1px solid var(--passive-border, rgba(171, 180, 210, 0.24));
+  border-left: 3.5px solid var(--passive-accent, #f5ce87);
+  min-width: 0;
+}
+
+.bp-inspector-passive-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+
+.bp-inspector-passive-name {
+  color: var(--passive-accent, #f5ce87);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.bp-inspector-passive-cat {
+  flex-shrink: 0;
+  padding: 1.5px 7px;
+  border-radius: 999px;
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--passive-accent, #f5ce87);
+  background: var(--passive-bg, rgba(245, 206, 135, 0.1));
+  border: 1px solid var(--passive-border, rgba(245, 206, 135, 0.3));
+}
+
+.bp-inspector-passive-effect {
+  margin: 0;
+  color: #e4ebf9;
+  font-size: 12.5px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.bp-inspector-passive-effect .rs-pt-num {
+  padding: 0 0.26em;
+}
+
+/* 3-4 passive (compact, es. Michele Castaldo): ultima dispari a tutta larghezza */
+.bp-inspector-passives[data-density="compact"] {
+  gap: 7px;
+}
+
+.bp-inspector-passives[data-density="compact"] .bp-inspector-passive {
+  padding: 8px 10px;
+  gap: 4px;
+}
+
+.bp-inspector-passives[data-density="compact"] .bp-inspector-passive:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}
+
+.bp-inspector-passives[data-density="compact"] .bp-inspector-passive-name {
+  font-size: 12.25px;
+}
+
+.bp-inspector-passives[data-density="compact"] .bp-inspector-passive-cat {
+  font-size: 9px;
+}
+
+.bp-inspector-passives[data-density="compact"] .bp-inspector-passive-effect {
+  font-size: 11.75px;
+  line-height: 1.44;
+}
+
+/* 5+ passive (dense, es. Ugo e Cesarini): griglia compatta 2 col, 5ª a tutta larghezza */
+.bp-inspector-passives[data-density="dense"] {
+  gap: 6px;
+}
+
+.bp-inspector-passives[data-density="dense"] .bp-inspector-passive {
+  padding: 6px 9px;
+  gap: 3px;
+  border-radius: 8px;
+  border-left-width: 3px;
+}
+
+.bp-inspector-passives[data-density="dense"] .bp-inspector-passive:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}
+
+.bp-inspector-passives[data-density="dense"] .bp-inspector-passive-name {
+  font-size: 11.5px;
+  line-height: 1.25;
+}
+
+.bp-inspector-passives[data-density="dense"] .bp-inspector-passive-cat {
+  font-size: 8.5px;
+  padding: 1px 6px;
+}
+
+.bp-inspector-passives[data-density="dense"] .bp-inspector-passive-effect {
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+.bp-inspector-passives[data-density="dense"] .rs-pt-num {
+  padding: 0 0.22em;
+}
+
+@media (max-width: 640px) {
+  .bp-inspector-passives {
+    grid-template-columns: 1fr;
+  }
+  .bp-inspector-passives[data-density="compact"] .bp-inspector-passive:last-child:nth-child(odd),
+  .bp-inspector-passives[data-density="dense"] .bp-inspector-passive:last-child:nth-child(odd) {
+    grid-column: auto;
+  }
+  .bp-inspector {
+    padding: 10px 11px;
+  }
+  .bp-inspector-passive-effect {
+    font-size: 12px;
+  }
+  .bp-inspector-passives[data-density="dense"] .bp-inspector-passive-effect {
+    font-size: 11.25px;
+  }
 }
 
 .bp-mini-btn {

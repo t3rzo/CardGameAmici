@@ -26,16 +26,15 @@ export default function NextAdapter({screen}:{screen:'hub'|'summon'}) {
   const game=useGame();
   const router=useRouter();
   const owned=CARDS.filter((card)=>Object.hasOwn(game.collection,card.name)).map(toPortrait);
-  const defaultBattleUrl = owned[0] ? `/battle?card=${encodeURIComponent(owned[0].name)}` : '/battle';
   return <Risonanza screen={screen} onScreen={(next)=>router.push(next==='hub'?'/hub':'/summon')}
     headerTools={<RisonanzaPanels />}
     saveWarning={game.ready&&!game.saving ? game.saveWarning ?? 'I progressi non vengono salvati.' : undefined}
     fragments={game.currency} resonanceDust={game.resonanceDust} pity={game.pity}
     milestones={game.milestones} onClaimMilestone={game.claimMilestone}
-    playerLevel={game.save.level} ownedCount={owned.length}
+    playerLevel={game.save.level} fighterName={game.fighterName} ownedCount={owned.length}
     catalogCount={CARDS.length} owned={owned} featured={featured} rates={rates}
     singleCost={COST_SINGLE} tenCost={COST_TEN} canSummon={game.ready&&game.saving}
-    onNavigate={(destination)=>router.push(destination==='gallery'?'/gallery':destination==='collection'?'/collection':destination==='backup'?'/collection#save-tools':destination==='daily'?'/battle?mode=daily':destination==='ghost'?'/battle?mode=ghost':defaultBattleUrl)}
+    onNavigate={(destination)=>router.push(destination==='gallery'?'/gallery':destination==='collection'?'/collection':destination==='backup'?'/collection#save-tools':destination==='daily'?'/battle?mode=daily':destination==='ghost'?'/battle?mode=ghost':destination==='multiplayer'?'/multiplayer':'/battle')}
     onSummon={(count)=>{
       const result=game.summon(count);
       return result.ok ? {ok:true,cards:result.cards.map(toPortrait),dustEarned:result.dustEarned} : {ok:false,message:result.reason==='insufficient-funds'?'Fragment insufficienti.':'Il salvataggio non è disponibile. Ricarica prima di riprovare.'};

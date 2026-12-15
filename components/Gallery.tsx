@@ -11,6 +11,7 @@ import CatalogFrame from './redesign/CatalogFrame';
 import { Glyph } from './redesign/RisonanzaUI';
 import { CardAura } from './redesign/CardAura';
 import { rarityPresentation } from '@/lib/rarity-presentation';
+import { sfxConfirm, sfxHover } from '@/lib/audio/global-sfx';
 import { CARDS, findCard } from '@/lib/data/cards';
 import { imageUrl } from '@/lib/assets';
 import { isOwned } from '@/lib/game/collection';
@@ -82,7 +83,7 @@ export default function Gallery({ author }: { author: string }) {
           {visible.map((item, index) => {
             const owned = isOwned(game.collection, item.name);
             const { props: portrait } = getImageProps({ src: imageUrl(item.name), alt: '', width: 600, height: 750, priority: index < 4, sizes: '(max-width: 580px) 45vw, (max-width: 1000px) 40vw, 25vw' });
-            return <Link className="rs-catalog-card" key={item.name} href={`/gallery?author=${encodeURIComponent(item.name)}`} style={{ '--card-rarity': RARITY_COLORS[item.rarity], '--portrait-position': item.name === 'Umberto Cesarini' ? '15% 50%' : undefined } as CSSProperties}>
+            return <Link className="rs-catalog-card" key={item.name} href={`/gallery?author=${encodeURIComponent(item.name)}`} onMouseEnter={() => sfxHover()} onClick={() => sfxConfirm()} style={{ '--card-rarity': RARITY_COLORS[item.rarity], '--portrait-position': item.name === 'Umberto Cesarini' ? '15% 50%' : undefined } as CSSProperties}>
               <div className="rs-catalog-portrait"><SafeImg {...portrait} loading={index < 4 ? 'eager' : 'lazy'} fetchPriority={index === 0 ? 'high' : undefined} /><CardAura card={item} /><span className="rs-catalog-rarity">{rarityPresentation(item).label}</span></div>
               <div className="rs-catalog-caption"><h2>{item.name}</h2><p>{owned ? 'Nella collezione' : 'Da incontrare'}</p><Glyph name="arrow" size={17} /></div>
             </Link>;

@@ -198,6 +198,73 @@ func run(tree: SceneTree) -> Array[String]:
 		mario_packet.snapshot.enemy.name = "Unknown"
 		if mario.accept_packet(mario_packet): failures.append("Unlisted enemies must remain rejected")
 	mario.queue_free()
+	var pvp = script.new()
+	tree.root.add_child(pvp)
+	await tree.process_frame
+	pvp.session = "pvp-ghost"
+	var pvp_snapshot := {
+		"player":{"name":"Michele Castaldo","hp":220,"maxHp":220,"attack":45,"defense":22,"speed":30},
+		"enemy":{"name":"Michele Castaldo","hp":220,"maxHp":220,"attack":45,"defense":22,"speed":30},
+		"scene":{"zoneId":"prova","isBoss":false},
+		"playerForm":"base","phase":"normal","turn":1,"luck":0,"skill":{"name":"","cooldown":0},
+		"nowMs":320,"paused":false,"outcome":"",
+		"cues":[{"id":1,"kind":"attack","side":"enemy","at":0,"duration":1600}]
+	}
+	var pvp_packet := {"protocol":1,"type":"snapshot","session":"pvp-ghost","revision":1,"snapshot":pvp_snapshot}
+	if not pvp.accept_packet(pvp_packet):
+		failures.append("Ghost PvP mirror match must be accepted")
+	else:
+		var bg_tex = pvp._arena.get_node("Backdrop").texture
+		if bg_tex == null or bg_tex.resource_path != "res://assets/battle/maps/prova-normal.png":
+			failures.append("Ghost PvP must load the prova arena backdrop")
+		if pvp.fighters.player.facing != 1.0 or pvp.fighters.player.scale.x <= 0:
+			failures.append("Player playable fighter must face right")
+		if pvp.fighters.enemy.facing != -1.0 or pvp.fighters.enemy.scale.x >= 0 or pvp.fighters.enemy.scale.y <= 0:
+			failures.append("Enemy playable fighter must be mirrored horizontally to face left without vertical flip")
+		if pvp.fighters.enemy.position.x >= pvp._homes.enemy.x:
+			failures.append("Mirrored enemy playable fighter must advance left toward the player")
+		if not pvp._motion_fx._ghosts.is_empty() and pvp._motion_fx._ghosts[0].visible:
+			if pvp._motion_fx._ghosts[0].scale.x >= 0 or pvp._motion_fx._ghosts[0].scale.y <= 0:
+				failures.append("Mirrored enemy motion ghost must preserve negative X and positive Y scale")
+		for view in [Vector2(316,240),Vector2(358,280),Vector2(1280,720)]:
+			pvp.layout_for_size(view)
+			var eb: Vector2 = pvp.fighters.enemy.horizontal_bounds()
+			if pvp._homes.enemy.x + eb.y * pvp.fighters.enemy.scale.y > view.x - 6:
+				failures.append("Mirrored enemy playable fighter must fit inside arena right edge at " + str(view))
+			if pvp._homes.enemy.x + eb.x * pvp.fighters.enemy.scale.y < pvp._homes.player.x:
+				failures.append("Mirrored enemy playable fighter must stay to the right of the player at " + str(view))
+		pvp_packet.revision = 2
+		pvp_snapshot.player.name = "Antonio Marino"
+		pvp_snapshot.enemy.name = "Michele e Bruno"
+		pvp_snapshot.nowMs = 880
+		pvp_snapshot.cues = [{"id":2,"kind":"attack","side":"enemy","at":0,"duration":1600}]
+		if not pvp.accept_packet(pvp_packet):
+			failures.append("Ghost PvP duo opponent Michele e Bruno must be accepted")
+		else:
+			if pvp.fighters.enemy.companion == null or pvp.fighters.enemy.companion.name != "Bruno":
+				failures.append("Enemy Michele e Bruno must spawn Bruno partner")
+			if pvp.fighters.enemy.facing != -1.0 or pvp.fighters.enemy.scale.x >= 0:
+				failures.append("Enemy duo must face left toward player")
+		pvp_packet.revision = 3
+		pvp_snapshot.enemy.name = "Ugo e Cesarini"
+		pvp_snapshot.nowMs = 880
+		pvp_snapshot.cues = [{"id":3,"kind":"attack","side":"enemy","at":0,"duration":1600}]
+		if not pvp.accept_packet(pvp_packet) or pvp.fighters.enemy.companion == null or pvp.fighters.enemy.companion.name != "Cesarini":
+			failures.append("Enemy Ugo e Cesarini must spawn Cesarini partner")
+		pvp_packet.revision = 4
+		pvp_snapshot.enemy.name = "Michele Castaldo"
+		pvp_snapshot.enemyForm = "ssj3"
+		pvp_snapshot.nowMs = 800
+		pvp_snapshot.cues = [{"id":4,"kind":"attack","side":"enemy","at":0,"duration":1600}]
+		if not pvp.accept_packet(pvp_packet) or pvp._enemy_key != "michele_ss3" or not pvp._blast.visible or pvp._blast.scale.x >= 0:
+			failures.append("Enemy Michele Risveglio must render powered form with mirrored ki blast")
+		pvp_packet.revision = 5
+		pvp_snapshot.erase("enemyForm")
+		pvp_snapshot.enemy.name = "Stepan Maksyimiv"
+		pvp_snapshot.cues = []
+		if pvp.accept_packet(pvp_packet):
+			failures.append("Characters without Godot sprites must be rejected cleanly")
+	pvp.queue_free()
 	scene.queue_free()
 	await tree.process_frame
 	return failures

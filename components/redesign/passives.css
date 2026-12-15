@@ -1,32 +1,524 @@
 /* Una scheda di lettura comune a catalogo, collezione e combattimento. */
-.rs-character-passives { margin-block:32px; padding-block:28px; border-block:1px solid var(--rs-line,#abb4d233); font-family:'Figtree',sans-serif; }
-.rs-detail>.rs-character-passives { grid-column:1/-1; margin-block:12px 24px; }
-.rs-detail .rs-detail-passives-link { display:inline-flex; align-items:center; gap:10px; min-height:44px; margin-top:12px; padding-block:8px; color:var(--rs-gold,#f5ce87); font-size:16px; font-weight:600; text-underline-offset:4px; }
-.rs-detail-passives-link svg { flex-shrink:0; }
-.rs-passives-heading { margin-bottom:28px; }
-.rs-passives-heading h2 { color:var(--rs-ivory,#f3ecdd); font:500 clamp(23px,2.4vw,28px)/1.35 var(--rs-display,sans-serif); letter-spacing:-.025em; }
-.rs-passives-heading>p { margin-top:9px; color:var(--rs-silver,#abb4d2); font-size:16px; line-height:1.6; }
-.rs-passive { display:grid; grid-template-columns:minmax(180px,.28fr) minmax(0,1fr); gap:32px; padding-block:26px; border-top:1px solid var(--rs-line,#abb4d233); min-width:0; }
-.rs-passive:first-child { border-top:0; padding-top:0; }
-.rs-passive:last-child { padding-bottom:0; }
-.rs-passive>header { display:flex; flex-direction:column; align-items:flex-start; gap:10px; }
-.rs-passive h3 { font:700 clamp(20px,2vw,23px)/1.4 'Figtree',sans-serif; color:var(--rs-ivory,#f3ecdd); letter-spacing:-.015em; overflow-wrap:anywhere; }
-.rs-passive-status { font-size:14px; font-weight:600; line-height:1.5; color:var(--rs-gold,#f5ce87); font-variant-numeric:tabular-nums; }
-.rs-passive[data-active="true"] h3 { color:var(--rs-gold,#f5ce87); }
-.rs-passive dl { display:grid; gap:18px; margin:0; }
-.rs-passive dl>div { display:grid; grid-template-columns:92px minmax(0,1fr); gap:18px; }
-.rs-passive dt { padding-top:2px; color:var(--rs-silver,#abb4d2); font-size:14px; font-weight:600; line-height:1.6; }
-.rs-passive dd { margin:0; max-width:70ch; color:var(--rs-silver,#abb4d2); font-size:16px; line-height:1.7; overflow-wrap:anywhere; }
-.rs-passive-effect dd { color:var(--rs-ivory,#f3ecdd); font-weight:600; }
-.rs-passive dd p+p { margin-top:12px; }
-.rs-passives-pending { padding:20px; background:var(--rs-glass,#151c3b); border-radius:12px; }
-.rs-passives-pending strong { color:var(--rs-ivory,#f3ecdd); font-size:18px; font-weight:600; }
-.rs-passives-pending p { margin-top:8px; max-width:65ch; color:var(--rs-silver,#abb4d2); font-size:16px; line-height:1.65; }
-@media(max-width:850px) { .rs-passive { grid-template-columns:1fr; gap:20px; } }
+
+/* Default fallback a specificità zero così qualsiasi [data-tone] vince sempre. */
+:where(.rs-passive, .rs-detail-passive-chip, .rs-company-passive-item) {
+  --passive-accent: var(--rs-gold, #f5ce87);
+  --passive-bg: rgba(245, 206, 135, 0.10);
+  --passive-border: rgba(245, 206, 135, 0.32);
+  --passive-glow: rgba(245, 206, 135, 0.14);
+}
+
+/* Evidenziazione sicura React per numeri, statistiche e parole chiave di gioco. */
+.rs-pt { font-weight: 700; }
+.rs-pt-num {
+  color: #ffe5a8;
+  background: rgba(245, 206, 135, 0.12);
+  border: 1px solid rgba(245, 206, 135, 0.22);
+  border-radius: 4px;
+  padding: 0.02em 0.3em;
+  font-variant-numeric: tabular-nums;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+.rs-pt-stat { color: #f4f7ff; font-weight: 700; }
+.rs-pt-key { color: var(--passive-accent, #f5ce87); font-weight: 700; }
+
+/* Barra di anteprima rapida passive nella scheda dettaglio. */
+.rs-detail-passives-bar {
+  margin-top: 16px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid rgba(171, 180, 210, 0.22);
+  background: linear-gradient(145deg, rgba(21, 28, 59, 0.85), rgba(11, 16, 37, 0.92));
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.rs-detail-passives-bar-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.rs-detail-passives-bar-label {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #b7c3e4;
+}
+.rs-detail .rs-detail-passives-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 36px;
+  margin-top: 0;
+  padding-block: 4px;
+  color: var(--rs-gold, #f5ce87);
+  font-size: 13.5px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.rs-detail-passives-link svg { flex-shrink: 0; }
+.rs-detail-passive-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+.rs-detail-passive-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 10px;
+  border-radius: 8px;
+  background: var(--passive-bg, rgba(171, 180, 210, 0.1));
+  border: 1px solid var(--passive-border, rgba(171, 180, 210, 0.28));
+  color: var(--passive-accent, var(--rs-ivory, #f3ecdd)) !important;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.3;
+  text-decoration: none !important;
+  transition: transform 0.16s ease, background-color 0.16s ease, border-color 0.16s ease;
+}
+.rs-detail-passive-chip::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--passive-accent, var(--rs-gold, #f5ce87));
+  box-shadow: 0 0 8px var(--passive-accent, var(--rs-gold, #f5ce87));
+  flex-shrink: 0;
+}
+.rs-detail-passive-chip:hover {
+  transform: translateY(-1px);
+  border-color: var(--passive-accent, var(--rs-gold, #f5ce87));
+}
+.rs-detail-passives-bar[data-density="compact"] .rs-detail-passive-chip {
+  font-size: 12.25px;
+  padding: 4px 9px;
+}
+.rs-detail-passives-bar[data-density="dense"] .rs-detail-passive-chips {
+  gap: 6px;
+}
+.rs-detail-passives-bar[data-density="dense"] .rs-detail-passive-chip {
+  font-size: 11.75px;
+  padding: 4px 8px;
+  gap: 6px;
+}
+
+/* Pannello principale delle passive. */
+.rs-character-passives {
+  margin-block: 30px;
+  padding-block: 26px;
+  border-block: 1px solid var(--rs-line, #abb4d233);
+  font-family: 'Figtree', sans-serif;
+  min-width: 0;
+}
+.rs-detail > .rs-character-passives {
+  grid-column: 1 / -1;
+  margin-block: 10px 24px;
+}
+.rs-passives-heading {
+  margin-bottom: 22px;
+}
+.rs-passives-heading-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.rs-passives-heading h2 {
+  color: var(--rs-ivory, #f3ecdd);
+  font: 600 clamp(22px, 2.2vw, 27px)/1.3 var(--rs-display, sans-serif);
+  letter-spacing: -0.025em;
+}
+.rs-passives-count {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--rs-gold, #f5ce87);
+  background: rgba(245, 206, 135, 0.11);
+  border: 1px solid rgba(245, 206, 135, 0.32);
+  font-variant-numeric: tabular-nums;
+}
+.rs-passives-heading > p {
+  margin-top: 7px;
+  color: #b7c3e4;
+  font-size: 15px;
+  line-height: 1.55;
+}
+
+/* Griglia adattiva per densità: standard (1-2), compact (3-4), dense (5+). */
+.rs-passives-list {
+  display: grid;
+  gap: 18px;
+  min-width: 0;
+}
+.rs-passives-list[data-density="standard"] {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.rs-passives-list[data-density="standard"][data-count="1"] {
+  grid-template-columns: minmax(0, 1fr);
+}
+.rs-passives-list[data-density="compact"] {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 350px), 1fr));
+  gap: 15px;
+}
+.rs-passives-list[data-density="dense"] {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 335px), 1fr));
+  gap: 12px;
+}
+
+/* Singola scheda passiva. */
+.rs-passive {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 20px 22px;
+  min-width: 0;
+  border-radius: 14px;
+  border: 1px solid rgba(171, 180, 210, 0.22);
+  border-left: 4px solid var(--passive-accent);
+  background:
+    radial-gradient(ellipse at 0% 0%, var(--passive-glow), transparent 56%),
+    linear-gradient(160deg, rgba(22, 30, 62, 0.94), rgba(11, 16, 37, 0.98));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 10px 26px rgba(3, 6, 18, 0.34);
+  scroll-margin-top: 24px;
+}
+
+/* Palette semantica ad alto contrasto (WCAG AAA su fondi scuri ossidiana). */
+[data-tone="ember"],
+.rs-passive[data-tone="ember"],
+.rs-detail-passive-chip[data-tone="ember"] {
+  --passive-accent: #ff9f87;
+  --passive-bg: rgba(255, 159, 135, 0.11);
+  --passive-border: rgba(255, 159, 135, 0.36);
+  --passive-glow: rgba(255, 159, 135, 0.16);
+}
+[data-tone="gold"],
+.rs-passive[data-tone="gold"],
+.rs-detail-passive-chip[data-tone="gold"] {
+  --passive-accent: #f7d27e;
+  --passive-bg: rgba(247, 210, 126, 0.11);
+  --passive-border: rgba(247, 210, 126, 0.38);
+  --passive-glow: rgba(247, 210, 126, 0.16);
+}
+[data-tone="emerald"],
+.rs-passive[data-tone="emerald"],
+.rs-detail-passive-chip[data-tone="emerald"] {
+  --passive-accent: #74e8be;
+  --passive-bg: rgba(116, 232, 190, 0.10);
+  --passive-border: rgba(116, 232, 190, 0.34);
+  --passive-glow: rgba(116, 232, 190, 0.15);
+}
+[data-tone="aqua"],
+.rs-passive[data-tone="aqua"],
+.rs-detail-passive-chip[data-tone="aqua"] {
+  --passive-accent: #6ce5e8;
+  --passive-bg: rgba(108, 229, 232, 0.10);
+  --passive-border: rgba(108, 229, 232, 0.34);
+  --passive-glow: rgba(108, 229, 232, 0.15);
+}
+[data-tone="azure"],
+.rs-passive[data-tone="azure"],
+.rs-detail-passive-chip[data-tone="azure"] {
+  --passive-accent: #82cbff;
+  --passive-bg: rgba(130, 203, 255, 0.11);
+  --passive-border: rgba(130, 203, 255, 0.35);
+  --passive-glow: rgba(130, 203, 255, 0.15);
+}
+[data-tone="amethyst"],
+.rs-passive[data-tone="amethyst"],
+.rs-detail-passive-chip[data-tone="amethyst"] {
+  --passive-accent: #cca8ff;
+  --passive-bg: rgba(204, 168, 255, 0.12);
+  --passive-border: rgba(204, 168, 255, 0.37);
+  --passive-glow: rgba(204, 168, 255, 0.17);
+}
+[data-tone="rose"],
+.rs-passive[data-tone="rose"],
+.rs-detail-passive-chip[data-tone="rose"] {
+  --passive-accent: #ff94aa;
+  --passive-bg: rgba(255, 148, 170, 0.11);
+  --passive-border: rgba(255, 148, 170, 0.36);
+  --passive-glow: rgba(255, 148, 170, 0.16);
+}
+.rs-passive[data-active="true"] {
+  border-color: var(--passive-border);
+  border-left-color: var(--passive-accent);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.1),
+    0 0 0 1px var(--passive-border),
+    0 12px 28px var(--passive-glow);
+}
+
+.rs-passive-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px 14px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+.rs-passive-title-group {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  min-width: 0;
+  flex: 1 1 180px;
+}
+.rs-passive-category {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  line-height: 1.4;
+  color: var(--passive-accent);
+  background: var(--passive-bg);
+  border: 1px solid var(--passive-border);
+}
+.rs-passive h3,
+.rs-passive-name {
+  font: 700 clamp(19px, 1.75vw, 22px)/1.3 'Figtree', sans-serif;
+  color: var(--passive-accent);
+  letter-spacing: -0.015em;
+  overflow-wrap: anywhere;
+  text-shadow: 0 1px 14px rgba(8, 12, 36, 0.65);
+}
+.rs-passive-status {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(8, 12, 36, 0.72);
+  border: 1px solid rgba(245, 206, 135, 0.32);
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--rs-gold, #f5ce87);
+  font-variant-numeric: tabular-nums;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.rs-passive[data-active="true"] .rs-passive-status {
+  background: var(--passive-bg);
+  border-color: var(--passive-accent);
+  color: var(--passive-accent);
+}
+
+.rs-passive dl {
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+  margin: 0;
+  min-width: 0;
+}
+.rs-passive dl > div {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.rs-passive dt {
+  color: #9cb0db;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  line-height: 1.35;
+}
+.rs-passive dd {
+  margin: 0;
+  max-width: 68ch;
+  color: #d6dff2;
+  font-size: 14.5px;
+  line-height: 1.62;
+  overflow-wrap: anywhere;
+}
+
+/* Blocco Effetto messo in evidenza per lettura immediata. */
+.rs-passive-effect {
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: linear-gradient(125deg, var(--passive-bg), rgba(8, 12, 36, 0.56));
+  border: 1px solid var(--passive-border);
+}
+.rs-passive-effect dt {
+  color: var(--passive-accent);
+}
+.rs-passive-effect dd {
+  color: #f7f3ea;
+  font-size: 15.5px;
+  font-weight: 500;
+  line-height: 1.58;
+}
+.rs-passive-effect .rs-pt-num {
+  color: #ffebb8;
+  background: rgba(8, 12, 36, 0.52);
+  border-color: rgba(245, 206, 135, 0.34);
+}
+
+.rs-passive-conditions,
+.rs-passive-limits {
+  padding-top: 10px;
+  border-top: 1px solid rgba(171, 180, 210, 0.14);
+}
+.rs-passive-limits dd p {
+  position: relative;
+  padding-left: 12px;
+}
+.rs-passive-limits dd p::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0.68em;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: rgba(171, 180, 210, 0.58);
+}
+.rs-passive dd p + p {
+  margin-top: 8px;
+}
+
+/* Densità compatta (3-4 passive, es. Michele Castaldo). */
+.rs-character-passives[data-density="compact"] .rs-passives-heading {
+  margin-bottom: 18px;
+}
+.rs-character-passives[data-density="compact"] .rs-passive {
+  padding: 16px 18px;
+  gap: 11px;
+}
+.rs-character-passives[data-density="compact"] .rs-passive h3,
+.rs-character-passives[data-density="compact"] .rs-passive-name {
+  font-size: clamp(17px, 1.45vw, 19px);
+}
+.rs-character-passives[data-density="compact"] .rs-passive-category {
+  font-size: 10px;
+  padding: 2px 7px;
+}
+.rs-character-passives[data-density="compact"] .rs-passive-status {
+  font-size: 11.75px;
+  padding: 3px 9px;
+}
+.rs-character-passives[data-density="compact"] .rs-passive dl {
+  gap: 10px;
+}
+.rs-character-passives[data-density="compact"] .rs-passive-effect {
+  padding: 10px 12px;
+}
+.rs-character-passives[data-density="compact"] .rs-passive-effect dd {
+  font-size: 14.5px;
+  line-height: 1.54;
+}
+.rs-character-passives[data-density="compact"] .rs-passive dd {
+  font-size: 13.5px;
+  line-height: 1.54;
+}
+.rs-character-passives[data-density="compact"] .rs-passive-conditions,
+.rs-character-passives[data-density="compact"] .rs-passive-limits {
+  padding-top: 8px;
+}
+.rs-character-passives[data-density="compact"] .rs-passive dd p + p {
+  margin-top: 6px;
+}
+
+/* Densità elevata (5+ passive, es. Ugo e Cesarini). */
+.rs-character-passives[data-density="dense"] .rs-passives-heading {
+  margin-bottom: 16px;
+}
+.rs-character-passives[data-density="dense"] .rs-passive {
+  padding: 13px 15px;
+  gap: 9px;
+  border-radius: 12px;
+  border-left-width: 3.5px;
+}
+.rs-character-passives[data-density="dense"] .rs-passive-head {
+  gap: 6px 10px;
+}
+.rs-character-passives[data-density="dense"] .rs-passive-title-group {
+  gap: 4px;
+}
+.rs-character-passives[data-density="dense"] .rs-passive h3,
+.rs-character-passives[data-density="dense"] .rs-passive-name {
+  font-size: clamp(15.5px, 1.25vw, 17px);
+  line-height: 1.28;
+}
+.rs-character-passives[data-density="dense"] .rs-passive-category {
+  font-size: 9.5px;
+  padding: 1.5px 7px;
+}
+.rs-character-passives[data-density="dense"] .rs-passive-status {
+  font-size: 11px;
+  padding: 3px 8px;
+}
+.rs-character-passives[data-density="dense"] .rs-passive dl {
+  gap: 8px;
+}
+.rs-character-passives[data-density="dense"] .rs-passive dt {
+  font-size: 10px;
+}
+.rs-character-passives[data-density="dense"] .rs-passive-effect {
+  padding: 9px 11px;
+  border-radius: 8px;
+}
+.rs-character-passives[data-density="dense"] .rs-passive-effect dd {
+  font-size: 13.5px;
+  line-height: 1.48;
+}
+.rs-character-passives[data-density="dense"] .rs-passive dd {
+  font-size: 12.5px;
+  line-height: 1.48;
+}
+.rs-character-passives[data-density="dense"] .rs-passive-conditions,
+.rs-character-passives[data-density="dense"] .rs-passive-limits {
+  padding-top: 7px;
+}
+.rs-character-passives[data-density="dense"] .rs-passive dd p + p {
+  margin-top: 5px;
+}
+.rs-character-passives[data-density="dense"] .rs-pt-num {
+  padding: 0 0.24em;
+}
+
+.rs-passives-pending {
+  padding: 20px;
+  background: var(--rs-glass, #151c3b);
+  border-radius: 12px;
+  border: 1px solid rgba(171, 180, 210, 0.2);
+}
+.rs-passives-pending strong { color: var(--rs-ivory, #f3ecdd); font-size: 18px; font-weight: 600; }
+.rs-passives-pending p { margin-top: 8px; max-width: 65ch; color: #c4cee8; font-size: 15px; line-height: 1.65; }
+
+@media(max-width:960px) {
+  .rs-passives-list[data-density="standard"] { grid-template-columns: 1fr; }
+}
 @media(max-width:580px) {
-  .rs-character-passives { margin-block:26px; padding-block:24px; }
-  .rs-passive dl>div { grid-template-columns:1fr; gap:6px; }
-  .rs-passive>header { gap:6px; }
+  .rs-character-passives { margin-block: 22px; padding-block: 20px; }
+  .rs-passives-list[data-density="compact"],
+  .rs-passives-list[data-density="dense"] { grid-template-columns: 1fr; gap: 12px; }
+  .rs-passive { padding: 15px 15px; gap: 11px; }
+  .rs-passive-effect { padding: 10px 12px; }
+  .rs-passive-effect dd { font-size: 14.5px; }
+  .rs-passive dd { font-size: 13.75px; }
+  .rs-character-passives[data-density="dense"] .rs-passive { padding: 12px 13px; gap: 8px; }
+  .rs-character-passives[data-density="dense"] .rs-passive-effect dd { font-size: 13.25px; }
+  .rs-character-passives[data-density="dense"] .rs-passive dd { font-size: 12.25px; }
+  .rs-detail-passives-bar { padding: 11px 12px; }
+  .rs-detail .rs-detail-passives-link { min-height: 40px; font-size: 13.5px; }
+}
+@media(prefers-reduced-motion:reduce) {
+  .rs-detail-passive-chip { transition: none; }
 }
 
 /* Indicatori del duo: una lettura breve vicino alla carta, regole complete nel pannello. */

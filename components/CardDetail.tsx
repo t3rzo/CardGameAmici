@@ -23,6 +23,8 @@ import { RARITY_COLORS } from '@/lib/rarity';
 import { sumStats } from '@/lib/game/stats';
 import { HP_MULTIPLIER, playerBattleStats } from '@/lib/game/battle';
 import { createCardAudio, type CardAudioController, type CardAudioState } from '@/lib/card-audio';
+import { characterPassives } from '@/lib/data/passives';
+import { passiveDensity, passiveVisualMeta } from '@/lib/passive-format';
 import CharacterPassivesPanel from './CharacterPassivesPanel';
 import './redesign/passives.css';
 
@@ -152,6 +154,8 @@ export default function CardDetail({ card, onCyber }: { card: Card; onCyber: () 
   const cyber = phase === 'cyber';
   const pausable = audioState === 'playing' || audioState === 'loading';
   const badgeText = cyber ? rarityPresentation(card).label : isCyberCard ? 'comune' : card.rarity;
+  const passives = characterPassives(card.name);
+  const passivesDensity = passiveDensity(passives.length);
   const { props: portrait } = getImageProps({ src: imageUrl(card.name), alt: card.name, width: 900, height: 1125, priority: true, sizes: '(max-width: 800px) 90vw, 40vw' });
 
   return (
@@ -167,7 +171,34 @@ export default function CardDetail({ card, onCyber }: { card: Card; onCyber: () 
       <div className="rs-detail-info">
         <div className="rs-detail-heading"><h1 id="rs-detail-name">{card.name}</h1><div className="rs-detail-score"><strong>{sumStats(stats)}</strong><span>totale effettivo</span></div></div>
         <p className="rs-detail-story">{isCyberCard && !cyber ? 'Analisi dati in corso…' : card.desc}</p>
-        <a className="rs-detail-passives-link" href="#rs-card-passives">Leggi le passive<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="M12 4v16m-6-6 6 6 6-6" /></svg></a>
+        <div className="rs-detail-passives-bar" data-density={passivesDensity}>
+          <div className="rs-detail-passives-bar-head">
+            <span className="rs-detail-passives-bar-label">
+              {passives.length > 0 ? `${passives.length === 1 ? '1 passiva' : `${passives.length} passive`} del personaggio` : 'Passive'}
+            </span>
+            <a className="rs-detail-passives-link" href="#rs-card-passives">
+              Leggi le passive
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><path d="M12 4v16m-6-6 6 6 6-6" /></svg>
+            </a>
+          </div>
+          {passives.length > 0 && (
+            <div className="rs-detail-passive-chips" aria-label={`Elenco rapido passive di ${card.name}`}>
+              {passives.map((passive) => {
+                const passiveMeta = passiveVisualMeta(passive);
+                return (
+                  <a
+                    key={passive.id}
+                    href={`#rs-passive-${passive.id}`}
+                    className="rs-detail-passive-chip"
+                    data-tone={passiveMeta.tone}
+                  >
+                    {passive.name}
+                  </a>
+                );
+              })}
+            </div>
+          )}
+        </div>
 
         <section className="rs-detail-stats" aria-label="Statistiche della carta">
           <h2>Il suo carattere</h2>

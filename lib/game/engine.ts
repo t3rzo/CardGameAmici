@@ -8,9 +8,11 @@ import { enemyPassivesFor, type EnemyPassiveDef } from '../data/enemy-passives';
 import { calcDamage, type PlayerBattleStats } from './battle';
 import type { Rng } from './gacha';
 import {
+  beginRosterPlayerTurn,
   createRosterPassives,
   resolveRosterAttack,
   resolveRosterResponse,
+  resolveRosterTurnEnd,
   rosterStats,
 } from './roster-passives';
 import {
@@ -54,6 +56,8 @@ import {
   ugoCritChance,
   beginUgoTurn,
   rollUgoDie,
+  canAutoUltimaFinisher,
+  useUltima,
   recordUgoHit,
   recoverUgoDamage,
   markUgoAction,
@@ -459,6 +463,8 @@ export interface CombatEngineState {
   enemy: FighterState;
   playerBench: readonly FighterSpec[];
   enemyBench: readonly FighterSpec[];
+  playerBenchStates?: (FighterState | null)[];
+  enemyBenchStates?: (FighterState | null)[];
   playerTagIns: number;
   enemyTagIns: number;
   impact: Record<Side, Record<string, PassiveImpactEntry>>;
@@ -534,13 +540,13 @@ function pushEvent(
   events.push({ ...ev, seq: ++state.seq, turn: state.turn });
 }
 
-function effectiveStats(fighter: FighterState, opponent: FighterState): PlayerBattleStats {
+function effectiveStats(fighter: FighterState, opponent: FighterState, isAttacker = true): PlayerBattleStats {
   let stats = rosterStats(
     ugoStats(
       antonioStats(
         duoStats(passiveStats(fighter.baseStats, fighter.michele), fighter.duo),
         fighter.antonio,
-        !!fighter.antonio,
+        isAttacker && !!fighter.antonio,
       ),
       fighter.ugo,
     ),
@@ -553,10 +559,15 @@ function effectiveStats(fighter: FighterState, opponent: FighterState): PlayerBa
 }
 
 function domainOverrideFor(state: CombatEngineState): { owner: Side; label: string } | null {
-  if (state.player.ugo && isUgoDomain(state.player.ugo)) {
+  const pDom = Boolean(state.player.ugo && isUgoDomain(state.player.ugo));
+  const eDom = Boolean(state.enemy.ugo && isUgoDomain(state.enemy.ugo));
+  if (pDom && eDom) {
+    return { owner: state.activeSide, label: 'Dominio di Ugo e Cesarini' };
+  }
+  if (pDom) {
     return { owner: 'player', label: 'Dominio di Ugo e Cesarini' };
   }
-  if (state.enemy.ugo && isUgoDomain(state.enemy.ugo)) {
+  if (eDom) {
     return { owner: 'enemy', label: 'Dominio di Ugo e Cesarini' };
   }
   return null;
@@ -565,6 +576,7 @@ function domainOverrideFor(state: CombatEngineState): { owner: Side; label: stri
 export interface CreateCombatOptions {
   seed: number | string;
   zoneId?: string;
+  firstSide?: Side;
   player: FighterSpec;
   enemy: FighterSpec;
   playerBench?: readonly FighterSpec[];
@@ -579,7 +591,7 @@ export function createCombatEngine(options: CreateCombatOptions): {
   const terrain = terrainForZone(options.zoneId ?? 'prova');
   const player = createFighter('player', options.player);
   const enemy = createFighter('enemy', options.enemy);
-  const activeSide: Side = player.baseStats.speed >= enemy.baseStats.speed ? 'player' : 'enemy';
+  const activeSide: Side = options.firstSide ?? (player.baseStats.speed >= enemy.baseStats.speed ? 'player' : 'enemy');
 
   const state: CombatEngineState = {
     seed,
@@ -596,6 +608,8 @@ export function createCombatEngine(options: CreateCombatOptions): {
     enemy,
     playerBench: [...(options.playerBench ?? [])],
     enemyBench: [...(options.enemyBench ?? [])],
+    playerBenchStates: (options.playerBench ?? []).map(() => null),
+    enemyBenchStates: (options.enemyBench ?? []).map(() => null),
     playerTagIns: 0,
     enemyTagIns: 0,
     impact: { player: {}, enemy: {} },
@@ -645,14 +659,17 @@ function tryTagInOrFinish(state: CombatEngineState, events: CombatEvent[]): bool
     pushEvent(state, events, { window: 'onKO', type: 'ko', target: 'player', label: `${state.player.name} è KO!` });
     if (state.playerBench.length > 0) {
       const [nextSpec, ...rest] = state.playerBench;
-      state.player = createFighter('player', nextSpec);
+      const savedStates = state.playerBenchStates ?? state.playerBench.map(() => null);
+      const [savedNext, ...restStates] = savedStates;
+      state.player = savedNext && savedNext.hp > 0 ? savedNext : createFighter('player', nextSpec);
       state.playerBench = rest;
+      state.playerBenchStates = restStates;
       state.playerTagIns += 1;
       pushEvent(state, events, {
         window: 'onKO',
         type: 'tag-in',
         actor: 'player',
-        label: `Staffetta! Entra in campo ${state.player.name}!`,
+        label: `Cambio Amico! Entra in campo ${state.player.name}!`,
       });
     }
   }
@@ -660,14 +677,17 @@ function tryTagInOrFinish(state: CombatEngineState, events: CombatEvent[]): bool
     pushEvent(state, events, { window: 'onKO', type: 'ko', target: 'enemy', label: `${state.enemy.name} è KO!` });
     if (state.enemyBench.length > 0) {
       const [nextSpec, ...rest] = state.enemyBench;
-      state.enemy = createFighter('enemy', nextSpec);
+      const savedStates = state.enemyBenchStates ?? state.enemyBench.map(() => null);
+      const [savedNext, ...restStates] = savedStates;
+      state.enemy = savedNext && savedNext.hp > 0 ? savedNext : createFighter('enemy', nextSpec);
       state.enemyBench = rest;
+      state.enemyBenchStates = restStates;
       state.enemyTagIns += 1;
       pushEvent(state, events, {
         window: 'onKO',
         type: 'tag-in',
         actor: 'enemy',
-        label: `Staffetta avversaria! Entra ${state.enemy.name}!`,
+        label: `Cambio Amico avversario! Entra ${state.enemy.name}!`,
       });
     }
   }
@@ -764,23 +784,88 @@ export function stepCombatTurn(prev: CombatEngineState): {
     }
   }
 
+  if (actor.roster) {
+    actor.roster = beginRosterPlayerTurn(actor.roster);
+  }
+
   if (actor.ugo) {
+    const hpBeforeUgoTurn = actor.hp;
     const turnRes = beginUgoTurn(actor.ugo, actor.hp, actor.maxHp, target.hp, rng);
     actor.ugo = turnRes.state;
-    actor.hp = turnRes.playerHp;
-    if (turnRes.healed > 0) {
-      recordImpact(state, actorSide, 'Slot del Dominio', { healing: turnRes.healed });
+    if (turnRes.lethal) {
+      actor.hp = 0;
       pushEvent(state, events, {
         window: 'onTurnStart',
         type: 'passive-trigger',
         actor: actorSide,
-        amount: turnRes.healed,
-        label: `Slot del Dominio · +${turnRes.healed} HP`,
+        label: 'Scadenza Ultima puntata · HP azzerati',
+      });
+      if (tryTagInOrFinish(state, events)) return { state, events };
+      state.activeSide = targetSide;
+      state.actionsRemaining = 1;
+      state.turn += 1;
+      return { state, events };
+    }
+    if (turnRes.healed > 0) {
+      const adjusted = Math.min(actor.maxHp - hpBeforeUgoTurn, Math.floor(turnRes.healed * healMult));
+      actor.hp = hpBeforeUgoTurn + Math.max(0, adjusted);
+      if (adjusted > 0) {
+        recordImpact(state, actorSide, 'Slot del Dominio', { healing: adjusted });
+        pushEvent(state, events, {
+          window: 'onTurnStart',
+          type: 'passive-trigger',
+          actor: actorSide,
+          amount: adjusted,
+          label: `Slot del Dominio (${turnRes.slot?.kind === 'jackpot' ? 'JACKPOT' : 'Coppia'}) · +${adjusted} HP`,
+        });
+      }
+    } else if (turnRes.slot) {
+      pushEvent(state, events, {
+        window: 'onTurnStart',
+        type: 'passive-trigger',
+        actor: actorSide,
+        label: 'Slot del Dominio · Slot mancata',
       });
     }
-    if (turnRes.lethal) {
-      actor.hp = 0;
-      if (tryTagInOrFinish(state, events)) return { state, events };
+    const targetDefForUltima = effectiveStats(target, actor, false).defense;
+    if (canAutoUltimaFinisher(actor.ugo, actor.hp, actor.maxHp, actor.baseStats, target.hp, targetDefForUltima)) {
+      const ult = useUltima(actor.ugo, actor.hp, actor.maxHp, rng);
+      actor.ugo = ult.state;
+      if (ult.lethal) {
+        actor.hp = 0;
+        pushEvent(state, events, {
+          window: 'onTurnStart',
+          type: 'passive-trigger',
+          actor: actorSide,
+          label: 'Ultima puntata · costo fatale',
+        });
+        if (tryTagInOrFinish(state, events)) return { state, events };
+        state.activeSide = targetSide;
+        state.actionsRemaining = 1;
+        state.turn += 1;
+        return { state, events };
+      }
+      if (ult.heads) {
+        const paidHp = Math.max(0, actor.hp - ult.cost);
+        const adjustedHeal = Math.min(actor.maxHp - paidHp, Math.floor(ult.healed * healMult));
+        actor.hp = paidHp + Math.max(0, adjustedHeal);
+        recordImpact(state, actorSide, 'Ultima puntata', { healing: adjustedHeal });
+        pushEvent(state, events, {
+          window: 'onTurnStart',
+          type: 'passive-trigger',
+          actor: actorSide,
+          amount: adjustedHeal,
+          label: `Ultima puntata · Testa (Jackpot! +${adjustedHeal} HP)`,
+        });
+      } else {
+        recordImpact(state, actorSide, 'Ultima puntata', {});
+        pushEvent(state, events, {
+          window: 'onTurnStart',
+          type: 'passive-trigger',
+          actor: actorSide,
+          label: 'Ultima puntata · Croce (DEF −15%)',
+        });
+      }
     }
   }
 
@@ -792,24 +877,33 @@ export function stepCombatTurn(prev: CombatEngineState): {
 
   // 2. onBeforeAttack: Ugo die roll
   if (actor.ugo) {
+    const hpBeforeRoll = actor.hp;
     const roll = rollUgoDie(actor.ugo, actor.hp, actor.maxHp, rng);
     actor.ugo = markUgoAction(roll.state);
-    actor.hp = roll.playerHp;
     if (roll.opened) {
-      recordImpact(state, actorSide, 'Apertura del Dominio', { healing: roll.healed });
+      const adjusted = Math.min(actor.maxHp - hpBeforeRoll, Math.floor(roll.healed * healMult));
+      actor.hp = hpBeforeRoll + Math.max(0, adjusted);
+      recordImpact(state, actorSide, 'Apertura del Dominio', { healing: adjusted });
       pushEvent(state, events, {
         window: 'onBeforeAttack',
         type: 'passive-trigger',
         actor: actorSide,
-        amount: roll.healed,
-        label: `Dominio aperto! +${roll.healed} HP`,
+        amount: adjusted,
+        label: `Dominio aperto! +${adjusted} HP`,
+      });
+    } else if (roll.rolled && roll.state.die) {
+      pushEvent(state, events, {
+        window: 'onBeforeAttack',
+        type: 'passive-trigger',
+        actor: actorSide,
+        label: `Dado ${roll.state.die.face} · Fortuna ${roll.state.luck}%`,
       });
     }
   }
 
   // 3. onDamageCalc: compute attack vs defense + crit + synergies + terrain + enemy passives + sudden death
-  const actorStats = effectiveStats(actor, target);
-  const targetStats = effectiveStats(target, actor);
+  const actorStats = effectiveStats(actor, target, true);
+  const targetStats = effectiveStats(target, actor, false);
   const preDamage = resolvePreDamageStats({
     baseDef: targetStats.defense,
     baseCrit: actorStats.critChance,
@@ -914,13 +1008,16 @@ export function stepCombatTurn(prev: CombatEngineState): {
 
   // 5. Apply damage through character-specific attack/response passives
   const targetHpBefore = target.hp;
+  let stepanSelfDamage = 0;
   if (actor.roster) {
+    const hpBeforeRoster = actor.hp;
     const rAtk = resolveRosterAttack(actor.roster, dmg, actor.hp, target.hp, actor.maxHp, target.maxHp);
     actor.roster = rAtk.state;
-    actor.hp = rAtk.playerHp;
+    const adjustedDrain = rAtk.healed > 0 ? Math.min(actor.maxHp - hpBeforeRoster, Math.floor(rAtk.healed * healMult)) : 0;
+    actor.hp = hpBeforeRoster + Math.max(0, adjustedDrain);
     target.hp = rAtk.enemyHp;
     dmg = rAtk.damage;
-    if (rAtk.healed > 0) recordImpact(state, actorSide, 'Passiva di Squadra', { healing: rAtk.healed });
+    if (adjustedDrain > 0) recordImpact(state, actorSide, 'Passiva di Squadra', { healing: adjustedDrain });
     for (const ev of rAtk.events) {
       pushEvent(state, events, { window: 'onAfterHit', type: 'passive-trigger', actor: actorSide, label: ev.label });
     }
@@ -930,6 +1027,7 @@ export function stepCombatTurn(prev: CombatEngineState): {
     actor.hp = sAtk.playerHp;
     target.hp = sAtk.enemyHp;
     dmg = sAtk.damage;
+    stepanSelfDamage = sAtk.selfDamage;
     if (sAtk.empowered) {
       recordImpact(state, actorSide, 'Combinazione inaspettata', { bonusDamage: Math.floor(dmg / 3) });
     }
@@ -937,6 +1035,54 @@ export function stepCombatTurn(prev: CombatEngineState): {
     target.hp = Math.max(0, target.hp - dmg);
   }
   target.hitsTaken += 1;
+
+  // 6. Target defensive reactions: Roster response, Michele Founder/SS3, Antonio Canine, Ugo regen, Reflect/Thorns, Tonic Vitale
+  const incomingDmg = dmg;
+  if (target.roster && incomingDmg > 0) {
+    // Roll back direct subtraction and let resolveRosterResponse settle mitigation/heal/reflect cleanly on full incomingDmg
+    target.hp = targetHpBefore;
+    const rDef = resolveRosterResponse(target.roster, incomingDmg, target.hp, actor.hp, target.maxHp);
+    target.roster = rDef.state;
+    dmg = rDef.damage;
+    if (rDef.healed > 0 && healMult !== 1) {
+      const hpWithoutHeal = Math.max(0, rDef.playerHp - rDef.healed);
+      const adjustedHeal = Math.min(target.maxHp - hpWithoutHeal, Math.floor(rDef.healed * healMult));
+      target.hp = hpWithoutHeal + Math.max(0, adjustedHeal);
+    } else {
+      target.hp = rDef.playerHp;
+    }
+    actor.hp = Math.max(0, rDef.enemyHp);
+    for (const ev of rDef.events) {
+      recordImpact(state, targetSide, ev.label.split(' · ')[0] || 'Passiva', {
+        mitigated: Math.max(0, incomingDmg - rDef.damage),
+        healing: rDef.healed,
+        bonusDamage: rDef.reflected,
+      });
+      pushEvent(state, events, { window: 'onAfterDamaged', type: 'passive-trigger', actor: targetSide, label: ev.label });
+    }
+  }
+
+  if (target.michele && incomingDmg > 0) {
+    target.hp = targetHpBefore;
+    const mDef = resolveMicheleResponse(target.michele, incomingDmg, target.hp, actor.hp, target.maxHp, null);
+    target.michele = mDef.state;
+    target.hp = mDef.playerHp;
+    if (mDef.founderActivated) {
+      recordImpact(state, targetSide, 'Fondatore', { mitigated: incomingDmg });
+      pushEvent(state, events, { window: 'onAfterDamaged', type: 'passive-trigger', actor: targetSide, label: 'Fondatore · resiste a 1 HP' });
+    }
+    if (target.michele?.form === 'charging' && target.hp > 0) {
+      const hpBeforeTransform = target.hp;
+      const ss3 = completeMicheleTransformation(target.michele, target.hp, target.maxHp);
+      target.michele = ss3.state;
+      const adjustedHeal = healMult !== 1 ? Math.min(target.maxHp - hpBeforeTransform, Math.floor(ss3.healed * healMult)) : ss3.healed;
+      target.hp = hpBeforeTransform + Math.max(0, adjustedHeal);
+      recordImpact(state, targetSide, 'Risveglio', { healing: adjustedHeal });
+      pushEvent(state, events, { window: 'onAfterDamaged', type: 'passive-trigger', actor: targetSide, amount: adjustedHeal, label: `Risveglio · +${adjustedHeal} HP` });
+    }
+  }
+
+  const actualDamageTaken = Math.max(0, targetHpBefore - target.hp);
 
   pushEvent(state, events, {
     window: 'onAfterHit',
@@ -948,50 +1094,44 @@ export function stepCombatTurn(prev: CombatEngineState): {
     label: `${actor.name} infligge ${dmg} danni${baseHit.isCrit ? ' (CRITICO!)' : ''}`,
   });
 
-  // 6. Target defensive reactions: Roster response, Michele Founder/SS3, Antonio Canine, Ugo regen, Reflect/Thorns, Tonic Vitale
-  const actualDamageTaken = Math.max(0, targetHpBefore - target.hp);
-
-  if (target.roster && actualDamageTaken > 0) {
-    // Roll back direct subtraction and let resolveRosterResponse settle mitigation/heal/reflect cleanly
-    target.hp = targetHpBefore;
-    const rDef = resolveRosterResponse(target.roster, actualDamageTaken, target.hp, actor.hp, target.maxHp);
-    target.roster = rDef.state;
-    target.hp = rDef.playerHp;
-    actor.hp = rDef.enemyHp;
-    for (const ev of rDef.events) {
-      recordImpact(state, targetSide, ev.label.split(' · ')[0] || 'Passiva', {
-        mitigated: Math.max(0, actualDamageTaken - rDef.damage),
-        healing: rDef.healed,
-        bonusDamage: rDef.reflected,
-      });
-      pushEvent(state, events, { window: 'onAfterDamaged', type: 'passive-trigger', actor: targetSide, label: ev.label });
-    }
-  }
-
-  if (target.michele && target.hp <= 0) {
-    target.hp = targetHpBefore;
-    const mDef = resolveMicheleResponse(target.michele, actualDamageTaken, target.hp, actor.hp, target.maxHp, null);
-    target.michele = mDef.state;
-    target.hp = mDef.playerHp;
-    if (mDef.founderActivated) {
-      recordImpact(state, targetSide, 'Fondatore', { mitigated: actualDamageTaken });
-      pushEvent(state, events, { window: 'onAfterDamaged', type: 'passive-trigger', actor: targetSide, label: 'Fondatore · resiste a 1 HP' });
-    }
-    if (target.michele?.form === 'charging') {
-      const ss3 = completeMicheleTransformation(target.michele, target.hp, target.maxHp);
-      target.michele = ss3.state;
-      target.hp = ss3.playerHp;
-      recordImpact(state, targetSide, 'Risveglio', { healing: ss3.healed });
-      pushEvent(state, events, { window: 'onAfterDamaged', type: 'passive-trigger', actor: targetSide, amount: ss3.healed, label: `Risveglio · +${ss3.healed} HP` });
-    }
-  }
-
-  // Actor onAfterHit: Ugo Volontà, Lifesteal synergy, Magma burn, Antonio bleed apply, Duo tasks
-  if (actor.ugo) {
+  // Actor onAfterHit: Ugo Volontà, Stepan Rimpatriata su contraccolpo, Lifesteal synergy, Magma burn, Antonio bleed apply, Duo tasks
+  if (actor.ugo && actor.hp > 0) {
+    const hpBeforeUgoHit = actor.hp;
     const gain = recordUgoHit(actor.ugo, baseHit.isCrit, actor.hp, actor.maxHp, target.hp);
     actor.ugo = gain.state;
-    actor.hp = gain.playerHp;
-    if (gain.healed > 0) recordImpact(state, actorSide, 'Volontà Ludopatica', { healing: gain.healed });
+    if (gain.healed > 0) {
+      const adjusted = Math.min(actor.maxHp - hpBeforeUgoHit, Math.floor(gain.healed * healMult));
+      actor.hp = hpBeforeUgoHit + Math.max(0, adjusted);
+      if (adjusted > 0) {
+        recordImpact(state, actorSide, 'Volontà Ludopatica', { healing: adjusted });
+        pushEvent(state, events, {
+          window: 'onAfterHit',
+          type: 'passive-trigger',
+          actor: actorSide,
+          amount: adjusted,
+          label: `Volontà Ludopatica · +${adjusted} HP`,
+        });
+      }
+    }
+  }
+
+  if (actor.stepan && stepanSelfDamage > 0 && actor.hp > 0 && target.hp > 0) {
+    const selfRem = resolveRimpatriata(actor.stepan, actor.hp, target.hp, actor.maxHp, stepanSelfDamage);
+    actor.stepan = selfRem.state;
+    if (selfRem.activated) {
+      const adjusted = Math.min(actor.maxHp - actor.hp, Math.floor(selfRem.healed * healMult));
+      actor.hp += Math.max(0, adjusted);
+      if (adjusted > 0) {
+        recordImpact(state, actorSide, 'Rimpatriata', { healing: adjusted });
+        pushEvent(state, events, {
+          window: 'onAfterHit',
+          type: 'passive-trigger',
+          actor: actorSide,
+          amount: adjusted,
+          label: `Rimpatriata · +${adjusted} HP`,
+        });
+      }
+    }
   }
 
   const postEffects = resolvePostDamageEffects({
@@ -1087,12 +1227,12 @@ export function stepCombatTurn(prev: CombatEngineState): {
     }
   }
 
-  // Bleed tick when target had Antonio's bleed and just acted
-  if (target.antonio && actor.hp > 0) {
+  // Bleed tick at the end of the acting side's turn (not twice during Antonio's 2-action Rapidity turn)
+  if (state.actionsRemaining <= 1 && target.antonio && actor.hp > 0) {
     const bleed = resolveCanineBleed(target.antonio, actor.hp, actor.maxHp);
     target.antonio = bleed.state;
     if (bleed.damage > 0) {
-      actor.hp = bleed.enemyHp;
+      actor.hp = Math.max(0, bleed.enemyHp);
       recordImpact(state, targetSide, 'Sanguinamento', { bonusDamage: bleed.damage });
       pushEvent(state, events, {
         window: 'onTurnEnd',
@@ -1106,20 +1246,116 @@ export function stepCombatTurn(prev: CombatEngineState): {
   }
 
   // 7. onKO / relay tag-in check
+  const actorTagInsBefore = actorSide === 'player' ? state.playerTagIns : state.enemyTagIns;
   if (tryTagInOrFinish(state, events)) {
     return { state, events };
   }
+  const actorTaggedIn = (actorSide === 'player' ? state.playerTagIns : state.enemyTagIns) > actorTagInsBefore;
 
-  // 8. onTurnEnd: advance actions or swap active side
-  state.actionsRemaining = Math.max(0, state.actionsRemaining - 1);
+  // 8. onTurnEnd: Marco Ira del Murcia, then advance actions or swap active side
+  state.actionsRemaining = actorTaggedIn ? 0 : Math.max(0, state.actionsRemaining - 1);
   if (state.actionsRemaining === 0) {
-    if (actor.antonio) actor.antonio = endAntonioTurn(actor.antonio);
+    if (!actorTaggedIn && actor.roster && actor.hp > 0 && target.hp > 0) {
+      const ira = resolveRosterTurnEnd(actor.roster, actor.hp, target.hp, actor.maxHp);
+      if (ira.events.length) {
+        actor.roster = ira.state;
+        const adjustedHeal = ira.healed > 0 ? Math.min(actor.maxHp - actor.hp, Math.floor(ira.healed * healMult)) : 0;
+        actor.hp = Math.min(actor.maxHp, actor.hp + Math.max(0, adjustedHeal));
+        target.hp = ira.enemyHp;
+        recordImpact(state, actorSide, 'Ira del Murcia', { bonusDamage: ira.damage, healing: adjustedHeal });
+        for (const ev of ira.events) {
+          pushEvent(state, events, {
+            window: 'onTurnEnd',
+            type: 'passive-trigger',
+            actor: actorSide,
+            target: targetSide,
+            amount: ira.damage,
+            label: ev.label,
+          });
+        }
+        if (tryTagInOrFinish(state, events)) {
+          return { state, events };
+        }
+      }
+    }
+    if (!actorTaggedIn && actor.antonio) actor.antonio = endAntonioTurn(actor.antonio);
     state.activeSide = targetSide;
     state.actionsRemaining = 1;
     state.turn += 1;
   }
 
   return { state, events };
+}
+
+/**
+ * Cambia volontariamente il combattente attivo con un Amico vivo in panchina durante il proprio turno.
+ * Preserva HP residui e stato delle passive dell'Amico uscente e consuma il turno passando all'avversario.
+ */
+export function stepCombatSwitch(
+  prev: CombatEngineState,
+  benchIndex: number,
+): {
+  state: CombatEngineState;
+  events: CombatEvent[];
+  switched: boolean;
+} {
+  const state: CombatEngineState = structuredClone(prev);
+  const events: CombatEvent[] = [];
+  if (state.over) return { state, events, switched: false };
+
+  const actorSide = state.activeSide;
+  const targetSide: Side = actorSide === 'player' ? 'enemy' : 'player';
+  const bench = actorSide === 'player' ? [...state.playerBench] : [...state.enemyBench];
+  const benchStates =
+    actorSide === 'player'
+      ? [...(state.playerBenchStates ?? bench.map(() => null))]
+      : [...(state.enemyBenchStates ?? bench.map(() => null))];
+
+  if (!Number.isInteger(benchIndex) || benchIndex < 0 || benchIndex >= bench.length) {
+    return { state, events, switched: false };
+  }
+  const outgoing = actorSide === 'player' ? state.player : state.enemy;
+  if (outgoing.hp <= 0) {
+    return { state, events, switched: false };
+  }
+
+  const incomingSpec = bench[benchIndex];
+  const savedIncoming = benchStates[benchIndex];
+  const incoming = savedIncoming && savedIncoming.hp > 0 ? savedIncoming : createFighter(actorSide, incomingSpec);
+  const outgoingSpec: FighterSpec = {
+    name: outgoing.name,
+    stats: { ...outgoing.baseStats },
+    synergies: [...outgoing.synergies],
+    enemyPassives: [...outgoing.enemyPassives],
+  };
+  bench[benchIndex] = outgoingSpec;
+  benchStates[benchIndex] = outgoing;
+
+  if (actorSide === 'player') {
+    state.player = incoming;
+    state.playerBench = bench;
+    state.playerBenchStates = benchStates;
+    state.playerTagIns += 1;
+  } else {
+    state.enemy = incoming;
+    state.enemyBench = bench;
+    state.enemyBenchStates = benchStates;
+    state.enemyTagIns += 1;
+  }
+
+  pushEvent(state, events, {
+    window: 'onTurnStart',
+    type: 'tag-in',
+    actor: actorSide,
+    label: `Cambio Amico! ${outgoing.name} lascia il posto a ${incoming.name}!`,
+  });
+
+  if (outgoing.antonio) outgoing.antonio = endAntonioTurn(outgoing.antonio);
+  state.activeSide = targetSide;
+  state.actionsRemaining = 1;
+  state.turn += 1;
+
+  return { state, events, switched: true };
 }
 
 /** Esegue uno scontro completo in modo deterministico fino alla conclusione (garantito senza stalli grazie a Stretta Finale). */

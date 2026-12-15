@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState, useTransition, type CSSProperties } from 'react';
+import { sfxConfirm, sfxHover } from '@/lib/audio/global-sfx';
 import { Glyph } from './RisonanzaUI';
 import { CardAura } from './CardAura';
 import type { Portrait, RisonanzaProps } from './Risonanza';
@@ -28,7 +29,7 @@ export const HUB_SECTIONS: readonly HubSectionMeta[] = [
 
 type Props = Pick<
   RisonanzaProps,
-  'onNavigate' | 'onScreen' | 'ownedCount' | 'catalogCount' | 'playerLevel' | 'fragments' | 'resonanceDust' | 'singleCost' | 'tenCost' | 'owned'
+  'onNavigate' | 'onScreen' | 'ownedCount' | 'catalogCount' | 'playerLevel' | 'fighterName' | 'fragments' | 'resonanceDust' | 'singleCost' | 'tenCost' | 'owned'
 >;
 
 function readLastSection(): HubSectionId | null {
@@ -55,6 +56,7 @@ export default function HubDestinations({
   ownedCount,
   catalogCount,
   playerLevel,
+  fighterName,
   fragments,
   resonanceDust,
   singleCost,
@@ -69,6 +71,12 @@ export default function HubDestinations({
   const videoRefs = useRef<Partial<Record<HubSectionId, HTMLVideoElement | null>>>({});
   const rafRefs = useRef<Partial<Record<HubSectionId, number>>>({});
   const resetTimersRef = useRef<Partial<Record<HubSectionId, number>>>({});
+  const playGenRef = useRef<Record<HubSectionId, number>>({
+    battle: 0,
+    summon: 0,
+    gallery: 0,
+    collection: 0,
+  });
 
   useEffect(() => {
     const last = readLastSection();
@@ -99,6 +107,7 @@ export default function HubDestinations({
 
   function enter(id: HubSectionId) {
     if (timer.current !== null || pending) return;
+    sfxConfirm();
     writeLastSection(id);
     const navigate = () =>
       startTransition(() => {
@@ -127,9 +136,9 @@ export default function HubDestinations({
 
   const sectionDetails: Record<HubSectionId, { kicker: string; badge: string; detail: string; cta?: string }> = {
     battle: {
-      kicker: 'Arena 2D · Turni solo passive',
+      kicker: 'Singolo · Multiplayer · Modalità',
       badge: `Lv. ${playerLevel}`,
-      detail: 'Foresta, Città, Sfida del Giorno e Arena Fantasma',
+      detail: 'Avventura, Duelli 1v1 Online, Storia ed Eventi',
       cta: 'Entra in arena',
     },
     summon: {
@@ -164,39 +173,76 @@ export default function HubDestinations({
       delete rafRefs.current[id];
     }
 
-    setPlayingVideos((cur) => (cur[id] ? cur : { ...cur, [id]: true }));
+    const gen = ++playGenRef.current[id];
     const video = videoRefs.current[id];
     if (!video) return;
 
-    video.currentTime = 0;
+    if (video.error) {
+      video.load();
+    }
+    if (video.readyState >= 1) {
+      try {
+        video.currentTime = 0;
+      } catch {
+        // ignora se lo stream non è ancora seekable
+      }
+    }
     video.playbackRate = 1.0;
-    void video.play().catch(() => {});
 
-    const startedAt = performance.now();
-    const tick = (now: number) => {
-      const elapsed = now - startedAt;
-      if (elapsed < 1000) {
-        video.playbackRate = 1.0;
-      } else if (elapsed < 2150) {
-        const t = (elapsed - 1000) / 1150;
-        const ease = 1 - Math.pow(1 - t, 3);
-        video.playbackRate = Math.max(0.15, 1.0 - 0.85 * ease);
-      } else {
-        video.pause();
-        delete rafRefs.current[id];
-        return;
-      }
-      if (video.ended) {
-        video.pause();
-        delete rafRefs.current[id];
-        return;
-      }
+    const beginCurve = () => {
+      if (playGenRef.current[id] !== gen) return;
+      setPlayingVideos((cur) => (cur[id] ? cur : { ...cur, [id]: true }));
+      let startedAt: number | null = null;
+      const tick = (now: number) => {
+        if (playGenRef.current[id] !== gen) {
+          delete rafRefs.current[id];
+          return;
+        }
+        // Attende che il video sia effettivamente in riproduzione prima di avviare il timer di slow-mo/pausa
+        if (startedAt === null) {
+          if (video.readyState < 2 || video.paused) {
+            rafRefs.current[id] = window.requestAnimationFrame(tick);
+            return;
+          }
+          startedAt = now;
+        }
+        const elapsed = now - startedAt;
+        if (elapsed < 1000) {
+          video.playbackRate = 1.0;
+        } else if (elapsed < 2150) {
+          const t = (elapsed - 1000) / 1150;
+          const ease = 1 - Math.pow(1 - t, 3);
+          video.playbackRate = Math.max(0.2, 1.0 - 0.8 * ease);
+        } else {
+          video.pause();
+          delete rafRefs.current[id];
+          return;
+        }
+        if (video.ended) {
+          video.pause();
+          delete rafRefs.current[id];
+          return;
+        }
+        rafRefs.current[id] = window.requestAnimationFrame(tick);
+      };
       rafRefs.current[id] = window.requestAnimationFrame(tick);
     };
-    rafRefs.current[id] = window.requestAnimationFrame(tick);
+
+    const playPromise = video.play();
+    if (playPromise && typeof playPromise.then === 'function') {
+      void playPromise.then(beginCurve).catch(() => {
+        // Retry singolo se il browser ha appena ricaricato il buffer
+        if (playGenRef.current[id] !== gen) return;
+        video.load();
+        void video.play().then(beginCurve).catch(() => {});
+      });
+    } else {
+      beginCurve();
+    }
   }
 
   function stopCardVideo(id: HubSectionId) {
+    playGenRef.current[id] += 1;
     const existingRaf = rafRefs.current[id];
     if (existingRaf !== undefined) {
       window.cancelAnimationFrame(existingRaf);
@@ -213,7 +259,13 @@ export default function HubDestinations({
       video.pause();
       resetTimersRef.current[id] = window.setTimeout(() => {
         delete resetTimersRef.current[id];
-        video.currentTime = 0;
+        if (video.readyState >= 1) {
+          try {
+            video.currentTime = 0;
+          } catch {
+            // ignora
+          }
+        }
         video.playbackRate = 1.0;
       }, 260);
     }
@@ -221,10 +273,43 @@ export default function HubDestinations({
 
   return (
     <section aria-labelledby="hub-heading" className="hub-lobby">
+      {/* Dettagli atmosferici: ombre silhouette di sprite reali sullo sfondo dell'Hub */}
+      <div className="hub-bg-silhouettes" aria-hidden="true">
+        <img
+          src="/images/silhouettes/michele-ss3.png"
+          alt=""
+          className="hub-bg-silhouette is-left"
+          draggable={false}
+        />
+        <img
+          src="/images/silhouettes/ugo-stance.png"
+          alt=""
+          className="hub-bg-silhouette is-right-back"
+          draggable={false}
+        />
+        <img
+          src="/images/silhouettes/cesarini-stance.png"
+          alt=""
+          className="hub-bg-silhouette is-right"
+          draggable={false}
+        />
+      </div>
       <div className="hub-heading">
         <div className="hub-heading-copy">
-          <h1 id="hub-heading">Il rifugio degli Amici</h1>
-          <p className="hub-subtitle">Scegli la tua prossima mossa. Ogni Amico porta le sue passive automatiche.</p>
+          <h1 id="hub-heading">
+            {fighterName ? (
+              <>
+                Bentornato in arena, <span className="hub-fighter-name">{fighterName}</span>
+              </>
+            ) : (
+              'Il rifugio degli Amici'
+            )}
+          </h1>
+          <p className="hub-subtitle">
+            {fighterName
+              ? 'La tua squadra è pronta al duello. Scegli la prossima sfida.'
+              : 'Scegli la tua prossima mossa. Ogni Amico porta le sue passive automatiche.'}
+          </p>
         </div>
         <div className="hub-status-strip" aria-label="Riepilogo salvataggio">
           <span className="hub-stat-pill">
@@ -266,7 +351,10 @@ export default function HubDestinations({
               data-selected={entering === id || undefined}
               onClick={() => enter(id)}
               onPointerEnter={(e) => {
-                if (e.pointerType === 'mouse') startCardVideo(id);
+                if (e.pointerType === 'mouse') {
+                  sfxHover();
+                  startCardVideo(id);
+                }
               }}
               onPointerLeave={() => stopCardVideo(id)}
               onFocus={() => startCardVideo(id)}

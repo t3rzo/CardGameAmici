@@ -12,8 +12,10 @@ import { Glyph } from './redesign/RisonanzaUI';
 import { CardAura } from './redesign/CardAura';
 import { rarityPresentation } from '@/lib/rarity-presentation';
 import { imageUrl } from '@/lib/assets';
+import { sfxConfirm, sfxHover } from '@/lib/audio/global-sfx';
 import { CARDS } from '@/lib/data/cards';
 import { EQUIPMENT, SLOT_LABELS } from '@/lib/data/equipment';
+import { characterPassives } from '@/lib/data/passives';
 import { ZONE_TERRAINS } from '@/lib/game/arena-rules';
 import {
   ARCHETYPE_LABELS,
@@ -24,9 +26,21 @@ import {
   type CollectionSort,
   type PassiveArchetype,
 } from '@/lib/game/collection';
+import { passiveDensity, passiveVisualMeta, type PassiveTone } from '@/lib/passive-format';
 import { RARITIES, RARITY_COLORS, type Rarity } from '@/lib/rarity';
 import { cardMasteryTitle } from '@/lib/game/card-mastery';
+import PassiveText from './PassiveText';
+import './redesign/passives.css';
 import './redesign/collection.css';
+
+const ARCHETYPE_TONES: Readonly<Record<Exclude<PassiveArchetype, 'all'>, PassiveTone>> = {
+  signature: 'gold',
+  surge: 'ember',
+  growth: 'gold',
+  siphon: 'emerald',
+  ward: 'azure',
+  counter: 'amethyst',
+};
 
 const ARCHETYPE_OPTIONS: readonly PassiveArchetype[] = [
   'all',
@@ -148,8 +162,10 @@ export default function CollectionView() {
         const prestige = meta?.prestige ?? 0;
         const equippedCount = equippedCountByCard.get(card.name) ?? 0;
         const archetypes = cardArchetypes(card.name);
+        const passives = characterPassives(card.name);
+        const density = passiveDensity(passives.length);
         const { props: portrait } = getImageProps({ src: imageUrl(card.name), alt: '', width: 360, height: 450, priority: index < 2, sizes: '(max-width: 580px) 90px, 122px' });
-        return <article key={card.name} className="rs-company-card" data-prestige={prestige > 0 ? prestige : undefined} style={{ '--card-rarity': RARITY_COLORS[card.rarity], '--portrait-position': card.name === 'Umberto Cesarini' ? '15% 50%' : undefined, cursor: 'pointer' } as CSSProperties} onClick={(e) => { if (!(e.target as HTMLElement).closest('a,button')) router.push(`/gallery?author=${encodeURIComponent(card.name)}`); }}>
+        return <article key={card.name} className="rs-company-card" data-prestige={prestige > 0 ? prestige : undefined} style={{ '--card-rarity': RARITY_COLORS[card.rarity], '--portrait-position': card.name === 'Umberto Cesarini' ? '15% 50%' : undefined, cursor: 'pointer' } as CSSProperties} onMouseEnter={() => sfxHover()} onClick={(e) => { if (!(e.target as HTMLElement).closest('a,button')) { sfxConfirm(); router.push(`/gallery?author=${encodeURIComponent(card.name)}`); } }}>
           <Link href={`/gallery?author=${encodeURIComponent(card.name)}`} className="rs-company-portrait" aria-label={`Apri scheda di ${card.name}`}>
             <SafeImg {...portrait} loading={index < 2 ? 'eager' : 'lazy'} /><CardAura card={card} />
           </Link>
@@ -164,11 +180,35 @@ export default function CollectionView() {
             </div>
             {archetypes.length > 0 && (
               <div className="rs-company-archetypes">
-                {archetypes.map((a) => <span key={a}>{ARCHETYPE_LABELS[a].split(' / ')[0]}</span>)}
+                {archetypes.map((a) => <span key={a} data-tone={ARCHETYPE_TONES[a]}>{ARCHETYPE_LABELS[a].split(' / ')[0]}</span>)}
               </div>
             )}
           </div>
           <dl className="rs-company-stats"><div><dt>Attacco</dt><dd>{card.stats.attack}</dd></div><div><dt>Vita</dt><dd>{card.stats.health}</dd></div><div><dt>Difesa</dt><dd>{card.stats.defense}</dd></div><div><dt>Velocità</dt><dd>{card.stats.speed}</dd></div></dl>
+          {passives.length > 0 && (
+            <div className="rs-company-passives" data-density={density} aria-label={`Passive di ${card.name}`}>
+              <div className="rs-company-passives-head">
+                <span className="rs-company-passives-label">Passive</span>
+                <span className="rs-company-passives-count">{passives.length === 1 ? '1 passiva' : `${passives.length} passive`}</span>
+              </div>
+              <ul className="rs-company-passives-list">
+                {passives.map((passive) => {
+                  const pMeta = passiveVisualMeta(passive);
+                  return (
+                    <li key={passive.id} className="rs-company-passive-item" data-tone={pMeta.tone}>
+                      <div className="rs-company-passive-title-row">
+                        <strong className="rs-company-passive-name">{passive.name}</strong>
+                        <span className="rs-company-passive-cat">{pMeta.category}</span>
+                      </div>
+                      <p className="rs-company-passive-effect" title={passive.effect}>
+                        <PassiveText text={passive.effect} />
+                      </p>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          )}
           <div className="rs-company-card-actions">
             <Link href={`/gallery?author=${encodeURIComponent(card.name)}`} className="rs-company-card-link">Scheda &amp; Equip <Glyph name="arrow" size={16} /></Link>
             <Link href={`/battle?card=${encodeURIComponent(card.name)}`} className="rs-company-card-fight"><Glyph name="sword" size={14} /> Combatti</Link>
@@ -183,7 +223,7 @@ export default function CollectionView() {
             <h3>Terreni di zona (sospesi durante un Dominio)</h3>
             <ul className="rs-codex-list">
               {Object.values(ZONE_TERRAINS).map((t) => (
-                <li key={t.id}><strong>{t.nome}</strong> ({t.zoneId}) — {t.desc}</li>
+                <li key={t.id}><strong>{t.nome}</strong> ({t.zoneId}) — <PassiveText text={t.desc} /></li>
               ))}
             </ul>
           </section>
@@ -193,7 +233,7 @@ export default function CollectionView() {
               {EQUIPMENT.filter((item) => item.synergy).map((item) => (
                 <li key={item.nome}>
                   <span>{item.icon} <strong>{item.nome}</strong> ({SLOT_LABELS[item.slot].singular} · {item.rarity})</span>
-                  <span> — <em>{item.synergy!.nome}</em>: {item.synergy!.desc}</span>
+                  <span> — <em>{item.synergy!.nome}</em>: <PassiveText text={item.synergy!.desc} /></span>
                 </li>
               ))}
             </ul>

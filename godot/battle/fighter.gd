@@ -3,6 +3,7 @@ extends Node2D
 signal action_finished
 var playback_speed := 1.0
 var suspended := false
+var facing := 1.0
 var _animations: Dictionary = {}
 var _textures: Dictionary = {}
 var _base_height := 208.0
@@ -75,7 +76,7 @@ func begin_attack() -> void:
 
 # Keep the supporting character at home while the other actor advances.
 func apply_travel(home: Vector2, amount: float) -> void:
-	_shadow_drop = maxf(0,home.y-position.y)/scale.y
+	_shadow_drop = maxf(0,home.y-position.y)/absf(scale.y)
 	queue_redraw()
 	if companion == null: return
 	companion._shadow_drop = _shadow_drop if _active_member == 1 else 0.0
@@ -89,9 +90,11 @@ func contact_offset() -> Vector2:
 	return Vector2(36*scale.x,0) if companion != null else Vector2.ZERO
 
 func horizontal_bounds() -> Vector2:
-	if companion == null: return _layout_bounds
-	var partner_bounds: Vector2 = companion.horizontal_bounds()
-	return Vector2(minf(_layout_bounds.x+36,partner_bounds.x-36),maxf(_layout_bounds.y+36,partner_bounds.y-36))
+	var bounds := _layout_bounds
+	if companion != null:
+		var partner_bounds: Vector2 = companion.horizontal_bounds()
+		bounds = Vector2(minf(_layout_bounds.x+36,partner_bounds.x-36),maxf(_layout_bounds.y+36,partner_bounds.y-36))
+	return Vector2(-bounds.y,-bounds.x) if facing < 0.0 else bounds
 
 func active_actor() -> Node2D:
 	return companion if companion != null and _active_member == 1 else self
@@ -139,8 +142,13 @@ func _draw() -> void:
 		points.append(Vector2(cos(angle) * minf(62,_base_height*0.24) + sprite.position.x, sin(angle) * 7 + _shadow_drop))
 	draw_colored_polygon(points, Color(0.02, 0.025, 0.02, 0.38))
 
+func set_facing(dir: float) -> void:
+	facing = -1.0 if dir < 0.0 else 1.0
+	scale.x = absf(scale.x) * facing
+
 func set_display_height(height: float) -> void:
-	scale = Vector2.ONE * height / _base_height
+	var s := height / _base_height
+	scale = Vector2(s * facing, s)
 
 func play_action(kind: String, _payload: Dictionary) -> void:
 	if companion != null: companion.play_action(kind, _payload)

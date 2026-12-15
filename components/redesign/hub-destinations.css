@@ -24,15 +24,20 @@
 
 .hub-lobby h1 {
   margin: 0;
-  font: 600 clamp(24px, 2.35vw, 42px)/1.1 var(--rs-display);
+  font: 700 clamp(26px, 2.75vw, 48px)/1.08 var(--rs-display);
   letter-spacing: -0.04em;
   color: var(--rs-ivory);
   text-wrap: balance;
 }
 
+.hub-fighter-name {
+  color: var(--rs-gold, #f5ce87);
+  text-shadow: 0 0 24px rgba(245, 206, 135, 0.28);
+}
+
 .hub-subtitle {
   margin: 0;
-  font-size: clamp(13px, 1vw, 16px);
+  font-size: clamp(14px, 1.12vw, 18px);
   line-height: 1.45;
   color: var(--rs-silver);
   max-width: 62ch;
@@ -48,13 +53,13 @@
 .hub-stat-pill {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  padding: clamp(7px, 0.7dvh, 10px) clamp(12px, 1vw, 16px);
+  gap: 8px;
+  padding: clamp(8px, 0.8dvh, 11px) clamp(14px, 1.15vw, 18px);
   border-radius: 999px;
   border: 1px solid rgba(245, 206, 135, 0.28);
   background: rgba(17, 24, 49, 0.88);
   color: var(--rs-ivory);
-  font-size: clamp(12px, 0.9vw, 15px);
+  font-size: clamp(13px, 0.98vw, 16px);
   line-height: 1;
   font-variant-numeric: tabular-nums;
 }
@@ -225,13 +230,13 @@
 .hub-live-badge {
   display: inline-flex;
   align-items: center;
-  padding: clamp(5px, 0.55dvh, 8px) clamp(10px, 0.9vw, 14px);
+  padding: clamp(6px, 0.65dvh, 9px) clamp(12px, 1.05vw, 16px);
   border-radius: 999px;
   background: rgba(8, 12, 30, 0.86);
   border: 1px solid color-mix(in srgb, var(--ink) 56%, transparent);
   color: var(--ink);
-  font-size: clamp(11px, 0.85vw, 14px);
-  font-weight: 600;
+  font-size: clamp(12px, 0.95vw, 15px);
+  font-weight: 700;
   line-height: 1.2;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
@@ -252,25 +257,25 @@
 
 .hub-kicker {
   font-style: normal;
-  font-size: clamp(10px, 0.72vw, 12px);
+  font-size: clamp(11px, 0.84vw, 14px);
   font-weight: 700;
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--ink);
-  opacity: 0.92;
+  opacity: 0.95;
   text-shadow: 0 1px 10px rgba(4, 7, 18, 0.85);
 }
 
 .hub-caption strong {
-  font: 700 clamp(22px, 2.05vw, 36px)/1.08 var(--rs-display);
+  font: 700 clamp(25px, 2.45vw, 44px)/1.05 var(--rs-display);
   letter-spacing: -0.04em;
   color: #ffffff;
   text-shadow: 0 4px 18px rgba(4, 7, 18, 0.9);
 }
 
 .hub-caption small {
-  font: 500 clamp(13px, 0.96vw, 16px)/1.36 'Figtree', sans-serif;
-  color: rgba(244, 240, 230, 0.9);
+  font: 500 clamp(14px, 1.08vw, 18px)/1.38 'Figtree', sans-serif;
+  color: rgba(244, 240, 230, 0.92);
   text-shadow: 0 1px 10px rgba(4, 7, 18, 0.8);
 }
 
@@ -279,12 +284,12 @@
   align-items: center;
   gap: 10px;
   width: fit-content;
-  margin-top: 4px;
-  padding: clamp(10px, 1dvh, 13px) clamp(16px, 1.4vw, 22px);
+  margin-top: 6px;
+  padding: clamp(12px, 1.15dvh, 15px) clamp(18px, 1.6vw, 26px);
   border-radius: 12px;
   background: linear-gradient(125deg, #ffe7b0 0%, #f1be62 62%, #d89b3c 100%);
   color: #14121d;
-  font-size: clamp(12px, 0.9vw, 15px);
+  font-size: clamp(13px, 1vw, 16px);
   font-weight: 800;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -554,5 +559,79 @@
     bottom: 10px;
     width: 26px;
     height: 26px;
+  }
+}
+
+
+/* Dettagli atmosferici Hub: silhouette d'ombra di sprite reali ai margini dello sfondo */
+.hub-lobby {
+  position: relative;
+  isolation: isolate;
+}
+
+.hub-bg-silhouettes {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: -1;
+  overflow: hidden;
+}
+
+.hub-bg-silhouette {
+  position: absolute;
+  bottom: 0;
+  width: auto;
+  image-rendering: pixelated;
+  user-select: none;
+  -webkit-user-drag: none;
+  animation: hub-silhouette-breathe 9s ease-in-out infinite;
+}
+
+.hub-bg-silhouette.is-left {
+  left: max(-18px, -1vw);
+  height: clamp(220px, 44dvh, 460px);
+  opacity: 0.16;
+  filter: brightness(0) drop-shadow(0 0 26px rgba(92, 242, 255, 0.45));
+  transform-origin: bottom left;
+}
+
+.hub-bg-silhouette.is-right {
+  right: max(-16px, -0.8vw);
+  height: clamp(210px, 42dvh, 430px);
+  opacity: 0.15;
+  transform: scaleX(-1);
+  filter: brightness(0) drop-shadow(0 0 26px rgba(245, 206, 135, 0.46));
+  animation-delay: -3.2s;
+  transform-origin: bottom right;
+}
+
+.hub-bg-silhouette.is-right-back {
+  right: clamp(70px, 8vw, 150px);
+  bottom: clamp(16px, 3dvh, 36px);
+  height: clamp(160px, 31dvh, 320px);
+  opacity: 0.09;
+  transform: scaleX(-1);
+  filter: brightness(0) drop-shadow(0 0 20px rgba(172, 149, 255, 0.36));
+  animation-delay: -5.8s;
+}
+
+@keyframes hub-silhouette-breathe {
+  0%, 100% {
+    translate: 0 0;
+  }
+  50% {
+    translate: 0 -8px;
+  }
+}
+
+@media (max-width: 900px), (max-height: 500px) {
+  .hub-bg-silhouettes {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hub-bg-silhouette {
+    animation: none;
   }
 }

@@ -4,7 +4,15 @@
  */
 import { advanceDailyTasks, dailyDay, dailyTaskView, type DailyTaskSnapshot } from './daily-tasks';
 import type { Card } from '../data/cards';
-import { WELCOME_BONUS, type CardMetaV1, type GameSaveV1, type PityCountersV1 } from '../save';
+import {
+  FIGHTER_NAME_COOLDOWN_MS,
+  FIGHTER_NAME_MIN_LEN,
+  sanitizeFighterName,
+  WELCOME_BONUS,
+  type CardMetaV1,
+  type GameSaveV1,
+  type PityCountersV1,
+} from '../save';
 import { loadOrMigrate, type BackupResult, type ImportResult } from '../storage';
 import type { ItemsData, SaveData } from '../types';
 import type { CollectionData } from './collection';
@@ -25,6 +33,8 @@ export interface GameSnapshot {
   pity: PityCountersV1;
   milestones: readonly MilestoneView[];
   squad: readonly string[];
+  fighterName: string | null;
+  fighterNameChangedAt: number | null;
   currency: number;
   dailyTasks: DailyTaskSnapshot;
   items: ItemsData;
@@ -40,6 +50,10 @@ export type SummonResult =
   | { ok: true; cards: Card[]; dustEarned?: number; duplicateCount?: number }
   | { ok: false; reason: 'insufficient-funds' | 'save-unavailable' };
 
+export type FighterNameResult =
+  | { ok: true; name: string; changedAt: number }
+  | { ok: false; reason: 'invalid' | 'cooldown' | 'save-unavailable'; remainingMs?: number };
+
 export interface GameStore {
   getState(): GameSnapshot;
   subscribe(listener: Listener): () => void;
@@ -52,6 +66,7 @@ export interface GameStore {
   claimMilestone(id: string): boolean;
   upgradePrestige(cardName: string): boolean;
   setSquad(cardNames: readonly string[]): boolean;
+  setFighterName(rawName: string): FighterNameResult;
   recordDailyChallenge(day: string, turns: number, score: number, rewardFragments: number, rewardDust: number): boolean;
   recordGhostWin(deckTitle: string, rewardFragments: number, rewardDust: number): boolean;
   awardCardXp(cardNames: readonly string[], xpGain: number): CardMasteryUpdate[];
@@ -92,6 +107,8 @@ export function createGameStore(storage: KeyValueStore | null, options: StoreOpt
     pity: getPityCounters(save),
     milestones: milestoneViews(save),
     squad: save.squad ?? [],
+    fighterName: save.fighterName ?? null,
+    fighterNameChangedAt: save.fighterNameChangedAt ?? null,
     currency: save.currency.fragments,
     dailyTasks: dailyTaskView(save, clock()),
     items: state.itemsView(save),
@@ -321,6 +338,28 @@ export function createGameStore(storage: KeyValueStore | null, options: StoreOpt
       const res = awardCardMasteryXp(save, cardNames, xpGain);
       if (res.save !== save && !commit(res.save, true)) return [];
       return res.updates;
+    },
+    setFighterName(rawName) {
+      if (!writable || loaded.session.hasConflict()) return { ok: false, reason: 'save-unavailable' };
+      const clean = sanitizeFighterName(rawName);
+      if (clean.length < FIGHTER_NAME_MIN_LEN) return { ok: false, reason: 'invalid' };
+      const now = clock();
+      if (save.fighterName && save.fighterName === clean) {
+        return { ok: true, name: clean, changedAt: save.fighterNameChangedAt ?? now };
+      }
+      if (save.fighterName && typeof save.fighterNameChangedAt === 'number') {
+        const elapsed = now - save.fighterNameChangedAt;
+        if (elapsed < FIGHTER_NAME_COOLDOWN_MS) {
+          return {
+            ok: false,
+            reason: 'cooldown',
+            remainingMs: FIGHTER_NAME_COOLDOWN_MS - elapsed,
+          };
+        }
+      }
+      const next: GameSaveV1 = { ...save, fighterName: clean, fighterNameChangedAt: now };
+      if (!commit(next, true)) return { ok: false, reason: 'save-unavailable' };
+      return { ok: true, name: clean, changedAt: now };
     },
     updateSave(fn) {
       if (loaded.session.hasConflict()) return;

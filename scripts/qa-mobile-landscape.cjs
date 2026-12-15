@@ -177,15 +177,28 @@ async function waitForServer(url, timeoutMs = 20000) {
       if (!clicked) throw new Error(`Could not find ${selector} containing "${textMatch}" at ${await evaluate('location.href')}`);
     }
 
+    async function clickAny(candidates) {
+      const clicked = await evaluate(`(() => {
+        const list = ${JSON.stringify(candidates)};
+        for (const item of list) {
+          const nodes = Array.from(document.querySelectorAll(item.selector));
+          const el = item.text ? nodes.find(e => e.textContent && e.textContent.includes(item.text)) : nodes[0];
+          if (el) { el.click(); return true; }
+        }
+        return false;
+      })()`);
+      if (!clicked) throw new Error(`Could not find any candidate ${JSON.stringify(candidates)} at ${await evaluate('location.href')}`);
+    }
+
     async function goHub() {
       const onHub = await evaluate('location.pathname === "/hub"');
       if (!onHub) {
         await evaluate('document.querySelector(".rs-brand")?.click(); true');
-        const ok = await until('location.pathname === "/hub" && document.body.innerText.includes("Arena Fantasma")', 10000);
+        const ok = await until('location.pathname === "/hub" && (document.body.innerText.includes("Arena Fantasma") || document.body.innerText.includes("Duello Fantasma"))', 10000);
         if (!ok) {
           // Fallback full navigate to /hub?skipIntro=1 (which PresentationGate allows!)
           await send('Page.navigate', { url: `${BASE}/hub?skipIntro=1` });
-          await until('location.pathname === "/hub" && !document.querySelector(".rs-loading") && document.body.innerText.includes("Arena Fantasma")', 15000);
+          await until('location.pathname === "/hub" && !document.querySelector(".rs-loading") && (document.body.innerText.includes("Arena Fantasma") || document.body.innerText.includes("Duello Fantasma"))', 15000);
         }
         await sleep(250);
       }
@@ -198,7 +211,7 @@ async function waitForServer(url, timeoutMs = 20000) {
     await evaluate(`localStorage.setItem('cardGame', ${JSON.stringify(JSON.stringify(SEED_SAVE))}); true`);
     await send('Page.navigate', { url: `${BASE}/hub?skipIntro=1` });
     await sleep(400);
-    const booted = await until('!document.querySelector(".rs-loading") && document.body.innerText.includes("Arena Fantasma") && document.body.innerText.includes("4/25")', 15000);
+    const booted = await until('!document.querySelector(".rs-loading") && (document.body.innerText.includes("Arena Fantasma") || document.body.innerText.includes("Duello Fantasma")) && document.body.innerText.includes("4/25")', 15000);
     if (!booted) throw new Error('Seeded Hub did not boot with 4/25 cards');
 
     const viewports = [
@@ -225,13 +238,14 @@ async function waitForServer(url, timeoutMs = 20000) {
           sectionCount: cards.length,
           sections,
           artsOk,
-          hasDaily: document.body.innerText.includes('Sfida del Giorno'),
-          hasGhost: document.body.innerText.includes('Arena Fantasma (1v1)'),
-          hasBackup: document.body.innerText.includes('Backup / Salvataggi')
+          hasCombatti: document.body.innerText.includes('Combatti'),
+          hasDaily: document.body.innerText.includes('Sfida del Giorno') || document.body.innerText.includes('Prova del Giorno'),
+          hasGhost: document.body.innerText.includes('Arena Fantasma (1v1)') || document.body.innerText.includes('Duello Fantasma'),
+          hasBackup: document.body.innerText.includes('Backup / Salvataggi') || document.body.innerText.includes('I tuoi Salvataggi')
         };
       })()`);
       results.push({ vp: vp.label, screen: 'hub', ...hubMetrics });
-      if (hubMetrics.overflow || hubMetrics.sectionCount !== 4 || !hubMetrics.artsOk || !hubMetrics.hasDaily || !hubMetrics.hasGhost || !hubMetrics.hasBackup) {
+      if (hubMetrics.overflow || hubMetrics.sectionCount !== 4 || !hubMetrics.artsOk || !hubMetrics.hasCombatti || !hubMetrics.hasDaily || !hubMetrics.hasGhost || !hubMetrics.hasBackup) {
         failures.push(`Hub [${vp.label}]: ${JSON.stringify(hubMetrics)}`);
       }
       if (vp.label === '844x390') await shot('hub-844x390');
@@ -453,9 +467,14 @@ async function waitForServer(url, timeoutMs = 20000) {
         shotBattle: true,
       });
 
-      // 6. Ugo e Cesarini (via Hub -> Combatti -> switch card in Scouting)
+      // 6. Ugo e Cesarini (via Hub -> Combatti Mode Hub -> SINGOLO -> VAI -> switch card in Scouting)
       await goHub();
-      await clickText('.rs-adventure', 'La Foresta ti aspetta');
+      await clickAny([
+        { selector: '.hub-battle' },
+        { selector: '.rs-adventure', text: 'La Foresta ti aspetta' },
+      ]);
+      await until('!!document.querySelector(\'[data-testid="bmh-go-btn"]\')', 10000);
+      await evaluate('document.querySelector(\'[data-testid="bmh-go-btn"]\').click()');
       await verifyBattleInPlace('ugo', {
         switchCard: 'Ugo e Cesarini',
         expectUgoHud: true,
@@ -463,24 +482,35 @@ async function waitForServer(url, timeoutMs = 20000) {
         shotHud: vp.label === '844x390',
       });
 
-      // 7. Antonio Marino
+      // 7. Antonio Marino (via Hub -> Combatti Mode Hub -> SINGOLO -> VAI)
       await goHub();
-      await clickText('.rs-adventure', 'La Foresta ti aspetta');
+      await clickAny([
+        { selector: '.hub-battle' },
+        { selector: '.rs-adventure', text: 'La Foresta ti aspetta' },
+      ]);
+      await until('!!document.querySelector(\'[data-testid="bmh-go-btn"]\')', 10000);
+      await evaluate('document.querySelector(\'[data-testid="bmh-go-btn"]\').click()');
       await verifyBattleInPlace('antonio', {
         switchCard: 'Antonio Marino',
         shotBattle: vp.label === '667x375',
       });
 
-      // 8. Sfida del Giorno
+      // 8. Sfida / Prova del Giorno
       await goHub();
-      await clickText('.rs-adventure', 'Sfida del Giorno');
+      await clickAny([
+        { selector: '[data-mode="daily"]' },
+        { selector: '.rs-adventure', text: 'Sfida del Giorno' },
+      ]);
       await verifyBattleInPlace('daily', {
         shotBattle: vp.label === '844x390',
       });
 
-      // 9. Arena Fantasma (1v1)
+      // 9. Arena / Duello Fantasma (1v1)
       await goHub();
-      await clickText('.rs-adventure', 'Arena Fantasma (1v1)');
+      await clickAny([
+        { selector: '[data-mode="ghost"]' },
+        { selector: '.rs-adventure', text: 'Arena Fantasma (1v1)' },
+      ]);
       await verifyBattleInPlace('ghost', {
         expectGhost: true,
         shotScout: vp.label === '844x390',
@@ -489,7 +519,10 @@ async function waitForServer(url, timeoutMs = 20000) {
 
       // 10. Arena Fantasma · 4th Ghost deck (Ugo e Cesarini)
       await goHub();
-      await clickText('.rs-adventure', 'Arena Fantasma (1v1)');
+      await clickAny([
+        { selector: '[data-mode="ghost"]' },
+        { selector: '.rs-adventure', text: 'Arena Fantasma (1v1)' },
+      ]);
       await until('!!document.querySelector(".rs-scouting")', 10000);
       await evaluate(`(() => {
         const sel = Array.from(document.querySelectorAll('.rs-scouting select')).find(s => Array.from(s.options).some(o => o.value === 'ghost-ugo'));

@@ -6,7 +6,7 @@ import { findCard, type Card } from '../data/cards';
 import type { Enemy } from '../data/enemies';
 import { imageUrl } from '../assets';
 import { playerBattleStats, type PlayerBattleStats } from './battle';
-import { runFullCombat, type CombatEngineState, type CombatEvent, type FighterSpec } from './engine';
+import { runFullCombat, type CombatEngineState, type CombatEvent, type FighterSpec, type Side } from './engine';
 import { DEFAULT_COST_CAP, validateSquad } from './squad';
 
 export const PVP_COST_CAP = DEFAULT_COST_CAP;
@@ -41,6 +41,7 @@ export interface PvpMatchSetup {
   playerSquad: readonly string[];
   opponentSquad: readonly string[];
   normalizeStats?: boolean;
+  firstSide?: Side;
 }
 
 export interface PvpReplayResult {
@@ -52,7 +53,7 @@ export interface PvpReplayResult {
   finalState?: CombatEngineState;
 }
 
-function buildFighterSpecs(names: readonly string[], normalize: boolean): FighterSpec[] {
+export function buildPvpFighterSpecs(names: readonly string[], normalize: boolean): FighterSpec[] {
   return names.flatMap((name) => {
     const card = findCard(name);
     if (!card) return [];
@@ -74,8 +75,8 @@ export function verifyCombatReplay(setup: PvpMatchSetup): PvpReplayResult {
   }
 
   const normalize = setup.normalizeStats ?? true;
-  const pSpecs = buildFighterSpecs(setup.playerSquad, normalize);
-  const oSpecs = buildFighterSpecs(setup.opponentSquad, normalize);
+  const pSpecs = buildPvpFighterSpecs(setup.playerSquad, normalize);
+  const oSpecs = buildPvpFighterSpecs(setup.opponentSquad, normalize);
   const { state, events } = runFullCombat({
     seed: setup.seed,
     zoneId: setup.zoneId,
@@ -83,6 +84,7 @@ export function verifyCombatReplay(setup: PvpMatchSetup): PvpReplayResult {
     playerBench: pSpecs.slice(1),
     enemy: oSpecs[0],
     enemyBench: oSpecs.slice(1),
+    firstSide: setup.firstSide,
   });
 
   return {

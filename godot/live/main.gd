@@ -5,6 +5,9 @@ const Arena = preload("res://battle/arena.tscn")
 const PassiveFx = preload("res://battle/passive_fx.gd")
 const MICHELE_BRUNO_MANIFEST := "res://assets/illustrated-cast/michele-bruno.json"
 const ANTONIO_MANIFEST := "res://assets/illustrated-cast/antonio.json"
+const MARCO_MANIFEST := "res://assets/illustrated-cast/marco.json"
+const PLAYABLE_FIGHTERS := ["Ugo e Cesarini","Michele Castaldo","Antonio Marino","Michele e Bruno","Marco Manna"]
+const PVE_ENEMIES := ["Matteo Iazzetta","Mario Postongino"]
 ## Heavy player fighters stream on demand from packs/<id>.pck. Mario, Matteo, maps, fonts and scripts stay in index.pck.
 const FIGHTER_PACKS := {
 	"michele_base": {"id": "michele", "probe": "res://assets/battle/michele-original/base-idle.png"},
@@ -12,12 +15,15 @@ const FIGHTER_PACKS := {
 	"ugo": {"id": "ugo", "probe": "res://assets/illustrated-duo/ugo-idle.png"},
 	"antonio": {"id": "antonio", "probe": "res://assets/illustrated-cast/antonio/antonio-idle.png"},
 	"duo_michele": {"id": "michele_bruno", "probe": "res://assets/illustrated-cast/michele-bruno/michele-idle.png"},
+	"marco_pasta": {"id": "marco", "probe": "res://assets/illustrated-cast/marco/marco-pasta-idle.png"},
+	"marco_rage": {"id": "marco", "probe": "res://assets/illustrated-cast/marco/marco-rage-idle.png"},
 }
 const PACK_PROBES := {
 	"michele": "res://assets/battle/michele-original/base-idle.png",
 	"ugo": "res://assets/illustrated-duo/ugo-idle.png",
 	"antonio": "res://assets/illustrated-cast/antonio/antonio-idle.png",
 	"michele_bruno": "res://assets/illustrated-cast/michele-bruno/michele-idle.png",
+	"marco": "res://assets/illustrated-cast/marco/marco-pasta-idle.png",
 }
 var safe_insets := Vector4.ZERO
 var session := ""
@@ -52,6 +58,9 @@ var _motion_fx: Node2D
 var _response_seen: Dictionary = {}
 var _canine: Node2D
 var _passive_fx: Node2D
+var _pot_projectile: Sprite2D
+var _pot_texture: Texture2D
+var _marco_ko_at: Dictionary = {}
 var _loaded_packs: Dictionary = {}
 var _prepared_packs: Dictionary = {}
 var _loading_pack := ""
@@ -83,6 +92,12 @@ func _ready() -> void:
 	_passive_fx = PassiveFx.new()
 	_passive_fx.z_index = 4
 	_arena.add_child(_passive_fx)
+	_pot_projectile = Sprite2D.new()
+	_pot_projectile.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	_pot_projectile.centered = true
+	_pot_projectile.z_index = 4
+	_pot_projectile.hide()
+	_arena.add_child(_pot_projectile)
 	# Local/headless runs already contain every pack: prepare them at once, exactly like the full bundle.
 	# The web build ships only index.pck, so probes fail there and fighters stream in on demand.
 	for pack_id in PACK_PROBES:
@@ -145,14 +160,40 @@ func _prepare_pack(pack_id: String) -> bool:
 			for member in ["michele","bruno"]:
 				if duo.fighters.get(member) is Dictionary:
 					_meta.fighters["duo_"+member] = duo.fighters[member]
+		"marco":
+			var marco := _read_manifest(MARCO_MANIFEST)
+			if not marco.get("fighters") is Dictionary: return false
+			_meta.fighters.merge(marco.fighters)
+			if marco.get("effects") is Dictionary and marco.effects.has("marco_empty_pot"):
+				_pot_texture = load(marco.effects.marco_empty_pot.texture)
+				_pot_projectile.texture = _pot_texture
 		_:
 			return false
 	_prepared_packs[pack_id] = true
 	return true
 
-func _pack_ready(player_key: String) -> bool:
-	if not FIGHTER_PACKS.has(player_key): return true
-	var spec: Dictionary = FIGHTER_PACKS[player_key]
+func _fighter_key_for(fighter_name: String, form: String = "base") -> String:
+	match fighter_name:
+		"Michele Castaldo": return "michele_ss3" if form == "ssj3" else "michele_base"
+		"Marco Manna": return "marco_rage" if form == "rage" else "marco_pasta"
+		"Ugo e Cesarini": return "ugo"
+		"Antonio Marino": return "antonio"
+		"Michele e Bruno": return "duo_michele"
+		"Mario Postongino": return "mario"
+		"Matteo Iazzetta": return "matteo"
+		_: return ""
+
+func _has_fighter_assets(fighter_name: String, fighter_key: String) -> bool:
+	if not _meta.fighters.has(fighter_key): return false
+	if fighter_name == "Ugo e Cesarini" and not _meta.fighters.has("cesarini"): return false
+	if fighter_name == "Antonio Marino" and not _meta.fighters.has("antonio_dog"): return false
+	if fighter_name == "Michele e Bruno" and not (_meta.fighters.has("duo_michele") and _meta.fighters.has("duo_bruno")): return false
+	if fighter_name == "Marco Manna" and not (_meta.fighters.has("marco_pasta") and _meta.fighters.has("marco_rage")): return false
+	return true
+
+func _pack_ready(fighter_key: String) -> bool:
+	if not FIGHTER_PACKS.has(fighter_key): return true
+	var spec: Dictionary = FIGHTER_PACKS[fighter_key]
 	var pack_id: String = spec.id
 	if not _loaded_packs.get(pack_id, false):
 		if not ResourceLoader.exists(spec.probe): return false
@@ -166,6 +207,7 @@ func _request_fighter_pack(pack_id: String, packet: Dictionary) -> void:
 	if _arena.show_scene(stage.zoneId,stage.isBoss,"normal"):
 		layout_for_size(get_viewport_rect().size)
 	fighters.player.hide()
+	fighters.enemy.hide()
 	_arena.show()
 	_badge.text = "CARICAMENTO COMBATTENTE…"
 	if not _loading_pack.is_empty(): return
@@ -252,13 +294,25 @@ func accept_packet(packet: Dictionary) -> bool:
 	var s = packet.get("snapshot")
 	if not s is Dictionary or not s.get("player") is Dictionary or not s.get("enemy") is Dictionary: return false
 	var player_name = s.player.get("name")
+	var enemy_name = s.enemy.get("name")
 	var is_michele_bruno: bool = player_name == "Michele e Bruno"
-	if not player_name in ["Ugo e Cesarini","Michele Castaldo","Antonio Marino","Michele e Bruno"] or not s.enemy.get("name") in ["Matteo Iazzetta","Mario Postongino"]: return false
+	var enemy_is_playable: bool = enemy_name in PLAYABLE_FIGHTERS
+	if not player_name in PLAYABLE_FIGHTERS or not (enemy_name in PVE_ENEMIES or enemy_is_playable): return false
 	var form = s.get("playerForm","base")
-	if not form in ["base","charging","ssj3"]: return false
+	if not form in ["base","charging","ssj3","rage"]: return false
+	var enemy_form = s.get("enemyForm","base")
+	if not enemy_form in ["base","charging","ssj3","rage"]: return false
 	var is_michele: bool = s.player.name == "Michele Castaldo"
+	var enemy_is_michele: bool = enemy_name == "Michele Castaldo"
+	var is_marco: bool = s.player.name == "Marco Manna"
+	var enemy_is_marco: bool = enemy_name == "Marco Manna"
 	var is_antonio: bool = s.player.name == "Antonio Marino"
-	if not is_michele and form != "base": return false
+	if is_michele and form == "rage": return false
+	if is_marco and form == "ssj3": return false
+	if not is_michele and not is_marco and form != "base": return false
+	if enemy_is_michele and enemy_form == "rage": return false
+	if enemy_is_marco and enemy_form == "ssj3": return false
+	if not enemy_is_michele and not enemy_is_marco and enemy_form != "base": return false
 	if s.has("canineActive") and (not is_antonio or not s.canineActive is bool): return false
 	for side in ["player","enemy"]:
 		for key in ["hp","maxHp","attack","defense","speed"]:
@@ -278,10 +332,11 @@ func accept_packet(packet: Dictionary) -> bool:
 		for key in ["id","at","duration"]:
 			var number = cue.get(key)
 			if not (number is int or number is float) or not is_finite(float(number)) or number < 0: return false
-		if not cue.get("kind") in ["attack","skill","impact","transformation","founder","canine-entry","dice","hit","crit","regen","domain","slot","jackpot","coin","death","pulse"]: return false
-		if cue.kind in ["attack","skill","impact","transformation","founder"] and not cue.get("side") in ["player","enemy"]: return false
+		if not cue.get("kind") in ["attack","skill","impact","transformation","founder","canine-entry","marco-ira","dice","hit","crit","regen","domain","slot","jackpot","coin","death","pulse"]: return false
+		if cue.kind in ["attack","skill","impact","transformation","founder","marco-ira"] and not cue.get("side") in ["player","enemy"]: return false
 		if cue.kind in ["transformation","founder"] and (not is_michele or cue.side != "player"): return false
 		if cue.kind == "canine-entry" and (not is_antonio or cue.get("side") != "player"): return false
+		if cue.kind == "marco-ira" and not ((cue.side == "player" and is_marco) or (cue.side == "enemy" and enemy_is_marco)): return false
 		if cue.has("passive"):
 			if not cue.passive is String: return false
 			if cue.kind != "attack" or cue.side != "player": return false
@@ -295,21 +350,23 @@ func accept_packet(packet: Dictionary) -> bool:
 		if cue.kind == "dice":
 			var face = cue.get("face")
 			if not (face is int or face is float) or face!=floorf(float(face)) or face<1 or face>6: return false
-	var player_key: String = ("michele_ss3" if form == "ssj3" else "michele_base") if is_michele else "ugo"
-	if is_antonio: player_key = "antonio"
-	if is_michele_bruno: player_key = "duo_michele"
+	var player_key: String = _fighter_key_for(player_name,form)
+	var enemy_key: String = _fighter_key_for(enemy_name,enemy_form)
 	if not _pack_ready(player_key):
 		_request_fighter_pack(FIGHTER_PACKS[player_key].id, packet)
 		return true
-	if not _meta.fighters.has(player_key) or (is_antonio and not _meta.fighters.has("antonio_dog")) or (is_michele_bruno and not (_meta.fighters.has("duo_michele") and _meta.fighters.has("duo_bruno"))): return false
+	if not _pack_ready(enemy_key):
+		_request_fighter_pack(FIGHTER_PACKS[enemy_key].id, packet)
+		return true
+	if not _has_fighter_assets(player_name,player_key) or not _has_fighter_assets(enemy_name,enemy_key): return false
 	_revision = int(revision)
 	snapshot = s.duplicate(true)
 	_now = float(now)
 	_host_paused = s.paused
 	if player_key != _player_key:
 		fighters.player.clear_partner()
+		fighters.player.set_facing(1.0)
 		fighters.player.configure(_meta.fighters[player_key])
-		fighters.player.show()
 		if player_key == "ugo": fighters.player.add_partner(_meta.fighters.cesarini)
 		if is_michele_bruno: fighters.player.add_partner(_meta.fighters.duo_bruno,"Bruno")
 		if is_antonio and _canine == null:
@@ -321,13 +378,18 @@ func accept_packet(packet: Dictionary) -> bool:
 		_pose_cues.erase("player")
 		_attack = {}
 		layout_for_size(get_viewport_rect().size)
-	var enemy_key: String = "mario" if s.enemy.name == "Mario Postongino" else "matteo"
 	if enemy_key != _enemy_key:
+		fighters.enemy.clear_partner()
+		fighters.enemy.set_facing(-1.0 if enemy_is_playable else 1.0)
 		fighters.enemy.configure(_meta.fighters[enemy_key])
+		if enemy_key == "ugo": fighters.enemy.add_partner(_meta.fighters.cesarini)
+		if enemy_name == "Michele e Bruno": fighters.enemy.add_partner(_meta.fighters.duo_bruno,"Bruno")
 		_enemy_key = enemy_key
 		_pose_cues.erase("enemy")
 		_attack = {}
 		layout_for_size(get_viewport_rect().size)
+	fighters.player.show()
+	fighters.enemy.show()
 	set_hidden(_hidden)
 	_arena.show()
 	var stage: Dictionary = s.get("scene",{"zoneId":"foresta","isBoss":false})
@@ -336,12 +398,20 @@ func accept_packet(packet: Dictionary) -> bool:
 	_start_cues()
 	if s.outcome != _outcome:
 		_outcome = s.outcome
+		if _outcome.is_empty():
+			_marco_ko_at.clear()
 		if _outcome in ["victory","defeat"]:
 			var defeated := "enemy" if _outcome=="victory" else "player"
+			var defeated_key := _enemy_key if defeated == "enemy" else _player_key
 			_pose_cues.erase(defeated)
 			if defeated == "player" and _player_key == "duo_michele":
 				fighters.player.position = _homes.player
 				fighters.player.apply_travel(_homes.player,0)
+			if defeated == "enemy" and _enemy_key == "duo_michele":
+				fighters.enemy.position = _homes.enemy
+				fighters.enemy.apply_travel(_homes.enemy,0)
+			if defeated_key == "marco_pasta":
+				_marco_ko_at[defeated] = _now
 			fighters[defeated].play_action("defeat",{})
 	_draw_cues()
 	summary_changed.emit("%s %d/%d HP; %s %d/%d HP; %s; %s" % [s.player.name,s.player.hp,s.player.maxHp,s.enemy.name,s.enemy.hp,s.enemy.maxHp,s.phase,s.outcome])
@@ -357,7 +427,7 @@ func _start_cues() -> void:
 		if _now-cue.at >=cue.duration: continue
 		var side: String = cue.get("side","player")
 		if not fighters.has(side): continue
-		if cue.kind in ["attack","skill","transformation","canine-entry"]:
+		if cue.kind in ["attack","skill","transformation","canine-entry","marco-ira"]:
 			if cue.kind == "transformation" and form != "charging": continue
 			_pose_cues[side] = cue.duplicate()
 			if cue.kind == "attack":
@@ -437,9 +507,9 @@ func layout_for_size(view: Vector2) -> void:
 	for side in fighters:
 		_homes[side] = Vector2(view.x*(0.25 if side=="player" else 0.75),ground)
 		fighters[side].set_display_height(height)
-	_homes.player.x = maxf(_homes.player.x,8-player_bounds.x*fighters.player.scale.x)
-	var enemy_minimum: float = _homes.player.x+player_bounds.y*fighters.player.scale.x+12-enemy_bounds.x*fighters.enemy.scale.x
-	_homes.enemy.x = minf(maxf(_homes.enemy.x,enemy_minimum),view.x-8-enemy_bounds.y*fighters.enemy.scale.x)
+	_homes.player.x = maxf(_homes.player.x,8-player_bounds.x*fighters.player.scale.y)
+	var enemy_minimum: float = _homes.player.x+player_bounds.y*fighters.player.scale.y+12-enemy_bounds.x*fighters.enemy.scale.y
+	_homes.enemy.x = minf(maxf(_homes.enemy.x,enemy_minimum),view.x-8-enemy_bounds.y*fighters.enemy.scale.y)
 	for side in fighters: fighters[side].position = _homes[side]
 	_title.position = Vector2(0,view.y*0.02)
 	_title.size = Vector2(view.x,view.y*0.30)
@@ -473,6 +543,9 @@ func _draw_cues() -> void:
 	_blast.hide()
 	_beam.hide()
 	_beam_tail.hide()
+	_pot_projectile.hide()
+	for side in fighters:
+		fighters[side].sprite.modulate = Color.WHITE
 	for side in _pose_cues.keys():
 		var pose: Dictionary = _pose_cues[side]
 		var elapsed := _now-float(pose.at)
@@ -480,18 +553,31 @@ func _draw_cues() -> void:
 			fighters[side].finish_sampled_action()
 			_pose_cues.erase(side)
 			continue
+		if pose.kind == "marco-ira":
+			_present_marco_ira(side, elapsed, float(pose.duration))
+			continue
 		var action: String = "kamehameha" if pose.get("passive") == "michele-il-terzo" else "hit" if pose.kind == "impact" else pose.kind
 		if pose.kind == "canine-entry": action = "rinforzi"
 		if pose.get("passive") == "rinforzi-canini": action = "reinforced"
-		if pose.kind == "attack" and not pose.has("passive") and not (side=="player" and _player_key=="michele_ss3"):
-			# Run into a planted wind-up, strike, contact hold, then recover.
+		var side_ranged: bool = (side=="player" and _player_key=="michele_ss3") or (side=="enemy" and _enemy_key=="michele_ss3")
+		if pose.kind == "attack" and not pose.has("passive") and not side_ranged:
 			var t := elapsed/maxf(1,float(pose.duration))
-			var progress := 0.5*clampf((t-0.4)/0.15,0,1) if t<0.55 else 0.5 if t<0.585 else 0.5+0.499*clampf((t-0.585)/0.115,0,1)
-			var animation: Dictionary = fighters[side].active_actor()._animations.get("attack",{})
-			if animation.get("rhythm","") == "three-pats":
-				progress = clampf((t-0.40)/0.30,0,0.999)
-			elapsed = progress*float(pose.duration)
-		elif pose.kind == "attack" and not pose.has("passive") and side=="player" and _player_key=="michele_ss3":
+			var actor_anims: Dictionary = fighters[side].active_actor()._animations
+			if not actor_anims.has("advance"):
+				# Dash-tween melee fighter (e.g. Marco Manna): dash in -> strike -> hitstop beat -> return idle.
+				if t < 0.40 or t >= 0.72:
+					fighters[side].sample_action("idle", elapsed, maxf(1.0, float(pose.duration)))
+					continue
+				var progress := 0.5*clampf((t-0.40)/0.15,0,1) if t<0.55 else 0.5+0.499*clampf((t-0.55)/0.08,0,1) if t<0.63 else 0.999
+				elapsed = progress*float(pose.duration)
+			else:
+				# Run into a planted wind-up, strike, contact hold, then recover.
+				var progress := 0.5*clampf((t-0.4)/0.15,0,1) if t<0.55 else 0.5 if t<0.585 else 0.5+0.499*clampf((t-0.585)/0.115,0,1)
+				var animation: Dictionary = actor_anims.get("attack",{})
+				if animation.get("rhythm","") == "three-pats":
+					progress = clampf((t-0.40)/0.30,0,0.999)
+				elapsed = progress*float(pose.duration)
+		elif pose.kind == "attack" and not pose.has("passive") and side_ranged:
 			var t := elapsed/maxf(1,float(pose.duration))
 			var progress := lerpf(0,7.0/24.0,clampf(t/0.28,0,1)) if t<0.28 else lerpf(7.0/24.0,14.0/24.0,clampf((t-0.28)/0.54,0,1)) if t<0.82 else lerpf(14.0/24.0,0.999,clampf((t-0.82)/0.18,0,1))
 			elapsed = progress*float(pose.duration)
@@ -512,6 +598,7 @@ func _draw_cues() -> void:
 		fighters[side].position = _homes[side]
 		fighters[side].apply_travel(_homes[side],0)
 	var ranged: bool = _player_key == "michele_ss3"
+	var enemy_ranged: bool = _enemy_key == "michele_ss3"
 	if not _attack.is_empty() and _attack.get("passive") != "rinforzi-canini" and not _is_defeated(_attack.side):
 		var t := (_now-float(_attack.at))/maxf(1,float(_attack.duration))
 		if t>=0 and t<1:
@@ -519,9 +606,10 @@ func _draw_cues() -> void:
 			var target: String = "enemy" if side=="player" else "player"
 			var approach := clampf((t-0.08)/0.32,0,1)
 			var recovery := clampf((t-0.70)/0.28,0,1)
+			var attack_ranged: bool = (ranged and side == "player") or (enemy_ranged and side == "enemy")
 			if _attack.get("passive") == "michele-il-terzo":
 				_show_kamehameha(t)
-			elif not (ranged and side == "player"):
+			elif not attack_ranged:
 				var actor: Node2D = fighters[side].active_actor()
 				var returning := t >= 0.70
 				var phase := recovery if returning else approach
@@ -532,32 +620,34 @@ func _draw_cues() -> void:
 					travel = 0.5*(smoothstep(0.12,0.42,phase)+smoothstep(0.55,0.90,phase))
 					pose_progress = phase
 				var amount := 1.0-travel if returning else travel
-				var reach: float = fighters[side].strike_reach()*fighters[side].scale.x
-				var padding: float = actor._animations.get("attack",{}).get("target_padding",0.0)*fighters[target].scale.x
+				var reach: float = fighters[side].strike_reach()*absf(fighters[side].scale.x)
+				var padding: float = actor._animations.get("attack",{}).get("target_padding",0.0)*absf(fighters[target].scale.x)
 				var offset := (reach+padding)*(-1.0 if target=="enemy" else 1.0)
 				var end: Vector2 = _homes[target]+fighters[target].contact_offset()+Vector2(offset,0)-fighters[side].contact_offset()
 				fighters[side].position = _homes[side].lerp(end,amount)
 				fighters[side].apply_travel(_homes[side],amount)
 				if (t>0.08 and t<0.4) or (t>0.70 and t<0.98):
-					var total: float = _homes[side].distance_to(end)/fighters[side].scale.x
+					var total: float = _homes[side].distance_to(end)/absf(fighters[side].scale.x)
 					fighters[side].sample_locomotion((1.0+pose_progress if returning else pose_progress)*total,total,returning)
-					if actor._locomotion.get("mode","burst") == "burst" and actor._animations.has("advance"):
+					if actor._locomotion.get("mode","burst") == "burst":
 						var direction := signf(end.x-_homes[side].x)*(-1.0 if t>0.70 else 1.0)
 						_motion_fx.present(actor,direction,recovery if t>0.70 else approach,snapshot.get("reducedEffects",false))
-				if side == "player" and _player_key == "ugo" and t >= 0.55 and t < 0.70:
-					_duo_fx.present({"kind":"impact","origin":_duo_fx.to_local(fighters.player.strike_origin()),"member":fighters.player._active_member,"strength":1.0-(t-0.55)/0.15,"size":clampf(fighters.player.scale.x,0.6,1.4),"reduced":snapshot.get("reducedEffects",false)})
-			elif t >= 0.28:
+				var is_ugo_attack: bool = (side == "player" and _player_key == "ugo") or (side == "enemy" and _enemy_key == "ugo")
+				if is_ugo_attack and t >= 0.55 and t < 0.70:
+					_duo_fx.present({"kind":"impact","origin":_duo_fx.to_local(fighters[side].strike_origin()),"member":fighters[side]._active_member,"strength":1.0-(t-0.55)/0.15,"size":clampf(absf(fighters[side].scale.x),0.6,1.4),"reduced":snapshot.get("reducedEffects",false)})
+			elif t >= 0.28 and _effect_textures.has("ki_blast"):
 				var progress := clampf((t-0.28)/0.72,0,0.999)
 				var count: int = _effect_textures.ki_blast.size()
 				var frame_progress := lerpf(2.0/count,6.0/count,clampf(progress/0.73,0,1)) if progress<=0.73 else lerpf(6.0/count,0.999,clampf((progress-0.73)/0.27,0,1))
 				_blast.texture = _effect_textures.ki_blast[mini(int(frame_progress*count),count-1)]
-				_blast.scale = fighters.player.scale
-				var start: Vector2 = _homes.player + Vector2(152,-290)*fighters.player.scale
-				var end: Vector2 = _homes.enemy + Vector2(0,-85)*fighters.enemy.scale
+				_blast.scale = fighters[side].scale
+				var start: Vector2 = _homes[side] + Vector2(152,-290)*fighters[side].scale
+				var end: Vector2 = _homes[target] + Vector2(0,-85)*fighters[target].scale
 				_blast.position = start.lerp(end,smoothstep(0.05,0.73,progress))
 				_blast.show()
 	_present_antonio_canine()
-	if ranged and _outcome.is_empty():
+	_present_marco_ko_fallback()
+	if ranged and _outcome.is_empty() and _effect_textures.has("transformation_aura"):
 		_show_aura(int(_now/120.0)%_effect_textures.transformation_aura.size(),0.32)
 	if _player_key == "ugo" and snapshot.phase == "jackpot" and _outcome.is_empty() and _duo_fx.frame.is_empty():
 		_duo_fx.present({"kind":"jackpot","extent":_arena.size,"elapsed":_now/1000.0,"reduced":snapshot.get("reducedEffects",false)})
@@ -567,6 +657,8 @@ func _draw_cues() -> void:
 		match str(cue.kind):
 			"canine-entry":
 				if _outcome.is_empty(): _title.text = "RINFORZI CANINI"
+			"marco-ira":
+				if _outcome.is_empty() and elapsed < float(cue.duration) * 0.85: _title.text = "IRA DEL MURCIA"
 			"transformation":
 				if snapshot.get("playerForm","base") == "charging" and _outcome.is_empty():
 					var count: int = _effect_textures.transformation_aura.size()
@@ -600,6 +692,8 @@ func _sample_passive_fx() -> void:
 			visual = "siphon"; passive_id = "ugo-regen"
 		elif cue.kind == "jackpot":
 			visual = "growth"; passive_id = "ugo-jackpot"
+		elif cue.kind == "marco-ira":
+			visual = "surge"; passive_id = "marco-ira"
 		if not visual.is_empty():
 			fx_events.append({
 				"id": cue.id,
@@ -609,6 +703,53 @@ func _sample_passive_fx() -> void:
 				"passive_id": passive_id,
 			})
 	_passive_fx.sample_events(fx_events, _now, snapshot.get("reducedEffects", false))
+
+func _present_marco_ira(side: String, elapsed: float, duration: float) -> void:
+	var react_ms := minf(1500.0, duration * 0.5085)
+	var throw_ms := maxf(1.0, duration - react_ms)
+	if elapsed < react_ms:
+		fighters[side].sample_action("skill_ira_react", elapsed, react_ms)
+		return
+	var throw_elapsed := elapsed - react_ms
+	fighters[side].sample_action("skill_ira_throw", throw_elapsed, throw_ms)
+	# Spawn empty pot projectile cleanly on frame 8-9 of skill_ira_throw (~8.5/24) and spin toward target.
+	var release_ms := throw_ms * (8.5 / 24.0)
+	var flight_ms := 507.0
+	var target := "enemy" if side == "player" else "player"
+	if throw_elapsed >= release_ms and throw_elapsed <= release_ms + flight_ms and _pot_texture != null:
+		var flight := clampf((throw_elapsed - release_ms) / flight_ms, 0.0, 1.0)
+		var start_pos: Vector2 = _homes[side] + Vector2(57.0, -98.0) * fighters[side].scale
+		var end_pos: Vector2 = _homes[target] + Vector2(0.0, -68.0) * fighters[target].scale
+		var arc := Vector2(0.0, -sin(flight * PI) * 22.0 * absf(fighters[side].scale.y))
+		_pot_projectile.position = start_pos.lerp(end_pos, flight) + arc
+		_pot_projectile.rotation_degrees = flight * 720.0 * (1.0 if side == "player" else -1.0)
+		_pot_projectile.scale = Vector2.ONE * absf(fighters[side].scale.y) * 0.19
+		_pot_projectile.modulate = Color.WHITE
+		_pot_projectile.show()
+	elif throw_elapsed > release_ms + flight_ms and throw_elapsed < release_ms + flight_ms + 190.0:
+		var impact_t := clampf((throw_elapsed - release_ms - flight_ms) / 190.0, 0.0, 1.0)
+		var origin: Vector2 = _homes[target] + Vector2(0.0, -68.0) * fighters[target].scale
+		_duo_fx.present({"kind":"impact","origin":_duo_fx.to_local(origin),"member":0,"strength":1.0-impact_t,"size":clampf(absf(fighters[side].scale.x),0.6,1.4),"reduced":snapshot.get("reducedEffects",false)})
+
+func _present_marco_ko_fallback() -> void:
+	for side in _marco_ko_at.keys():
+		if not _is_defeated(side): continue
+		var ko_elapsed := _now - float(_marco_ko_at[side])
+		if ko_elapsed < 0.0: continue
+		if ko_elapsed < 180.0:
+			var flash := 1.0 - ko_elapsed / 180.0
+			fighters[side].sprite.modulate = Color(1.0 + 2.0 * flash, 1.0 + 2.0 * flash, 1.0 + 2.0 * flash, 1.0)
+		if ko_elapsed < 650.0 and _pot_texture != null and not _pot_projectile.visible:
+			var drop := clampf(ko_elapsed / 650.0, 0.0, 1.0)
+			var dir := -1.0 if side == "player" else 1.0
+			var start_pos: Vector2 = _homes[side] + Vector2(0.0, -64.0) * absf(fighters[side].scale.y)
+			var end_pos: Vector2 = _homes[side] + Vector2(dir * 52.0, -10.0) * absf(fighters[side].scale.y)
+			var arc := Vector2(0.0, -sin(drop * PI) * 28.0 * absf(fighters[side].scale.y))
+			_pot_projectile.position = start_pos.lerp(end_pos, drop) + arc
+			_pot_projectile.rotation_degrees = drop * 320.0 * dir
+			_pot_projectile.scale = Vector2.ONE * absf(fighters[side].scale.y) * 0.18
+			_pot_projectile.modulate = Color(1.0, 1.0, 1.0, 1.0 - smoothstep(0.65, 1.0, drop))
+			_pot_projectile.show()
 
 func _present_antonio_canine() -> void:
 	if _canine == null: return

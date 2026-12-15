@@ -50,6 +50,7 @@ export interface StartSaveSummaryInput {
   ownedCount: number;
   catalogCount: number;
   fragments: number;
+  fighterName?: string | null;
 }
 
 export interface StartSaveSummary {
@@ -68,10 +69,15 @@ export function summarizeSaveForStartPanel(input: StartSaveSummaryInput): StartS
   const catalogCount = Number.isFinite(input.catalogCount) ? Math.max(1, Math.floor(input.catalogCount)) : CARDS.length;
   const fragments = Number.isFinite(input.fragments) ? Math.max(0, Math.floor(input.fragments)) : 0;
   const isNewAdventure = ownedCount === 0 && level <= 1;
+  const trimmedName = input.fighterName?.trim() || null;
 
   return {
     isNewAdventure,
-    statusLabel: isNewAdventure ? 'Nuova avventura' : 'Salvataggio attivo',
+    statusLabel: trimmedName
+      ? `${isNewAdventure ? 'Benvenuto' : 'Bentornato'}, ${trimmedName}`
+      : isNewAdventure
+        ? 'Nuova avventura'
+        : 'Salvataggio attivo',
     playCue: isNewAdventure ? 'Entra nel gioco' : 'Continua',
     levelLabel: `Lv. ${level}`,
     cardsLabel: `${ownedCount}/${catalogCount}`,
@@ -146,8 +152,9 @@ export default function StartPanel({ onEnter }: StartPanelProps) {
         ownedCount,
         catalogCount: CARDS.length,
         fragments: game.currency,
+        fighterName: game.fighterName,
       }),
-    [game.save.level, ownedCount, game.currency],
+    [game.save.level, ownedCount, game.currency, game.fighterName],
   );
 
   // Trauma-based screen shake su pivot visivo (somma di seni a frequenze incommensurabili, rientro a 0,0)

@@ -19,6 +19,7 @@ import {
 import {
   createStepanCesariniPassives,
   resolveStepanAttack,
+  resolveRimpatriata,
   type StepanCesariniPassives,
 } from './stepan-cesarini-passives';
 import {
@@ -48,10 +49,12 @@ import {
 } from './ugo-cesarini-passives';
 import type { RosterFX } from '../data/roster-passives';
 import {
+  beginRosterPlayerTurn,
   createRosterPassives,
   rosterStats,
   resolveRosterAttack,
   resolveRosterResponse,
+  resolveRosterTurnEnd,
   type RosterState,
 } from './roster-passives';
 
@@ -131,6 +134,10 @@ export function resolveGhostTurnStart(params: {
         });
       }
     }
+  }
+
+  if (ec.roster) {
+    ec.roster = beginRosterPlayerTurn(ec.roster);
   }
 
   if (ec.antonio) {
@@ -247,9 +254,10 @@ export function resolveGhostPostAttack(params: {
   enemyHp: number;
   enemyMaxHp: number;
   playerHp: number;
-}): { ec: GhostCharPassives; enemyHp: number; cues: GhostCue[] } {
+}): { ec: GhostCharPassives; enemyHp: number; playerHp: number; cues: GhostCue[] } {
   const ec: GhostCharPassives = { ...params.ec };
   let enemyHp = params.enemyHp;
+  let playerHp = params.playerHp;
   const cues: GhostCue[] = [];
 
   if (ec.duo) {
@@ -278,7 +286,24 @@ export function resolveGhostPostAttack(params: {
     if (gHit.healed > 0) cues.push({ popup: { side: 'enemy', text: `+${gHit.healed}`, tone: 'heal' } });
   }
 
-  return { ec, enemyHp, cues };
+  if (ec.roster && enemyHp > 0 && playerHp > 0) {
+    const ira = resolveRosterTurnEnd(ec.roster, enemyHp, playerHp, params.enemyMaxHp);
+    if (ira.events.length) {
+      ec.roster = ira.state;
+      enemyHp = ira.playerHp;
+      playerHp = ira.enemyHp;
+      if (ira.healed > 0) cues.push({ popup: { side: 'enemy', text: `+${ira.healed}`, tone: 'heal' } });
+      if (ira.damage > 0) cues.push({ popup: { side: 'player', text: `-${ira.damage}`, tone: 'normal' } });
+      for (const ev of ira.events) {
+        cues.push({
+          pop: { kind: ev.kind, label: `${params.enemyName} · ${ev.label}` },
+          log: `🔥 ${params.enemyName} · ${ev.label}`,
+        });
+      }
+    }
+  }
+
+  return { ec, enemyHp, playerHp, cues };
 }
 
 export function resolveGhostIncomingResponse(params: {
@@ -343,6 +368,18 @@ export function resolveGhostIncomingResponse(params: {
       cues.push({
         pop: { kind: 'surge', label: `${params.enemyName} · Rinforzi canini!` },
         log: `👾 ${params.enemyName} attiva Rinforzi canini (ATK +30%)!`,
+      });
+    }
+  }
+  if (ec.stepan && enemyHp > 0 && playerHp > 0) {
+    const gRem = resolveRimpatriata(ec.stepan, enemyHp, playerHp, params.enemyMaxHp, ghostDamageTaken);
+    ec.stepan = gRem.state;
+    if (gRem.activated && gRem.healed > 0) {
+      enemyHp = gRem.playerHp;
+      cues.push({
+        popup: { side: 'enemy', text: `+${gRem.healed}`, tone: 'heal' },
+        pop: { kind: 'surge', label: `${params.enemyName} · Rimpatriata +${gRem.healed} HP` },
+        log: `👾 ${params.enemyName} · Rimpatriata: +${gRem.healed} HP!`,
       });
     }
   }

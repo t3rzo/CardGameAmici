@@ -4,7 +4,7 @@ import {CARDS} from '../lib/data/cards';
 import {characterPassives} from '../lib/data/passives';
 import {battleSkillKeys,passiveOnlyCombat} from '../lib/game/combat-mode';
 import {ROSTER_PASSIVES} from '../lib/data/roster-passives';
-import {createRosterPassives,rosterStats,rosterAttackDamage,rosterIncomingDamage,resolveRosterAttack,resolveRosterResponse,rosterPassiveStatus} from '../lib/game/roster-passives';
+import {createRosterPassives,beginRosterPlayerTurn,isMarcoIraReady,isMarcoRageActive,rosterStats,rosterAttackDamage,rosterIncomingDamage,resolveRosterAttack,resolveRosterResponse,resolveRosterTurnEnd,rosterPassiveStatus} from '../lib/game/roster-passives';
 
 const base={health:300,attack:50,defense:20,speed:30};
 test('all25 actual cards have descriptions and no active or randomized loadout',()=>{
@@ -24,8 +24,53 @@ test('Bruno blocks each second incoming hit, then counters real loss once with a
  assert.equal(resolveRosterResponse(s,50,1,300,300).reflected,0); // dead defenders never counter
 });
 test('percentage arithmetic floors exact decimal results rather than binary floating point artifacts',()=>{
- const s={...createRosterPassives('Marco Manna')!,responses:2};
+ const s={...createRosterPassives('Stepan Maksyimiv')!,responses:2};
  assert.equal(rosterIncomingDamage(s,90),63);
+});
+test('Marco Manna Pasta e Piselli prepares for 2 turns, powers up for 2 turns, then triggers Ira del Murcia permanently',()=>{
+ let s=createRosterPassives('Marco Manna')!;
+ assert.equal(isMarcoRageActive(s),false);
+ // Turn 1: preparation (-15% ATK, -5% DEF)
+ s=beginRosterPlayerTurn(s)!;
+ assert.equal(rosterStats(base,s).attack,42.5);
+ assert.equal(rosterStats(base,s).defense,19);
+ const t1=resolveRosterAttack(s,40,200,500,300,500);
+ s=t1.state!;
+ assert.equal(t1.healed,0);
+ assert.equal(isMarcoIraReady(s,200,460),false);
+ // Turn 2: completes preparation -> heals 40% max HP (120)
+ s=beginRosterPlayerTurn(s)!;
+ const t2=resolveRosterAttack(s,40,150,460,300,500);
+ s=t2.state!;
+ assert.equal(t2.healed,120);
+ assert.equal(t2.playerHp,270);
+ // Turn 3: first powered turn (+70% ATK, +40% DEF)
+ s=beginRosterPlayerTurn(s)!;
+ assert.equal(rosterStats(base,s).attack,85);
+ assert.equal(rosterStats(base,s).defense,28);
+ const t3=resolveRosterAttack(s,40,270,420,300,500);
+ s=t3.state!;
+ assert.equal(isMarcoIraReady(s,270,380),false);
+ // Turn 4: second powered turn -> Ira del Murcia triggers at end of turn
+ s=beginRosterPlayerTurn(s)!;
+ const t4=resolveRosterAttack(s,40,180,380,300,500);
+ s=t4.state!;
+ assert.equal(isMarcoIraReady(s,180,340),true);
+ const ira=resolveRosterTurnEnd(s,180,340,300);
+ s=ira.state!;
+ assert.equal(ira.damage,102); // 30% of 340
+ assert.equal(ira.healed,90); // 30% of 300
+ assert.equal(ira.playerHp,270);
+ assert.equal(ira.enemyHp,238);
+ assert.equal(isMarcoRageActive(s),true);
+ // Permanent Phase 2 Rage stats immediately active (+50% ATK, +20% DEF) and Ira cannot re-trigger
+ assert.equal(rosterStats(base,s).attack,75);
+ assert.equal(rosterStats(base,s).defense,24);
+ assert.equal(resolveRosterTurnEnd(s,270,238,300).events.length,0);
+ // Turn 5 stays permanently in Rage
+ s=beginRosterPlayerTurn(s)!;
+ assert.equal(rosterStats(base,s).attack,75);
+ assert.equal(rosterStats(base,s).defense,24);
 });
 test('growth is capped, starts after completed attacks and never edits base stats',()=>{
  let s=createRosterPassives('Ugo Verola')!;

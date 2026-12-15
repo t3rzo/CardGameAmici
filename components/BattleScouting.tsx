@@ -22,11 +22,15 @@ import {
   type AutoFarmZoneEfficiency,
 } from '@/lib/game/auto-farm';
 import { rarityPresentation } from '@/lib/rarity-presentation';
+import { sfxConfirm, sfxError, sfxHover, sfxSwitch } from '@/lib/audio/global-sfx';
+import { passiveDensity, passiveVisualMeta } from '@/lib/passive-format';
 import { useGame } from './GameProvider';
 import { EquipmentIllustration, TonicIllustration } from './BattlePrepArt';
+import PassiveText from './PassiveText';
 import { CardAura } from './redesign/CardAura';
 import { Glyph } from './redesign/RisonanzaUI';
 import SafeImg from './SafeImg';
+import './redesign/passives.css';
 import './redesign/battle-prep.css';
 
 export interface BattleScoutingProps {
@@ -137,9 +141,11 @@ export default function BattleScouting({
   function applyDrop(targetSlot: number, droppedName: string) {
     const res = projectedDropResult(squadNames, targetSlot, droppedName, { costCap: effectiveCap });
     if (!res.ok) {
+      sfxError();
       setDropError(res.error ?? 'Budget superato.');
       return;
     }
+    sfxSwitch();
     setDropError(null);
     setSnappedSlot(targetSlot);
     window.setTimeout(() => setSnappedSlot((cur) => (cur === targetSlot ? null : cur)), 240);
@@ -217,6 +223,7 @@ export default function BattleScouting({
   const inspectedEntry = owned.find((o) => o.card.name === inspectedName) ?? owned[0];
   const inspectedCard = inspectedEntry?.card;
   const inspectedPassives = inspectedCard ? characterPassives(inspectedCard.name) : [];
+  const inspectedDensity = passiveDensity(inspectedPassives.length);
   const inspectedCost = inspectedCard ? cardCost(inspectedCard) : 1;
   const inspectedInSquad = inspectedCard ? squadNames.includes(inspectedCard.name) : false;
 
@@ -311,7 +318,7 @@ export default function BattleScouting({
                     onClick={() => setExpandedPassiveId(expanded ? null : p.id)}
                   >
                     <strong>{p.nome}</strong>
-                    {expanded && <div style={{ marginTop: 4, color: '#c4d0ea' }}>{p.desc}</div>}
+                    {expanded && <div className="bp-passive-item-desc"><PassiveText text={p.desc} /></div>}
                   </button>
                 );
               })}
@@ -565,15 +572,25 @@ export default function BattleScouting({
 
           {/* TACTICAL CARD INSPECTOR */}
           {inspectedCard && (
-            <div className="bp-inspector" aria-label={`Dettagli ${inspectedCard.name}`}>
+            <div className="bp-inspector" data-density={inspectedDensity} aria-label={`Dettagli ${inspectedCard.name}`}>
               <div className="bp-inspector-head">
-                <div>
-                  <strong style={{ fontSize: 14 }}>{inspectedCard.name}</strong>
-                  <span style={{ marginLeft: 8, fontSize: 11, color: rarityPresentation(inspectedCard).color }}>
-                    {rarityPresentation(inspectedCard).label} · Costo {inspectedCost}
-                  </span>
-                  <div style={{ fontSize: 11, color: '#9ba8c7', marginTop: 2 }}>
-                    HP {inspectedCard.stats.health} · ATK {inspectedCard.stats.attack} · DEF {inspectedCard.stats.defense} · SPD {inspectedCard.stats.speed}
+                <div className="bp-inspector-title-block">
+                  <div className="bp-inspector-title-row">
+                    <strong className="bp-inspector-name">{inspectedCard.name}</strong>
+                    <span className="bp-inspector-meta" style={{ color: rarityPresentation(inspectedCard).color }}>
+                      {rarityPresentation(inspectedCard).label} · Costo {inspectedCost}
+                    </span>
+                    {inspectedPassives.length > 0 && (
+                      <span className="bp-inspector-count">
+                        {inspectedPassives.length === 1 ? '1 passiva' : `${inspectedPassives.length} passive`}
+                      </span>
+                    )}
+                  </div>
+                  <div className="bp-inspector-stats">
+                    <span>HP <b>{inspectedCard.stats.health}</b></span>
+                    <span>ATK <b>{inspectedCard.stats.attack}</b></span>
+                    <span>DEF <b>{inspectedCard.stats.defense}</b></span>
+                    <span>SPD <b>{inspectedCard.stats.speed}</b></span>
                   </div>
                 </div>
                 <div className="bp-inspector-actions">
@@ -601,22 +618,27 @@ export default function BattleScouting({
                 </div>
               </div>
               {inspectedPassives.length > 0 && (
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-                  {inspectedPassives.map((p) => (
-                    <span
-                      key={p.id}
-                      style={{
-                        padding: '3px 8px',
-                        borderRadius: 8,
-                        background: 'rgba(255,255,255,0.06)',
-                        fontSize: 11,
-                      }}
-                      title={p.effect}
-                    >
-                      <strong>{p.name}:</strong> {p.effect}
-                    </span>
-                  ))}
-                </div>
+                <ul className="bp-inspector-passives" data-density={inspectedDensity} data-count={inspectedPassives.length}>
+                  {inspectedPassives.map((p) => {
+                    const pMeta = passiveVisualMeta(p);
+                    return (
+                      <li
+                        key={p.id}
+                        className="bp-inspector-passive"
+                        data-tone={pMeta.tone}
+                        title={`${p.name}: ${p.effect}`}
+                      >
+                        <div className="bp-inspector-passive-head">
+                          <strong className="bp-inspector-passive-name">{p.name}</strong>
+                          <span className="bp-inspector-passive-cat">{pMeta.category}</span>
+                        </div>
+                        <p className="bp-inspector-passive-effect">
+                          <PassiveText text={p.effect} />
+                        </p>
+                      </li>
+                    );
+                  })}
+                </ul>
               )}
             </div>
           )}
@@ -714,7 +736,8 @@ export default function BattleScouting({
               type="button"
               className="rs-action"
               disabled={!squadCheck.ok}
-              onClick={onStartBattle}
+              onMouseEnter={() => sfxHover()}
+              onClick={() => { sfxConfirm(); onStartBattle(); }}
             >
               <Glyph name="sword" size={18} />
               <span>Inizia scontro</span>
@@ -769,7 +792,8 @@ export default function BattleScouting({
                   type="button"
                   className="rs-toggle-pill bp-autofarm-cta"
                   disabled={!squadCheck.ok}
-                  onClick={onStartAutoFarm}
+                  onMouseEnter={() => sfxHover()}
+                  onClick={() => { sfxConfirm(); onStartAutoFarm(); }}
                 >
                   Avvia Auto-Farm AFK
                 </button>
@@ -819,6 +843,7 @@ export default function BattleScouting({
                 type="button"
                 className={`bp-modal-item${!game.save.equipped[cardName]?.[equipModalSlot] ? ' is-selected' : ''}`}
                 onClick={() => {
+                  sfxSwitch();
                   game.unequip(cardName, equipModalSlot);
                   setEquipModalSlot(null);
                 }}
@@ -857,7 +882,9 @@ export default function BattleScouting({
                         {item.rarity} · {bonusText}
                       </small>
                       {item.synergy && (
-                        <small style={{ color: '#c4d0ea' }}>{item.synergy.nome}: {item.synergy.desc}</small>
+                        <small style={{ color: '#d4ddf2' }}>
+                          <strong style={{ color: '#74e8be' }}>{item.synergy.nome}:</strong> <PassiveText text={item.synergy.desc} />
+                        </small>
                       )}
                     </div>
                   </button>

@@ -5,7 +5,7 @@ import { GodotViewLifecycle,isGodotReply,type GodotPacket,type LiveBattleSnapsho
 import './redesign/godot-battle.css';
 
 interface Props {
-  session:string;cardName:string;getSnapshot:()=>LiveBattleSnapshot;getNow:()=>number;
+  session:string;cardName:string;enemyName?:string;ghostMode?:boolean;eyebrowLabel?:string;getSnapshot:()=>LiveBattleSnapshot;getNow:()=>number;
   /** Contatore opzionale incrementato ad ogni cambio stato/cue per invio event-driven immediato. */
   stateVersion?:number;
   onPauseChange:(reason:'godot-loading',paused:boolean)=>void;
@@ -13,7 +13,7 @@ interface Props {
 }
 function snapshotSignature(s:LiveBattleSnapshot):string{
   const lastCue=s.cues[s.cues.length-1];
-  return `${s.player.name}|${s.player.hp}|${s.player.attack}|${s.player.defense}|${s.enemy.name}|${s.enemy.hp}|${s.phase}|${s.turn}|${s.luck}|${s.paused}|${s.outcome}|${s.playerForm??'base'}|${s.cues.length}|${lastCue?.id??0}`;
+  return `${s.player.name}|${s.player.hp}|${s.player.attack}|${s.player.defense}|${s.enemy.name}|${s.enemy.hp}|${s.phase}|${s.turn}|${s.luck}|${s.paused}|${s.outcome}|${s.playerForm??'base'}|${s.enemyForm??'base'}|${s.cues.length}|${lastCue?.id??0}`;
 }
 export default function GodotBattleView(props:Props){
   const latest=useRef(props);latest.current=props;
@@ -81,9 +81,11 @@ export default function GodotBattleView(props:Props){
     return()=>{sendNowRef.current=null;window.removeEventListener('message',message);document.removeEventListener('visibilitychange',check);clearTimeout(timeout);clearInterval(ticker);};
   },[mode,token]);
   const duo=props.cardName==='Ugo e Cesarini';
+  const eyebrow=props.eyebrowLabel??(props.ghostMode?'ARENA FANTASMA · 1V1':duo?'UNA CARTA · DUE ALLEATI':'COMBATTIMENTO A TURNI');
+  const heading=(props.ghostMode||props.eyebrowLabel)&&props.enemyName?`${props.cardName} vs ${props.enemyName}`:props.cardName;
   return <section className="rs-live-view" data-duo={duo} aria-label="Visuale del combattimento">
     <div className="rs-live-view-actions">
-      <div className="rs-live-profile"><span className="rs-live-eyebrow">{duo?'UNA CARTA · DUE ALLEATI':'COMBATTIMENTO A TURNI'}</span><strong>{props.cardName}</strong></div>
+      <div className="rs-live-profile"><span className="rs-live-eyebrow">{eyebrow}</span><strong>{heading}</strong></div>
       <span className="rs-live-status" role="status" data-mode={mode}>{mode==='ready'?(duo?'Attacchi alternati · passive condivise':'Attacco normale · passive automatiche'):mode==='loading'?'Preparazione dell’arena… Lo scontro è in pausa.':'Arena non disponibile. Puoi continuare con la visuale classica.'}</span>
       {mode==='error'&&<button type="button" onClick={start}>Riprova Arena 2D</button>}
     </div>

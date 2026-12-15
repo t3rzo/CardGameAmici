@@ -16,6 +16,7 @@ export const PREMIUM_ROUTES = new Set([
   '/collection',
   '/gallery',
   '/battle',
+  '/multiplayer',
 ]);
 
 export function isPremiumRoute(pathname: string): boolean {
@@ -28,6 +29,17 @@ export function hasSkipIntroParam(search: string): boolean {
     const params = new URLSearchParams(search);
     const val = params.get('skipIntro');
     return val === '1' || val === 'true';
+  } catch {
+    return false;
+  }
+}
+
+export function hasRoomInviteParam(search: string): boolean {
+  if (!search) return false;
+  try {
+    const params = new URLSearchParams(search);
+    const room = params.get('room');
+    return Boolean(room && /^[A-Za-z0-9]{6}$/.test(room.trim()));
   } catch {
     return false;
   }
@@ -51,6 +63,10 @@ export function resolveEntryGateDecision(input: EntryGateInput): EntryGateDecisi
       return { view: 'app', markSession: true, redirectTo: '/hub' };
     }
     return { view: 'start-panel', markSession: false, redirectTo: null };
+  }
+
+  if (input.pathname === '/multiplayer' && hasRoomInviteParam(input.search)) {
+    return { view: 'app', markSession: true, redirectTo: null };
   }
 
   if (input.sessionEntered || skipIntro) {

@@ -5,8 +5,19 @@
 
 export const SAVE_VERSION = 1;
 export const WELCOME_BONUS = 100;
+export const FIGHTER_NAME_COOLDOWN_MS = 5 * 60 * 1000;
+export const FIGHTER_NAME_MIN_LEN = 2;
+export const FIGHTER_NAME_MAX_LEN = 20;
 export const THEMES = ['default', 'dark', 'light'] as const;
 export type Theme = (typeof THEMES)[number];
+
+export function sanitizeFighterName(raw: string): string {
+  return raw
+    .replace(/[\u0000-\u001f\u007f]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, FIGHTER_NAME_MAX_LEN);
+}
 
 export interface CollectionEntryV1 {
   collectedAt: number;
@@ -72,6 +83,10 @@ export interface GameSaveV1 {
   dailyChallenge?: Record<string, DailyChallengeRecordV1>;
   /** Formazione salvata Squadra da 3. */
   squad?: string[];
+  /** Nome combattente salvato nel profilo locale (modificabile ogni 5 minuti). */
+  fighterName?: string;
+  /** Timestamp (ms) dell'ultima modifica del nome combattente. */
+  fighterNameChangedAt?: number;
   flags: { welcomeBonusGranted: boolean };
   settings: { theme: Theme };
 }
@@ -297,6 +312,12 @@ function repair(input: Record<string, unknown>, now: number): { save: GameSaveV1
     } : {}),
     ...(Array.isArray(input.claimedMilestones) ? { claimedMilestones: input.claimedMilestones.filter((m): m is string => typeof m === 'string') } : {}),
     ...(Array.isArray(input.squad) ? { squad: input.squad.filter((n): n is string => typeof n === 'string').slice(0, 3) } : {}),
+    ...(typeof input.fighterName === 'string' && sanitizeFighterName(input.fighterName).length >= FIGHTER_NAME_MIN_LEN
+      ? { fighterName: sanitizeFighterName(input.fighterName) }
+      : {}),
+    ...(typeof input.fighterNameChangedAt === 'number' && Number.isFinite(input.fighterNameChangedAt) && input.fighterNameChangedAt >= 0
+      ? { fighterNameChangedAt: Math.floor(input.fighterNameChangedAt) }
+      : {}),
     flags: { welcomeBonusGranted },
     settings: { theme },
   };

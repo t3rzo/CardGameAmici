@@ -11,7 +11,9 @@ import FeaturedPortrait from './FeaturedPortrait';
 import { rarityPresentation } from '@/lib/rarity-presentation';
 import BannerCharacters from './BannerCharacters';
 import HubDestinations from './HubDestinations';
+import HubModes from './HubModes';
 import { createSceneAudio } from '@/lib/scene-audio';
+import { sfxConfirm, sfxError, sfxHeal, sfxHover, sfxPassive, sfxSwitch } from '@/lib/audio/global-sfx';
 import { SUMMON_SOUNDS, SUMMON_CHARGE_MS } from '@/lib/game-sounds';
 
 import { EPIC_PITY_THRESHOLD, MYTHIC_PITY_THRESHOLD } from '@/lib/game/pity-and-duplicates';
@@ -30,6 +32,7 @@ export interface RisonanzaProps {
   onClaimMilestone?: (id: string) => boolean;
   energy?: { current: number; max: number };
   playerLevel: number;
+  fighterName?: string | null;
   ownedCount: number;
   catalogCount: number;
   featured: Portrait[];
@@ -41,7 +44,7 @@ export interface RisonanzaProps {
   saveWarning?: string;
   headerTools?: ReactNode;
   onSummon: (count: 1 | 10) => SummonResponse | Promise<SummonResponse>;
-  onNavigate: (destination: 'collection' | 'battle' | 'gallery' | 'daily' | 'ghost' | 'backup') => void;
+  onNavigate: (destination: 'collection' | 'battle' | 'gallery' | 'daily' | 'ghost' | 'backup' | 'multiplayer') => void;
   demo?: boolean;
 }
 
@@ -138,11 +141,13 @@ export default function Risonanza(props: RisonanzaProps) {
       const response = await props.onSummon(count);
       if (!mounted.current) return;
       if (!response.ok) {
+        sfxError();
         setMessage(response.message); setPhase('idle'); lock.current = false; return;
       }
       pending.current = response.cards;
       setPhase('charging');
       const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      sfxPassive(count === 10 ? 'surge' : 'growth');
       if (!reducedMotion) summonAudio.current?.play(count === 1 ? 'single' : 'ten');
       timer.current = setTimeout(reveal, reducedMotion ? 0 : SUMMON_CHARGE_MS);
     } catch {
@@ -156,8 +161,8 @@ export default function Risonanza(props: RisonanzaProps) {
   return <div className="rs" data-screen={screen} data-charging={phase === 'charging'}>
     {demo && <div className="rs-demo">Anteprima interattiva · saldo, energia e risultati dimostrativi</div>}
     <header className="rs-header">
-      <button className="rs-brand" type="button" onClick={() => onScreen('hub')} aria-label="CardGameAmici, apri l’hub"><Glyph name="star" size={30} /><span>amici<span className="rs-brand-dot">.</span><small>CardGameAmici</small></span></button>
-      <nav className="rs-top-nav" aria-label="Schermate principali"><button type="button" aria-current={screen === 'hub' ? 'page' : undefined} onClick={() => onScreen('hub')}>Il tuo mondo</button><button type="button" aria-current={screen === 'summon' ? 'page' : undefined} onClick={() => onScreen('summon')}>Evocazioni</button><button type="button" onClick={() => onNavigate('gallery')}>Galleria</button><button type="button" onClick={() => onNavigate('collection')}>Collezione</button></nav>
+      <button className="rs-brand" type="button" onMouseEnter={() => sfxHover()} onClick={() => { sfxConfirm(); onScreen('hub'); }} aria-label="CardGameAmici, apri l’hub"><Glyph name="star" size={30} /><span>amici<span className="rs-brand-dot">.</span><small>CardGameAmici</small></span></button>
+      <nav className="rs-top-nav" aria-label="Schermate principali"><button type="button" aria-current={screen === 'hub' ? 'page' : undefined} onMouseEnter={() => sfxHover()} onClick={() => { sfxConfirm(); onScreen('hub'); }}>Il tuo mondo</button><button type="button" onMouseEnter={() => sfxHover()} onClick={() => { sfxConfirm(); onNavigate('battle'); }}>Combatti</button><button type="button" aria-current={screen === 'summon' ? 'page' : undefined} onMouseEnter={() => sfxHover()} onClick={() => { sfxConfirm(); onScreen('summon'); }}>Evocazioni</button><button type="button" onMouseEnter={() => sfxHover()} onClick={() => { sfxConfirm(); onNavigate('gallery'); }}>Galleria</button><button type="button" onMouseEnter={() => sfxHover()} onClick={() => { sfxConfirm(); onNavigate('collection'); }}>Collezione</button></nav>
       <div className="rs-wallet">
         {props.energy && <div className="rs-energy" aria-label={`Energia ${props.energy.current} su ${props.energy.max}`}><Glyph name="bolt" size={16} /><span>{props.energy.current}<small>/{props.energy.max}</small></span></div>}
         <div className="rs-currency" aria-label={`Saldo ${fragments} Fragment`}><Glyph name="gem" size={19} /><RollingNumber value={fragments} /><span className="rs-currency-label">Fragment</span></div>
@@ -167,7 +172,7 @@ export default function Risonanza(props: RisonanzaProps) {
     </header>
     <div className="rs-layout">
       <nav className="rs-rail" aria-label="Navigazione rapida">
-        {[['home', 'Hub', () => onScreen('hub'), screen === 'hub'], ['cards', 'Galleria', () => onNavigate('gallery'), false], ['star', 'Evoca', () => onScreen('summon'), screen === 'summon'], ['sword', 'Combatti', () => onNavigate('battle'), false], ['cards', 'Collezione', () => onNavigate('collection'), false]].map(([icon, label, click, active]) => <button type="button" key={String(label)} onClick={click as () => void} aria-current={active ? 'page' : undefined}><Glyph name={String(icon)} /><span>{String(label)}</span></button>)}
+        {[['home', 'Hub', () => onScreen('hub'), screen === 'hub'], ['cards', 'Galleria', () => onNavigate('gallery'), false], ['star', 'Evoca', () => onScreen('summon'), screen === 'summon'], ['sword', 'Combatti', () => onNavigate('battle'), false], ['cards', 'Collezione', () => onNavigate('collection'), false]].map(([icon, label, click, active]) => <button type="button" key={String(label)} onMouseEnter={() => sfxHover()} onClick={() => { sfxConfirm(); (click as () => void)(); }} aria-current={active ? 'page' : undefined}><Glyph name={String(icon)} /><span>{String(label)}</span></button>)}
         <span className="rs-rail-bottom" aria-hidden="true">◇</span>
       </nav>
       <main className="rs-main">
@@ -181,6 +186,7 @@ export default function Risonanza(props: RisonanzaProps) {
               ownedCount={props.ownedCount}
               catalogCount={props.catalogCount}
               playerLevel={props.playerLevel}
+              fighterName={props.fighterName}
               fragments={fragments}
               resonanceDust={props.resonanceDust}
               singleCost={props.singleCost}
@@ -188,62 +194,14 @@ export default function Risonanza(props: RisonanzaProps) {
               owned={props.owned}
             />
 
-            <section className="rs-hub-modes" aria-label="Modalità rapide e salvataggio">
-              <button type="button" className="rs-adventure rs-adventure-foresta" onClick={() => onNavigate('battle')}>
-                <span className="rs-adventure-thumb" aria-hidden="true">
-                  <img src="/images/battle-maps/foresta-normal.png" alt="" loading="lazy" />
-                </span>
-                <div className="rs-adventure-copy">
-                  <span className="rs-subtle">Avventura principale</span>
-                  <h3>La Foresta ti aspetta.</h3>
-                  <p>Porta i tuoi Amici in combattimento.</p>
-                </div>
-                <Glyph name="arrow" size={18} />
-              </button>
-
-              <button type="button" className="rs-adventure rs-adventure-daily" onClick={() => onNavigate('daily')}>
-                <span className="rs-adventure-thumb" aria-hidden="true">
-                  <img src="/images/battle-maps/torre-boss.png" alt="" loading="lazy" />
-                </span>
-                <div className="rs-adventure-copy">
-                  <span className="rs-subtle">Seed deterministico · Budget 10</span>
-                  <h3>Sfida del Giorno</h3>
-                  <p>+120 Fragment e +30 Polvere.</p>
-                </div>
-                <Glyph name="arrow" size={18} />
-              </button>
-
-              <button type="button" className="rs-adventure rs-adventure-ghost" onClick={() => onNavigate('ghost')}>
-                <span className="rs-adventure-thumb" aria-hidden="true">
-                  <img src="/images/battle-maps/trono-boss.png" alt="" loading="lazy" />
-                </span>
-                <div className="rs-adventure-copy">
-                  <span className="rs-subtle">PvP Asincrono · Budget 10</span>
-                  <h3>Arena Fantasma (1v1)</h3>
-                  <p>Solo attacchi normali e passive automatiche.</p>
-                </div>
-                <Glyph name="arrow" size={18} />
-              </button>
-
-              <button type="button" className="rs-adventure rs-adventure-backup" onClick={() => onNavigate('backup')}>
-                <span className="rs-adventure-symbol" aria-hidden="true">
-                  <Glyph name="save" size={24} />
-                </span>
-                <div className="rs-adventure-copy">
-                  <span className="rs-subtle">Salvataggio locale</span>
-                  <h3>Backup / Salvataggi</h3>
-                  <p>Esporta o importa il tuo salvataggio JSON.</p>
-                </div>
-                <Glyph name="arrow" size={18} />
-              </button>
-            </section>
+            <HubModes onNavigate={onNavigate} />
 
             {claimableMilestones.length > 0 && (
               <div className="rs-milestones-bar" role="region" aria-label="Traguardi collezione">
                 <span className="rs-milestones-label">Premi collezione pronti</span>
                 <div className="rs-milestones-list">
                   {claimableMilestones.map((m) => (
-                    <button key={m.id} type="button" className="rs-milestone-chip" onClick={() => props.onClaimMilestone?.(m.id)}>
+                    <button key={m.id} type="button" className="rs-milestone-chip" onMouseEnter={() => sfxHover()} onClick={() => { sfxHeal(); props.onClaimMilestone?.(m.id); }}>
                       <Glyph name="star" size={14} />
                       <span>Riscuoti {m.title}: +{m.rewardFragments} FF · +{m.rewardDust} Polvere</span>
                     </button>
@@ -268,7 +226,7 @@ export default function Risonanza(props: RisonanzaProps) {
               </div>
               <div className="rs-stage-bottom"><span>Legami straordinari. Persone reali.</span><div className="rs-showcase-controls">
                 {featured.length > 1 && !reducedMotion && <button type="button" className="rs-rotation-toggle" onClick={() => setRotationPaused(paused => !paused)} aria-label={rotationPaused ? 'Riprendi rotazione personaggi' : 'Pausa rotazione personaggi'} aria-pressed={rotationPaused}><svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">{rotationPaused ? <path d="M4 2 13 8 4 14Z" /> : <path d="M3 2h3v12H3zM10 2h3v12h-3z" />}</svg>{rotationPaused ? 'Riprendi' : 'Pausa'}</button>}
-                <div className="rs-featured" aria-label="Personaggi in vetrina">{featured.map((card, i) => <button type="button" key={card.name} aria-label={`Mostra ${card.name}`} aria-pressed={selected === i} onFocus={() => setRotationPaused(true)} onClick={() => { setSelected(i); setRotationPaused(true); }} disabled={busy}><img src={card.image} srcSet={card.srcSet} sizes="48px" loading="lazy" alt="" /><CardAura card={card} quiet /><span>{card.name}</span></button>)}</div>
+                <div className="rs-featured" aria-label="Personaggi in vetrina">{featured.map((card, i) => <button type="button" key={card.name} aria-label={`Mostra ${card.name}`} aria-pressed={selected === i} onFocus={() => setRotationPaused(true)} onMouseEnter={() => sfxHover()} onClick={() => { sfxSwitch(); setSelected(i); setRotationPaused(true); }} disabled={busy}><img src={card.image} srcSet={card.srcSet} sizes="48px" loading="lazy" alt="" /><CardAura card={card} quiet /><span>{card.name}</span></button>)}</div>
               </div></div>
             </section>
 

@@ -22,7 +22,10 @@ export const MAX_TURN_TIMEOUT_MS = 60_000;
 export const ROOM_IDLE_TTL_MS = 30 * 60_000;
 export const DISCONNECT_GRACE_MS = 18_000;
 export const FORFEIT_DISCONNECT_MS = 60_000;
+export const PRESENCE_PERSIST_INTERVAL_MS = 10_000;
 export const MAX_PROCESSED_ACTION_IDS = 48;
+export const MAX_LIVE_VIEW_EVENTS = 60;
+export const MAX_FINISHED_VIEW_EVENTS = 240;
 
 export interface RoomSettings {
   zoneId: RoomArenaId;
@@ -98,6 +101,8 @@ export interface PublicFighterView {
   critChance: number;
   attacksMade: number;
   hitsTaken: number;
+  guarding: boolean;
+  guardCooldown: number;
   bench: string[];
   benchDetails: BenchFighterPreview[];
   tagIns: number;
@@ -167,6 +172,7 @@ export type MultiplayerActionPayload =
   | { type: 'set_squad'; squad: unknown; playerName?: string }
   | { type: 'set_ready'; ready: boolean; squad?: unknown }
   | { type: 'attack'; expectedTurn?: number; actionId?: string }
+  | { type: 'guard'; expectedTurn?: number; actionId?: string }
   | { type: 'switch_fighter'; benchIndex: number; expectedTurn?: number; actionId?: string }
   | { type: 'set_auto'; enabled: boolean }
   | { type: 'ping' }

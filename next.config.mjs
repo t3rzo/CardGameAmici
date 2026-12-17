@@ -12,5 +12,11 @@ export default async function nextConfig(phase) {
   return {
     reactStrictMode: true,
     outputFileTracingRoot: fileURLToPath(new URL('.', import.meta.url)),
+    images: {
+      minimumCacheTTL: 2678400,
+      formats: ['image/webp'],
+      deviceSizes: [640, 1080],
+      imageSizes: [64, 256],
+    },
   };
 }

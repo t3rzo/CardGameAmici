@@ -89,6 +89,31 @@ export function buildMultiplayerLiveCues(
       };
       passiveFeedback = nextEv;
       passiveEvents.push(nextEv);
+    } else if (ev.type === 'guard') {
+      const side = eventSideForViewer(ev.actor, viewerSeat);
+      cues.push({ id: nextId(), kind: 'guard', at: nowMs, duration: 900, side });
+      const nextEv: PassiveFeedbackEvent = {
+        id: nextId(),
+        kind: 'ward',
+        label: ev.label,
+      };
+      passiveFeedback = nextEv;
+      passiveEvents.push(nextEv);
+    } else if (ev.type === 'counter') {
+      const side = eventSideForViewer(ev.actor, viewerSeat);
+      const tgtSide = eventSideForViewer(ev.target, viewerSeat);
+      cues.push({ id: nextId(), kind: 'counter', at: nowMs + 160, duration: 750, side });
+      cues.push({ id: nextId(), kind: 'impact', at: nowMs + 220, duration: 600, side: tgtSide });
+      const nextEv: PassiveFeedbackEvent = {
+        id: nextId(),
+        kind: 'counter',
+        label: ev.label,
+      };
+      passiveFeedback = nextEv;
+      passiveEvents.push(nextEv);
+    } else if (ev.type === 'telegraph') {
+      const side = eventSideForViewer(ev.actor, viewerSeat);
+      cues.push({ id: nextId(), kind: 'telegraph', at: nowMs, duration: 900, side });
     } else if (ev.type === 'status-tick') {
       const nextEv: PassiveFeedbackEvent = {
         id: nextId(),
@@ -143,6 +168,9 @@ export function buildMultiplayerLiveInput(params: {
     playerForm: toGodotForm(left),
     enemyForm: toGodotForm(right),
     canineActive: left.form === 'canine',
+    playerGuarding: left.guarding,
+    enemyGuarding: right.guarding,
+    enemyTelegraph: false,
     scene: { zoneId: room.settings.zoneId, isBoss: false },
     player: {
       name: left.name,

@@ -66,6 +66,10 @@ export default function TrainingSandboxPanel({
     onConfigChange({ ...config, surviveAtOneHp: !config.surviveAtOneHp });
   };
 
+  const toggleDummyTelegraph = () => {
+    onConfigChange({ ...config, dummyTelegraph: !config.dummyTelegraph });
+  };
+
   return (
     <section className="rs-training-lab" aria-label="Laboratorio di prova — Manichino e Animazioni">
       <header className="rs-training-lab-head">
@@ -146,6 +150,14 @@ export default function TrainingSandboxPanel({
               onClick={toggleSurvive}
             >
               🛡️ Non morire (min 1 HP): {config.surviveAtOneHp ? 'ON' : 'OFF'}
+            </button>
+            <button
+              type="button"
+              className="rs-training-pill is-danger"
+              aria-pressed={Boolean(config.dummyTelegraph)}
+              onClick={toggleDummyTelegraph}
+            >
+              ⚠️ Carica Letale (×1.5): {config.dummyTelegraph ? 'ON' : 'OFF'}
             </button>
           </div>
         </div>

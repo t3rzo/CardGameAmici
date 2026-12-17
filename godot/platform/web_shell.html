@@ -19,6 +19,8 @@ const rawCdn=(location.search&&typeof URLSearchParams==='function')?new URLSearc
 const cdnBase=(()=>{if(!rawCdn)return '';const t=rawCdn.trim().replace(/\/+$/,'');try{const u=new URL(t);if(!/^(https:\/\/[^/?#]+|http:\/\/(?:localhost|127\.0\.0\.1)(?::\d+)?)$/i.test(u.origin)||u.search||u.hash)return '';return u.origin+u.pathname.replace(/\/+$/,'');}catch{return '';}})();
 const runtimeDir=(location.pathname||'').replace(/\/[^/]*$/,'/');
 const assetBase=(cdnBase&&runtimeDir.startsWith('/battle-2d/'))?(cdnBase+runtimeDir):'';
+const wasmMeta=(typeof document.querySelector==='function')?document.querySelector('meta[name="battle2d-wasm"]'):null;
+const wasmPath=(wasmMeta&&typeof wasmMeta.content==='string'&&/^\/battle-2d\/engine\/[a-f0-9]{16}\/index\.wasm$/.test(wasmMeta.content.trim()))?wasmMeta.content.trim():'';
 window.__BATTLE_2D_ASSET_BASE__=assetBase;
 if(assetBase&&typeof URL==='function'){
   const baseFetch=typeof window.fetch==='function'?window.fetch.bind(window):(typeof fetch==='function'?fetch.bind(globalThis):null);
@@ -29,7 +31,7 @@ if(assetBase&&typeof URL==='function'){
         if(raw){
           const resolved=new URL(raw,location.href||location.origin+runtimeDir);
           if(resolved.origin===location.origin&&resolved.pathname.startsWith(runtimeDir)&&/\.(wasm|pck)$/i.test(resolved.pathname)){
-            const target=cdnBase+resolved.pathname;
+            const target=(wasmPath&&resolved.pathname.endsWith('/index.wasm'))?(cdnBase+wasmPath):(cdnBase+resolved.pathname);
             const nextInit=init?Object.assign({},init,{credentials:'omit'}):{credentials:'omit'};
             return baseFetch(target,nextInit);
           }

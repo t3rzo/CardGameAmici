@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, useTransition, type CSSProperties } from 'react';
 import { sfxConfirm, sfxHover } from '@/lib/audio/global-sfx';
+import { publicMediaUrl } from '@/lib/battle2d-cdn';
 import { Glyph } from './RisonanzaUI';
 import { CardAura } from './CardAura';
 import type { Portrait, RisonanzaProps } from './Risonanza';
@@ -367,7 +368,7 @@ export default function HubDestinations({
                 }}
                 className="hub-art hub-art-video"
                 data-playing={playingVideos[id] ? 'true' : undefined}
-                src={hoverVideo}
+                src={publicMediaUrl(hoverVideo)}
                 poster={art}
                 muted
                 playsInline

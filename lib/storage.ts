@@ -21,8 +21,77 @@ export function readJSON<T>(key: string, fallback: T): T {
 // ---------------------------------------------------------------------------
 
 export const SAVE_KEY = 'cardGame';
+export const DAILY_HISTORY_MAX_AGE_DAYS = 90;
+const BEFORE_IMPORT_KEY_RE = /^cardGame\.beforeImport\.\d+\.\d+$/;
+const DAY_MS = 86_400_000;
 
-type KeyValueStore = Pick<Storage, 'getItem' | 'setItem'>;
+type KeyValueStore = Pick<Storage, 'getItem' | 'setItem'> &
+  Partial<Pick<Storage, 'removeItem' | 'length' | 'key'>>;
+
+function pruneDateMap<T>(
+  map: Record<string, T> | undefined,
+  cutoffMs: number,
+): { next: Record<string, T> | undefined; changed: boolean } {
+  if (!map) return { next: map, changed: false };
+  const entries = Object.entries(map);
+  const kept: Array<[string, T]> = [];
+  let changed = false;
+  for (const [day, value] of entries) {
+    const parsed = Date.parse(`${day}T00:00:00Z`);
+    if (Number.isFinite(parsed) && parsed < cutoffMs) {
+      changed = true;
+      continue;
+    }
+    kept.push([day, value]);
+  }
+  return changed ? { next: Object.fromEntries(kept), changed: true } : { next: map, changed: false };
+}
+
+/** Rimuove le voci giornaliere più vecchie di `maxAgeDays` (default 90g) per mantenere `localStorage` leggero. */
+export function pruneStaleDailyHistory(
+  save: GameSaveV1,
+  now: number,
+  maxAgeDays = DAILY_HISTORY_MAX_AGE_DAYS,
+): GameSaveV1 {
+  const cutoffMs = now - Math.max(1, maxAgeDays) * DAY_MS;
+  const tasks = pruneDateMap(save.dailyTasks, cutoffMs);
+  const progress = pruneDateMap(save.dailyProgress, cutoffMs);
+  const challenge = pruneDateMap(save.dailyChallenge, cutoffMs);
+  if (!tasks.changed && !progress.changed && !challenge.changed) return save;
+  return {
+    ...save,
+    dailyTasks: tasks.next ?? {},
+    ...(progress.next !== undefined ? { dailyProgress: progress.next } : {}),
+    ...(challenge.next !== undefined ? { dailyChallenge: challenge.next } : {}),
+  };
+}
+
+function cleanupOldBeforeImportKeys(
+  storage: KeyValueStore,
+  keepKey: string,
+  priorKey: string | null,
+): void {
+  if (typeof storage.removeItem !== 'function') return;
+  try {
+    const toRemove = new Set<string>();
+    if (priorKey && priorKey !== keepKey && BEFORE_IMPORT_KEY_RE.test(priorKey)) {
+      toRemove.add(priorKey);
+    }
+    if (typeof storage.length === 'number' && typeof storage.key === 'function') {
+      for (let i = 0; i < storage.length; i++) {
+        const k = storage.key(i);
+        if (k && k !== keepKey && BEFORE_IMPORT_KEY_RE.test(k)) {
+          toRemove.add(k);
+        }
+      }
+    }
+    for (const k of toRemove) {
+      storage.removeItem(k);
+    }
+  } catch {
+    // La pulizia dei vecchi snapshot è best-effort: non deve mai invalidare un import riuscito.
+  }
+}
 
 export type BackupResult =
   | { ok: true; raw: string }
@@ -109,7 +178,9 @@ export function loadGameSave(storage: KeyValueStore | null, clock: () => number 
         return { ok: false, reason: 'unavailable' };
       }
       let recoveryKey: string;
+      let priorRecoveryKey: string | null = null;
       try {
+        priorRecoveryKey = storage.getItem(IMPORT_RECOVERY_KEY);
         const prefix = `${SAVE_KEY}.beforeImport.${clock()}.`;
         let suffix = 0;
         while (storage.getItem(prefix + suffix) !== null) {
@@ -131,6 +202,7 @@ export function loadGameSave(storage: KeyValueStore | null, clock: () => number 
         }
         storage.setItem(SAVE_KEY, raw);
         expectedRaw = raw;
+        cleanupOldBeforeImportKeys(storage, recoveryKey, priorRecoveryKey);
         return { ok: true, save: validated.save, recoveryKey };
       } catch {
         return { ok: false, reason: 'write-failed' };
@@ -159,7 +231,9 @@ export function loadGameSave(storage: KeyValueStore | null, clock: () => number 
           conflict = true;
           return false;
         }
-        const raw = serializeSave(next, clock());
+        const nowMs = clock();
+        const pruned = pruneStaleDailyHistory(next, nowMs);
+        const raw = serializeSave(pruned, nowMs);
         storage.setItem(SAVE_KEY, raw);
         expectedRaw = raw;
         return true;
@@ -186,7 +260,7 @@ export function loadGameSave(storage: KeyValueStore | null, clock: () => number 
     case 'missing':
       return session('missing', result.save, [], true);
     case 'ok':
-      return session('ok', result.save, result.issues, true);
+      return session('ok', pruneStaleDailyHistory(result.save, now), result.issues, true);
     case 'unsupported':
       console.error(`Salvataggio con versione non supportata (${String(result.version)}): non viene toccato`);
       return session('unsupported', defaultSave(now), [], false);

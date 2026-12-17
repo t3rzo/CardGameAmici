@@ -19,4 +19,22 @@ next-env.d.ts
 /tools/godot/__pycache__/
 /godot/assets/battle/michele-original-review/
 /godot/assets/battle/ugo-cesarini-original-review/
+
+# Heavy Godot web binaries are published to CDN (gh-pages / R2) and pulled locally via `npm run battle2d:pull`.
+# Only `public/battle-2d/manifest.json` and the ~0.32 MB HTML/JS shell stay tracked in Git `main`.
+/public/battle-2d/**/*.wasm
+/public/battle-2d/**/*.pck
+
+# Local-only raw art drops, AI video exports, intermediate frames, and scratch renders.
+# Existing tracked files under art/ remain tracked; new raw production workflows stay local.
+/art/*/raw/
+/art/*/higgsfield/
+/art/*/frames*/
+/art/*/renders/
+/art/*/work/
+/art/*/tmp/
+/art/**/*.mp4
+/art/**/*.mov
+/art/**/*.webm
+/art/**/*.gif
 .env*

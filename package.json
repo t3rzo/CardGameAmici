@@ -10,6 +10,7 @@
     "typecheck": "tsc --noEmit",
     "test": "tsx --test tests/*.test.ts",
     "assets:check": "node tools/check-public-budget.mjs",
+    "battle2d:pull": "node tools/godot/pull_cdn.mjs",
     "battle2d:publish": "node tools/godot/publish_gh_pages.mjs",
     "battle2d:upload": "node tools/godot/upload_r2.mjs",
     "battle2d:upload:prune": "node tools/godot/upload_r2.mjs --prune"

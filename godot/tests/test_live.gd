@@ -307,6 +307,342 @@ func run(tree: SceneTree) -> Array[String]:
 		if not dummy_scene.accept_packet(dummy_packet) or dummy_scene.fighters.enemy._kind != "defeat":
 			failures.append("Training dummy must play defeat animation on victory")
 	dummy_scene.queue_free()
+	await _test_modular_composer(tree, script, failures)
+	await _test_multi_pack_queue(tree, script, failures)
+	await _test_tactical_stance_and_fx(tree, script, failures)
+	await _test_vram_lazy_loading_and_eviction(tree, script, failures)
 	scene.queue_free()
 	await tree.process_frame
 	return failures
+
+func _test_modular_composer(tree: SceneTree, script, failures: Array[String]) -> void:
+	var comp = script.new()
+	tree.root.add_child(comp)
+	await tree.process_frame
+	comp.session = "composer"
+	var snap := {
+		"player":{"name":"Bruno Silvati","hp":300,"maxHp":300,"attack":55,"defense":40,"speed":28},
+		"enemy":{"name":"Matteo Iazzetta","hp":260,"maxHp":260,"attack":61,"defense":30,"speed":44},
+		"scene":{"zoneId":"foresta","isBoss":false},
+		"playerForm":"base","phase":"normal","turn":1,"luck":0,"skill":{"name":"","cooldown":0},
+		"nowMs":0,"paused":false,"outcome":"","cues":[]
+	}
+	var pkt := {"protocol":1,"type":"snapshot","session":"composer","revision":1,"snapshot":snap}
+	# 1. Newly unlocked solo cards
+	for solo_case in [
+		["Bruno Silvati", "duo_bruno", "bruno-idle.png"],
+		["Ugo Verola", "ugo", "ugo-idle.png"],
+		["Umberto Cesarini", "cesarini", "cesarini-idle.png"],
+	]:
+		pkt.revision += 1
+		snap.player.name = solo_case[0]
+		if not comp.accept_packet(pkt):
+			failures.append("Solo card must be accepted: " + solo_case[0])
+		else:
+			if comp._player_key != solo_case[1] or comp.fighters.player.companion != null:
+				failures.append("Solo card must have exact lead and no companion: " + solo_case[0])
+			if not comp.fighters.player.sprite.texture.atlas.resource_path.ends_with(solo_case[2]):
+				failures.append("Solo card must render its own atlas: " + solo_case[0])
+	# 2. Newly unlocked Comune/Non-Comune/Raro composed duos
+	for duo_case in [
+		["Marco e Bruno", "marco_pasta", "Bruno"],
+		["Michele e Antonio", "michele_base", "Antonio"],
+		["Antonio e Bruno", "antonio", "Bruno"],
+		["Michele e Ugo", "michele_base", "Ugo"],
+	]:
+		pkt.revision += 1
+		snap.player.name = duo_case[0]
+		snap.nowMs = 0
+		snap.cues = []
+		if not comp.accept_packet(pkt):
+			failures.append("Composed duo card must be accepted: " + duo_case[0])
+			continue
+		var lead = comp.fighters.player
+		var partner = lead.companion
+		if comp._player_key != duo_case[1] or partner == null or partner.name != duo_case[2]:
+			failures.append("Composed duo must configure lead and partner: " + duo_case[0])
+			continue
+		# Height parity (especially critical for mixed-scale Michele 394px + Antonio/Ugo 128px)
+		comp.layout_for_size(Vector2(1280, 720))
+		var lead_h: float = lead._base_height * absf(lead.scale.y)
+		var partner_h: float = partner._base_height * absf(lead.scale.y * partner.scale.y)
+		if absf(lead_h - partner_h) > 1.0:
+			failures.append("Composed duo partner display height must match lead for " + duo_case[0])
+		# Mobile layout fit
+		for view in [Vector2(316, 240), Vector2(358, 280)]:
+			comp.layout_for_size(view)
+			var pb: Vector2 = lead.horizontal_bounds()
+			if comp._homes.player.x + pb.x * lead.scale.y < 6.0:
+				failures.append("Composed duo must fit narrow arena left edge for " + duo_case[0])
+		# Alternating attacks: attack 1 = lead, attack 2 = partner
+		comp.layout_for_size(Vector2(1280, 720))
+		pkt.revision += 1
+		snap.nowMs = 880
+		snap.cues = [{"id": pkt.revision * 10, "kind": "attack", "side": "player", "at": 0, "duration": 1600}]
+		comp.accept_packet(pkt)
+		if lead._active_member != 0:
+			failures.append("Composed duo first attack must use lead actor: " + duo_case[0])
+		pkt.revision += 1
+		snap.nowMs = 2880
+		snap.cues = [{"id": pkt.revision * 10, "kind": "attack", "side": "player", "at": 2000, "duration": 1600}]
+		comp.accept_packet(pkt)
+		if lead._active_member != 1 or partner._kind != "attack":
+			failures.append("Composed duo second attack must animate partner independently: " + duo_case[0])
+	# 3. Switching between bespoke duo and solo sharing the same lead key ("ugo")
+	pkt.revision += 1
+	snap.player.name = "Ugo e Cesarini"
+	snap.nowMs = 4000
+	snap.cues = []
+	comp.accept_packet(pkt)
+	if comp.fighters.player.companion == null:
+		failures.append("Ugo e Cesarini must spawn Cesarini companion")
+	pkt.revision += 1
+	snap.player.name = "Ugo Verola"
+	comp.accept_packet(pkt)
+	if comp.fighters.player.companion != null:
+		failures.append("Switching from Ugo e Cesarini to Ugo Verola must clear companion despite shared lead key")
+	comp.queue_free()
+
+func _test_multi_pack_queue(tree: SceneTree, script, failures: Array[String]) -> void:
+	var qscene = script.new()
+	tree.root.add_child(qscene)
+	await tree.process_frame
+	qscene.session = "queue"
+	# Simulate a cold web environment where no packs are prepared yet
+	qscene._loaded_packs.clear()
+	qscene._prepared_packs.clear()
+	qscene._meta.fighters.clear()
+	qscene._player_key = ""
+	qscene._enemy_key = ""
+	qscene._player_card = ""
+	qscene._enemy_card = ""
+	qscene._player_profile_id = ""
+	qscene._enemy_profile_id = ""
+	var requested: Array[String] = []
+	qscene._pack_loader_override = func(pack_id: String) -> void:
+		requested.append(pack_id)
+	# Probe isolation: preparing ugo_solo must not prepare bespoke ugo; bruno_solo must not prepare michele_bruno
+	if not qscene._prepare_pack("ugo_solo") or qscene._prepared_packs.get("ugo", false):
+		failures.append("Preparing ugo_solo must not falsely mark full ugo duo pack prepared")
+	if not qscene._prepare_pack("bruno_solo") or qscene._prepared_packs.get("michele_bruno", false):
+		failures.append("Preparing bruno_solo must not falsely mark michele_bruno prepared")
+	# Reset again and stream a 3-pack composed match via accept_packet under cold-web mode:
+	# Marco e Bruno (marco + bruno_solo) vs Matteo Iazzetta (matteo)
+	qscene._loaded_packs.clear()
+	qscene._prepared_packs.clear()
+	qscene._meta.fighters.clear()
+	qscene._simulate_cold_web = true
+	var snap := {
+		"player":{"name":"Marco e Bruno","hp":260,"maxHp":260,"attack":56,"defense":34,"speed":32},
+		"enemy":{"name":"Matteo Iazzetta","hp":260,"maxHp":260,"attack":61,"defense":30,"speed":44},
+		"scene":{"zoneId":"foresta","isBoss":false},
+		"playerForm":"base","phase":"normal","turn":1,"luck":0,"skill":{"name":"","cooldown":0},
+		"nowMs":0,"paused":false,"outcome":"","cues":[]
+	}
+	var pkt := {"protocol":1,"type":"snapshot","session":"queue","revision":1,"snapshot":snap}
+	if not qscene.accept_packet(pkt):
+		failures.append("Cold-web match snapshot must be accepted into multi-pack streaming queue")
+	if requested.size() != 1 or requested[0] != "marco":
+		failures.append("Pack queue must start streaming the first pack immediately")
+	if not qscene._badge.text.contains("1/3"):
+		failures.append("Multi-pack queue must display 1/3 progress while streaming")
+	# Simulate pack 1 -> pack 2 -> pack 3 completing sequentially
+	qscene._complete_pack_load("marco")
+	if requested.size() != 2 or requested[1] != "bruno_solo":
+		failures.append("Pack queue must advance to second pack (bruno_solo) after marco completes")
+	qscene._complete_pack_load("bruno_solo")
+	if requested.size() != 3 or requested[2] != "matteo":
+		failures.append("Pack queue must advance to third pack (matteo) after bruno_solo completes")
+	qscene._complete_pack_load("matteo")
+	if qscene._revision != 1 or qscene._player_key != "marco_pasta" or qscene._enemy_key != "matteo":
+		failures.append("Completing final queued pack must automatically accept and render the pending match snapshot")
+	if qscene.fighters.player.companion == null or qscene.fighters.player.companion.name != "Bruno":
+		failures.append("Multi-pack composed duo must spawn Bruno partner after streaming completes")
+	qscene.queue_free()
+
+func _test_tactical_stance_and_fx(tree: SceneTree, script, failures: Array[String]) -> void:
+	# Verify procedural shader compiles cleanly and exposes all expected uniforms
+	var shader := load("res://battle/tactical_stance.gdshader") as Shader
+	if shader == null:
+		failures.append("tactical_stance.gdshader must exist and load")
+	else:
+		var uniform_names: Array[String] = []
+		for u in shader.get_shader_uniform_list():
+			uniform_names.append(str(u.name))
+		for expected in ["guard_strength", "telegraph_strength", "counter_flash", "phase_time", "reduced_effects"]:
+			if not expected in uniform_names:
+				failures.append("tactical_stance.gdshader missing uniform: " + expected)
+	var tac = script.new()
+	tree.root.add_child(tac)
+	await tree.process_frame
+	tac.session = "tactical"
+	var snap := {
+		"player":{"name":"Marco e Bruno","hp":260,"maxHp":260,"attack":56,"defense":34,"speed":32},
+		"enemy":{"name":"Matteo Iazzetta","hp":260,"maxHp":260,"attack":61,"defense":30,"speed":44},
+		"scene":{"zoneId":"foresta","isBoss":true},
+		"playerForm":"base","phase":"normal","turn":3,"luck":0,"skill":{"name":"","cooldown":0},
+		"playerGuarding":true,"enemyGuarding":false,"enemyTelegraph":true,
+		"nowMs":200,"paused":false,"outcome":"",
+		"cues":[
+			{"id":1,"kind":"guard","side":"player","at":100,"duration":500},
+			{"id":2,"kind":"telegraph","side":"enemy","at":100,"duration":900},
+		]
+	}
+	var pkt := {"protocol":1,"type":"snapshot","session":"tactical","revision":1,"snapshot":snap}
+	if not tac.accept_packet(pkt):
+		failures.append("Tactical snapshot with guard and boss telegraph must be accepted")
+	else:
+		if tac._tactical_fx.frame.get("guards", []).size() != 1:
+			failures.append("Guard stance must present procedural shield overlay")
+		if tac._tactical_fx.frame.get("telegraphs", []).size() != 1:
+			failures.append("Boss telegraph must present pulsing crimson danger overlay")
+		if tac._badge.text != "⚠ CARICA LETALE":
+			failures.append("Boss telegraph must surface warning badge when no higher-priority cue is active")
+		var p_mat = tac.fighters.player.sprite.material
+		var c_mat = tac.fighters.player.companion.sprite.material
+		var e_mat = tac.fighters.enemy.sprite.material
+		if not (p_mat is ShaderMaterial) or float(p_mat.get_shader_parameter("guard_strength")) < 0.99:
+			failures.append("Guarding fighter must activate tactical_stance guard shader")
+		if not (c_mat is ShaderMaterial) or float(c_mat.get_shader_parameter("guard_strength")) < 0.99:
+			failures.append("Guarding duo partner must also receive guard stance shader")
+		if not (e_mat is ShaderMaterial) or float(e_mat.get_shader_parameter("telegraph_strength")) < 0.99:
+			failures.append("Telegraphing boss must activate crimson telegraph shader")
+	# Counter flash burst cue
+	pkt.revision += 1
+	snap.nowMs = 400
+	snap.cues = [{"id":3,"kind":"counter","side":"player","at":250,"duration":450}]
+	if not tac.accept_packet(pkt):
+		failures.append("Counter cue must be accepted")
+	else:
+		if tac._tactical_fx.frame.get("counters", []).size() != 1 or tac._badge.text != "CONTRATTACCO!":
+			failures.append("Counter cue must render burst FX and CONTRATTACCO! badge")
+		var p_mat2 = tac.fighters.player.sprite.material
+		if not (p_mat2 is ShaderMaterial) or float(p_mat2.get_shader_parameter("counter_flash")) <= 0.1:
+			failures.append("Counter cue must drive counter_flash shader uniform")
+	# Reduced motion safety
+	pkt.revision += 1
+	snap.reducedEffects = true
+	tac.accept_packet(pkt)
+	if not tac._tactical_fx.frame.get("reduced", false) or float(tac.fighters.player.sprite.material.get_shader_parameter("reduced_effects")) < 0.99:
+		failures.append("reducedEffects must propagate to tactical FX and shader")
+	# Clearing tactical flags restores null material and empty tactical frame
+	pkt.revision += 1
+	snap.playerGuarding = false
+	snap.enemyTelegraph = false
+	snap.cues = []
+	snap.reducedEffects = false
+	tac.accept_packet(pkt)
+	if tac.fighters.player.sprite.material != null or tac.fighters.enemy.sprite.material != null or not tac._tactical_fx.frame.is_empty():
+		failures.append("Clearing guard/telegraph must restore base materials and clear tactical FX")
+	# Michele SSJ3 under guard must preserve original_powered.gdshader!
+	pkt.revision += 1
+	snap.player.name = "Michele Castaldo"
+	snap.playerForm = "ssj3"
+	snap.playerGuarding = true
+	tac.accept_packet(pkt)
+	var m_mat = tac.fighters.player.sprite.material
+	if not (m_mat is ShaderMaterial) or m_mat.shader.resource_path != "res://battle/original_powered.gdshader":
+		failures.append("Michele SSJ3 must preserve original_powered.gdshader while guarding")
+	if tac._tactical_fx.frame.get("guards", []).size() != 1:
+		failures.append("Michele SSJ3 must still render procedural shield overlay while guarding")
+	# Malformed tactical payloads must be rejected
+	for bad_patch in [
+		{"playerGuarding": "yes"},
+		{"enemyGuarding": 1},
+		{"enemyTelegraph": []},
+		{"cues": [{"id": 99, "kind": "counter", "at": 0, "duration": 400}]},
+	]:
+		pkt.revision += 1
+		var bad_snap := snap.duplicate(true)
+		for k in bad_patch:
+			bad_snap[k] = bad_patch[k]
+		if tac.accept_packet({"protocol":1,"type":"snapshot","session":"tactical","revision":pkt.revision,"snapshot":bad_snap}):
+			failures.append("Malformed tactical payload must be rejected: " + str(bad_patch))
+	tac.queue_free()
+
+func _test_vram_lazy_loading_and_eviction(tree: SceneTree, script, failures: Array[String]) -> void:
+	var mem = script.new()
+	tree.root.add_child(mem)
+	await tree.process_frame
+	mem.session = "vram"
+	# 1. Freshly configured Ugo e Cesarini must load ONLY idle (1 sheet per body, never 11; no run/walk!)
+	if mem.fighters.player._textures.size() != 1 or not mem.fighters.player._textures.has("idle"):
+		failures.append("Fighter configure must lazy-load only idle action texture, got: " + str(mem.fighters.player._textures.keys()))
+	if mem.fighters.player.companion._textures.size() != 1 or not mem.fighters.player.companion._textures.has("idle"):
+		failures.append("Companion configure must lazy-load only idle action texture")
+	if not mem._effect_textures.is_empty():
+		failures.append("Michele 72 MB effects must not be eagerly loaded before Michele uses them")
+	# 2. Cycle through many actions on Ugo e Cesarini -> LRU cap must hold <= 3 textures per actor and never load run/walk
+	var snap := {
+		"player":{"name":"Ugo e Cesarini","hp":410,"maxHp":450,"attack":91,"defense":80,"speed":81},
+		"enemy":{"name":"Matteo Iazzetta","hp":260,"maxHp":260,"attack":61,"defense":30,"speed":44},
+		"scene":{"zoneId":"foresta","isBoss":false},
+		"playerForm":"base","phase":"normal","turn":1,"luck":75,"skill":{"name":"","cooldown":0},
+		"nowMs":320,"paused":false,"outcome":"",
+		"cues":[{"id":1,"kind":"attack","side":"player","at":0,"duration":1600}]
+	}
+	var pkt := {"protocol":1,"type":"snapshot","session":"vram","revision":1,"snapshot":snap}
+	mem.accept_packet(pkt)
+	mem._now = 880
+	mem._draw_cues()
+	mem._now = 1300
+	mem._draw_cues()
+	pkt.revision += 1
+	snap.nowMs = 1900
+	snap.cues = [{"id":2,"kind":"impact","side":"player","at":1800,"duration":600}]
+	mem.accept_packet(pkt)
+	pkt.revision += 1
+	snap.nowMs = 3000
+	snap.cues = [{"id":3,"kind":"domain","at":2500,"duration":2500}]
+	mem.accept_packet(pkt)
+	if mem.fighters.player._textures.size() > 3:
+		failures.append("Fighter action LRU must cap cached sheets at <=3, got: " + str(mem.fighters.player._textures.keys()))
+	if mem.fighters.player._textures.has("run") or mem.fighters.player._textures.has("walk"):
+		failures.append("Burst locomotion must never load unused run/walk sheets")
+	# 3. Motion FX ghost textures must clear when not dashing/advancing
+	for ghost in mem._motion_fx._ghosts:
+		if ghost.texture != null:
+			failures.append("Motion FX clear_frame must null hidden ghost textures to release VRAM")
+	# 4. Michele effects lazy-load on SSJ3 + evict cleanly when switching away from Michele
+	pkt.revision += 1
+	snap.player.name = "Michele Castaldo"
+	snap.playerForm = "base"
+	snap.nowMs = 5500
+	snap.cues = []
+	mem.accept_packet(pkt)
+	if not mem._effect_textures.is_empty():
+		failures.append("Michele base idle must not eagerly load 72 MB effect sheets")
+	pkt.revision += 1
+	snap.playerForm = "ssj3"
+	snap.nowMs = 6200
+	snap.cues = [{"id":4,"kind":"attack","side":"player","at":5600,"duration":1600}]
+	mem.accept_packet(pkt)
+	if not mem._effect_textures.has("transformation_aura") or not mem._effect_textures.has("ki_blast"):
+		failures.append("Michele SSJ3 attack must lazy-load transformation_aura and ki_blast")
+	# Switch to Antonio Marino -> Michele effects evicted, Antonio canine instantiated
+	pkt.revision += 1
+	snap.player.name = "Antonio Marino"
+	snap.playerForm = "base"
+	snap.nowMs = 8000
+	snap.cues = []
+	mem.accept_packet(pkt)
+	if not mem._effect_textures.is_empty() or mem._aura.texture != null or mem._blast.texture != null:
+		failures.append("Switching away from Michele must evict _effect_textures and clear effect sprites")
+	if mem._canine == null:
+		failures.append("Antonio Marino must instantiate _canine")
+	# Switch away from Antonio -> _canine evicted cleanly
+	pkt.revision += 1
+	snap.player.name = "Bruno Silvati"
+	snap.nowMs = 8500
+	mem.accept_packet(pkt)
+	if mem._canine != null:
+		failures.append("Switching away from Antonio must free _canine to prevent 18.75 MB leak")
+	# 5. Arena backdrop cache must keep only the single active stage map
+	for z in [["città", false, "normal"], ["foresta", true, "normal"], ["foresta", true, "domain"], ["trono", true, "normal"]]:
+		pkt.revision += 1
+		snap.scene = {"zoneId": z[0], "isBoss": z[1]}
+		snap.phase = z[2]
+		mem.accept_packet(pkt)
+		if mem._arena._textures.size() != 1:
+			failures.append("Arena must keep only 1 active backdrop texture, got: " + str(mem._arena._textures.keys()))
+	mem.queue_free()

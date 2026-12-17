@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import Link from 'next/link';
+import dynamic from 'next/dynamic';
 import { imageUrl } from '@/lib/assets';
 import { findCard } from '@/lib/data/cards';
 import { characterPassives } from '@/lib/data/passives';
@@ -11,6 +12,7 @@ import { SSJ3_IMAGE } from '@/lib/game/michele-passives';
 import { ANTONIO_IMAGE } from '@/lib/game/antonio-passives';
 import { ownedCards } from '@/lib/game/collection';
 import { DEFAULT_COST_CAP, SQUAD_MAX_SIZE, validateSquad } from '@/lib/game/squad';
+import { canUseGuard, computeGuardCounterDamage } from '@/lib/game/tactical';
 import { FIGHTER_NAME_COOLDOWN_MS, FIGHTER_NAME_MAX_LEN, sanitizeFighterName } from '@/lib/save';
 import { ZONE_TERRAINS } from '@/lib/game/arena-rules';
 import {
@@ -58,7 +60,8 @@ import PassiveText from './PassiveText';
 import { CardAura } from './redesign/CardAura';
 import { damageRange } from './redesign/combat-presentation';
 import { Glyph } from './redesign/RisonanzaUI';
-import { RoomQrModal, RoomQrSvg } from './RoomQrCode';
+const RoomQrModal = dynamic(() => import('./RoomQrCode').then((m) => m.RoomQrModal), { ssr: false });
+const RoomQrSvg = dynamic(() => import('./RoomQrCode').then((m) => m.RoomQrSvg), { ssr: false });
 import SafeImg from './SafeImg';
 import './redesign/combat.css';
 import './redesign/michele.css';
@@ -386,6 +389,8 @@ export default function MultiplayerArena({ initialRoomCode }: MultiplayerArenaPr
           const duration = reduced ? 0 : speed === 2 ? 170 : 340;
 
           const lastAttack = [...fresh].reverse().find((e) => e.type === 'attack');
+          const lastGuard = [...fresh].reverse().find((e) => e.type === 'guard');
+          const lastCounter = [...fresh].reverse().find((e) => e.type === 'counter');
           const lastHeal = [...fresh]
             .reverse()
             .find((e) => e.type === 'heal' || (e.type === 'passive-trigger' && e.amount && e.label.includes('+')));
@@ -414,10 +419,20 @@ export default function MultiplayerArena({ initialRoomCode }: MultiplayerArenaPr
                 text: lastAttack.critical ? `CRIT! −${lastAttack.amount ?? 0}` : `−${lastAttack.amount ?? 0}`,
                 tone: lastAttack.critical ? 'crit' : 'damage',
               },
+              ...(lastCounter && lastCounter.target
+                ? {
+                    [lastCounter.target === 'player' ? 'p1' : 'p2']: {
+                      text: `CTR −${lastCounter.amount ?? 0}`,
+                      tone: 'crit' as const,
+                    },
+                  }
+                : {}),
             }));
             sfxRef.current?.playAttack();
-            sfxRef.current?.playHit(Boolean(lastAttack.critical));
-            audioRef.current?.play(lastAttack.critical ? 'skill' : 'hit');
+            sfxRef.current?.playHit(Boolean(lastAttack.critical || lastCounter));
+            audioRef.current?.play(lastAttack.critical || lastCounter ? 'skill' : 'hit');
+          } else if (lastGuard) {
+            sfxRef.current?.playPassive('ward');
           } else if (lastHeal && lastHeal.actor && lastHeal.amount) {
             const hSeat: Seat = lastHeal.actor === 'player' ? 'p1' : 'p2';
             setCallouts((prev) => ({
@@ -456,6 +471,8 @@ export default function MultiplayerArena({ initialRoomCode }: MultiplayerArenaPr
 
           const summaryParts: string[] = [];
           if (lastAttack) summaryParts.push(lastAttack.label);
+          if (lastGuard) summaryParts.push(lastGuard.label);
+          if (lastCounter) summaryParts.push(lastCounter.label);
           if (lastTagIn) summaryParts.push(lastTagIn.label);
           if (lastOutcome) {
             summaryParts.push(lastOutcome.label);
@@ -611,11 +628,11 @@ export default function MultiplayerArena({ initialRoomCode }: MultiplayerArenaPr
     }, 750);
 
     const heartbeatInterval = setInterval(() => {
-      if (disposed) return;
+      if (disposed || sseHealthy) return;
       void sendMultiplayerAction(code, playerToken, { type: 'ping' }).then((res) => {
         if (!disposed && res.ok) applyRoomUpdate(res.room);
       });
-    }, 6000);
+    }, 20_000);
 
     return () => {
       disposed = true;
@@ -700,6 +717,31 @@ export default function MultiplayerArena({ initialRoomCode }: MultiplayerArenaPr
       type: 'attack',
       expectedTurn: room.match.turn,
       actionId: createActionId(`atk-${seat}-t${room.match.turn}`),
+    });
+    attackInFlightRef.current = false;
+    if (res.ok) {
+      applyRoomUpdate(res.room);
+    } else if (res.code !== 'stale-turn' && res.code !== 'not-your-turn') {
+      setErrorBanner(res.error);
+    }
+  }, [room, playerToken, seat, applyRoomUpdate]);
+
+  const triggerGuard = useCallback(async () => {
+    if (!room || !playerToken || !room.match || room.phase !== 'playing' || room.match.over) return;
+    if (!seat || room.match.activeSeat !== seat) return;
+    if (!canUseGuard(room.match.fighters[seat].guardCooldown)) return;
+    if (attackInFlightRef.current) return;
+
+    audioRef.current?.unlock();
+    sfxRef.current?.unlock();
+    setShowVsIntro(false);
+    setSwitchPickerOpen(false);
+    attackInFlightRef.current = true;
+    setErrorBanner(null);
+    const res = await sendMultiplayerAction(room.code, playerToken, {
+      type: 'guard',
+      expectedTurn: room.match.turn,
+      actionId: createActionId(`grd-${seat}-t${room.match.turn}`),
     });
     attackInFlightRef.current = false;
     if (res.ok) {
@@ -2062,7 +2104,7 @@ export default function MultiplayerArena({ initialRoomCode }: MultiplayerArenaPr
                       const articleEl = (
                         <article
                           key={seatId}
-                          className={`rs-fighter ${sideClass} mp-normal-fighter${isActive ? ' is-active-turn' : ''}${hitSeat === seatId ? ' is-hit' : ''}${attackSeat === seatId ? ' is-attacking' : ''}${taggedSeat === seatId ? ' is-tag-in' : ''}`}
+                          className={`rs-fighter ${sideClass} mp-normal-fighter${isActive ? ' is-active-turn' : ''}${fighter.guarding ? ' is-guarding' : ''}${hitSeat === seatId ? ' is-hit' : ''}${attackSeat === seatId ? ' is-attacking' : ''}${taggedSeat === seatId ? ' is-tag-in' : ''}`}
                           style={pres ? ({ '--card-rarity': pres.color } as CSSProperties) : undefined}
                           data-healing={callout?.tone === 'heal'}
                           data-testid={`mp-fighter-${seatId}`}
@@ -2094,6 +2136,7 @@ export default function MultiplayerArena({ initialRoomCode }: MultiplayerArenaPr
                                   Passive ({fighterPassives.length}) ⓘ
                                 </button>
                               )}
+                              {fighter.guarding && <span className="mp-pill is-guard">🛡️ Guardia</span>}
                               {pInfo?.autoMode && <span className="mp-pill">Auto</span>}
                               {isActive && <span className="mp-pill is-live">Turno</span>}
                             </div>
@@ -2282,7 +2325,7 @@ export default function MultiplayerArena({ initialRoomCode }: MultiplayerArenaPr
                       return (
                         <article
                           key={seatId}
-                          className={`mp-fighter-card is-${role}${isActive ? ' is-active-turn' : ''}${hitSeat === seatId ? ' is-hit' : ''}${attackSeat === seatId ? ' is-attacking' : ''}${taggedSeat === seatId ? ' is-tag-in' : ''}`}
+                          className={`mp-fighter-card is-${role}${isActive ? ' is-active-turn' : ''}${fighter.guarding ? ' is-guarding' : ''}${hitSeat === seatId ? ' is-hit' : ''}${attackSeat === seatId ? ' is-attacking' : ''}${taggedSeat === seatId ? ' is-tag-in' : ''}`}
                           style={pres ? ({ '--card-rarity': pres.color } as CSSProperties) : undefined}
                           data-testid={`mp-fighter-${seatId}`}
                           aria-label={`${label}: ${fighter.name}, ${fighter.hp} su ${fighter.maxHp} HP`}
@@ -2314,6 +2357,7 @@ export default function MultiplayerArena({ initialRoomCode }: MultiplayerArenaPr
                                   Passive ({fighterPassives.length}) ⓘ
                                 </button>
                               )}
+                              {fighter.guarding && <span className="mp-pill is-guard">🛡️ Guardia</span>}
                               {pInfo?.autoMode && <span className="mp-pill">Auto</span>}
                               {isActive && <span className="mp-pill is-live">Turno</span>}
                             </div>
@@ -2483,8 +2527,13 @@ export default function MultiplayerArena({ initialRoomCode }: MultiplayerArenaPr
             </div>
           )}
 
-          {/* STICKY THUMB-ZONE ACTION DOCK (ATTACCA + CAMBIA AMICO sempre raggiungibili!) */}
-          {room.phase === 'playing' && (
+          {/* STICKY THUMB-ZONE ACTION DOCK (ATTACCA + GUARDIA + CAMBIA sempre raggiungibili!) */}
+          {room.phase === 'playing' && (() => {
+            const myGuardCooldown = leftFighter.guardCooldown ?? 0;
+            const canGuardMp = isMyTurn && canUseGuard(myGuardCooldown);
+            const mpCounterEst = computeGuardCounterDamage(leftFighter.attack, rightFighter.defense);
+            const hasBench = leftFighter.benchDetails.length > 0;
+            return (
             <div
               className={`mp-thumb-dock${isMyTurn ? ' is-my-turn' : ''}`}
               role="region"
@@ -2499,32 +2548,55 @@ export default function MultiplayerArena({ initialRoomCode }: MultiplayerArenaPr
                   data-testid="mp-attack-btn"
                 >
                   <span className="mp-attack-cta-main">
-                    <Glyph name="sword" size={24} />
-                    <span>{isMyTurn ? 'ATTACCA' : 'ATTENDI TURNO'}</span>
+                    <Glyph name="sword" size={22} />
+                    <span>{isMyTurn ? 'ATTACCA' : 'ATTENDI'}</span>
                   </span>
                   <span className="mp-attack-cta-meta">
                     {isMyTurn && attackEstimate
-                      ? `${attackEstimate.min}–${attackEstimate.max} danni · Passive auto`
+                      ? `${attackEstimate.min}–${attackEstimate.max} danni`
                       : `${turnRemainingSec}s rimasti`}
                   </span>
                 </button>
 
-                {leftFighter.benchDetails.length > 0 && (
-                  <button
-                    type="button"
-                    className={`mp-switch-cta${isMyTurn ? ' is-ready' : ''}${switchPickerOpen ? ' is-open' : ''}`}
-                    disabled={!isMyTurn}
-                    onClick={() => setSwitchPickerOpen((v) => !v)}
-                    aria-expanded={switchPickerOpen}
-                    data-testid="mp-open-switch-btn"
-                  >
-                    <span className="mp-switch-cta-main">⇄ Cambia</span>
-                    <span className="mp-switch-cta-meta">
-                      {leftFighter.benchDetails.length}{' '}
-                      {leftFighter.benchDetails.length === 1 ? 'Amico' : 'Amici'}
-                    </span>
-                  </button>
-                )}
+                <button
+                  type="button"
+                  className={`mp-guard-cta${canGuardMp ? ' is-ready' : ''}${myGuardCooldown > 0 ? ' is-cooldown' : ''}`}
+                  disabled={!canGuardMp}
+                  onClick={() => void triggerGuard()}
+                  data-testid="mp-guard-btn"
+                  aria-label={
+                    myGuardCooldown > 0
+                      ? `Guardia in ricarica (${myGuardCooldown} turno)`
+                      : `Guardia: riduce i danni del 50% e contrattacca per ${mpCounterEst} danni`
+                  }
+                >
+                  <span className="mp-guard-cta-main">
+                    <span aria-hidden="true">🛡️</span>
+                    <span>GUARDIA</span>
+                    {myGuardCooldown > 0 && (
+                      <span className="mp-guard-cd-badge" aria-hidden="true">{myGuardCooldown}</span>
+                    )}
+                  </span>
+                  <span className="mp-guard-cta-meta">
+                    {myGuardCooldown > 0 ? `Ricarica ${myGuardCooldown}t` : `−50% · +${mpCounterEst}`}
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  className={`mp-switch-cta${isMyTurn && hasBench ? ' is-ready' : ''}${switchPickerOpen ? ' is-open' : ''}`}
+                  disabled={!isMyTurn || !hasBench}
+                  onClick={() => setSwitchPickerOpen((v) => !v)}
+                  aria-expanded={switchPickerOpen}
+                  data-testid="mp-open-switch-btn"
+                >
+                  <span className="mp-switch-cta-main">⇄ Cambia</span>
+                  <span className="mp-switch-cta-meta">
+                    {hasBench
+                      ? `${leftFighter.benchDetails.length} ${leftFighter.benchDetails.length === 1 ? 'Amico' : 'Amici'}`
+                      : '0 riserve'}
+                  </span>
+                </button>
               </div>
 
               <div className="mp-dock-tools">
@@ -2582,7 +2654,8 @@ export default function MultiplayerArena({ initialRoomCode }: MultiplayerArenaPr
                 )}
               </div>
             </div>
-          )}
+            );
+          })()}
 
           {/* REGISTRO EVENTI (drawer pulito durante lo scontro su desktop e mobile; sempre aperto a fine scontro) */}
           {logOpenMobile && room.phase === 'playing' && (

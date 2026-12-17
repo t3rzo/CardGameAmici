@@ -15,13 +15,14 @@ func clear_frame() -> void:
 	frame = {}
 	for ghost in _ghosts:
 		ghost.skew = 0.0
+		ghost.texture = null
 		ghost.hide()
 	queue_redraw()
 
 func present(actor: Node2D, direction: float, progress: float, reduced: bool, dash_boost: bool = false) -> void:
 	var color := Color(actor._locomotion.get("color","b4cedd"))
 	var strength := sin(clampf(progress,0,1)*PI)
-	frame = {"feet":to_local(actor.sprite.global_position),"direction":direction,"strength":strength,"color":color,"reduced":reduced,"dash_boost":dash_boost,"height":actor._base_height * absf(actor.scale.y)}
+	frame = {"feet":to_local(actor.sprite.global_position),"direction":direction,"strength":strength,"color":color,"reduced":reduced,"dash_boost":dash_boost,"height":actor._base_height * absf(actor.global_transform.y.y)}
 	var spacing := 26.0 if dash_boost else 18.0
 	var base_alpha := 0.36 if dash_boost else 0.14
 	var ghost_count := _ghosts.size() if dash_boost else mini(2, _ghosts.size())

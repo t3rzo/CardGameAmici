@@ -33,3 +33,18 @@ export function buildBattle2dIframeSrc(
   const query = normalized ? `?cdn=${encodeURIComponent(normalized)}` : '';
   return `${entry}${query}#${encodeURIComponent(token)}`;
 }
+
+/**
+ * Resolves a heavy static media path (`/sounds/...`, `/gif/...`, `/images/hub/*-hover.mp4`)
+ * against the configured static CDN in production while staying local-first when unset.
+ */
+export function publicMediaUrl(
+  localPath: string,
+  cdnUrl: string | undefined | null = process.env.NEXT_PUBLIC_BATTLE_2D_CDN_URL,
+): string {
+  if (!localPath) return localPath;
+  const normalized = normalizeBattle2dCdnUrl(cdnUrl);
+  if (!normalized) return localPath;
+  const cleanPath = localPath.startsWith('/') ? localPath : `/${localPath}`;
+  return `${normalized}${cleanPath}`;
+}

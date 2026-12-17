@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { supportsGodotBattle, hasGodotCharacterSprites, hasGodotEnemySprites, GODOT_CHARACTER_FIGHTERS, selectGodotSnapshot, godotResultDelay, isGodotReply, PauseReasons, GodotViewLifecycle, recordGodotOutcome, type LiveBattleInput } from '../lib/godot-battle';
+import { supportsGodotBattle, hasGodotCharacterSprites, hasGodotEnemySprites, GODOT_CHARACTER_FIGHTERS, GODOT_FIGHTER_PACKS, godotPacksForFighter, selectGodotSnapshot, godotResultDelay, isGodotReply, PauseReasons, GodotViewLifecycle, recordGodotOutcome, type LiveBattleInput } from '../lib/godot-battle';
 
 const input: LiveBattleInput = {
   player:{name:'Ugo e Cesarini',hp:410,maxHp:450,attack:91,defense:80,speed:81},
@@ -194,21 +194,88 @@ test('Ghost PvP character-vs-character sprite resolution covers both/one/neither
 
   // Only player has sprites -> graceful fallback to portraits
   assert.equal(supportsGodotBattle('Michele Castaldo', 'Stepan Maksyimiv', 'prova'), false);
-  assert.equal(supportsGodotBattle('Ugo e Cesarini', 'Bruno Silvati', 'prova'), false);
-  assert.equal(supportsGodotBattle('Antonio Marino', 'Antonio e Bruno', 'prova'), false);
+  assert.equal(supportsGodotBattle('Ugo e Cesarini', 'Marco e Antonio', 'prova'), false);
+  assert.equal(supportsGodotBattle('Antonio Marino', 'Michele e Marco', 'prova'), false);
   assert.equal(supportsGodotBattle('Marco Manna', 'Stepan Maksyimiv', 'prova'), false);
 
   // Only opponent has sprites -> graceful fallback to portraits
   assert.equal(supportsGodotBattle('Stepan Maksyimiv', 'Marco Manna', 'prova'), false);
   assert.equal(supportsGodotBattle('Stepan Maksyimiv', 'Ugo e Cesarini', 'prova'), false);
-  assert.equal(supportsGodotBattle('Bruno Silvati', 'Michele e Bruno', 'prova'), false);
+  assert.equal(supportsGodotBattle('Michele e Marco', 'Michele e Bruno', 'prova'), false);
 
   // Neither character has sprites -> graceful fallback to portraits
-  assert.equal(supportsGodotBattle('Ugo Verola', 'Stepan Maksyimiv', 'prova'), false);
-  assert.equal(supportsGodotBattle('Bruno Silvati', 'Marco e Antonio', 'prova'), false);
+  assert.equal(supportsGodotBattle('Il Trio Tarallo', 'Stepan Maksyimiv', 'prova'), false);
+  assert.equal(supportsGodotBattle('Michele e Cesarini', 'Marco e Antonio', 'prova'), false);
 
   // Unknown zone rejected even when both characters have sprites
   assert.equal(supportsGodotBattle('Michele Castaldo', 'Antonio Marino', 'unknown-zone'), false);
+});
+test('Modular Solo-Body Composer unlocks solo and Comune/Non-Comune/Raro duo cards with explicit pack recipes',()=>{
+  const newlyUnlocked = [
+    'Bruno Silvati',
+    'Ugo Verola',
+    'Umberto Cesarini',
+    'Marco e Bruno',
+    'Michele e Antonio',
+    'Antonio e Bruno',
+    'Michele e Ugo',
+  ] as const;
+  assert.equal(GODOT_CHARACTER_FIGHTERS.length, 12);
+  for (const name of newlyUnlocked) {
+    assert.equal(hasGodotCharacterSprites(name), true, `${name} should be unlocked via Solo-Body Composer`);
+    assert.equal(supportsGodotBattle(name, 'Matteo Iazzetta', 'foresta'), true, `${name} vs Matteo in foresta`);
+    assert.equal(supportsGodotBattle(name, 'Mario Postongino', 'città'), true, `${name} vs Mario in città`);
+    assert.equal(supportsGodotBattle(name, 'Avversario di prova', 'prova'), true, `${name} vs dummy in prova`);
+    assert.equal(supportsGodotBattle(name, 'Michele Castaldo', 'prova'), true, `${name} vs Michele in PvP`);
+  }
+  assert.deepEqual(godotPacksForFighter('Ugo e Cesarini'), ['ugo']);
+  assert.deepEqual(godotPacksForFighter('Michele e Bruno'), ['michele_bruno']);
+  assert.deepEqual(godotPacksForFighter('Bruno Silvati'), ['bruno_solo']);
+  assert.deepEqual(godotPacksForFighter('Ugo Verola'), ['ugo_solo']);
+  assert.deepEqual(godotPacksForFighter('Umberto Cesarini'), ['cesarini_solo']);
+  assert.deepEqual(godotPacksForFighter('Marco e Bruno'), ['marco', 'bruno_solo']);
+  assert.deepEqual(godotPacksForFighter('Michele e Antonio'), ['michele', 'antonio']);
+  assert.deepEqual(godotPacksForFighter('Antonio e Bruno'), ['antonio', 'bruno_solo']);
+  assert.deepEqual(godotPacksForFighter('Michele e Ugo'), ['michele', 'ugo_solo']);
+  assert.deepEqual(godotPacksForFighter('Mario Postongino'), ['mario']);
+  assert.deepEqual(godotPacksForFighter('Matteo Iazzetta'), ['matteo']);
+  assert.deepEqual(godotPacksForFighter('Avversario di prova'), ['dummy']);
+  assert.deepEqual(godotPacksForFighter('Stepan Maksyimiv'), []);
+  assert.equal(Object.keys(GODOT_FIGHTER_PACKS).length, 15);
+});
+test('tactical guard, counter and telegraph flags and cues pass cleanly through selectGodotSnapshot',()=>{
+  const legacy = selectGodotSnapshot(input, 200);
+  assert.equal('playerGuarding' in legacy, false);
+  assert.equal('enemyGuarding' in legacy, false);
+  assert.equal('enemyTelegraph' in legacy, false);
+
+  const tacticalInput: LiveBattleInput = {
+    ...input,
+    player: { ...input.player, name: 'Marco e Bruno' },
+    enemy: { ...input.enemy, name: 'Matteo Iazzetta' },
+    playerGuarding: true,
+    enemyGuarding: false,
+    enemyTelegraph: true,
+    cues: [
+      { id: 101, kind: 'guard', side: 'player', at: 100, duration: 500 },
+      { id: 102, kind: 'counter', side: 'player', at: 200, duration: 450 },
+      { id: 103, kind: 'telegraph', side: 'enemy', at: 150, duration: 900 },
+    ],
+  };
+  const before = structuredClone(tacticalInput);
+  const snap = selectGodotSnapshot(tacticalInput, 250);
+  assert.equal(snap.playerGuarding, true);
+  assert.equal(snap.enemyGuarding, false);
+  assert.equal(snap.enemyTelegraph, true);
+  assert.deepEqual(
+    snap.cues.map((c) => ({ id: c.id, kind: c.kind, side: c.side, at: c.at, duration: c.duration })),
+    [
+      { id: 101, kind: 'guard', side: 'player', at: 100, duration: 500 },
+      { id: 102, kind: 'counter', side: 'player', at: 200, duration: 450 },
+      { id: 103, kind: 'telegraph', side: 'enemy', at: 150, duration: 900 },
+    ],
+  );
+  assert.deepEqual(tacticalInput, before);
 });
 test('Marco Manna Ira del Murcia cue and rage form are forwarded only for Marco Manna',()=>{
   const marcoSource:LiveBattleInput={

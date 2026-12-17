@@ -1,7 +1,8 @@
 {
   "version": 1,
-  "id": "aa2a07dca2fc7cc9",
-  "entry": "/battle-2d/aa2a07dca2fc7cc9/index.html",
+  "id": "e5470bf5e910c27e",
+  "entry": "/battle-2d/e5470bf5e910c27e/index.html",
+  "wasmPath": "/battle-2d/engine/fc74679e3b97f768/index.wasm",
   "files": {
     "index.apple-touch-icon.png": {
       "sha256": "01d4f63e525941e06ce74f5187dad030d20a8d52a07ce365ae4e94af97a3b1f5",
@@ -16,8 +17,8 @@
       "bytes": 7298
     },
     "index.html": {
-      "sha256": "38e57c95d9f2c55de21a3243374213288639bdb3f3010adb34ea33afce967510",
-      "bytes": 4632
+      "sha256": "ba8663b2f6f6da429b737a58e67aea61ffae9c107e4de95b0fb68ac5face5176",
+      "bytes": 5082
     },
     "index.icon.png": {
       "sha256": "ad3c35ad0facf487c618204bd98db543034fc95224eadc7f08c7a9ff38d5b3b5",
@@ -28,8 +29,8 @@
       "bytes": 279815
     },
     "index.pck": {
-      "sha256": "37726a4a95b2ed737fb8ab079294d97a5920567f87410d2c89988c1c36546a1b",
-      "bytes": 25145112
+      "sha256": "2a07ab0af0560dbae3b4cca95ee0137157a09207e5511e68fa44df6f097ddcaf",
+      "bytes": 2350172
     },
     "index.png": {
       "sha256": "3cb4495c0b98dfbe4b663cbf2b6836473572339beb66d902367893162a70be0e",
@@ -40,24 +41,48 @@
       "bytes": 39514754
     },
     "packs/antonio.pck": {
-      "sha256": "029e7fdb3ac540c339f96c7a500c1777a34726618c04ca11d3453411c788a8e6",
-      "bytes": 6890648
+      "sha256": "da85bf767b852437496d4a5fc0b7a37bfd6c841b9be9048513865a22209cafa0",
+      "bytes": 2385736
+    },
+    "packs/bruno_solo.pck": {
+      "sha256": "e3320e944c03c065a9e1637df751b1ae811647fadc2c29222f36805db72e62a7",
+      "bytes": 552752
+    },
+    "packs/cesarini_solo.pck": {
+      "sha256": "4984781ed34512c1a295986492724e572d2909aa90ded4b204e86acf806e1d5c",
+      "bytes": 3510944
+    },
+    "packs/dummy.pck": {
+      "sha256": "2ccc1a0e8c1ddcdeaca403bca9cfae1534a4bd126cb30047c4d5c518dcb07781",
+      "bytes": 866464
     },
     "packs/marco.pck": {
-      "sha256": "8081710565c9d74beba9456f884c1477824742698d8bbe5395303b8bca5d8c1d",
-      "bytes": 24859452
+      "sha256": "692674052e02a46f3712178cc9b17ad1a4b8f83ae50f9b39aa95747ac805ed69",
+      "bytes": 3782316
+    },
+    "packs/mario.pck": {
+      "sha256": "83479cab2372a0f186f2c83b09a1e8be03265c061acf3fe735e74270111adb6f",
+      "bytes": 1820008
+    },
+    "packs/matteo.pck": {
+      "sha256": "bfca30f70b9dfcc2206144502d458719727b3f8cbaea1133d7a190f9d0f41895",
+      "bytes": 1970364
     },
     "packs/michele.pck": {
-      "sha256": "44ba549f074b440cc5c70c8c72aa5b965d134eae27cc447aadbfcc24b0a301c8",
-      "bytes": 18061072
+      "sha256": "f900ddb8ed92576a48fad173bf1dac1e942317359f6413db9df681fd1c62921c",
+      "bytes": 5578320
     },
     "packs/michele_bruno.pck": {
-      "sha256": "69d1db069c3307b909b7896cd7a5794211cc45f0d7cda9a2c4b293e2d3146b07",
-      "bytes": 6396008
+      "sha256": "6b6bc9387775152d5d7a3c4fad3edae714b5a8405197d47285a3941e6e6e1763",
+      "bytes": 1994312
     },
     "packs/ugo.pck": {
-      "sha256": "953aa5e92bc650fc406a809f38945ce7ee556d8427eb5e3b328fe24bce36b17c",
-      "bytes": 21755440
+      "sha256": "3da63e60774fa7afa9118e7cd427fab6203bec970d1d83e509b8d3c52bfd255c",
+      "bytes": 6593584
+    },
+    "packs/ugo_solo.pck": {
+      "sha256": "b437afe5259c509778245a4d5023f96e866fc122bcefc3ad5aba9221d94b0e47",
+      "bytes": 3221824
     }
   }
 }

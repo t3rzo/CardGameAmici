@@ -1,6 +1,9 @@
 #!/usr/bin/env node
 /**
- * Zero-dependency Cloudflare R2 uploader & pruner for public/battle-2d binaries (.wasm, .pck).
+ * Zero-dependency Cloudflare R2 uploader & pruner for:
+ *   - Godot battle-2d runtime packs (`battle-2d/<id>/*.pck`)
+ *   - Content-addressed Godot engine WASM (`battle-2d/engine/<wasmSha16>/index.wasm`, deduplicated across releases)
+ *   - Heavy non-Godot media (`sounds/*.mp3`, `gif/*.mp4`, `images/hub/*-hover.mp4`)
  * Uses Node's built-in crypto (AWS Signature V4) and fetch — no extra npm dependencies required.
  *
  * Env vars (read from process.env or .env.local):
@@ -15,7 +18,7 @@
  */
 import { createHash, createHmac } from 'node:crypto';
 import { existsSync } from 'node:fs';
-import { readFile } from 'node:fs/promises';
+import { readdir, readFile, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 import { checkWeb } from './package_core.mjs';
 
@@ -122,11 +125,11 @@ export function createR2Client({ accountId, accessKeyId, secretAccessKey, bucket
         etag: res.headers.get('etag') ?? '',
       };
     },
-    async putObject(key, buffer, contentType) {
+    async putObject(key, buffer, contentType, cacheControl = 'public, max-age=31536000, immutable') {
       const res = await request('PUT', key, {
         headers: {
           'content-type': contentType,
-          'cache-control': 'public, max-age=31536000, immutable',
+          'cache-control': cacheControl,
         },
         body: buffer,
       });
@@ -174,9 +177,32 @@ export function createR2Client({ accountId, accessKeyId, secretAccessKey, bucket
 }
 
 function contentTypeFor(name) {
-  if (name.endsWith('.wasm')) return 'application/wasm';
-  if (name.endsWith('.pck')) return 'application/octet-stream';
+  const lower = name.toLowerCase();
+  if (lower.endsWith('.wasm')) return 'application/wasm';
+  if (lower.endsWith('.pck')) return 'application/octet-stream';
+  if (lower.endsWith('.mp3')) return 'audio/mpeg';
+  if (lower.endsWith('.mp4')) return 'video/mp4';
   return 'application/octet-stream';
+}
+
+async function collectOffloadedMedia(pubDir) {
+  const specs = [
+    { dir: 'sounds', match: (name) => name.toLowerCase().endsWith('.mp3') },
+    { dir: 'gif', match: (name) => name.toLowerCase().endsWith('.mp4') },
+    { dir: 'images/hub', match: (name) => name.toLowerCase().endsWith('-hover.mp4') },
+  ];
+  const files = [];
+  for (const spec of specs) {
+    const absDir = join(pubDir, ...spec.dir.split('/'));
+    const entries = await readdir(absDir, { withFileTypes: true }).catch(() => []);
+    for (const entry of entries) {
+      if (!entry.isFile() || !spec.match(entry.name)) continue;
+      const abs = join(absDir, entry.name);
+      const rel = `${spec.dir}/${entry.name}`;
+      files.push({ key: rel, localPath: abs, bytes: (await stat(abs)).size, cacheControl: 'public, max-age=86400' });
+    }
+  }
+  return files.sort((a, b) => a.key.localeCompare(b.key));
 }
 
 function parseArgs(argv) {
@@ -193,15 +219,33 @@ async function main() {
   await loadDotEnvLocal(rootDir);
 
   const { dryRun, force, prune, keep } = parseArgs(process.argv.slice(2));
-  const battleDir = join(rootDir, 'public', 'battle-2d');
+  const pubDir = join(rootDir, 'public');
+  const battleDir = join(pubDir, 'battle-2d');
   const manifest = await checkWeb(battleDir);
 
-  const binaries = Object.entries(manifest.files)
-    .filter(([name]) => name.endsWith('.wasm') || name.endsWith('.pck'))
-    .sort(([a], [b]) => a.localeCompare(b));
+  const wasmId = manifest.files['index.wasm'].sha256.slice(0, 16);
+  const wasmKey = (manifest.wasmPath || `/battle-2d/engine/${wasmId}/index.wasm`).replace(/^\/+/, '');
+  const uploadItems = [
+    {
+      key: wasmKey,
+      localPath: join(battleDir, manifest.id, 'index.wasm'),
+      bytes: manifest.files['index.wasm'].bytes,
+      cacheControl: 'public, max-age=31536000, immutable',
+    },
+    ...Object.entries(manifest.files)
+      .filter(([name]) => name.endsWith('.pck'))
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([name, info]) => ({
+        key: `battle-2d/${manifest.id}/${name}`,
+        localPath: join(battleDir, manifest.id, ...name.split('/')),
+        bytes: info.bytes,
+        cacheControl: 'public, max-age=31536000, immutable',
+      })),
+    ...(await collectOffloadedMedia(pubDir)),
+  ];
 
-  const totalMb = binaries.reduce((acc, [, info]) => acc + info.bytes, 0) / (1024 * 1024);
-  console.log(`Runtime ${manifest.id}: ${binaries.length} binaries (${totalMb.toFixed(2)} MB)`);
+  const totalMb = uploadItems.reduce((acc, item) => acc + item.bytes, 0) / (1024 * 1024);
+  console.log(`Runtime ${manifest.id} (engine ${wasmId}): ${uploadItems.length} CDN files (${totalMb.toFixed(2)} MB)`);
 
   const accountId = process.env.R2_ACCOUNT_ID?.trim();
   const accessKeyId = process.env.R2_ACCESS_KEY_ID?.trim();
@@ -210,8 +254,8 @@ async function main() {
 
   if (dryRun && (!accountId || !accessKeyId || !secretAccessKey || !bucket)) {
     console.log('[dry-run] R2 credentials not set; listing files that would be uploaded:');
-    for (const [name, info] of binaries) {
-      console.log(`  PUT battle-2d/${manifest.id}/${name} (${(info.bytes / 1024 / 1024).toFixed(2)} MB)`);
+    for (const item of uploadItems) {
+      console.log(`  PUT ${item.key} (${(item.bytes / 1024 / 1024).toFixed(2)} MB)`);
     }
     return;
   }
@@ -231,25 +275,23 @@ async function main() {
 
   let uploaded = 0;
   let skipped = 0;
-  for (const [name, info] of binaries) {
-    const key = `battle-2d/${manifest.id}/${name}`;
+  for (const item of uploadItems) {
     if (!force) {
-      const existing = await client.headObject(key);
-      if (existing && existing.bytes === info.bytes) {
-        console.log(`  SKIP (already on R2): ${key}`);
+      const existing = await client.headObject(item.key);
+      if (existing && existing.bytes === item.bytes) {
+        console.log(`  SKIP (already on R2): ${item.key}`);
         skipped++;
         continue;
       }
     }
     if (dryRun) {
-      console.log(`  [dry-run] PUT ${key} (${(info.bytes / 1024 / 1024).toFixed(2)} MB)`);
+      console.log(`  [dry-run] PUT ${item.key} (${(item.bytes / 1024 / 1024).toFixed(2)} MB)`);
       uploaded++;
       continue;
     }
-    const localPath = join(battleDir, manifest.id, ...name.split('/'));
-    const buffer = await readFile(localPath);
-    console.log(`  PUT ${key} (${(buffer.length / 1024 / 1024).toFixed(2)} MB)...`);
-    await client.putObject(key, buffer, contentTypeFor(name));
+    const buffer = await readFile(item.localPath);
+    console.log(`  PUT ${item.key} (${(buffer.length / 1024 / 1024).toFixed(2)} MB)...`);
+    await client.putObject(item.key, buffer, contentTypeFor(item.key), item.cacheControl);
     uploaded++;
   }
   console.log(`Upload complete: ${uploaded} uploaded, ${skipped} already present.`);
@@ -257,7 +299,17 @@ async function main() {
   if (prune) {
     const allObjects = await client.listObjects('battle-2d/');
     const byId = new Map();
+    const byEngine = new Map();
     for (const obj of allObjects) {
+      const engineMatch = obj.key.match(/^battle-2d\/engine\/([a-f0-9]{16})\//);
+      if (engineMatch) {
+        const eid = engineMatch[1];
+        const entry = byEngine.get(eid) ?? { id: eid, latest: '', objects: [] };
+        if (obj.lastModified > entry.latest) entry.latest = obj.lastModified;
+        entry.objects.push(obj);
+        byEngine.set(eid, entry);
+        continue;
+      }
       const m = obj.key.match(/^battle-2d\/([a-f0-9]{16})\//);
       if (!m) continue;
       const id = m[1];
@@ -267,30 +319,30 @@ async function main() {
       byId.set(id, entry);
     }
 
-    const others = [...byId.values()]
-      .filter((entry) => entry.id !== manifest.id)
-      .sort((a, b) => b.latest.localeCompare(a.latest));
-
-    const toKeepIds = new Set([manifest.id, ...others.slice(0, Math.max(0, keep - 1)).map((e) => e.id)]);
-    const toDelete = others.filter((e) => !toKeepIds.has(e.id));
-
-    if (!toDelete.length) {
-      console.log(`Prune: nothing to delete (${byId.size} runtime(s) in R2, keep=${keep}).`);
-    } else {
+    const pruneGroup = async (map, currentId, label) => {
+      const others = [...map.values()]
+        .filter((entry) => entry.id !== currentId)
+        .sort((a, b) => b.latest.localeCompare(a.latest));
+      const toKeep = new Set([currentId, ...others.slice(0, Math.max(0, keep - 1)).map((e) => e.id)]);
+      const toDelete = others.filter((e) => !toKeep.has(e.id));
+      if (!toDelete.length) {
+        console.log(`Prune ${label}: nothing to delete (${map.size} item(s) in R2, keep=${keep}).`);
+        return;
+      }
       let reclaimed = 0;
       for (const group of toDelete) {
         for (const obj of group.objects) {
           reclaimed += obj.size;
-          if (dryRun) {
-            console.log(`  [dry-run] DELETE ${obj.key}`);
-          } else {
-            await client.deleteObject(obj.key);
-          }
+          if (dryRun) console.log(`  [dry-run] DELETE ${obj.key}`);
+          else await client.deleteObject(obj.key);
         }
-        console.log(`  ${dryRun ? '[dry-run] ' : ''}Pruned old runtime ${group.id} (${group.objects.length} files)`);
+        console.log(`  ${dryRun ? '[dry-run] ' : ''}Pruned old ${label} ${group.id} (${group.objects.length} files)`);
       }
-      console.log(`Prune reclaimed ${(reclaimed / 1024 / 1024).toFixed(2)} MB.`);
-    }
+      console.log(`Prune ${label} reclaimed ${(reclaimed / 1024 / 1024).toFixed(2)} MB.`);
+    };
+
+    await pruneGroup(byId, manifest.id, 'runtime');
+    await pruneGroup(byEngine, wasmId, 'engine');
   }
 
   const publicCdn = process.env.NEXT_PUBLIC_BATTLE_2D_CDN_URL?.trim();

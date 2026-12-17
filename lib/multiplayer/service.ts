@@ -3,6 +3,7 @@ import { resolveActiveTerrain, suddenDeathForTurn } from '../game/arena-rules';
 import {
   createCombatEngine,
   normalizeSeed,
+  stepCombatGuard,
   stepCombatSwitch,
   stepCombatTurn,
   type CombatEngineState,
@@ -20,9 +21,12 @@ import {
   DISCONNECT_GRACE_MS,
   FORFEIT_DISCONNECT_MS,
   isValidArenaId,
+  MAX_FINISHED_VIEW_EVENTS,
+  MAX_LIVE_VIEW_EVENTS,
   MAX_PROCESSED_ACTION_IDS,
   MAX_TURN_TIMEOUT_MS,
   MIN_TURN_TIMEOUT_MS,
+  PRESENCE_PERSIST_INTERVAL_MS,
   ROOM_IDLE_TTL_MS,
   seatToSide,
   sideToSeat,
@@ -213,6 +217,8 @@ function toPublicFighter(
     critChance: f.critChance,
     attacksMade: f.attacksMade,
     hitsTaken: f.hitsTaken,
+    guarding: f.guarding,
+    guardCooldown: f.guardCooldown,
     bench: bench.map((b) => b.name),
     benchDetails: bench.map((b, idx) => {
       const saved = benchStates?.[idx];
@@ -275,6 +281,10 @@ export function toRoomView(room: RoomRecord, viewerToken: string | null, now: nu
       m.forfeitWinner ??
       (eng.winner === 'draw' ? 'draw' : eng.winner ? sideToSeat(eng.winner) : null);
 
+    const isOver = eng.over || m.forfeitWinner !== null;
+    const eventLimit = isOver ? MAX_FINISHED_VIEW_EVENTS : MAX_LIVE_VIEW_EVENTS;
+    const visibleEvents = m.events.length > eventLimit ? m.events.slice(-eventLimit) : m.events;
+
     matchView = {
       matchNumber: m.matchNumber,
       seed: m.seed,
@@ -282,12 +292,12 @@ export function toRoomView(room: RoomRecord, viewerToken: string | null, now: nu
       turn: eng.turn,
       activeSeat: sideToSeat(eng.activeSide),
       actionsRemaining: eng.actionsRemaining,
-      over: eng.over || m.forfeitWinner !== null,
+      over: isOver,
       winnerSeat,
       forfeitReason: m.forfeitReason,
       timeoutTurns: m.timeoutTurns,
       turnDeadlineAt: m.turnDeadlineAt,
-      turnRemainingMs: eng.over || m.forfeitWinner !== null ? 0 : Math.max(0, m.turnDeadlineAt - now),
+      turnRemainingMs: isOver ? 0 : Math.max(0, m.turnDeadlineAt - now),
       terrain: eng.terrain,
       activeTerrainLabel: activeTerrain.label,
       domainOverrideLabel: domain?.label ?? null,
@@ -296,7 +306,7 @@ export function toRoomView(room: RoomRecord, viewerToken: string | null, now: nu
         p1: toPublicFighter(eng.player, eng.playerBench, eng.playerBenchStates, eng.playerTagIns),
         p2: toPublicFighter(eng.enemy, eng.enemyBench, eng.enemyBenchStates, eng.enemyTagIns),
       },
-      events: m.events,
+      events: visibleEvents,
       impact: {
         p1: eng.impact.player,
         p2: eng.impact.enemy,
@@ -402,6 +412,10 @@ export function createRoomService(store: RoomStore = getRoomStore(), options: Ro
   const disconnectGraceMs = options.disconnectGraceMs ?? DISCONNECT_GRACE_MS;
   const forfeitDisconnectMs = options.forfeitDisconnectMs ?? FORFEIT_DISCONNECT_MS;
   const roomIdleTtlMs = options.roomIdleTtlMs ?? ROOM_IDLE_TTL_MS;
+  const presencePersistMs = Math.min(
+    PRESENCE_PERSIST_INTERVAL_MS,
+    Math.max(1_000, Math.floor(disconnectGraceMs / 2)),
+  );
 
   function findSeat(room: RoomRecord, token: string | null): Seat | null {
     if (!token) return null;
@@ -411,11 +425,40 @@ export function createRoomService(store: RoomStore = getRoomStore(), options: Ro
   }
 
   function touchPlayer(player: RoomPlayerRecord, now: number): boolean {
-    const changed = !player.connected || player.disconnectedAt !== null;
+    const changed =
+      !player.connected ||
+      player.disconnectedAt !== null ||
+      now - player.lastSeenAt >= presencePersistMs;
     player.lastSeenAt = now;
     player.connected = true;
     player.disconnectedAt = null;
     return changed;
+  }
+
+  function needsReconcile(room: RoomRecord, viewerToken: string | null, now: number): boolean {
+    const viewerSeat = findSeat(room, viewerToken);
+    if (viewerSeat) {
+      const vp = room.players[viewerSeat];
+      if (vp && (!vp.connected || vp.disconnectedAt !== null || now - vp.lastSeenAt >= presencePersistMs)) {
+        return true;
+      }
+    }
+    for (const seat of ['p1', 'p2'] as const) {
+      const p = room.players[seat];
+      if (!p) continue;
+      if (p.connected && now - p.lastSeenAt > disconnectGraceMs) return true;
+    }
+    if (room.phase === 'playing' && room.match && !room.match.engine.over && !room.match.forfeitWinner) {
+      if (now >= room.match.turnDeadlineAt) return true;
+      const p1 = room.players.p1;
+      const p2 = room.players.p2;
+      if (p2) {
+        const p1TimedOut = !p1.connected && p1.disconnectedAt !== null && now - p1.disconnectedAt >= forfeitDisconnectMs;
+        const p2TimedOut = !p2.connected && p2.disconnectedAt !== null && now - p2.disconnectedAt >= forfeitDisconnectMs;
+        if (p1TimedOut !== p2TimedOut) return true;
+      }
+    }
+    return false;
   }
 
   /** Aggiorna presenza, timeout turno automatico e forfeit per disconnessione prolungata. */
@@ -640,6 +683,42 @@ export function createRoomService(store: RoomStore = getRoomStore(), options: Ro
         status: 200,
         data: { room: toRoomView(res.data.room, viewerToken, clock()) },
       };
+    },
+
+    /** Fast-path in sola lettura per i tick SSE: evita structuredClone/CAS/toRoomView quando la stanza non è cambiata. */
+    async peekRoomForStream(
+      rawCode: string,
+      viewerToken: string | null,
+      lastVersion: number,
+    ): Promise<
+      | { kind: 'unchanged' }
+      | { kind: 'updated'; room: RoomView }
+      | { kind: 'closed'; code: string; error: string }
+    > {
+      const code = normalizeRoomCode(rawCode);
+      if (!isValidRoomCode(code)) {
+        return { kind: 'closed', code: 'invalid-code', error: 'Codice stanza non valido (6 caratteri).' };
+      }
+      const now = clock();
+      const current = await store.get(code);
+      if (!current || current.expiresAt <= now) {
+        if (current) await store.delete(code);
+        return { kind: 'closed', code: 'room-not-found', error: 'Stanza non trovata o scaduta.' };
+      }
+      if (!needsReconcile(current, viewerToken, now)) {
+        if (current.version <= lastVersion) {
+          return { kind: 'unchanged' };
+        }
+        return { kind: 'updated', room: toRoomView(current, viewerToken, now) };
+      }
+      const refreshed = await this.getRoom(code, viewerToken);
+      if (!refreshed.ok) {
+        return { kind: 'closed', code: refreshed.code, error: refreshed.error };
+      }
+      if (refreshed.data.room.version <= lastVersion) {
+        return { kind: 'unchanged' };
+      }
+      return { kind: 'updated', room: refreshed.data.room };
     },
 
     async joinRoom(
@@ -882,6 +961,58 @@ export function createRoomService(store: RoomStore = getRoomStore(), options: Ro
             } else {
               room.match.turnDeadlineAt = now + room.settings.turnTimeoutMs;
             }
+            return { ok: true, changed: true };
+          }
+
+          case 'guard': {
+            if (room.phase !== 'playing' || !room.match) {
+              return { ok: false, status: 409, code: 'not-playing', error: 'Nessuno scontro attivo.' };
+            }
+            if (room.match.engine.over || room.match.forfeitWinner) {
+              return { ok: true, changed: presenceChanged, idempotent: true };
+            }
+
+            const actionId =
+              typeof payload.actionId === 'string' && payload.actionId.trim().length > 0
+                ? payload.actionId.trim().slice(0, 64)
+                : null;
+            if (actionId && room.match.processedActionIds.includes(actionId)) {
+              return { ok: true, changed: presenceChanged, idempotent: true };
+            }
+
+            if (typeof payload.expectedTurn === 'number' && payload.expectedTurn !== room.match.engine.turn) {
+              return {
+                ok: false,
+                status: 409,
+                code: 'stale-turn',
+                error: 'Turno già risolto: stato riallineato.',
+              };
+            }
+
+            const activeSeat = sideToSeat(room.match.engine.activeSide);
+            if (activeSeat !== seat) {
+              return { ok: false, status: 409, code: 'not-your-turn', error: 'Non è il tuo turno.' };
+            }
+
+            const step = stepCombatGuard(room.match.engine);
+            if (!step.guarded) {
+              return {
+                ok: false,
+                status: 409,
+                code: 'guard-cooldown',
+                error: 'Guardia in ricarica: attendi 1 turno prima di usarla di nuovo.',
+              };
+            }
+
+            room.match.engine = step.state;
+            room.match.events.push(...step.events);
+            if (actionId) {
+              room.match.processedActionIds.push(actionId);
+              if (room.match.processedActionIds.length > MAX_PROCESSED_ACTION_IDS) {
+                room.match.processedActionIds = room.match.processedActionIds.slice(-MAX_PROCESSED_ACTION_IDS);
+              }
+            }
+            room.match.turnDeadlineAt = now + room.settings.turnTimeoutMs;
             return { ok: true, changed: true };
           }
 

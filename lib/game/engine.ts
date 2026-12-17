@@ -78,6 +78,15 @@ import {
   terrainForZone,
   type ZoneTerrain,
 } from './arena-rules';
+import {
+  applyTelegraphMultiplier,
+  canUseGuard,
+  computeGuardCounterDamage,
+  computeGuardedDamage,
+  evaluateBossTelegraph,
+  GUARD_COOLDOWN_TURNS,
+  tickGuardCooldown,
+} from './tactical';
 import { crc32 } from './stats';
 
 export type ResolvedTerrainState = ReturnType<typeof resolveActiveTerrain>;
@@ -403,6 +412,9 @@ export interface CombatEvent {
     | 'battle-start'
     | 'turn-start'
     | 'attack'
+    | 'guard'
+    | 'counter'
+    | 'telegraph'
     | 'damage'
     | 'passive-trigger'
     | 'heal'
@@ -437,6 +449,8 @@ export interface FighterState {
   critChance: number;
   attacksMade: number;
   hitsTaken: number;
+  guarding: boolean;
+  guardCooldown: number;
   synergies: readonly EquipmentSynergy[];
   enemyPassives: readonly EnemyPassiveDef[];
   tonic: TonicRuntimeState;
@@ -467,6 +481,9 @@ export interface CombatEngineState {
   enemyBenchStates?: (FighterState | null)[];
   playerTagIns: number;
   enemyTagIns: number;
+  isBoss: boolean;
+  enemyTelegraph: boolean;
+  bossThresholdTelegraphUsed: boolean;
   impact: Record<Side, Record<string, PassiveImpactEntry>>;
 }
 
@@ -505,6 +522,8 @@ function createFighter(side: Side, spec: FighterSpec): FighterState {
     critChance: stats.critChance,
     attacksMade: 0,
     hitsTaken: 0,
+    guarding: false,
+    guardCooldown: 0,
     synergies: [...(spec.synergies ?? [])],
     enemyPassives: spec.enemyPassives ? [...spec.enemyPassives] : side === 'enemy' ? enemyPassivesFor(spec.name) : [],
     tonic: createTonicState(tonicId),
@@ -577,6 +596,7 @@ export interface CreateCombatOptions {
   seed: number | string;
   zoneId?: string;
   firstSide?: Side;
+  isBoss?: boolean;
   player: FighterSpec;
   enemy: FighterSpec;
   playerBench?: readonly FighterSpec[];
@@ -612,6 +632,9 @@ export function createCombatEngine(options: CreateCombatOptions): {
     enemyBenchStates: (options.enemyBench ?? []).map(() => null),
     playerTagIns: 0,
     enemyTagIns: 0,
+    isBoss: Boolean(options.isBoss),
+    enemyTelegraph: false,
+    bossThresholdTelegraphUsed: false,
     impact: { player: {}, enemy: {} },
   };
   const events: CombatEvent[] = [];
@@ -982,7 +1005,23 @@ export function stepCombatTurn(prev: CombatEngineState): {
     });
   }
 
-  // 4. onBeforeIncomingDamage: target defensive synergies, tonic bastion, enemy polar-shell
+  actor.guarding = false;
+  if (actorSide === 'enemy' && state.enemyTelegraph) {
+    const charged = applyTelegraphMultiplier(dmg, true);
+    dmg = charged.dmg;
+    state.enemyTelegraph = false;
+    recordImpact(state, actorSide, 'Carica Letale', { bonusDamage: charged.bonus });
+    pushEvent(state, events, {
+      window: 'onDamageCalc',
+      type: 'telegraph',
+      actor: actorSide,
+      target: targetSide,
+      amount: charged.bonus,
+      label: `💥 CARICA LETALE! ${actor.name} scatena il colpo caricato (+${charged.bonus} danni, ×1.5)!`,
+    });
+  }
+
+  // 4. onBeforeIncomingDamage: target defensive synergies, tonic bastion, enemy polar-shell, Guard stance
   const incomingMod = resolveIncomingMitigation({
     dmg,
     synergies: target.synergies,
@@ -1003,6 +1042,22 @@ export function stepCombatTurn(prev: CombatEngineState): {
       actor: targetSide,
       amount: trig.amount,
       label: `${trig.source} · −${trig.amount} danni`,
+    });
+  }
+
+  const targetWasGuarding = target.guarding;
+  if (targetWasGuarding) {
+    target.guarding = false;
+    const guarded = computeGuardedDamage(dmg);
+    dmg = guarded.dmg;
+    recordImpact(state, targetSide, 'Guardia', { mitigated: guarded.mitigated });
+    pushEvent(state, events, {
+      window: 'onBeforeIncomingDamage',
+      type: 'guard',
+      actor: targetSide,
+      target: actorSide,
+      amount: guarded.mitigated,
+      label: `🛡️ Guardia di ${target.name} · −${guarded.mitigated} danni (−50%)`,
     });
   }
 
@@ -1227,6 +1282,21 @@ export function stepCombatTurn(prev: CombatEngineState): {
     }
   }
 
+  // Guard-Counter strike: se il difensore era in Guardia e sopravvive, contrattacca subito!
+  if (targetWasGuarding && target.hp > 0 && actor.hp > 0) {
+    const counterDmg = computeGuardCounterDamage(targetStats.attack, actorStats.defense);
+    actor.hp = Math.max(0, actor.hp - counterDmg);
+    recordImpact(state, targetSide, 'Contrattacco', { bonusDamage: counterDmg });
+    pushEvent(state, events, {
+      window: 'onAfterDamaged',
+      type: 'counter',
+      actor: targetSide,
+      target: actorSide,
+      amount: counterDmg,
+      label: `⚡ Contrattacco di ${target.name} · infligge ${counterDmg} danni!`,
+    });
+  }
+
   // Bleed tick at the end of the acting side's turn (not twice during Antonio's 2-action Rapidity turn)
   if (state.actionsRemaining <= 1 && target.antonio && actor.hp > 0) {
     const bleed = resolveCanineBleed(target.antonio, actor.hp, actor.maxHp);
@@ -1279,12 +1349,138 @@ export function stepCombatTurn(prev: CombatEngineState): {
       }
     }
     if (!actorTaggedIn && actor.antonio) actor.antonio = endAntonioTurn(actor.antonio);
+    if (!actorTaggedIn) {
+      actor.guardCooldown = tickGuardCooldown(actor.guardCooldown);
+    }
+    if (actorSide === 'enemy' && state.isBoss && !state.over && actor.hp > 0) {
+      const teleDecision = evaluateBossTelegraph({
+        isBoss: state.isBoss,
+        nextEnemyAttackNumber: actor.attacksMade + 1,
+        enemyHp: actor.hp,
+        enemyMaxHp: actor.maxHp,
+        thresholdTelegraphUsed: state.bossThresholdTelegraphUsed,
+      });
+      state.enemyTelegraph = teleDecision.active;
+      if (teleDecision.consumesThreshold) {
+        state.bossThresholdTelegraphUsed = true;
+      }
+      if (teleDecision.active) {
+        pushEvent(state, events, {
+          window: 'onTurnEnd',
+          type: 'telegraph',
+          actor: 'enemy',
+          label: `⚠️ CARICA LETALE! ${actor.name} sta preparando un colpo devastante (×1.5)!`,
+        });
+      }
+    }
     state.activeSide = targetSide;
     state.actionsRemaining = 1;
     state.turn += 1;
   }
 
   return { state, events };
+}
+
+/**
+ * Entra in Guardia & Contrattacco: dimezza i danni del prossimo attacco avversario (−50%)
+ * e risponde con un contrattacco immediato (~60% ATK). Applica 1 turno di ricarica anti-stallo.
+ */
+export function stepCombatGuard(prev: CombatEngineState): {
+  state: CombatEngineState;
+  events: CombatEvent[];
+  guarded: boolean;
+} {
+  const state: CombatEngineState = structuredClone(prev);
+  const events: CombatEvent[] = [];
+  if (state.over) return { state, events, guarded: false };
+
+  const actorSide = state.activeSide;
+  const targetSide: Side = actorSide === 'player' ? 'enemy' : 'player';
+  const actor = actorSide === 'player' ? state.player : state.enemy;
+  const target = targetSide === 'player' ? state.player : state.enemy;
+
+  if (actor.hp <= 0 || !canUseGuard(actor.guardCooldown)) {
+    return { state, events, guarded: false };
+  }
+
+  const { activeTerrain, sudden, healMult, passiveScale } = resolveTurnEnvironment(
+    state.terrain,
+    domainOverrideFor(state),
+    state.turn,
+  );
+
+  pushEvent(state, events, {
+    window: 'onTurnStart',
+    type: 'turn-start',
+    actor: actorSide,
+    label: `Turno ${state.turn} · Tocca a ${actor.name}`,
+  });
+
+  if (sudden.active) {
+    pushEvent(state, events, {
+      window: 'onTurnStart',
+      type: 'sudden-death',
+      label: sudden.label,
+    });
+  }
+
+  for (const h of computeTurnStartHeals({
+    terrainId: activeTerrain.terrain?.id,
+    turn: state.turn,
+    actorTurnIndex: actor.attacksMade + 1,
+    maxHp: actor.maxHp,
+    synergies: actor.synergies,
+    enemyPassives: actor.enemyPassives,
+    passiveScale,
+  })) {
+    applyHeal(state, actor, h.rawHeal, healMult, h.source, events, 'onTurnStart');
+  }
+
+  if (actor.duo) {
+    const breeze = consumeBreeze(actor.duo, actor.hp, actor.maxHp, target.hp);
+    actor.duo = breeze.state;
+    if (breeze.healed > 0) {
+      const adjusted = Math.floor(breeze.healed * healMult);
+      actor.hp = Math.min(actor.maxHp, actor.hp + adjusted);
+      recordImpact(state, actorSide, 'Leggera Brezza Amichevole', { healing: adjusted });
+      pushEvent(state, events, {
+        window: 'onTurnStart',
+        type: 'passive-trigger',
+        actor: actorSide,
+        amount: adjusted,
+        label: `Leggera Brezza Amichevole · +${adjusted} HP`,
+      });
+    }
+  }
+
+  if (actor.roster) {
+    actor.roster = beginRosterPlayerTurn(actor.roster);
+  }
+
+  const opponentWasGuarding = target.guarding;
+  if (opponentWasGuarding) {
+    target.guarding = false;
+  }
+
+  actor.guarding = true;
+  actor.guardCooldown = GUARD_COOLDOWN_TURNS;
+  recordImpact(state, actorSide, 'Guardia', {});
+
+  pushEvent(state, events, {
+    window: 'onTurnStart',
+    type: 'guard',
+    actor: actorSide,
+    label: opponentWasGuarding
+      ? `🛡️ ${actor.name} entra in Guardia! Anche ${target.name} era in difesa: nessuno contrattacca.`
+      : `🛡️ ${actor.name} entra in Guardia (−50% danni + contrattacco)`,
+  });
+
+  if (actor.antonio) actor.antonio = endAntonioTurn(actor.antonio);
+  state.activeSide = targetSide;
+  state.actionsRemaining = 1;
+  state.turn += 1;
+
+  return { state, events, guarded: true };
 }
 
 /**
@@ -1315,9 +1511,14 @@ export function stepCombatSwitch(
     return { state, events, switched: false };
   }
   const outgoing = actorSide === 'player' ? state.player : state.enemy;
+  const opponent = targetSide === 'player' ? state.player : state.enemy;
   if (outgoing.hp <= 0) {
     return { state, events, switched: false };
   }
+
+  outgoing.guarding = false;
+  outgoing.guardCooldown = tickGuardCooldown(outgoing.guardCooldown);
+  opponent.guarding = false;
 
   const incomingSpec = bench[benchIndex];
   const savedIncoming = benchStates[benchIndex];

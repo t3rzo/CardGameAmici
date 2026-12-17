@@ -17,16 +17,17 @@ func show_scene(zone_id: String, is_boss: bool, phase: String) -> bool:
 	var asset: Dictionary = zone.boss if is_boss and zone.has("boss") else zone.normal
 	var key: String = "domain" if phase in ["domain","jackpot"] else asset.id
 	if key == _current_key: return false
-	if not _textures.has(key):
-		if key == "domain":
-			var meta: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/battle/manifest.json"))
-			var atlas := AtlasTexture.new()
-			atlas.atlas = load(meta.arena.texture)
-			var region: Array = meta.arena.domain
-			atlas.region = Rect2(region[0],region[1],region[2],region[3])
-			_textures[key] = atlas
-		else:
-			_textures[key] = load(asset.godotTexture)
+	# Keep only the active backdrop texture in VRAM so multi-zone sessions never leak old maps.
+	_textures.clear()
+	if key == "domain":
+		var meta: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/battle/manifest.json"))
+		var atlas := AtlasTexture.new()
+		atlas.atlas = load(meta.arena.texture)
+		var region: Array = meta.arena.domain
+		atlas.region = Rect2(region[0],region[1],region[2],region[3])
+		_textures[key] = atlas
+	else:
+		_textures[key] = load(asset.godotTexture)
 	$Backdrop.texture = _textures[key]
 	_current_key = key
 	return true

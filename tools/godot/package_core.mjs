@@ -6,6 +6,8 @@ const allowed=new Set([...required,'index.audio.worklet.js','index.audio.positio
 const isPack=(name)=>/^packs\/[a-z0-9_-]+\.pck$/.test(name);
 const isAllowed=(name)=>allowed.has(name)||isPack(name);
 const isCdnBinary=(name)=>name.endsWith('.wasm')||name.endsWith('.pck');
+const WASM_PATH_RE=/^\/battle-2d\/engine\/([a-f0-9]{16})\/index\.wasm$/;
+const META_WASM_RE=/[ \t]*<meta\s+name="battle2d-wasm"\s+content="[^"]*"\s*\/?>\n?/gi;
 const digest=(bytes)=>createHash('sha256').update(bytes).digest('hex');
 function normalizeCdnUrl(raw){
   if(!raw)return '';
@@ -17,8 +19,14 @@ function normalizeCdnUrl(raw){
   }
   return `${parsed.origin}${parsed.pathname.replace(/\/+$/,'')}`;
 }
-async function verifyRemoteBinary(cdnBase,id,name,expectedBytes,fetchImpl){
-  const url=`${cdnBase}/battle-2d/${id}/${name}`;
+function injectWasmMeta(htmlText,wasmPath){
+  const cleaned=htmlText.replace(META_WASM_RE,'');
+  if(!/<\/head>/i.test(cleaned))return cleaned;
+  const tag=`<meta name="battle2d-wasm" content="${wasmPath}">\n`;
+  return cleaned.replace(/(<\/head>)/i,`${tag}$1`);
+}
+async function verifyRemoteBinary(cdnBase,id,name,expectedBytes,fetchImpl,wasmPath){
+  const url=name==='index.wasm'&&wasmPath?`${cdnBase}${wasmPath}`:`${cdnBase}/battle-2d/${id}/${name}`;
   const res=await fetchImpl(url,{method:'HEAD',headers:{'accept-encoding':'identity'},signal:AbortSignal.timeout(15000)});
   if(!res.ok){
     throw new Error(`Godot CDN asset missing (${res.status}): ${url} — run "npm run battle2d:publish" (or "npm run battle2d:upload") before deploying`);
@@ -43,6 +51,10 @@ export async function packageWeb(source,destination){
   }catch(error){
     if(error?.code!=='ENOENT')throw error;
   }
+  const wasmSrcPath=join(source,'index.wasm');
+  if(!(await lstat(wasmSrcPath)).isFile())throw new Error('Runtime must contain regular files only');
+  const wasmId=digest(await readFile(wasmSrcPath)).slice(0,16);
+  const wasmPath=`/battle-2d/engine/${wasmId}/index.wasm`;
   const files={};
   const canonicalText=new Map();
   for(const name of names){
@@ -51,13 +63,13 @@ export async function packageWeb(source,destination){
     let bytes=await readFile(srcPath);
     if(name.endsWith('.html')||name.endsWith('.js')){
       let text=bytes.toString('utf8').replace(/\r\n?/g,'\n');
-      if(name==='index.html')text=text.trimEnd()+'\n';
+      if(name==='index.html')text=injectWasmMeta(text,wasmPath).trimEnd()+'\n';
       bytes=Buffer.from(text);canonicalText.set(name,bytes);
     }
     files[name]={sha256:digest(bytes),bytes:bytes.length};
   }
   const id=digest(JSON.stringify(files)).slice(0,16);
-  const manifest={version:1,id,entry:`/battle-2d/${id}/index.html`,files};
+  const manifest={version:1,id,entry:`/battle-2d/${id}/index.html`,wasmPath,files};
   await mkdir(join(destination,id),{recursive:true});
   for(const name of names){
     const dstPath=join(destination,id,...name.split('/'));
@@ -72,6 +84,13 @@ export async function checkWeb(destination,options={}){
   const m=JSON.parse(await readFile(join(destination,'manifest.json'),'utf8'));
   if(m.version!==1||!/^[a-f0-9]{16}$/.test(m.id)||m.entry!==`/battle-2d/${m.id}/index.html`||!m.files||typeof m.files!=='object'||required.some(n=>!m.files[n]))throw new Error('Invalid Godot runtime manifest');
   if(digest(JSON.stringify(m.files)).slice(0,16)!==m.id)throw new Error('Godot manifest integrity mismatch');
+  let wasmPath='';
+  if(m.wasmPath!==undefined){
+    const match=typeof m.wasmPath==='string'?m.wasmPath.match(WASM_PATH_RE):null;
+    const expectedWasmId=typeof m.files['index.wasm']?.sha256==='string'?m.files['index.wasm'].sha256.slice(0,16):'';
+    if(!match||match[1]!==expectedWasmId)throw new Error('Invalid Godot manifest wasmPath');
+    wasmPath=m.wasmPath;
+  }
   const cdnBase=normalizeCdnUrl(options?.cdnUrl);
   const fetchImpl=options?.fetchImpl??globalThis.fetch;
   const remoteChecks=[];
@@ -93,6 +112,6 @@ export async function checkWeb(destination,options={}){
     const bytes=await readFile(file);
     if(bytes.length!==info.bytes||digest(bytes)!==info.sha256)throw new Error(`Godot integrity mismatch: ${name}`);
   }
-  if(remoteChecks.length)await Promise.all(remoteChecks.map(({name,bytes})=>verifyRemoteBinary(cdnBase,m.id,name,bytes,fetchImpl)));
+  if(remoteChecks.length)await Promise.all(remoteChecks.map(({name,bytes})=>verifyRemoteBinary(cdnBase,m.id,name,bytes,fetchImpl,wasmPath)));
   return m;
 }

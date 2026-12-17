@@ -6,8 +6,8 @@ export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
 
-const STREAM_MAX_LIFETIME_MS = 25_000;
-const HEARTBEAT_MS = 1_000;
+const STREAM_MAX_LIFETIME_MS = 50_000;
+const HEARTBEAT_MS = 3_000;
 
 function readToken(request: Request, bodyToken?: unknown): string | null {
   const fromHeader = request.headers.get('x-player-token');
@@ -80,10 +80,10 @@ async function handleEventsStream(request: Request, rawCode: string) {
       heartbeatTimer = setInterval(() => {
         if (closed) return;
         void (async () => {
-          const refreshed = await roomService.getRoom(code, token);
+          const peek = await roomService.peekRoomForStream(code, token, lastVersion);
           if (closed) return;
-          if (!refreshed.ok) {
-            sendEvent('closed', { code: refreshed.code, error: refreshed.error });
+          if (peek.kind === 'closed') {
+            sendEvent('closed', { code: peek.code, error: peek.error });
             cleanup();
             try {
               controller.close();
@@ -92,9 +92,9 @@ async function handleEventsStream(request: Request, rawCode: string) {
             }
             return;
           }
-          if (refreshed.data.room.version > lastVersion) {
-            lastVersion = refreshed.data.room.version;
-            sendEvent('room', refreshed.data.room);
+          if (peek.kind === 'updated') {
+            lastVersion = peek.room.version;
+            sendEvent('room', peek.room);
           } else {
             try {
               controller.enqueue(encoder.encode(`: ping ${Date.now()}\n\n`));

@@ -6,12 +6,16 @@ This guide explains how **CardGameAmici** stays comfortably inside **Vercel Hobb
 
 ## Architecture Overview
 
-- **Vercel Hobby (\$0/mo, no card):** Hosts the Next.js app, multiplayer API (`@vercel/functions` Runtime Cache), lightweight card/UI media (`public/` ≈ **41 MB**), and the tiny Godot HTML/JS shell (`index.html`, `index.js`, `AudioWorklet` ≈ **0.3 MB**).
-- **External Static CDN (\$0/mo):** Hosts the heavy Godot binaries (`public/battle-2d/<id>/index.wasm`, `index.pck`, and `packs/<fighter>.pck`).
+- **Vercel Hobby (\$0/mo, no card):** Hosts the Next.js app, multiplayer API (`@vercel/functions` Runtime Cache), core card portraits/UI media (`public/` ≈ **15.9 MB**), and the tiny Godot HTML/JS shell (`index.html`, `index.js`, `AudioWorklet` ≈ **0.32 MB**).
+- **External Static CDN (\$0/mo):** Hosts:
+  - Content-addressed Godot engine WASM (`battle-2d/engine/<wasmSha16>/index.wasm`, deduplicated across releases so players never re-download 37.7 MB on sprite updates),
+  - Versioned Godot `.pck` packs (`battle-2d/<id>/index.pck` + `battle-2d/<id>/packs/<fighter>.pck`),
+  - Heavy non-critical media (`sounds/*.mp3`, `gif/*.mp4`, `images/hub/*-hover.mp4`, ≈ **25.7 MB**).
   - **Option 1 (Zero Payment Method — Active Default): GitHub Pages (`gh-pages` branch)** — 100% free on your public repo, sends `Access-Control-Allow-Origin: *` automatically, supports files up to 100 MB, keeps a flat single-commit orphan branch so git history never grows.
   - **Option 2 (Optional Later Upgrade): Cloudflare R2** — 10 GB free storage + unlimited \$0 egress (requires a payment method on file to activate).
 - **Same-Origin Security Preserved:** The `<iframe src="/battle-2d/<id>/index.html?cdn=...#token">` stays same-origin with Vercel so `postMessage`, `isGodotReply`, and `AudioWorklet` keep working identically, while `web_shell.html` routes `.wasm` and `.pck` `fetch()` calls directly to the CDN (`credentials: 'omit'`).
-- **Local Development:** Zero setup required. When `NEXT_PUBLIC_BATTLE_2D_CDN_URL` is unset, `npm run dev` and `npm run build` load everything from local `public/battle-2d/<id>/`.
+- **Zero Git Bloat in `main`:** `/public/battle-2d/**/*.wasm` and `/public/battle-2d/**/*.pck` are gitignored in `main` (only `manifest.json` + the ~0.32 MB HTML/JS shell are committed), freezing future `.git` binary growth at **0 MB/release**.
+- **Local Development (Fresh Clone):** After `git clone`, run `npm run battle2d:pull` once to download and SHA-256-verify the active `.wasm`/`.pck` files from GitHub Pages into `public/battle-2d/<id>/` (or set `NEXT_PUBLIC_BATTLE_2D_CDN_URL=https://t3rzo.github.io/CardGameAmici` in `.env.local`). Supports `--dry-run`, `--force`, and `--cdn <url>`.
 
 ---
 
@@ -113,8 +117,8 @@ vercel --prod
 ```
 
 During `vercel --prod`:
-- `.vercelignore` excludes `/public/battle-2d/**/*.wasm` and `/public/battle-2d/**/*.pck`.
-- `next.config.mjs` runs `checkWeb()` with `NEXT_PUBLIC_BATTLE_2D_CDN_URL`, automatically issuing `HEAD` requests to confirm every `.wasm` and `.pck` in `manifest.json` is already live on R2 with the exact byte length before the build succeeds.
+- `.vercelignore` excludes `/public/battle-2d/**/*.wasm`, `/public/battle-2d/**/*.pck`, `/public/sounds/*.mp3`, `/public/gif/*.mp4`, and `/public/images/hub/*-hover.mp4`.
+- `next.config.mjs` runs `checkWeb()` with `NEXT_PUBLIC_BATTLE_2D_CDN_URL`, automatically issuing `HEAD` requests to confirm `battle-2d/engine/<wasmSha16>/index.wasm` and every `.pck` in `manifest.json` are already live on the CDN with exact byte lengths before the build succeeds.
 
 ---
 
@@ -123,11 +127,13 @@ During `vercel --prod`:
 1. **Always create a dedicated `packs/<fighter>.pck` preset for every new fighter:**
    - Add a new `[preset.N]` in `godot/export_presets.cfg` exporting to `build/integrated/packs/<fighter>.pck`.
    - Exclude that fighter's asset folder and manifest from `[preset.1]` (`Integrated Web`) so `index.pck` stays small (~24 MB) and players only download the fighters in their current match.
-2. **Keep per-fighter `.pck` under ~20–30 MB:**
-   - At ~15–20 MB per fighter pack, Cloudflare R2's 10 GB free tier holds **~400+ fighters** while keeping **2 runtime hashes** for instant rollback.
-   - Because `packs/*.pck` are served with `Cache-Control: public, max-age=31536000, immutable`, players cache downloaded fighters locally and only fetch new/changed packs.
+2. **Keep per-fighter `.pck` within Sprint 2+ budgets (`docs/SPRITE-STANDARD.md`):**
+   - Lossy WebP (`compress/mode=1`, `quality=0.85`), max atlas `≤ 2048×2048`, `320×320` cells (`≤ 3.5 MB` solo / `≤ 6.5 MB` duo; `10 MB` hard warning in `npm run assets:check`).
+   - At ~1–6 MB per fighter pack, GitHub Pages (1 GB limit) holds the full 25-card + 8-enemy roster with `current + 1 prev` retention (~250–280 MB), while Cloudflare R2's 10 GB free tier holds **1,000+ fighters**.
+   - Because `battle-2d/engine/<wasmSha16>/index.wasm` is content-addressed and deduplicated, sprite releases never force clients to re-download the 37.7 MB WASM engine.
+   - Because `public/battle-2d/**/*.{wasm,pck}` are gitignored in `main`, committing new Godot builds adds **0 MB** of binary bloat to Git history (`npm run battle2d:pull` restores local binaries from CDN on fresh clones).
 3. **Keep non-Godot `public/` media lean (enforced by `npm run assets:check`):**
-   - Total Vercel `public/` payload budget: **≤ 60 MB** (currently ~37.5 MB).
+   - Total Vercel `public/` payload budget: **≤ 25 MB** (currently **~15.9 MB** after offloading `sounds/*.mp3`, `gif/*.mp4`, and `images/hub/*-hover.mp4` to CDN).
    - No single non-Godot file > **4 MB**.
    - Never commit raw animated `.gif` files — encode as muted looping H.264 `.mp4` (`-crf 25 -movflags +faststart`).
    - Resize card portraits to max **960px** and optimize PNG/WebP; encode card `.mp3` tracks at **96 kbps**.

@@ -6,9 +6,21 @@
 import { readdir, stat } from 'node:fs/promises';
 import { join, relative } from 'node:path';
 
-const VERCEL_PUBLIC_BUDGET_MB = 60;
+const VERCEL_PUBLIC_BUDGET_MB = 25;
 const SINGLE_MEDIA_WARN_MB = 4;
-const SINGLE_FIGHTER_PACK_WARN_MB = 30;
+const SINGLE_FIGHTER_PACK_WARN_MB = 10;
+
+function isOffloadedGodotBinary(rel) {
+  return rel.startsWith('battle-2d/') && (rel.endsWith('.wasm') || rel.endsWith('.pck'));
+}
+
+function isOffloadedMedia(rel) {
+  return (
+    /^sounds\/[^/]+\.mp3$/i.test(rel) ||
+    /^gif\/[^/]+\.mp4$/i.test(rel) ||
+    /^images\/hub\/[^/]+-hover\.mp4$/i.test(rel)
+  );
+}
 
 async function walk(dir, acc = []) {
   for (const entry of await readdir(dir, { withFileTypes: true })) {
@@ -24,19 +36,26 @@ async function main() {
   const files = await walk(pubDir);
 
   let vercelBytes = 0;
-  let cdnBytes = 0;
+  let cdnGodotBytes = 0;
+  let cdnMediaBytes = 0;
   const byFolder = new Map();
   const oversizedMedia = [];
+  const fighterPacks = [];
   const oversizedPacks = [];
 
   for (const file of files) {
     const rel = relative(pubDir, file.path).replace(/\\/g, '/');
-    const isOffloaded = rel.startsWith('battle-2d/') && (rel.endsWith('.wasm') || rel.endsWith('.pck'));
-    if (isOffloaded) {
-      cdnBytes += file.size;
-      if (rel.includes('/packs/') && file.size > SINGLE_FIGHTER_PACK_WARN_MB * 1024 * 1024) {
-        oversizedPacks.push({ rel, mb: file.size / 1024 / 1024 });
+    if (isOffloadedGodotBinary(rel)) {
+      cdnGodotBytes += file.size;
+      if (rel.includes('/packs/') && rel.endsWith('.pck')) {
+        const mb = file.size / 1024 / 1024;
+        fighterPacks.push({ rel, mb });
+        if (mb > SINGLE_FIGHTER_PACK_WARN_MB) {
+          oversizedPacks.push({ rel, mb });
+        }
       }
+    } else if (isOffloadedMedia(rel)) {
+      cdnMediaBytes += file.size;
     } else {
       vercelBytes += file.size;
       const top = rel.includes('/') ? rel.split('/')[0] : '(root)';
@@ -48,7 +67,9 @@ async function main() {
   }
 
   const vercelMb = vercelBytes / 1024 / 1024;
-  const cdnMb = cdnBytes / 1024 / 1024;
+  const cdnGodotMb = cdnGodotBytes / 1024 / 1024;
+  const cdnMediaMb = cdnMediaBytes / 1024 / 1024;
+  const totalCdnMb = cdnGodotMb + cdnMediaMb;
 
   console.log('=== Public Asset Budget ===');
   for (const [folder, bytes] of [...byFolder.entries()].sort((a, b) => b[1] - a[1])) {
@@ -56,7 +77,17 @@ async function main() {
   }
   console.log(`  ------------------------------------`);
   console.log(`  ${vercelMb.toFixed(2).padStart(6)} MB  Vercel deployment payload (budget: ${VERCEL_PUBLIC_BUDGET_MB} MB)`);
-  console.log(`  ${cdnMb.toFixed(2).padStart(6)} MB  R2 CDN offloaded binaries (battle-2d/*.wasm, *.pck)`);
+  console.log(`  ${cdnGodotMb.toFixed(2).padStart(6)} MB  CDN Godot binaries (battle-2d/*.wasm, *.pck)`);
+  console.log(`  ${cdnMediaMb.toFixed(2).padStart(6)} MB  CDN offloaded media (sounds/*.mp3, gif/*.mp4, hub/*-hover.mp4)`);
+  console.log(`  ${totalCdnMb.toFixed(2).padStart(6)} MB  Total CDN offloaded payload`);
+
+  if (fighterPacks.length) {
+    console.log(`\n=== Fighter Packs (target <= ${SINGLE_FIGHTER_PACK_WARN_MB} MB/pack) ===`);
+    for (const pack of fighterPacks.sort((a, b) => b.mb - a.mb)) {
+      const flag = pack.mb > SINGLE_FIGHTER_PACK_WARN_MB ? '  [WARN]' : '';
+      console.log(`  ${pack.mb.toFixed(2).padStart(6)} MB  public/${pack.rel}${flag}`);
+    }
+  }
 
   let failed = false;
   if (vercelMb > VERCEL_PUBLIC_BUDGET_MB) {

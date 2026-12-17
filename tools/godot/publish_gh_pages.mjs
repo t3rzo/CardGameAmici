@@ -1,6 +1,10 @@
 #!/usr/bin/env node
 /**
- * Zero-cost, zero-payment-method CDN publisher for public/battle-2d binaries (.wasm, .pck).
+ * Zero-cost, zero-payment-method CDN publisher for:
+ *   - Godot battle-2d runtime packs (`battle-2d/<id>/*.pck`)
+ *   - Content-addressed Godot engine WASM (`battle-2d/engine/<wasmSha16>/index.wasm`, deduplicated across releases)
+ *   - Heavy non-Godot media (`sounds/*.mp3`, `gif/*.mp4`, `images/hub/*-hover.mp4`)
+ *
  * Publishes an orphan single-commit `gh-pages` branch to the repository's GitHub origin
  * (never touching your local working tree or main branch, and keeping git history flat).
  *
@@ -48,27 +52,58 @@ async function dirBytes(dir) {
   return total;
 }
 
+async function collectOffloadedMedia(pubDir) {
+  const specs = [
+    { dir: 'sounds', match: (name) => name.toLowerCase().endsWith('.mp3') },
+    { dir: 'gif', match: (name) => name.toLowerCase().endsWith('.mp4') },
+    { dir: 'images/hub', match: (name) => name.toLowerCase().endsWith('-hover.mp4') },
+  ];
+  const files = [];
+  for (const spec of specs) {
+    const absDir = join(pubDir, ...spec.dir.split('/'));
+    const entries = await readdir(absDir, { withFileTypes: true }).catch(() => []);
+    for (const entry of entries) {
+      if (!entry.isFile() || !spec.match(entry.name)) continue;
+      const abs = join(absDir, entry.name);
+      const rel = `${spec.dir}/${entry.name}`;
+      files.push({ rel, abs, bytes: (await stat(abs)).size });
+    }
+  }
+  return files.sort((a, b) => a.rel.localeCompare(b.rel));
+}
+
 async function main() {
   const rootDir = process.cwd();
   const { dryRun, keepPrev, remote, branch } = parseArgs(process.argv.slice(2));
-  const battleDir = join(rootDir, 'public', 'battle-2d');
+  const pubDir = join(rootDir, 'public');
+  const battleDir = join(pubDir, 'battle-2d');
   const manifest = await checkWeb(battleDir);
 
   const remoteUrl = runGit(rootDir, ['remote', 'get-url', remote]).trim();
   const pagesUrl = derivePagesUrl(remoteUrl);
-  const binaries = Object.entries(manifest.files)
-    .filter(([name]) => name.endsWith('.wasm') || name.endsWith('.pck'))
+  const wasmId = manifest.files['index.wasm'].sha256.slice(0, 16);
+  const wasmRel = (manifest.wasmPath || `/battle-2d/engine/${wasmId}/index.wasm`).replace(/^\/+/, '');
+  const pckBinaries = Object.entries(manifest.files)
+    .filter(([name]) => name.endsWith('.pck'))
     .sort(([a], [b]) => a.localeCompare(b));
+  const mediaFiles = await collectOffloadedMedia(pubDir);
 
-  const currentMb = binaries.reduce((acc, [, info]) => acc + info.bytes, 0) / (1024 * 1024);
-  console.log(`Runtime ${manifest.id}: ${binaries.length} binaries (${currentMb.toFixed(2)} MB)`);
+  const wasmMb = manifest.files['index.wasm'].bytes / (1024 * 1024);
+  const pckMb = pckBinaries.reduce((acc, [, info]) => acc + info.bytes, 0) / (1024 * 1024);
+  const mediaMb = mediaFiles.reduce((acc, f) => acc + f.bytes, 0) / (1024 * 1024);
+  console.log(`Runtime ${manifest.id}: ${pckBinaries.length} .pck (${pckMb.toFixed(2)} MB) + engine ${wasmId} (${wasmMb.toFixed(2)} MB)`);
+  console.log(`Offloaded media: ${mediaFiles.length} files (${mediaMb.toFixed(2)} MB)`);
   console.log(`Target: ${remoteUrl} (branch: ${branch})`);
   if (pagesUrl) console.log(`GitHub Pages URL: ${pagesUrl}`);
 
   if (dryRun) {
     console.log('[dry-run] Files that would be published:');
-    for (const [name, info] of binaries) {
+    console.log(`  ${wasmRel} (${wasmMb.toFixed(2)} MB)`);
+    for (const [name, info] of pckBinaries) {
       console.log(`  battle-2d/${manifest.id}/${name} (${(info.bytes / 1024 / 1024).toFixed(2)} MB)`);
+    }
+    for (const file of mediaFiles) {
+      console.log(`  ${file.rel} (${(file.bytes / 1024 / 1024).toFixed(2)} MB)`);
     }
     return;
   }
@@ -78,9 +113,10 @@ async function main() {
     const stageDir = join(workDir, 'stage');
     await mkdir(stageDir, { recursive: true });
 
-    // Optionally preserve the 1 immediately previous runtime hash from remote gh-pages
-    // so active players don't hit 404s during a Vercel rollout.
+    // Optionally preserve the 1 immediately previous runtime hash (and previous engine hash if different)
+    // from remote gh-pages so active players don't hit 404s during a Vercel rollout.
     let preservedPrevId = null;
+    let preservedPrevEngine = null;
     if (keepPrev) {
       const prevDir = join(workDir, 'prev');
       try {
@@ -89,33 +125,53 @@ async function main() {
         const entries = (await readdir(prevBattle, { withFileTypes: true }).catch(() => []))
           .filter((e) => e.isDirectory() && /^[a-f0-9]{16}$/.test(e.name) && e.name !== manifest.id);
         if (entries.length) {
-          // Keep only the single newest previous runtime so total size stays well under 1 GB.
           const chosen = entries[0].name;
           await cp(join(prevBattle, chosen), join(stageDir, 'battle-2d', chosen), { recursive: true });
           preservedPrevId = chosen;
           console.log(`Preserved previous runtime for zero-downtime rollout: ${chosen}`);
+        }
+        const prevEngineDir = join(prevBattle, 'engine');
+        const engineEntries = (await readdir(prevEngineDir, { withFileTypes: true }).catch(() => []))
+          .filter((e) => e.isDirectory() && /^[a-f0-9]{16}$/.test(e.name) && e.name !== wasmId);
+        if (engineEntries.length) {
+          const chosenEngine = engineEntries[0].name;
+          await cp(join(prevEngineDir, chosenEngine), join(stageDir, 'battle-2d', 'engine', chosenEngine), { recursive: true });
+          preservedPrevEngine = chosenEngine;
+          console.log(`Preserved previous engine WASM for rollout safety: ${chosenEngine}`);
         }
       } catch {
         // First publish (branch does not exist yet) — nothing to preserve.
       }
     }
 
-    // Copy current verified binaries
-    for (const [name] of binaries) {
+    // Copy deduplicated content-addressed index.wasm once
+    const wasmDst = join(stageDir, ...wasmRel.split('/'));
+    await mkdir(dirname(wasmDst), { recursive: true });
+    await copyFile(join(battleDir, manifest.id, 'index.wasm'), wasmDst);
+
+    // Copy current verified .pck binaries
+    for (const [name] of pckBinaries) {
       const src = join(battleDir, manifest.id, ...name.split('/'));
       const dst = join(stageDir, 'battle-2d', manifest.id, ...name.split('/'));
       await mkdir(dirname(dst), { recursive: true });
       await copyFile(src, dst);
     }
 
+    // Copy offloaded non-Godot media (sounds/*.mp3, gif/*.mp4, images/hub/*-hover.mp4)
+    for (const file of mediaFiles) {
+      const dst = join(stageDir, ...file.rel.split('/'));
+      await mkdir(dirname(dst), { recursive: true });
+      await copyFile(file.abs, dst);
+    }
+
     await writeFile(join(stageDir, '.nojekyll'), '');
     await writeFile(
       join(stageDir, 'index.html'),
-      `<!doctype html><meta charset="utf-8"><title>CardGameAmici Assets</title><p>Active battle-2d runtime: <code>${manifest.id}</code></p>\n`,
+      `<!doctype html><meta charset="utf-8"><title>CardGameAmici Assets</title><p>Active battle-2d runtime: <code>${manifest.id}</code> (engine <code>${wasmId}</code>)</p>\n`,
     );
 
     const totalMb = (await dirBytes(stageDir)) / (1024 * 1024);
-    console.log(`Staged ${branch} payload: ${totalMb.toFixed(2)} MB (current: ${manifest.id}${preservedPrevId ? `, prev: ${preservedPrevId}` : ''})`);
+    console.log(`Staged ${branch} payload: ${totalMb.toFixed(2)} MB (current: ${manifest.id}${preservedPrevId ? `, prev: ${preservedPrevId}` : ''}${preservedPrevEngine ? `, prevEngine: ${preservedPrevEngine}` : ''})`);
 
     // Commit as a single orphan commit so gh-pages history never grows.
     runGit(stageDir, ['init', '-b', branch]);
@@ -127,7 +183,7 @@ async function main() {
     console.log(`Pushing orphan ${branch} branch to GitHub...`);
     runGit(stageDir, ['push', '--force', 'origin', `HEAD:refs/heads/${branch}`], { stdio: 'inherit' });
 
-    console.log(`\nPublished battle-2d/${manifest.id} to ${branch}.`);
+    console.log(`\nPublished battle-2d/${manifest.id} (+ engine/${wasmId} + media) to ${branch}.`);
     if (pagesUrl) {
       console.log(`Set NEXT_PUBLIC_BATTLE_2D_CDN_URL=${pagesUrl} in Vercel Environment Variables.`);
     }

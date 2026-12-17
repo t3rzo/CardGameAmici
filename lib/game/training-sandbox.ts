@@ -16,12 +16,14 @@ export interface TrainingSandboxConfig {
   dummyMode: TrainingDummyMode;
   damagePreset: TrainingDamagePreset;
   surviveAtOneHp: boolean;
+  dummyTelegraph?: boolean;
 }
 
 export const DEFAULT_TRAINING_SANDBOX_CONFIG: TrainingSandboxConfig = {
   dummyMode: 'attack',
   damagePreset: 'normal',
   surviveAtOneHp: false,
+  dummyTelegraph: false,
 };
 
 export interface TrainingDamageOption {

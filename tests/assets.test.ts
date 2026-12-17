@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { existsSync, readdirSync } from 'node:fs';
 import { test } from 'node:test';
 import { CARD_AUDIO_AVAILABLE, hasCardSound, soundUrl } from '../lib/assets';
+import { publicMediaUrl } from '../lib/battle2d-cdn';
 import { CARDS, findCard } from '../lib/data/cards';
 
 test('A1: Il Trio Tarallo ha un file audio con nome esattamente uguale alla URL, incluse le maiuscole', () => {
@@ -33,4 +34,18 @@ test('Le 4 illustrazioni della Homepage /hub esistono in public/images/hub/', ()
     const url = new URL(`../public/images/hub/${id}.webp`, import.meta.url);
     assert.ok(existsSync(url), `Manca public/images/hub/${id}.webp`);
   }
+});
+
+test('publicMediaUrl mantiene percorsi locali senza CDN e prepone origin HTTPS valido quando configurato', () => {
+  assert.equal(publicMediaUrl('/sounds/Ugo%20e%20Cesarini.mp3', ''), '/sounds/Ugo%20e%20Cesarini.mp3');
+  assert.equal(publicMediaUrl('/gif/bruno.mp4', undefined), '/gif/bruno.mp4');
+  assert.equal(
+    publicMediaUrl('/images/hub/battle-hover.mp4', 'https://t3rzo.github.io/CardGameAmici/'),
+    'https://t3rzo.github.io/CardGameAmici/images/hub/battle-hover.mp4',
+  );
+  assert.equal(
+    publicMediaUrl('sounds/Ugo%20e%20Cesarini.mp3', 'https://pub-123.r2.dev'),
+    'https://pub-123.r2.dev/sounds/Ugo%20e%20Cesarini.mp3',
+  );
+  assert.equal(publicMediaUrl('/gif/matteo.mp4', 'http://evil.example.com'), '/gif/matteo.mp4');
 });

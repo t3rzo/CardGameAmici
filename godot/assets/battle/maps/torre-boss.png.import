@@ -15,9 +15,9 @@ dest_files=["res://.godot/imported/torre-boss.png-7e0af3d24253b03a4e442f7304dd5f
 
 [params]
 
-compress/mode=0
+compress/mode=1
 compress/high_quality=false
-compress/lossy_quality=0.7
+compress/lossy_quality=0.88
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

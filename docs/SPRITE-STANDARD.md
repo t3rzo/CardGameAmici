@@ -1,13 +1,27 @@
 # Standard sprite del combattimento
 
-## Standard Pipeline Personaggi Google Flow / Web + Mobile (2026-12-15)
+## Standard Pipeline Personaggi Sprint 2+ — Web + Mobile Lossy WebP & VRAM Budget (2026-12-17)
 
-Standard definitivo confermato dall'utente per Marco Manna e **tutti i futuri personaggi** da aggiungere e deployare in produzione:
+Standard definitivo confermato per **tutti i nuovi personaggi e boss da Sprint 2 in poi** (Stepan, boss Zone 2–5, duo bespoke Epico/Leggendario/Mitico/Segreto):
 
-- **Import Godot Web + Mobile (obbligatorio su tutti gli sprite sheet e proiettili):** `compress/mode=0` (Lossless), `metadata={"vram_texture": false}`, `mipmaps/generate=false`, `process/fix_alpha_border=true`. Allineato a tutti gli altri 121 asset del cast: riduce il peso dei `.pck` on-demand di ~5× rispetto a VRAM S3TC (`compress/mode=2`) e garantisce compatibilità WebGL 100% su desktop e smartphone senza dipendere da estensioni S3TC.
-- **Pack on-demand:** ogni nuovo personaggio vive in `godot/assets/illustrated-cast/<id>/` + `<id>.json`, escluso dal preset `Integrated Web` (`index.pck`) e caricato solo quando entra in campo tramite il proprio preset `Pack <Nome>` → `build/integrated/packs/<id>.pck` in `godot/export_presets.cfg`.
-- **Esportazione & Despill:** griglia `6×4` (24 frame pieni, zero pad neri), taglio mirato di pause/hold morti, `colorkey=0xFF00FF:0.18:0.06` seguito da despill dei bordi magenta (`0` pixel magenta residui). Celle standard `384×384` (`2304×1536`) oppure celle larghe a rapporto esatto (`crop_w = 15×k` → `scale_w = 8×k, scale_h = 384`) per attacchi/avanzate ampie senza clipping, mantenendo identica scala del corpo e allineamento sub-pixel dell'`offset` con `idle` frame 0.
-- **Locomozione & Confini:** con sheet `*-advance.png`, usare `locomotion: { "mode": "burst" }` + `advance` (24 frame, `loop: false`, stesso glide con scia di Mario Postongino / Antonio / Marco Manna). Il renderer (`godot/live/main.gd`) mantiene guardia `idle` fuori dalla finestra `[0.40, 0.70)` e rientro `advance`/`retreat` fino a `t < 1.0`, prevenendo qualsiasi flash di frame `attack` al rientro. Senza `advance`, subentra automaticamente il dash-glide riutilizzabile.
+- **Dimensioni massime atlante & cella standard:**
+  - Atlante singolo massimo: **`≤ 2048×2048`** (compatibilità WebGL2 100% su iOS Safari e Android, tetto VRAM ≤ 16 MB RGBA8 per foglio).
+  - Cella standard: **`320×320`** in griglia **`6×4`** (24 frame pieni, zero pad neri → foglio **`1920×1280`** = 9,375 MB RGBA8 in VRAM, ~0,25–0,30 MB WebP su disco; `main.gd` fissa comunque l'altezza di display a ≤ `230px`, quindi celle `512×512` sprecano 2,56× VRAM senza guadagno visivo).
+- **Tetti per pack & VRAM (verificati da `npm run assets:check`):**
+  - **Solo body (`packs/<id>.pck`)**: massimo **`≤ 7` fogli attivi** (`≤ 3,5 MB` `.pck`, ≤ 65 MB VRAM totale, ≤ 20 MB VRAM live grazie alla cache LRU a 3 slot di `fighter.gd`).
+  - **Duo bespoke (`packs/<duo>.pck`)**: massimo **`≤ 12` fogli attivi** (`≤ 6,5 MB` `.pck`, ≤ 40 MB VRAM live con caricamento lazy per azione).
+  - **Soglia warning hard in `npm run assets:check`**: **`10 MB`** per singolo pack (`SINGLE_FIGHTER_PACK_WARN_MB = 10`).
+- **Import Godot Web + Mobile (obbligatorio su tutti gli sprite sheet e proiettili illustrati):**
+  - **`compress/mode=1`** (Lossy WebP), **`compress/lossy_quality=0.85`**, `metadata={"vram_texture": false}`, `mipmaps/generate=false`, `process/fix_alpha_border=true`.
+  - Garantisce compatibilità WebGL2 100% su desktop e smartphone senza dipendere da estensioni S3TC, riducendo i `.pck` di ~65–85% rispetto a Lossless (`mode=0`).
+  - Le mappe arena (`godot/assets/battle/maps/*.png.import` + `arena-atlas.png.import`) usano `compress/mode=1`, `compress/lossy_quality=0.88` lasciando intatti i `.png` sorgenti (bloccati via SHA-256 da `tests/battle-maps.test.ts`).
+- **Eccezioni legacy mantenute intatte:**
+  - `michele-original` (`3072×2048`, celle `512×512`) e `antonio-idle.png` (`1920×3840`) restano invariati per preservare la qualità/allineamento esistenti e sono protetti su mobile dalla cache LRU a 3 slot (`idle` + 2 azioni recenti in `godot/battle/fighter.gd`) e dallo svuotamento di `_effect_textures`/`_canine` al cambio combattente in `godot/live/main.gd`.
+- **Pack on-demand:** ogni nuovo personaggio vive in `godot/assets/illustrated-cast/<id>/` + `<id>.json`, escluso dal preset `Integrated Web` (`index.pck`) e caricato on-demand tramite il proprio preset `Pack <Nome>` → `build/integrated/packs/<id>.pck` in `godot/export_presets.cfg`.
+- **Esportazione & Despill:** griglia `6×4` (24 frame pieni, zero pad neri), taglio mirato di pause/hold morti, `colorkey=0xFF00FF:0.18:0.06` seguito da despill dei bordi magenta (`0` pixel magenta residui), mantenendo identica scala del corpo e allineamento sub-pixel dell'`offset` con `idle` frame 0.
+- **Locomozione & Confini:** con sheet `*-advance.png`, usare `locomotion: { "mode": "burst" }` + `advance` (24 frame, `loop: false`, stesso glide con scia di Mario Postongino / Antonio / Marco Manna). Il renderer (`godot/live/main.gd`) mantiene guardia `idle` fuori dalla finestra `[0.40, 0.70)` e rientro `advance`/`retreat` fino a `t < 1.0`, prevenendo qualsiasi flash di frame `attack` al rientro. Senza `advance`, subentra automaticamente il dash-glide riutilizzabile. Non includere fogli `run`/`walk` inutilizzati in modalità `burst`.
+
+*(Nota storica 2026-12-15: la pipeline Marco Manna utilizzava inizialmente `compress/mode=0` lossless e celle `384×384`, ora aggiornata a Lossy WebP `mode=1`/`0.85` e tetto `≤ 2048×2048` / `320×320` qui sopra.)*
 
 ## Direzione vigente 2026-11-16
 

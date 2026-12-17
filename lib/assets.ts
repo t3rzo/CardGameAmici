@@ -1,3 +1,5 @@
+import { publicMediaUrl } from './battle2d-cdn';
+
 export const FALLBACK_IMAGE = '/placeholder.svg';
 
 /** Carte con file audio reale presente in public/sounds/<Nome>.mp3. */
@@ -30,5 +32,5 @@ export function hasCardSound(cardName: string): boolean {
 }
 
 export function soundUrl(cardName: string): string {
-  return `/sounds/${encodeURIComponent(cardName)}.mp3`;
+  return publicMediaUrl(`/sounds/${encodeURIComponent(cardName)}.mp3`);
 }

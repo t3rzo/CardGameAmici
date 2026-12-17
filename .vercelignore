@@ -9,7 +9,11 @@
 /.agents/
 /.codex/
 
-# Heavy Godot runtime binaries are served from external object storage (Cloudflare R2)
-# via NEXT_PUBLIC_BATTLE_2D_CDN_URL. Run `npm run battle2d:upload` before deploying.
+# Heavy Godot runtime binaries and non-critical media are served from external static CDN
+# (GitHub Pages / Cloudflare R2) via NEXT_PUBLIC_BATTLE_2D_CDN_URL.
+# Run `npm run battle2d:publish` (or `npm run battle2d:upload`) before deploying.
 /public/battle-2d/**/*.wasm
 /public/battle-2d/**/*.pck
+/public/sounds/*.mp3
+/public/gif/*.mp4
+/public/images/hub/*-hover.mp4

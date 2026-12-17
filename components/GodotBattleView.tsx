@@ -14,7 +14,7 @@ interface Props {
 }
 function snapshotSignature(s:LiveBattleSnapshot):string{
   const lastCue=s.cues[s.cues.length-1];
-  return `${s.player.name}|${s.player.hp}|${s.player.attack}|${s.player.defense}|${s.enemy.name}|${s.enemy.hp}|${s.phase}|${s.turn}|${s.luck}|${s.paused}|${s.outcome}|${s.playerForm??'base'}|${s.enemyForm??'base'}|${s.cues.length}|${lastCue?.id??0}`;
+  return `${s.player.name}|${s.player.hp}|${s.player.attack}|${s.player.defense}|${s.enemy.name}|${s.enemy.hp}|${s.phase}|${s.turn}|${s.luck}|${s.paused}|${s.outcome}|${s.playerForm??'base'}|${s.enemyForm??'base'}|${s.playerGuarding?1:0}|${s.enemyGuarding?1:0}|${s.enemyTelegraph?1:0}|${s.cues.length}|${lastCue?.id??0}`;
 }
 export default function GodotBattleView(props:Props){
   const latest=useRef(props);latest.current=props;

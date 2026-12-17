@@ -3,6 +3,8 @@ import type { UgoVisualEvent } from './ugo-fx';
 export type LiveAttackPassive = 'michele-il-terzo'|'rinforzi-canini';
 export type LiveCue = UgoVisualEvent & { side?: 'player'|'enemy' } | {
   id:number; kind:'attack'|'skill'|'impact'|'transformation'|'founder'|'canine-entry'|'marco-ira'; at:number; duration:number; side:'player'|'enemy'; passive?:LiveAttackPassive;
+} | {
+  id:number; kind:'guard'|'counter'|'telegraph'; at:number; duration:number; side:'player'|'enemy';
 };
 export interface LiveFighter { name:string; hp:number; maxHp:number; attack:number; defense:number; speed:number }
 export interface LiveBattleScene { zoneId:string; isBoss:boolean }
@@ -10,6 +12,9 @@ export interface LiveBattleInput {
   playerForm?:'base'|'charging'|'ssj3'|'rage';
   enemyForm?:'base'|'charging'|'ssj3'|'rage';
   canineActive?:boolean;
+  playerGuarding?:boolean;
+  enemyGuarding?:boolean;
+  enemyTelegraph?:boolean;
   scene?:LiveBattleScene;
   player:LiveFighter; enemy:LiveFighter; phase:'normal'|'domain'|'jackpot'|'rest';
   turn:number; luck:number; skill:{name:string;cooldown:number}; paused:boolean;
@@ -29,9 +34,42 @@ export function recordGodotOutcome(current:LiveBattleInput['outcome'],settled:bo
   return current||(settled==='fled'?'fled':settled?'victory':'defeat');
 }
 
-export const GODOT_CHARACTER_FIGHTERS = ['Ugo e Cesarini', 'Michele Castaldo', 'Antonio Marino', 'Michele e Bruno', 'Marco Manna'] as const;
+export const GODOT_CHARACTER_FIGHTERS = [
+  'Ugo e Cesarini',
+  'Michele Castaldo',
+  'Antonio Marino',
+  'Michele e Bruno',
+  'Marco Manna',
+  'Bruno Silvati',
+  'Ugo Verola',
+  'Umberto Cesarini',
+  'Marco e Bruno',
+  'Michele e Antonio',
+  'Antonio e Bruno',
+  'Michele e Ugo',
+] as const;
 export const GODOT_ENEMY_FIGHTERS = ['Matteo Iazzetta', 'Mario Postongino'] as const;
 export const GODOT_TRAINING_DUMMY = 'Avversario di prova';
+export const GODOT_FIGHTER_PACKS: Readonly<Record<string, readonly string[]>> = {
+  'Ugo e Cesarini': ['ugo'],
+  'Michele Castaldo': ['michele'],
+  'Antonio Marino': ['antonio'],
+  'Michele e Bruno': ['michele_bruno'],
+  'Marco Manna': ['marco'],
+  'Bruno Silvati': ['bruno_solo'],
+  'Ugo Verola': ['ugo_solo'],
+  'Umberto Cesarini': ['cesarini_solo'],
+  'Marco e Bruno': ['marco', 'bruno_solo'],
+  'Michele e Antonio': ['michele', 'antonio'],
+  'Antonio e Bruno': ['antonio', 'bruno_solo'],
+  'Michele e Ugo': ['michele', 'ugo_solo'],
+  'Mario Postongino': ['mario'],
+  'Matteo Iazzetta': ['matteo'],
+  'Avversario di prova': ['dummy'],
+};
+export function godotPacksForFighter(name: string): readonly string[] {
+  return Object.hasOwn(GODOT_FIGHTER_PACKS, name) ? GODOT_FIGHTER_PACKS[name] : [];
+}
 export const GODOT_PVE_ZONES = ['foresta', 'città'] as const;
 export const GODOT_ARENA_ZONES = ['foresta', 'città', 'torre', 'lungomare', 'trono', 'prova'] as const;
 
@@ -84,7 +122,7 @@ export function selectGodotSnapshot(input:LiveBattleInput,nowMs:number):LiveBatt
   };
   const enemyHasForm=input.enemy.name==='Michele Castaldo'||marcoEnemy;
   const settleAt=Math.max(0,...cues.filter(c=>c.kind==='impact').map(c=>contactAt(c)+120));
-  return {playerForm:input.playerForm??'base',...(enemyHasForm&&input.enemyForm&&input.enemyForm!=='base'?{enemyForm:input.enemyForm}:{}),...(antonio?{canineActive:input.canineActive===true}:{}),scene:input.scene?{...input.scene}:{zoneId:'foresta',isBoss:false},player:fighter(input.player),enemy:fighter(input.enemy),phase:input.phase,turn:input.turn,luck:input.luck,
+  return {playerForm:input.playerForm??'base',...(enemyHasForm&&input.enemyForm&&input.enemyForm!=='base'?{enemyForm:input.enemyForm}:{}),...(antonio?{canineActive:input.canineActive===true}:{}),...(typeof input.playerGuarding==='boolean'?{playerGuarding:input.playerGuarding}:{}),...(typeof input.enemyGuarding==='boolean'?{enemyGuarding:input.enemyGuarding}:{}),...(typeof input.enemyTelegraph==='boolean'?{enemyTelegraph:input.enemyTelegraph}:{}),scene:input.scene?{...input.scene}:{zoneId:'foresta',isBoss:false},player:fighter(input.player),enemy:fighter(input.enemy),phase:input.phase,turn:input.turn,luck:input.luck,
     skill:{name:input.skill.name,cooldown:input.skill.cooldown},paused:input.paused,outcome:input.outcome==='fled'||nowMs>=settleAt?input.outcome:'',nowMs,
     cues:cues.filter(c=>nowMs>=c.at&&nowMs-(c.kind==='death'?Math.max(c.at,settleAt):contactAt(c))<=Math.max(displayDuration(c),600)).map(c=>{
       const shown:DisplayCue={id:c.id,kind:c.kind,at:c.kind==='death'?Math.max(c.at,settleAt):contactAt(c),duration:displayDuration(c)};

@@ -5,6 +5,7 @@ import {CARDS} from '../lib/data/cards';
 import {ENEMIES} from '../lib/data/enemies';
 import {characterPassives} from '../lib/data/passives';
 import {GODOT_CAST,GODOT_ENEMIES,FIGHTER_BODIES,castCoverage,readyCastBodies} from '../lib/godot-cast';
+import {GODOT_CHARACTER_FIGHTERS,godotPacksForFighter} from '../lib/godot-battle';
 
 test('all25 cards have explicit separate bodies and every passive is inventoried',()=>{
  assert.equal(Object.keys(GODOT_CAST).length,25);
@@ -27,4 +28,17 @@ test('Ugo readiness separates stat values and text cues from authored passive bo
  assert.equal(passives.find(p=>p.id==='fortuna')!.bodyMotion,'not-required-stat-only');
  assert.notEqual(passives.find(p=>p.id==='volonta-ludopatica')!.bodyMotion,'existing');
  assert.equal(passives.find(p=>p.id==='ultima-puntata')!.godotPresentation,'coin-label-only');
+});
+test('Sprint 1 Godot roster aligns with GODOT_CAST bodies and modular pack recipes',()=>{
+ const bespokeDuos = new Set(['Ugo e Cesarini', 'Michele e Bruno']);
+ for (const name of GODOT_CHARACTER_FIGHTERS) {
+  const bodies = GODOT_CAST[name];
+  assert.ok(bodies, `${name} must exist in GODOT_CAST`);
+  assert.equal(bodies.includes('stepan'), false, `${name} must not require unready stepan body in Sprint 1`);
+  const packs = godotPacksForFighter(name);
+  assert.ok(packs.length >= 1, `${name} must declare at least one pack`);
+  if (!bespokeDuos.has(name)) {
+   assert.equal(packs.length, bodies.length, `${name} modular composition packs must match body count`);
+  }
+ }
 });

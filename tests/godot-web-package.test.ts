@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { packageWeb,checkWeb } from '../tools/godot/package_web.mjs';
+import { pullWebBinaries } from '../tools/godot/pull_cdn.mjs';
 
 test('Windows and Linux exports produce identical signed text bytes without changing binary data',async()=>{
   const root=await mkdtemp(join(tmpdir(),'godot-eol-'));
@@ -84,7 +85,34 @@ test('Next production phase itself rejects missing PCK even when npm lifecycle i
   }finally{await rm(root,{recursive:true,force:true});}
 });
 
-test('checkWeb verifies offloaded .wasm and .pck files on CDN via HEAD when excluded locally',async()=>{
+test('packageWeb injects content-addressed battle2d-wasm meta idempotently and records wasmPath',async()=>{
+  const root=await mkdtemp(join(tmpdir(),'godot-wasm-meta-'));
+  try{
+    const {mkdir}=await import('node:fs/promises');
+    const source=join(root,'source'),destination=join(root,'public');
+    await mkdir(source);
+    await writeFile(
+      join(source,'index.html'),
+      '<!doctype html><html><head><title>Battle</title><meta name="battle2d-wasm" content="/battle-2d/engine/0000000000000000/index.wasm"></head><body></body></html>\n',
+    );
+    for(const file of ['index.js','index.wasm','index.pck'])await writeFile(join(source,file),file+'-bytes');
+    const manifest=await packageWeb(source,destination);
+    const expectedWasmId=manifest.files['index.wasm'].sha256.slice(0,16);
+    const expectedWasmPath=`/battle-2d/engine/${expectedWasmId}/index.wasm`;
+    assert.equal(manifest.wasmPath,expectedWasmPath);
+    const html=await readFile(join(destination,manifest.id,'index.html'),'utf8');
+    const metaMatches=html.match(/<meta name="battle2d-wasm" content="([^"]+)">/g)??[];
+    assert.equal(metaMatches.length,1);
+    assert.ok(html.includes(`<meta name="battle2d-wasm" content="${expectedWasmPath}">\n</head>`));
+    assert.deepEqual(await checkWeb(destination),manifest);
+    // Tampering with wasmPath in manifest.json must be rejected.
+    const badManifest={...manifest,wasmPath:'/battle-2d/engine/ffffffffffffffff/index.wasm'};
+    await writeFile(join(destination,'manifest.json'),JSON.stringify(badManifest,null,2)+'\n');
+    await assert.rejects(()=>checkWeb(destination),/wasmPath/i);
+  }finally{await rm(root,{recursive:true,force:true});}
+});
+
+test('checkWeb verifies offloaded .wasm (engine path) and .pck files on CDN via HEAD when excluded locally',async()=>{
   const root=await mkdtemp(join(tmpdir(),'godot-cdn-'));
   try{
     const {mkdir}=await import('node:fs/promises');
@@ -93,6 +121,7 @@ test('checkWeb verifies offloaded .wasm and .pck files on CDN via HEAD when excl
     for(const file of ['index.html','index.js','index.wasm','index.pck'])await writeFile(join(source,file),file);
     await writeFile(join(source,'packs','marco.pck'),'marco-pack-bytes');
     const manifest=await packageWeb(source,destination);
+    assert.ok(manifest.wasmPath);
     // Simulate .vercelignore removing heavy binaries before Vercel build.
     await rm(join(destination,manifest.id,'index.wasm'));
     await rm(join(destination,manifest.id,'index.pck'));
@@ -101,15 +130,72 @@ test('checkWeb verifies offloaded .wasm and .pck files on CDN via HEAD when excl
     const checked:string[]=[];
     const okFetch=(async(url:string)=>{
       checked.push(url);
-      const rel=url.split(`/battle-2d/${manifest.id}/`)[1];
+      const rel=url===`https://pub-123.r2.dev${manifest.wasmPath}`?'index.wasm':url.split(`/battle-2d/${manifest.id}/`)[1];
       const info=manifest.files[rel];
+      assert.ok(info,`unexpected CDN URL: ${url}`);
       return new Response(null,{status:200,headers:{'content-length':String(info.bytes)}});
     }) as typeof fetch;
     await checkWeb(destination,{cdnUrl:'https://pub-123.r2.dev/',fetchImpl:okFetch});
     assert.equal(checked.length,3);
+    assert.ok(checked.includes(`https://pub-123.r2.dev${manifest.wasmPath}`));
+    assert.ok(checked.includes(`https://pub-123.r2.dev/battle-2d/${manifest.id}/index.pck`));
+    assert.ok(checked.includes(`https://pub-123.r2.dev/battle-2d/${manifest.id}/packs/marco.pck`));
     const badSizeFetch=(async()=>new Response(null,{status:200,headers:{'content-length':'999999'}})) as typeof fetch;
     await assert.rejects(()=>checkWeb(destination,{cdnUrl:'https://pub-123.r2.dev',fetchImpl:badSizeFetch}),/size mismatch/i);
     const missingFetch=(async()=>new Response(null,{status:404})) as typeof fetch;
     await assert.rejects(()=>checkWeb(destination,{cdnUrl:'https://pub-123.r2.dev',fetchImpl:missingFetch}),/missing/i);
+  }finally{await rm(root,{recursive:true,force:true});}
+});
+
+test('pullWebBinaries downloads missing .wasm/.pck via wasmPath, skips verified files, and rejects sha256 mismatch',async()=>{
+  const root=await mkdtemp(join(tmpdir(),'godot-pull-'));
+  try{
+    const {mkdir}=await import('node:fs/promises');
+    const source=join(root,'source'),destination=join(root,'public');
+    await mkdir(join(source,'packs'),{recursive:true});
+    const payloads:Record<string,Buffer>={
+      'index.wasm':Buffer.from('wasm-engine-bytes'),
+      'index.pck':Buffer.from('slim-index-pck-bytes'),
+      'packs/mario.pck':Buffer.from('mario-pack-bytes'),
+    };
+    await writeFile(join(source,'index.html'),'<html><head></head><body></body></html>\n');
+    await writeFile(join(source,'index.js'),'console.log(1);\n');
+    for(const [rel,buf] of Object.entries(payloads))await writeFile(join(source,...rel.split('/')),buf);
+    const manifest=await packageWeb(source,destination);
+    assert.ok(manifest.wasmPath);
+
+    // Delete all binaries locally to simulate a fresh git clone.
+    for(const rel of Object.keys(payloads))await rm(join(destination,manifest.id,...rel.split('/')));
+
+    const fetched:string[]=[];
+    const cdn='https://t3rzo.github.io/CardGameAmici';
+    const okFetch=(async(url:string)=>{
+      fetched.push(url);
+      if(url===`${cdn}${manifest.wasmPath}`)return new Response(new Uint8Array(payloads['index.wasm']),{status:200});
+      const rel=url.split(`/battle-2d/${manifest.id}/`)[1];
+      const buf=payloads[rel];
+      assert.ok(buf,`unexpected pull URL: ${url}`);
+      return new Response(new Uint8Array(buf),{status:200});
+    }) as typeof fetch;
+
+    const first=await pullWebBinaries(destination,{cdnUrl:cdn,fetchImpl:okFetch,log:()=>{}});
+    assert.equal(first.downloaded,3);
+    assert.equal(first.skipped,0);
+    assert.ok(fetched.includes(`${cdn}${manifest.wasmPath}`));
+    assert.ok(fetched.includes(`${cdn}/battle-2d/${manifest.id}/index.pck`));
+    assert.ok(fetched.includes(`${cdn}/battle-2d/${manifest.id}/packs/mario.pck`));
+
+    // Second run must skip all 3 already-verified binaries with zero network requests.
+    fetched.length=0;
+    const second=await pullWebBinaries(destination,{cdnUrl:cdn,fetchImpl:okFetch,log:()=>{}});
+    assert.equal(second.downloaded,0);
+    assert.equal(second.skipped,3);
+    assert.equal(fetched.length,0);
+
+    // Corrupted bytes with same length must be rejected BEFORE writing to disk.
+    await rm(join(destination,manifest.id,'packs','mario.pck'));
+    const badFetch=(async()=>new Response(new Uint8Array(Buffer.from('XXXXX-pack-bytes')),{status:200})) as typeof fetch;
+    await assert.rejects(()=>pullWebBinaries(destination,{cdnUrl:cdn,fetchImpl:badFetch,log:()=>{}}),/sha-256 mismatch/i);
+    await assert.rejects(()=>readFile(join(destination,manifest.id,'packs','mario.pck')));
   }finally{await rm(root,{recursive:true,force:true});}
 });

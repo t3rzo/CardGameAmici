@@ -629,13 +629,15 @@ def generate_portrait(idle_frame: Image.Image) -> None:
 
 
 def write_import_file(png_path: Path) -> None:
-    """Write Web+Mobile lossless .import sidecar matching docs/SPRITE-STANDARD.md."""
+    """Write Web+Mobile Lossy WebP .import sidecar (compress/mode=1, quality=0.85)."""
     rel = png_path.relative_to(ROOT / "godot").as_posix()
     import_path = Path(str(png_path) + ".import")
-    # Preserve existing dest_files/uid if Godot already generated them, only enforce compress/mode=0
+    # Preserve existing dest_files/uid if Godot already generated them; enforce Lossy WebP (mode=1, 0.85)
     if import_path.exists():
         text = import_path.read_text(encoding="utf-8")
-        text = text.replace("compress/mode=2", "compress/mode=0")
+        text = text.replace("compress/mode=2", "compress/mode=1")
+        text = text.replace("compress/mode=0", "compress/mode=1")
+        text = text.replace("compress/lossy_quality=0.7", "compress/lossy_quality=0.85")
         text = text.replace('"vram_texture": true', '"vram_texture": false')
         text = text.replace("mipmaps/generate=true", "mipmaps/generate=false")
         text = text.replace("process/fix_alpha_border=false", "process/fix_alpha_border=true")
@@ -655,9 +657,9 @@ source_file="res://{rel}"
 
 [params]
 
-compress/mode=0
+compress/mode=1
 compress/high_quality=false
-compress/lossy_quality=0.7
+compress/lossy_quality=0.85
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

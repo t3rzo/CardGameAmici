@@ -2,16 +2,18 @@
 
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
+import dynamic from 'next/dynamic';
 import GodotBattleView from './GodotBattleView';
-import TrainingSandboxPanel from './TrainingSandboxPanel';
+const TrainingSandboxPanel = dynamic(() => import('./TrainingSandboxPanel'), { ssr: false });
 import { GODOT_ACTION_MS, godotAttackContact, godotResultDelay, hasGodotCharacterSprites, PauseReasons, recordGodotOutcome, selectGodotSnapshot, supportsGodotBattle, type LiveAttackPassive, type LiveCue, type LiveBattleInput } from '@/lib/godot-battle';
 import { BattleTimeline } from '@/lib/battle-timeline';
 import { createUgoPassives, ugoStats, ugoCritChance, beginUgoTurn, rollUgoDie, recordUgoHit, recoverUgoDamage, useUltima, canAutoUltimaFinisher, markUgoAction, ugoPhase, ugoTurns, isUgoDomain, isUgoJackpot, isUgoRest } from '@/lib/game/ugo-cesarini-passives';
 import { createUgoAudio } from '@/lib/ugo-audio';
 import { UGO_DICE_MS, UGO_DOMAIN_MS, UGO_DOMAIN_WORDS, type UgoVisualEvent, type UgoVisualKind } from '@/lib/ugo-fx';
-import UgoFeverCanvas from './UgoFeverCanvas';
+const UgoFeverCanvas = dynamic(() => import('./UgoFeverCanvas'), { ssr: false });
 import { UgoHakariAura, UgoJackpotAtmosphere, UgoJackpotBanner } from './UgoHakariPresentation';
-import UgoPassivesHUD, { UgoCardBadges } from './UgoPassivesHUD';
+const UgoPassivesHUD = dynamic(() => import('./UgoPassivesHUD'), { ssr: false });
+const UgoCardBadges = dynamic(() => import('./UgoPassivesHUD').then((m) => m.UgoCardBadges), { ssr: false });
 import './redesign/ugo.css';
 import './redesign/ugo-hud.css';
 import './redesign/ugo-hakari.css';
@@ -121,7 +123,16 @@ import {
   resolveTurnEnvironment,
   type PassiveImpactEntry,
 } from '@/lib/game/engine';
-import BattleScouting from './BattleScouting';
+import {
+  applyTelegraphMultiplier,
+  canUseGuard,
+  computeGuardCounterDamage,
+  computeGuardedDamage,
+  evaluateBossTelegraph,
+  GUARD_COOLDOWN_TURNS,
+  tickGuardCooldown,
+} from '@/lib/game/tactical';
+const BattleScouting = dynamic(() => import('./BattleScouting'), { ssr: false });
 import BattleIntroOverlay from './BattleIntroOverlay';
 
 interface Props {
@@ -636,6 +647,21 @@ function Fight({
   const enemyPassives = ghostMode ? [] : enemyPassivesFor(enemy.nome);
   const synergiesRef = useRef(ghostMode ? [] : equippedSynergies(initialName, game.equipmentOwnership));
   const reservesRef = useRef<string[]>([...reserves]);
+  const benchStatesRef = useRef<Array<{
+    name: string;
+    stats: ReturnType<typeof playerBattleStats>;
+    hp: number;
+    attacks: number;
+    hitsTaken: number;
+    guardCooldown: number;
+    passives: ReturnType<typeof createMichelePassives>;
+    duo: ReturnType<typeof createMicheleBrunoPassives>;
+    stepan: ReturnType<typeof createStepanCesariniPassives>;
+    antonio: ReturnType<typeof createAntonioPassives>;
+    ugo: ReturnType<typeof createUgoPassives>;
+    roster: ReturnType<typeof createRosterPassives>;
+  } | null>>(reserves.map(() => null));
+  const [switchPickerOpen, setSwitchPickerOpen] = useState(false);
   const enemyReservesRef = useRef<GhostFighterEnemy[]>([...enemyReserves]);
   const b = useRef({
     godotLoading: false,
@@ -650,6 +676,10 @@ function Fight({
     enemyAttacks: 0,
     playerHitsTaken: 0,
     enemyHitsTaken: 0,
+    playerGuarding: false,
+    playerGuardCooldown: 0,
+    enemyTelegraph: false,
+    bossThresholdTelegraphUsed: false,
     tonic: createTonicState(tonicId),
     impact: {} as Record<string, PassiveImpactEntry>,
     playerTurn: false,
@@ -828,28 +858,32 @@ function Fight({
   function tryRelayTagIn(): boolean {
     if (b.current.playerHp > 0 || reservesRef.current.length === 0) return false;
     const nextCardName = reservesRef.current.shift()!;
+    const saved = benchStatesRef.current.shift() ?? null;
     const nextCard = findCard(nextCardName);
     if (!nextCard) return false;
-    const nextStats = ghostMode ? normalizePvpStats(nextCard) : playerBattleStats(nextCard, game.equipmentOwnership);
+    const nextStats = saved ? saved.stats : ghostMode ? normalizePvpStats(nextCard) : playerBattleStats(nextCard, game.equipmentOwnership);
     b.current.activeName = nextCard.name;
     b.current.activePlayer = nextStats;
-    b.current.playerHp = nextStats.health;
-    b.current.playerAttacks = 0;
-    b.current.playerHitsTaken = 0;
+    b.current.playerHp = saved && saved.hp > 0 ? saved.hp : nextStats.health;
+    b.current.playerAttacks = saved ? saved.attacks : 0;
+    b.current.playerHitsTaken = saved ? saved.hitsTaken : 0;
+    b.current.playerGuarding = false;
+    b.current.playerGuardCooldown = saved ? saved.guardCooldown : 0;
     b.current.shield = null;
     b.current.trap = null;
     b.current.guaranteedCrit = false;
-    b.current.passives = createMichelePassives(nextCard.name);
-    b.current.duo = createMicheleBrunoPassives(nextCard.name);
-    b.current.stepan = createStepanCesariniPassives(nextCard.name);
-    b.current.antonio = createAntonioPassives(nextCard.name);
-    b.current.ugo = createUgoPassives(nextCard.name);
-    b.current.roster = createRosterPassives(nextCard.name);
+    b.current.passives = saved ? saved.passives : createMichelePassives(nextCard.name);
+    b.current.duo = saved ? saved.duo : createMicheleBrunoPassives(nextCard.name);
+    b.current.stepan = saved ? saved.stepan : createStepanCesariniPassives(nextCard.name);
+    b.current.antonio = saved ? saved.antonio : createAntonioPassives(nextCard.name);
+    b.current.ugo = saved ? saved.ugo : createUgoPassives(nextCard.name);
+    b.current.roster = saved ? saved.roster : createRosterPassives(nextCard.name);
     synergiesRef.current = ghostMode ? [] : equippedSynergies(nextCard.name, game.equipmentOwnership);
+    setSwitchPickerOpen(false);
     setActiveFighter({ name: nextCard.name, stats: nextStats });
     combatSfx.current?.playSwitch();
     queuePassivePop('growth', `Staffetta · entra ${nextCard.name}!`);
-    addLog(`🔄 Staffetta! ${nextCard.name} entra in campo (${nextStats.health} HP)!`);
+    addLog(`🔄 Staffetta! ${nextCard.name} entra in campo (${b.current.playerHp} HP)!`);
     return true;
   }
   function tryEnemyRelayTagIn(): boolean {
@@ -875,7 +909,7 @@ function Fight({
     if (hudModalOpen && dialog && !dialog.open) dialog.showModal();
     else if (!hudModalOpen && dialog?.open) dialog.close();
   }, [hudModalOpen]);
-  function emitLive(kind:'attack'|'skill'|'impact'|'transformation'|'founder'|'canine-entry'|'marco-ira',side:'player'|'enemy',duration=350,passive?:LiveAttackPassive) {
+  function emitLive(kind:'attack'|'skill'|'impact'|'transformation'|'founder'|'canine-entry'|'marco-ira'|'guard'|'counter'|'telegraph',side:'player'|'enemy',duration=350,passive?:LiveAttackPassive) {
     if (!ugoClock.current || b.current.over) return;
     liveCues.current.push({id:++seq.current,kind,side,at:ugoClock.current.now(),duration,...(passive?{passive}:{})});
     if(liveCues.current.length>24)liveCues.current.shift();
@@ -890,11 +924,15 @@ function Fight({
   function liveSnapshot(){
     const state=b.current,stats=combatStats(),curEnemy=state.activeEnemy;
     const current=skillKeys.length?SKILLS[skillKeys[state.skillIdx%skillKeys.length]]:null;
+    const enemyTelegraph = !ghostMode && !state.over && (state.enemyTelegraph || (training && Boolean(trainingConfigRef.current.dummyTelegraph)));
     return selectGodotSnapshot({
       scene:{zoneId:zone.id,isBoss:rewards.isBoss},
       playerForm:state.activeName==='Marco Manna'?(state.marcoIraCharging?'charging':isMarcoRageActive(state.roster)?'rage':'base'):(state.passives?.form??'base'),
       enemyForm:ghostMode?(curEnemy.nome==='Marco Manna'?(isMarcoRageActive(state.enemyChar.roster)?'rage':'base'):(state.enemyChar.passives?.form??'base')):'base',
       canineActive:state.antonio?.reinforcements==='active',
+      playerGuarding:state.playerGuarding,
+      enemyGuarding:false,
+      enemyTelegraph,
       player:{name:state.activeName,hp:state.playerHp,maxHp:state.activePlayer.health,attack:stats.attack,defense:shieldDefense(stats.defense,state.shield),speed:stats.speed},
       enemy:{name:curEnemy.nome,hp:state.enemyHp,maxHp:curEnemy.stats.health,attack:curEnemy.stats.attack,defense:curEnemy.stats.defense,speed:curEnemy.stats.speed},
       phase:state.ugo?ugoPhase(state.ugo):'normal',turn:state.ugo?.turn??0,luck:state.ugo?.luck??0,
@@ -1436,6 +1474,7 @@ function Fight({
 
   function openPlayerTurn() {
     resetPassiveChain();
+    b.current.playerGuarding = false;
     const maxHp = b.current.activePlayer.health;
     const { activeTerrain, healMult, passiveScale } = resolveTurnEnvironment(
       zoneTerrain,
@@ -1480,6 +1519,36 @@ function Fight({
     b.current.actionsRemaining = rapidity ? 2 : 1;
     b.current.rapidity = rapidity ? 'active' : null;
     b.current.playerTurn = true;
+  }
+
+  function armBossTelegraphIfNeeded() {
+    if (ghostMode || b.current.over || b.current.enemyHp <= 0 || b.current.playerHp <= 0) {
+      b.current.enemyTelegraph = false;
+      return;
+    }
+    if (training) {
+      b.current.enemyTelegraph = Boolean(trainingConfigRef.current.dummyTelegraph);
+      if (b.current.enemyTelegraph) emitLive('telegraph', 'enemy', 1100);
+      return;
+    }
+    if (!rewards.isBoss) {
+      b.current.enemyTelegraph = false;
+      return;
+    }
+    const decision = evaluateBossTelegraph({
+      isBoss: true,
+      nextEnemyAttackNumber: b.current.enemyAttacks + 1,
+      enemyHp: b.current.enemyHp,
+      enemyMaxHp: b.current.activeEnemy.stats.health,
+      thresholdTelegraphUsed: b.current.bossThresholdTelegraphUsed,
+    });
+    b.current.enemyTelegraph = decision.active;
+    if (decision.consumesThreshold) b.current.bossThresholdTelegraphUsed = true;
+    if (decision.active) {
+      emitLive('telegraph', 'enemy', 1200);
+      queuePassivePop('surge', '⚠️ CARICA LETALE (×1.5) in arrivo!');
+      addLog(`⚠️ CARICA LETALE! ${b.current.activeEnemy.nome} prepara un colpo devastante (×1.5)! Usa Guardia o Cambia!`);
+    }
   }
 
   function enemyTurn(options?: { forced?: boolean; damageOverride?: TrainingDamagePreset; bypassFounder?: boolean }) {
@@ -1616,6 +1685,16 @@ function Fight({
       addLog(`⚡ ${trig.source} attiva: +${trig.amount} danni nemici!`);
     }
 
+    const telegraphedStrike = !ghostMode && (b.current.enemyTelegraph || (training && Boolean(trainingConfigRef.current.dummyTelegraph)));
+    b.current.enemyTelegraph = false;
+    if (telegraphedStrike) {
+      const charged = applyTelegraphMultiplier(dmg, true);
+      dmg = charged.dmg;
+      emitLive('telegraph', 'enemy', 700);
+      queuePassivePop('surge', `💥 CARICA LETALE · +${charged.bonus} danni (×1.5)!`);
+      addLog(`💥 CARICA LETALE! ${currentEnemy.nome} scatena il colpo caricato (×1.5)!`);
+    }
+
     const incomingMod = resolveIncomingMitigation({
       dmg,
       synergies: synergiesRef.current,
@@ -1643,6 +1722,17 @@ function Fight({
         playerHp: b.current.playerHp,
         playerMaxHp: maxHp,
       });
+    }
+
+    const playerWasGuarding = b.current.playerGuarding;
+    b.current.playerGuarding = false;
+    if (playerWasGuarding) {
+      const guarded = computeGuardedDamage(dmg);
+      dmg = guarded.dmg;
+      recordPassiveImpact('Guardia', { mitigated: guarded.mitigated });
+      emitLive('guard', 'player', 900);
+      feedback('ward', `Guardia · −${guarded.mitigated} danni (−50%)`);
+      addLog(`🛡️ Guardia attiva: danni ridotti del 50% (−${guarded.mitigated})!`);
     }
 
     const rosterResponse=b.current.roster?resolveRosterResponse(b.current.roster,dmg,b.current.playerHp,b.current.enemyHp,maxHp):null;
@@ -1738,6 +1828,16 @@ function Fight({
       b.current.playerHp = gPost.playerHp;
       applyGhostCues(gPost.cues);
     }
+    if (playerWasGuarding && b.current.playerHp > 0 && b.current.enemyHp > 0) {
+      const counterDmg = computeGuardCounterDamage(myStats.attack, curEnemyStats.defense);
+      b.current.enemyHp = Math.max(0, b.current.enemyHp - counterDmg);
+      recordPassiveImpact('Contrattacco', { bonusDamage: counterDmg });
+      emitLive('counter', 'player', 750);
+      combatSfx.current?.playHit(true);
+      popup('enemy', `-${counterDmg}`, 'crit');
+      queuePassivePop('counter', `⚡ Contrattacco · ${counterDmg} danni!`);
+      addLog(`⚡ Contrattacco! Infliggi ${counterDmg} danni a ${currentEnemy.nome}!`);
+    }
     const playerTaggedIn = b.current.playerHp <= 0 && tryRelayTagIn();
     if (b.current.enemyHp <= 0) tryEnemyRelayTagIn();
     const enemyOutcome = b.current.playerHp <= 0 ? 'defeat' : b.current.enemyHp <= 0 ? 'victory' : null;
@@ -1773,8 +1873,10 @@ function Fight({
       b.current.playerTurn = false;
       b.current.rapidity = null;
       b.current.actionsRemaining = 0;
+      b.current.enemyTelegraph = false;
       later(() => finish(enemyOutcome === 'victory'), enemyOutcome === 'victory' ? 400 : 600);
     } else if (!playerTaggedIn && b.current.passives?.form === 'charging') {
+      armBossTelegraphIfNeeded();
       b.current.transforming = true;
       emitLive('transformation','player',TRANSFORMATION_MS);
       b.current.playerTurn = false;
@@ -1795,13 +1897,19 @@ function Fight({
         render();
       }, TRANSFORMATION_MS, 'transform');
     } else if (!playerTaggedIn && startCanineSequence(Math.max(0, hpBeforeHit - b.current.playerHp), beginPlayerTurn)) {
+      armBossTelegraphIfNeeded();
       // La continuazione apre il turno una sola volta, dopo la sequenza.
     } else if (b.current.duo) {
+      armBossTelegraphIfNeeded();
       // Mostra il recupero in attesa durante l'impatto, poi apre un solo turno.
       later(() => { beginPlayerTurn(); render(); }, liveActiveRef.current ? GODOT_ACTION_MS : 650);
     } else if (liveActiveRef.current) {
+      armBossTelegraphIfNeeded();
       later(() => { beginPlayerTurn(); render(); }, GODOT_ACTION_MS);
-    } else beginPlayerTurn();
+    } else {
+      armBossTelegraphIfNeeded();
+      beginPlayerTurn();
+    }
     render();
   }
 
@@ -1923,6 +2031,9 @@ function Fight({
 
   function continuePlayerAction() {
     const next = resolvePlayerAction(b.current.actionsRemaining, b.current.enemyHp);
+    if (next.next !== 'player') {
+      b.current.playerGuardCooldown = tickGuardCooldown(b.current.playerGuardCooldown);
+    }
     if (next.next !== 'player' && next.next !== 'victory' && startMarcoIraSequence()) {
       return;
     }
@@ -1983,6 +2094,10 @@ function Fight({
     b.current.enemyAttacks = 0;
     b.current.playerHitsTaken = 0;
     b.current.enemyHitsTaken = 0;
+    b.current.playerGuarding = false;
+    b.current.playerGuardCooldown = 0;
+    b.current.enemyTelegraph = Boolean(trainingConfigRef.current.dummyTelegraph);
+    b.current.bossThresholdTelegraphUsed = false;
     b.current.cooldown = 0;
     b.current.shield = null;
     b.current.guaranteedCrit = false;
@@ -2628,6 +2743,113 @@ function Fight({
     afterPlayerAction(playerTaggedIn ? b.current.playerHp : hpBefore);
   }
 
+  function guard() {
+    if (b.current.godotLoading) return;
+    if (ugoClock.current && document.hidden) return;
+    if (
+      b.current.transforming ||
+      !actionReady(b.current.playerTurn, b.current.over, b.current.playerHp, b.current.enemyHp) ||
+      !canUseGuard(b.current.playerGuardCooldown)
+    ) {
+      return;
+    }
+    transformationAudio.current?.unlock();
+    combatAudio.current?.unlock();
+    combatSfx.current?.unlock();
+    setSwitchPickerOpen(false);
+    resetPassiveChain();
+    b.current.playerTurn = false;
+    b.current.playerGuarding = true;
+    b.current.playerGuardCooldown = GUARD_COOLDOWN_TURNS;
+    b.current.turnCount += 1;
+    b.current.actionsRemaining = 0;
+    b.current.rapidity = null;
+    b.current.cooldown = Math.max(0, b.current.cooldown - 1);
+    closeAntonioTurn();
+    recordPassiveImpact('Guardia', {});
+    emitLive('guard', 'player', 900);
+    feedback('ward', 'Guardia · −50% danni + contrattacco');
+    addLog(`🛡️ ${b.current.activeName} entra in Guardia (−50% danni + contrattacco)!`);
+    scheduleEnemyReply(liveActiveRef.current ? 750 : 500);
+    render();
+  }
+
+  function switchReserve(benchIndex: number) {
+    if (b.current.godotLoading) return;
+    if (ugoClock.current && document.hidden) return;
+    if (
+      b.current.transforming ||
+      !actionReady(b.current.playerTurn, b.current.over, b.current.playerHp, b.current.enemyHp)
+    ) {
+      return;
+    }
+    if (benchIndex < 0 || benchIndex >= reservesRef.current.length) return;
+    const incomingName = reservesRef.current[benchIndex];
+    const incomingCard = findCard(incomingName);
+    if (!incomingCard) return;
+
+    transformationAudio.current?.unlock();
+    combatAudio.current?.unlock();
+    combatSfx.current?.unlock();
+    setSwitchPickerOpen(false);
+    resetPassiveChain();
+
+    const savedIncoming = benchStatesRef.current[benchIndex] ?? null;
+    const outgoingName = b.current.activeName;
+    closeAntonioTurn();
+
+    benchStatesRef.current[benchIndex] = {
+      name: outgoingName,
+      stats: { ...b.current.activePlayer },
+      hp: b.current.playerHp,
+      attacks: b.current.playerAttacks,
+      hitsTaken: b.current.playerHitsTaken,
+      guardCooldown: tickGuardCooldown(b.current.playerGuardCooldown),
+      passives: b.current.passives,
+      duo: b.current.duo,
+      stepan: b.current.stepan,
+      antonio: b.current.antonio,
+      ugo: b.current.ugo,
+      roster: b.current.roster,
+    };
+    reservesRef.current[benchIndex] = outgoingName;
+
+    const nextStats = savedIncoming
+      ? savedIncoming.stats
+      : ghostMode
+        ? normalizePvpStats(incomingCard)
+        : playerBattleStats(incomingCard, game.equipmentOwnership);
+
+    b.current.activeName = incomingCard.name;
+    b.current.activePlayer = nextStats;
+    b.current.playerHp = savedIncoming && savedIncoming.hp > 0 ? savedIncoming.hp : nextStats.health;
+    b.current.playerAttacks = savedIncoming ? savedIncoming.attacks : 0;
+    b.current.playerHitsTaken = savedIncoming ? savedIncoming.hitsTaken : 0;
+    b.current.playerGuarding = false;
+    b.current.playerGuardCooldown = savedIncoming ? savedIncoming.guardCooldown : 0;
+    b.current.shield = null;
+    b.current.trap = null;
+    b.current.guaranteedCrit = false;
+    b.current.passives = savedIncoming ? savedIncoming.passives : createMichelePassives(incomingCard.name);
+    b.current.duo = savedIncoming ? savedIncoming.duo : createMicheleBrunoPassives(incomingCard.name);
+    b.current.stepan = savedIncoming ? savedIncoming.stepan : createStepanCesariniPassives(incomingCard.name);
+    b.current.antonio = savedIncoming ? savedIncoming.antonio : createAntonioPassives(incomingCard.name);
+    b.current.ugo = savedIncoming ? savedIncoming.ugo : createUgoPassives(incomingCard.name);
+    b.current.roster = savedIncoming ? savedIncoming.roster : createRosterPassives(incomingCard.name);
+    synergiesRef.current = ghostMode ? [] : equippedSynergies(incomingCard.name, game.equipmentOwnership);
+
+    b.current.playerTurn = false;
+    b.current.turnCount += 1;
+    b.current.actionsRemaining = 0;
+    b.current.rapidity = null;
+    setActiveFighter({ name: incomingCard.name, stats: nextStats });
+    combatSfx.current?.playSwitch();
+    queuePassivePop('growth', `Cambio Amico · entra ${incomingCard.name}!`);
+    addLog(`🔄 Cambio Amico! ${outgoingName} lascia il posto a ${incomingCard.name} (${b.current.playerHp} HP)!`);
+    scheduleEnemyReply(liveActiveRef.current ? 750 : 550);
+    render();
+  }
+
   function useSkill() {
     if(passiveOnly)return;
     if(b.current.godotLoading)return;
@@ -2708,6 +2930,7 @@ function Fight({
       render();
       later(() => router.push('/summon'), 800);
     } else {
+      b.current.playerGuardCooldown = tickGuardCooldown(b.current.playerGuardCooldown);
       closeAntonioTurn();
       addLog('❌ Fuga fallita!');
       b.current.playerTurn = false;
@@ -2814,6 +3037,17 @@ function Fight({
   const thirdPercent = b.current.stepan && b.current.stepan.attacks < 3 ? 150 : b.current.passives?.attacks === 2 ? 133 : 100;
   const rawEstimate = damageRange(combatPlayer.attack, combatEnemy.defense, 1, b.current.guaranteedCrit, thirdPercent);
   const estimate = {min:rosterAttackDamage(b.current.roster,rawEstimate.min,enemyHp,enemy.stats.health),max:rosterAttackDamage(b.current.roster,rawEstimate.max,enemyHp,enemy.stats.health)};
+  const counterEstimate = computeGuardCounterDamage(combatPlayer.attack, combatEnemy.defense);
+  const playerGuardCooldown = b.current.playerGuardCooldown;
+  const canGuardNow = ready && canUseGuard(playerGuardCooldown);
+  const effectiveEnemyTelegraph = !ghostMode && !over && (b.current.enemyTelegraph || (training && Boolean(trainingConfig.dummyTelegraph)));
+  const reserveSlots = reservesRef.current.map((rName, idx) => {
+    const saved = benchStatesRef.current[idx];
+    const rCard = findCard(rName);
+    const maxH = saved ? saved.stats.health : rCard ? (ghostMode ? normalizePvpStats(rCard).health : playerBattleStats(rCard, game.equipmentOwnership).health) : 100;
+    const curH = saved ? saved.hp : maxH;
+    return { idx, name: rName, hp: curH, maxHp: maxH };
+  });
   const ability = skillPreview(skill, combatStats(!!skill?.multiplier), combatEnemy, playerHp, b.current.guaranteedCrit, thirdPercent);
   const rawReply = damageRange(combatEnemy.attack, defense);
   const reply = {min:rosterIncomingDamage(b.current.roster,rawReply.min),max:rosterIncomingDamage(b.current.roster,rawReply.max)};
@@ -2878,7 +3112,7 @@ function Fight({
         {reservesRef.current.length > 0 && <span className="rs-squad-badge">Staffetta · {reservesRef.current.length} {reservesRef.current.length === 1 ? 'riserva' : 'riserve'}</span>}
         {enemyReservesRef.current.length > 0 && <span className="rs-squad-badge">Avversario · {enemyReservesRef.current.length} {enemyReservesRef.current.length === 1 ? 'riserva' : 'riserve'}</span>}
       </div>
-      <div className="rs-combat-stage" data-godot={liveActive} data-impact={shaking ?? 'none'} data-kick={kick ?? 'none'} data-ssj3={transformed} data-canine={canineForm} data-ugo-phase={b.current.ugo && !over ? ugoPhase(b.current.ugo) : undefined} aria-busy={transforming}>
+      <div className="rs-combat-stage" data-godot={liveActive} data-impact={shaking ?? 'none'} data-kick={kick ?? 'none'} data-ssj3={transformed} data-canine={canineForm} data-telegraph={effectiveEnemyTelegraph} data-player-guarding={b.current.playerGuarding} data-ugo-phase={b.current.ugo && !over ? ugoPhase(b.current.ugo) : undefined} aria-busy={transforming}>
         <PassiveCombatFeedback event={passiveFeedback} />
         {passiveQueue.length > 0 && (
           <div className="rs-passive-queue" aria-live="polite">
@@ -2890,7 +3124,16 @@ function Fight({
         {transforming && !b.current.ugo && !liveActive && (b.current.antonio?.reinforcements === 'charging' ? <CanineActivation /> : <MicheleTransformation />)}
         <BattleScenery zone={zone.id} isBoss={rewards.isBoss} />
         {b.current.ugo && !liveActive && <UgoFeverCanvas events={ugoEvents.current} phase={ugoPhase(b.current.ugo)} charge={b.current.ugo.charge} luck={b.current.ugo.luck} turns={ugoTurns(b.current.ugo)} turn={b.current.ugo.turn} getTime={() => ugoClock.current?.now() ?? 0} over={over} />}
-        <div className="rs-arena-heading"><span className="rs-arena-rule"><Glyph name="sword" size={16} />Turno {b.current.turnCount}</span><div className="rs-turn-status" role="status" data-ready={ready}><span />{turnText}</div><span className="rs-arena-rule">{nextEnemyIntent.label}</span></div>
+        <div className="rs-arena-heading"><span className="rs-arena-rule"><Glyph name="sword" size={16} />Turno {b.current.turnCount}</span><div className="rs-turn-status" role="status" data-ready={ready}><span />{turnText}</div><span className={`rs-arena-rule${effectiveEnemyTelegraph ? ' is-telegraph' : ''}`}>{effectiveEnemyTelegraph ? '⚠️ CARICA LETALE (×1.5)' : nextEnemyIntent.label}</span></div>
+        {effectiveEnemyTelegraph && (
+          <div className="rs-telegraph-banner" role="alert" data-testid="rs-telegraph-banner">
+            <span className="rs-telegraph-badge" aria-hidden="true">⚠️</span>
+            <div className="rs-telegraph-copy">
+              <strong>CARICA LETALE IN ARRIVO (×1.5)</strong>
+              <span>{enemy.nome} sta preparando un attacco pesante — usa <b>Guardia</b> per dimezzare e contrattaccare{reserveSlots.length > 0 ? ' o Cambia Amico' : ''}!</span>
+            </div>
+          </div>
+        )}
         {!ghostMode && !autoFarmActive && supportsGodotBattle(name,enemy.nome,zone.id)&&<GodotBattleView session={liveSession} cardName={name} enemyName={training ? 'Manichino di prova' : enemy.nome} eyebrowLabel={training ? 'LABORATORIO DI PROVA · 2D' : undefined} getSnapshot={liveSnapshot} getNow={()=>ugoClock.current?.now()??0} stateVersion={renderVersion} onPauseChange={pauseLive} onActiveChange={active=>{liveActiveRef.current=active;setLiveActive(active);}} />}
         <div className="rs-duel">
           <article className={`rs-fighter rs-fighter-player${shaking === 'player' ? ' is-hit' : ''}${shaking === 'enemy' ? ' is-attacking' : ''}`} data-confusion={popups.some(p => p.side === 'player' && p.tone === 'confusion')} data-healing={popups.some(p => p.side === 'player' && p.tone === 'heal')}>
@@ -2913,6 +3156,7 @@ function Fight({
             <CombatStats name={name} stats={{ ...combatPlayer, defense }} />
             {b.current.passives && <p className="rs-michele-counter" role="status">Il Terzo · {b.current.passives.attacks === 2 ? 'prossimo colpo +33%' : `${b.current.passives.attacks}/3 attacchi`}</p>}
             {b.current.duo && <DuoPassivesProgress state={b.current.duo} />}
+            {b.current.playerGuarding && <p className="rs-guard-status" role="status">🛡️ Guardia attiva · −50% danni + contrattacco</p>}
             {b.current.shield && <p className="rs-shield-status" role="status">🛡️ Scudo +{Math.round(b.current.shield.defenseBonus * 100)}% difesa · {b.current.shield.remainingTurns} {b.current.shield.remainingTurns === 1 ? 'risposta nemica' : 'risposte nemiche'}</p>}
             {b.current.guaranteedCrit && <p className="rs-critical-status" role="status">🎯 Critico garantito · prossimo attacco</p>}
             {b.current.trap !== null && <p className="rs-trap-status" role="status">🪤 Trappola · riflette il {Math.round(b.current.trap * 100)}% della prossima risposta nemica</p>}
@@ -3029,6 +3273,32 @@ function Fight({
             )}
           </section>
         )}
+        {switchPickerOpen && !over && reserveSlots.length > 0 && (
+          <div className="rs-switch-picker" role="region" aria-label="Scegli l'Amico da mandare in campo">
+            <div className="rs-switch-picker-head">
+              <strong>Cambia Amico (consuma il turno)</strong>
+              <button type="button" className="rs-toggle-pill" onClick={() => setSwitchPickerOpen(false)}>Chiudi</button>
+            </div>
+            <div className="rs-switch-picker-grid">
+              {reserveSlots.map((slot) => (
+                <button
+                  key={`${slot.name}-${slot.idx}`}
+                  type="button"
+                  className="rs-switch-option"
+                  disabled={!ready}
+                  onClick={() => switchReserve(slot.idx)}
+                >
+                  <SafeImg src={imageUrl(slot.name)} alt={slot.name} />
+                  <span>
+                    <strong>{slot.name}</strong>
+                    <small>{slot.hp}/{slot.maxHp} HP</small>
+                  </span>
+                  <b>⇄ Entra</b>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
         <div className="rs-thumb-bar">
           <div className="rs-battle-utilities">
             <div className="rs-battle-toggles">
@@ -3051,6 +3321,17 @@ function Fight({
               <button type="button" className="rs-toggle-pill rs-hud-drawer-trigger" aria-expanded={hudModalOpen} onClick={() => setHudModalOpen(true)}>
                 {b.current.ugo ? 'HUD Ugo / Passive' : 'Passive'}
               </button>
+              {passiveOnly && (
+                training ? (
+                  <button type="button" className="rs-toggle-pill is-stop" disabled={over || transforming} onClick={() => finish(false)}>
+                    Termina prova
+                  </button>
+                ) : (
+                  <button type="button" className="rs-toggle-pill" disabled={!ready} onClick={flee}>
+                    Fuga
+                  </button>
+                )
+              )}
               {transforming && (
                 <button type="button" className="rs-toggle-pill is-skip" onClick={skipTransformation}>
                   Salta animazione ⏭
@@ -3058,9 +3339,76 @@ function Fight({
               )}
             </div>
           </div>
-          <BattleCommands passiveOnly={passiveOnly} ready={ready} over={over} transforming={transforming} training={training}
-            estimate={estimate} guaranteedCrit={b.current.guaranteedCrit} skill={skill} ability={ability} cooldown={cooldown}
-            onAttack={attack} onSkill={useSkill} onFlee={flee} onEndTraining={() => finish(false)} />
+          {passiveOnly ? (
+            <div className="rs-command-deck rs-tactical-dock" aria-label="Azioni di combattimento" data-passive-only="true">
+              <button
+                type="button"
+                className="rs-command rs-command-attack"
+                disabled={!ready}
+                onClick={attack}
+                data-testid="rs-attack-btn"
+              >
+                <span className="rs-command-heading">
+                  <span className="rs-command-icon"><Glyph name="sword" size={24} /></span>
+                  <span>Attacca<small>Attacco normale</small></span>
+                </span>
+                <span className="rs-command-power">{estimate.min}–{estimate.max}<small>danni</small></span>
+                <span className="rs-command-description">Colpo diretto. Le passive si attivano automaticamente.</span>
+              </button>
+
+              <button
+                type="button"
+                className={`rs-command rs-command-guard${effectiveEnemyTelegraph && canGuardNow ? ' is-recommended' : ''}${playerGuardCooldown > 0 ? ' is-cooldown' : ''}`}
+                disabled={!canGuardNow}
+                onClick={guard}
+                data-testid="rs-guard-btn"
+              >
+                <span className="rs-command-heading">
+                  <span className="rs-command-icon" aria-hidden="true">🛡️</span>
+                  <span>
+                    Guardia
+                    <small>{playerGuardCooldown > 0 ? `Ricarica: ${playerGuardCooldown} turno` : '−50% + Contrattacco'}</small>
+                  </span>
+                  {playerGuardCooldown > 0 && (
+                    <span className="rs-cooldown-badge" aria-label={`${playerGuardCooldown} turno di ricarica`}>{playerGuardCooldown}</span>
+                  )}
+                </span>
+                <span className="rs-command-power">−50%<small>+{counterEstimate} cnt</small></span>
+                <span className="rs-command-description">
+                  {playerGuardCooldown > 0
+                    ? 'Attendi 1 turno prima di poter usare di nuovo Guardia.'
+                    : 'Dimezza il prossimo colpo nemico e risponde con un contrattacco.'}
+                </span>
+              </button>
+
+              <button
+                type="button"
+                className={`rs-command rs-command-switch${switchPickerOpen ? ' is-open' : ''}`}
+                disabled={!ready || reserveSlots.length === 0}
+                onClick={() => setSwitchPickerOpen((v) => !v)}
+                aria-expanded={switchPickerOpen}
+                data-testid="rs-switch-btn"
+              >
+                <span className="rs-command-heading">
+                  <span className="rs-command-icon" aria-hidden="true">⇄</span>
+                  <span>
+                    Cambia
+                    <small>{reserveSlots.length > 0 ? `${reserveSlots.length} ${reserveSlots.length === 1 ? 'Amico pronto' : 'Amici pronti'}` : 'Nessuna riserva'}</small>
+                  </span>
+                </span>
+                <span className="rs-command-power">{reserveSlots.length}<small>{reserveSlots.length === 1 ? 'riserva' : 'riserve'}</small></span>
+                <span className="rs-command-description">
+                  {reserveSlots.length > 0
+                    ? 'Sostituisci l’Amico attivo preservando HP e passive.'
+                    : 'Aggiungi alleati in squadra per usare il cambio tattico.'}
+                </span>
+              </button>
+            </div>
+          ) : (
+            <BattleCommands passiveOnly={passiveOnly} ready={ready} over={over} transforming={transforming} training={training}
+              estimate={estimate} guaranteedCrit={b.current.guaranteedCrit} skill={skill} ability={ability} cooldown={cooldown}
+              onAttack={attack} onSkill={useSkill} onFlee={flee} onEndTraining={() => finish(false)} />
+          )}
         </div>
       </div>
 {training && (
@@ -3086,8 +3434,14 @@ function Fight({
               : undefined
     }
     onConfigChange={(next) => {
+      const prevTelegraph = Boolean(trainingConfigRef.current.dummyTelegraph);
       trainingConfigRef.current = next;
+      b.current.enemyTelegraph = Boolean(next.dummyTelegraph);
+      if (!prevTelegraph && next.dummyTelegraph) {
+        emitLive('telegraph', 'enemy', 1100);
+      }
       setTrainingConfig(next);
+      render();
     }}
     onDummyAttackNow={() => triggerTrainingDummyHit()}
     onPlayerAttackNow={() => {

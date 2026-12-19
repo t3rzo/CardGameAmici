@@ -9,6 +9,50 @@ const isCdnBinary=(name)=>name.endsWith('.wasm')||name.endsWith('.pck');
 const WASM_PATH_RE=/^\/battle-2d\/engine\/([a-f0-9]{16})\/index\.wasm$/;
 const META_WASM_RE=/[ \t]*<meta\s+name="battle2d-wasm"\s+content="[^"]*"\s*\/?>\n?/gi;
 const digest=(bytes)=>createHash('sha256').update(bytes).digest('hex');
+export function validateGodotPck(bytes,name,options={}){
+  const strictPck=Boolean(options?.strictPck);
+  const isGdpc=bytes.length>=4&&bytes.subarray(0,4).toString('ascii')==='GDPC';
+  if(!isGdpc){
+    if(strictPck)throw new Error(`Invalid Godot PCK header (expected GDPC): ${name}`);
+    return;
+  }
+  if(bytes.length<100)throw new Error(`Invalid Godot PCK header (truncated): ${name}`);
+  const ver=bytes.readUInt32LE(4);
+  const flags=bytes.readUInt32LE(20);
+  const fileBase=Number(bytes.readBigUInt64LE(24));
+  const dirOffset=ver>=3?Number(bytes.readBigUInt64LE(32)):96;
+  if(!Number.isSafeInteger(fileBase)||fileBase<0||fileBase>bytes.length||!Number.isSafeInteger(dirOffset)||dirOffset<0||dirOffset+4>bytes.length){
+    throw new Error(`Invalid Godot PCK header bounds: ${name}`);
+  }
+  const fileCount=bytes.readUInt32LE(dirOffset);
+  let pos=dirOffset+4;
+  let hasProjectBinary=false;
+  for(let i=0;i<fileCount;i++){
+    if(pos+4>bytes.length)throw new Error(`Truncated Godot PCK directory: ${name}`);
+    const plen=bytes.readUInt32LE(pos);pos+=4;
+    if(plen<=0||pos+plen+36>bytes.length)throw new Error(`Truncated Godot PCK entry: ${name}`);
+    const entryPath=bytes.subarray(pos,pos+plen).toString('utf8').replace(/\0+$/,'');pos+=plen;
+    const relOffset=Number(bytes.readBigUInt64LE(pos));pos+=8;
+    const size=Number(bytes.readBigUInt64LE(pos));pos+=8;
+    pos+=20; // 16-byte MD5 + 4-byte entry flags
+    if(!Number.isSafeInteger(relOffset)||relOffset<0||!Number.isSafeInteger(size)||size<0){
+      throw new Error(`Invalid Godot PCK entry bounds in ${name}: "${entryPath}"`);
+    }
+    const absOffset=(flags&2)?fileBase+relOffset:relOffset;
+    if(size===0)throw new Error(`Corrupted Godot PCK ${name}: zero-byte entry "${entryPath}"`);
+    if(absOffset<0||absOffset+size>bytes.length)throw new Error(`Truncated Godot PCK ${name}: entry "${entryPath}" exceeds archive size`);
+    const cleanPath=entryPath.replace(/^res:\/\//,'');
+    if(cleanPath==='project.binary'){
+      hasProjectBinary=true;
+      if(size<16||bytes.subarray(absOffset,absOffset+4).toString('ascii')!=='ECFG'){
+        throw new Error(`Corrupted Godot PCK ${name}: project.binary missing ECFG header`);
+      }
+    }
+  }
+  if(name==='index.pck'&&!hasProjectBinary){
+    throw new Error(`Corrupted Godot PCK ${name}: missing project.binary`);
+  }
+}
 function normalizeCdnUrl(raw){
   if(!raw)return '';
   const trimmed=String(raw).trim().replace(/\/+$/,'');
@@ -37,7 +81,8 @@ async function verifyRemoteBinary(cdnBase,id,name,expectedBytes,fetchImpl,wasmPa
     throw new Error(`Godot CDN size mismatch for ${name}: expected ${expectedBytes}, got ${lenHeader} (${url})`);
   }
 }
-export async function packageWeb(source,destination){
+export async function packageWeb(source,destination,options={}){
+  const strictPck=Boolean(options?.strictPck);
   const names=(await readdir(source)).filter(n=>allowed.has(n)).sort();
   if(required.some(n=>!names.includes(n)))throw new Error('Missing required Godot runtime file');
   try{
@@ -66,6 +111,7 @@ export async function packageWeb(source,destination){
       if(name==='index.html')text=injectWasmMeta(text,wasmPath).trimEnd()+'\n';
       bytes=Buffer.from(text);canonicalText.set(name,bytes);
     }
+    if(name.endsWith('.pck'))validateGodotPck(bytes,name,{strictPck});
     files[name]={sha256:digest(bytes),bytes:bytes.length};
   }
   const id=digest(JSON.stringify(files)).slice(0,16);
@@ -78,7 +124,7 @@ export async function packageWeb(source,destination){
     else await copyFile(join(source,...name.split('/')),dstPath);
   }
   await writeFile(join(destination,'manifest.json'),JSON.stringify(manifest,null,2)+'\n');
-  await checkWeb(destination);return manifest;
+  await checkWeb(destination,{strictPck});return manifest;
 }
 export async function checkWeb(destination,options={}){
   const m=JSON.parse(await readFile(join(destination,'manifest.json'),'utf8'));
@@ -92,6 +138,7 @@ export async function checkWeb(destination,options={}){
     wasmPath=m.wasmPath;
   }
   const cdnBase=normalizeCdnUrl(options?.cdnUrl);
+  const strictPck=Boolean(options?.strictPck);
   const fetchImpl=options?.fetchImpl??globalThis.fetch;
   const remoteChecks=[];
   for(const [name,info] of Object.entries(m.files)){
@@ -111,6 +158,7 @@ export async function checkWeb(destination,options={}){
     if(!stat.isFile())throw new Error('Invalid runtime file');
     const bytes=await readFile(file);
     if(bytes.length!==info.bytes||digest(bytes)!==info.sha256)throw new Error(`Godot integrity mismatch: ${name}`);
+    if(name.endsWith('.pck'))validateGodotPck(bytes,name,{strictPck});
   }
   if(remoteChecks.length)await Promise.all(remoteChecks.map(({name,bytes})=>verifyRemoteBinary(cdnBase,m.id,name,bytes,fetchImpl,wasmPath)));
   return m;

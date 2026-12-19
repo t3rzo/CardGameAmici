@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "id": "c683f5b2dd8f60f1",
-  "entry": "/battle-2d/c683f5b2dd8f60f1/index.html",
+  "id": "641c657bd569ea1a",
+  "entry": "/battle-2d/641c657bd569ea1a/index.html",
   "wasmPath": "/battle-2d/engine/fc74679e3b97f768/index.wasm",
   "files": {
     "index.apple-touch-icon.png": {
@@ -17,7 +17,7 @@
       "bytes": 7298
     },
     "index.html": {
-      "sha256": "a1af7c488057da651bde0f71df5c54ed4952753e9d3fc5d4a1a0f5304edd394d",
+      "sha256": "c74943154ac971bb7711370f065e46998a44ae818cb9854aac4608a41328f812",
       "bytes": 5082
     },
     "index.icon.png": {
@@ -29,8 +29,8 @@
       "bytes": 279815
     },
     "index.pck": {
-      "sha256": "9a0bcc72b54cbfe42f34d4f5e566edb3d143710831c3dcd0ca58f2fb8709d612",
-      "bytes": 2368684
+      "sha256": "a4a0b40c35274993fac36de2bb6cafe0b0412f9281e3f76690191c7e3047b8ff",
+      "bytes": 2369324
     },
     "index.png": {
       "sha256": "3cb4495c0b98dfbe4b663cbf2b6836473572339beb66d902367893162a70be0e",
@@ -53,8 +53,8 @@
       "bytes": 3510944
     },
     "packs/dummy.pck": {
-      "sha256": "9b21f20f44cff47da8b8c41bb294a63ce51216ca1fe7083c3a1d756b5dec0431",
-      "bytes": 1779772
+      "sha256": "44710203955aca8d755648450638cd459067ef37dd98034bc90bddf3b2a97966",
+      "bytes": 1780412
     },
     "packs/marco.pck": {
       "sha256": "692674052e02a46f3712178cc9b17ad1a4b8f83ae50f9b39aa95747ac805ed69",

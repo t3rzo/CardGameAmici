@@ -65,6 +65,7 @@ B6/Trappola implementata secondo regola approvata: riflesso singolo del 50% del 
 ## Pipeline Sprite & Animazioni 2D
 - Riferimento canonico obbligatorio per tutti i futuri personaggi: [`docs/SPRITE-STANDARD.md`](docs/SPRITE-STANDARD.md) (Path A `720p`/`3s` default, `#FF00FF` puro, cremisi scuro, griglia `6×4` `1920×1280`, Lossy WebP `compress/mode=1` qualità `0.85` `mipmaps=false`, loop `13+11=24` zero-cut, `1 Base + 1 Fidget` in `idle_alts` su Frame 0 ogni `2–4` cicli con interruzione istantanea, `stationary` per tiratori fissi vs dash-glide `advance` per melee, FX procedurali in `godot/live/tactical_fx.gd`).
 - Mai copiare `.mp4` grezzi, ancore `.jpg` o snapshot `_qa/` nel repository Git; usare `tools/sprite_despill.py`, `tools/sprite_qa.py` e `tools/build_qa_dashboard.py` con output QA in `C:\Users\Admin\Desktop\sprite-pipeline\_qa\<personaggio>\`.
+- Per esportare e verificare il runtime Web Godot prima di pubblicare su CDN o deployare: usare sempre `npm run battle2d:export` (reindirizza `TEMP`/`TMP`/`LOCALAPPDATA`/`APPDATA` in `.tools/godot-sandbox/` ed esegue validazione stretta GDPC + header `ECFG` su `project.binary` tramite `tools/godot/package_core.mjs`) e lanciare sempre `npm run qa:battle2d` (smoke test WebGL reale in Chrome isolato su tutti gli 11 pack combattente, `/battle?mode=single` e Laboratorio di prova con salvataggio locale isolato).
 
 ## Formato della risposta finale dell'agente
 - **Task:** ...

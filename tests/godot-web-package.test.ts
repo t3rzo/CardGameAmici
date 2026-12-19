@@ -199,3 +199,85 @@ test('pullWebBinaries downloads missing .wasm/.pck via wasmPath, skips verified 
     await assert.rejects(()=>readFile(join(destination,manifest.id,'packs','mario.pck')));
   }finally{await rm(root,{recursive:true,force:true});}
 });
+
+function buildTestPck(entries:Array<{path:string;data:Buffer}>):Buffer{
+  const fileBase=112;
+  const header=Buffer.alloc(fileBase);
+  header.write('GDPC',0,'ascii');
+  header.writeUInt32LE(4,4); // pack format version 4
+  header.writeUInt32LE(4,8); // major
+  header.writeUInt32LE(7,12); // minor
+  header.writeUInt32LE(2,16); // patch
+  header.writeUInt32LE(2,20); // PACK_REL_FILEBASE
+  header.writeBigUInt64LE(BigInt(fileBase),24);
+  const payloads:Buffer[]=[];
+  const dirParts:Buffer[]=[];
+  const countBuf=Buffer.alloc(4);
+  countBuf.writeUInt32LE(entries.length,0);
+  dirParts.push(countBuf);
+  let relOffset=0;
+  for(const entry of entries){
+    const rawPath=Buffer.from(entry.path,'utf8');
+    const paddedLen=(rawPath.length+3)&~3;
+    const pathBuf=Buffer.alloc(paddedLen);
+    rawPath.copy(pathBuf);
+    const meta=Buffer.alloc(4+paddedLen+8+8+16+4);
+    meta.writeUInt32LE(paddedLen,0);
+    pathBuf.copy(meta,4);
+    meta.writeBigUInt64LE(BigInt(relOffset),4+paddedLen);
+    meta.writeBigUInt64LE(BigInt(entry.data.length),4+paddedLen+8);
+    dirParts.push(meta);
+    payloads.push(entry.data);
+    relOffset+=entry.data.length;
+  }
+  const dirOffset=fileBase+relOffset;
+  header.writeBigUInt64LE(BigInt(dirOffset),32);
+  return Buffer.concat([header,...payloads,...dirParts]);
+}
+
+test('strict GDPC validation accepts valid index.pck and rejects 0-byte or corrupted project.binary',async()=>{
+  const root=await mkdtemp(join(tmpdir(),'godot-gdpc-'));
+  try{
+    const {mkdir}=await import('node:fs/promises');
+    const validSettings=Buffer.concat([Buffer.from('ECFG','ascii'),Buffer.alloc(24,1)]);
+    const validIndexPck=buildTestPck([
+      {path:'project.binary',data:validSettings},
+      {path:'main.gdc',data:Buffer.from('GDSCe0000000')},
+    ]);
+    const source=join(root,'source'),destination=join(root,'public');
+    await mkdir(join(source,'packs'),{recursive:true});
+    await writeFile(join(source,'index.html'),'<html><head></head><body></body></html>\n');
+    await writeFile(join(source,'index.js'),'console.log(1);\n');
+    await writeFile(join(source,'index.wasm'),Buffer.from('wasm'));
+    await writeFile(join(source,'index.pck'),validIndexPck);
+    const manifest=await packageWeb(source,destination,{strictPck:true});
+    assert.deepEqual(await checkWeb(destination,{strictPck:true}),manifest);
+
+    // 0-byte project.binary in index.pck must be rejected by both packageWeb and checkWeb.
+    const zeroIndexPck=buildTestPck([{path:'project.binary',data:Buffer.alloc(0)}]);
+    await writeFile(join(source,'index.pck'),zeroIndexPck);
+    await assert.rejects(()=>packageWeb(source,join(root,'bad1'),{strictPck:true}),/zero-byte entry "project\.binary"/i);
+    await writeFile(join(destination,manifest.id,'index.pck'),zeroIndexPck);
+    const updatedManifest={...manifest,files:{...manifest.files,'index.pck':{sha256:(await import('node:crypto')).createHash('sha256').update(zeroIndexPck).digest('hex'),bytes:zeroIndexPck.length}}};
+    updatedManifest.id=(await import('node:crypto')).createHash('sha256').update(JSON.stringify(updatedManifest.files)).digest('hex').slice(0,16);
+    updatedManifest.entry=`/battle-2d/${updatedManifest.id}/index.html`;
+    const badCheckDir=join(root,'bad-check');
+    await mkdir(join(badCheckDir,updatedManifest.id),{recursive:true});
+    for(const name of ['index.html','index.js','index.wasm']){
+      await writeFile(join(badCheckDir,updatedManifest.id,name),await readFile(join(destination,manifest.id,name)));
+    }
+    await writeFile(join(badCheckDir,updatedManifest.id,'index.pck'),zeroIndexPck);
+    await writeFile(join(badCheckDir,'manifest.json'),JSON.stringify(updatedManifest,null,2)+'\n');
+    await assert.rejects(()=>checkWeb(badCheckDir,{strictPck:true}),/zero-byte entry "project\.binary"/i);
+
+    // Non-ECFG project.binary in index.pck must be rejected.
+    const badHeaderPck=buildTestPck([{path:'project.binary',data:Buffer.from('BAD!0123456789ABCDEF')}]);
+    await writeFile(join(source,'index.pck'),badHeaderPck);
+    await assert.rejects(()=>packageWeb(source,join(root,'bad2'),{strictPck:true}),/missing ECFG header/i);
+
+    // 0-byte project.binary inside packs/dummy.pck must be rejected.
+    await writeFile(join(source,'index.pck'),validIndexPck);
+    await writeFile(join(source,'packs','dummy.pck'),buildTestPck([{path:'project.binary',data:Buffer.alloc(0)}]));
+    await assert.rejects(()=>packageWeb(source,join(root,'bad3'),{strictPck:true}),/dummy\.pck.*zero-byte entry "project\.binary"/i);
+  }finally{await rm(root,{recursive:true,force:true});}
+});

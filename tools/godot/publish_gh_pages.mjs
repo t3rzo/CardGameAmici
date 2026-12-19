@@ -77,7 +77,7 @@ async function main() {
   const { dryRun, keepPrev, remote, branch } = parseArgs(process.argv.slice(2));
   const pubDir = join(rootDir, 'public');
   const battleDir = join(pubDir, 'battle-2d');
-  const manifest = await checkWeb(battleDir);
+  const manifest = await checkWeb(battleDir, { strictPck: true });
 
   const remoteUrl = runGit(rootDir, ['remote', 'get-url', remote]).trim();
   const pagesUrl = derivePagesUrl(remoteUrl);

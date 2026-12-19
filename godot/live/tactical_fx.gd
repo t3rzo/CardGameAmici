@@ -37,6 +37,18 @@ func _draw() -> void:
 	for c in counters:
 		_draw_counter_burst(c, reduced)
 
+	var ranged_shots: Array = frame.get("ranged_shots", [])
+	for shot in ranged_shots:
+		_draw_ranged_shot(shot, reduced)
+
+	var sleeps: Array = frame.get("sleeps", [])
+	for z in sleeps:
+		_draw_sleep_zzz(z, time_s, reduced)
+
+	var glints: Array = frame.get("glints", [])
+	for gl in glints:
+		_draw_catch_glint(gl, reduced)
+
 func _draw_guard_shield(g: Dictionary, time_s: float, reduced: bool) -> void:
 	var origin: Vector2 = g.origin
 	var facing: float = float(g.get("facing", 1.0))
@@ -187,3 +199,78 @@ func _draw_counter_burst(c: Dictionary, reduced: bool) -> void:
 	var flash_col := Color(1.0, 0.98, 0.88, strength * 0.92)
 	draw_line(center + Vector2(-cross_len, -cross_len * 0.45), center + Vector2(cross_len, cross_len * 0.45), flash_col, maxf(2.4, scale_h * 0.020), true)
 	draw_line(center + Vector2(-cross_len * 0.55, cross_len * 0.75), center + Vector2(cross_len * 0.55, -cross_len * 0.75), cyan, maxf(1.8, scale_h * 0.015), true)
+
+func _draw_ranged_shot(s: Dictionary, reduced: bool) -> void:
+	var origin: Vector2 = s.origin
+	var target: Vector2 = s.target
+	var flight: float = clampf(float(s.get("flight", 0.0)), 0.0, 1.0)
+	var muzzle_a: float = clampf(float(s.get("muzzle_alpha", 0.0)), 0.0, 1.0)
+	var impact_a: float = clampf(float(s.get("impact_alpha", 0.0)), 0.0, 1.0)
+	var sc: float = maxf(0.5, float(s.get("scale", 1.0)))
+
+	# Muzzle flash star (6-point golden outer + crisp white core)
+	if muzzle_a > 0.01:
+		var r_outer := (18.0 if reduced else 24.0) * sc * (0.65 + 0.35 * muzzle_a)
+		var r_inner := r_outer * 0.36
+		var star := PackedVector2Array()
+		for i in range(12):
+			var ang := TAU * float(i) / 12.0 - PI * 0.5
+			var rad := r_outer if i % 2 == 0 else r_inner
+			star.append(origin + Vector2.from_angle(ang) * rad)
+		draw_colored_polygon(star, Color(1.0, 0.76, 0.22, muzzle_a * 0.92))
+		draw_circle(origin, r_inner * 0.95, Color(1.0, 0.99, 0.90, muzzle_a))
+
+	# Fast bullet tracer + glowing slug
+	if flight < 1.0:
+		var head := origin.lerp(target, 0.55 if reduced else flight)
+		var tail := origin.lerp(target, 0.0 if reduced else maxf(0.0, flight - 0.34))
+		draw_line(tail, head, Color(1.0, 0.80, 0.25, 0.88), maxf(2.6, 5.0 * sc), true)
+		draw_line(tail.lerp(head, 0.35), head, Color(1.0, 1.0, 0.92, 0.98), maxf(1.5, 2.5 * sc), true)
+		draw_circle(head, maxf(2.8, 4.2 * sc), Color(1.0, 0.98, 0.86, 1.0))
+
+	# Impact flash ring + 4-ray spark
+	if impact_a > 0.01:
+		var imp_r := (16.0 if reduced else (12.0 + 24.0 * (1.0 - impact_a))) * sc
+		draw_arc(target, imp_r, 0.0, TAU, 20, Color(1.0, 0.88, 0.38, impact_a * 0.95), maxf(2.0, 3.0 * sc), true)
+		var spark_r := imp_r * 1.18
+		for i in range(4):
+			var d := Vector2.from_angle(PI * 0.25 + PI * 0.5 * float(i))
+			draw_line(target + d * (imp_r * 0.3), target + d * spark_r, Color(1.0, 0.98, 0.90, impact_a), maxf(1.6, 2.4 * sc), true)
+
+func _draw_sleep_zzz(z: Dictionary, time_s: float, reduced: bool) -> void:
+	var origin: Vector2 = z.origin
+	var scale_h: float = maxf(40.0, float(z.get("height", 150.0)))
+	var base := origin + Vector2(scale_h * 0.14, -scale_h * 0.96)
+	var ink := Color(0.06, 0.07, 0.11, 1.0)
+	var fill := Color(0.97, 0.98, 1.0, 1.0)
+	for i in range(3):
+		var phase := (0.28 + 0.28 * float(i)) if reduced else fposmod(time_s * 0.48 + float(i) * 0.333, 1.0)
+		var alpha := 0.92 if reduced else sin(phase * PI)
+		if alpha <= 0.05: continue
+		var pos := base + Vector2(phase * scale_h * 0.22, -phase * scale_h * 0.34)
+		var sz := clampf(scale_h * (0.065 + 0.032 * phase), 7.0, 15.0)
+		var pts := PackedVector2Array([
+			pos + Vector2(-sz, -sz),
+			pos + Vector2(sz, -sz),
+			pos + Vector2(-sz, sz),
+			pos + Vector2(sz, sz),
+		])
+		var o_col := ink; o_col.a = alpha * 0.95
+		var f_col := fill; f_col.a = alpha
+		draw_polyline(pts, o_col, maxf(4.2, sz * 0.56), true)
+		draw_polyline(pts, f_col, maxf(1.8, sz * 0.26), true)
+
+func _draw_catch_glint(gl: Dictionary, reduced: bool) -> void:
+	var origin: Vector2 = gl.origin
+	var scale_h: float = maxf(40.0, float(gl.get("height", 150.0)))
+	var frame_offset: int = int(gl.get("frame_offset", 0))
+	var fade := 0.85 if reduced else (1.0 if frame_offset == 0 else 0.65)
+	var major := clampf(scale_h * 0.115 * (1.0 if frame_offset == 0 else 0.65), 10.0, 22.0)
+	var minor := major * 0.48
+	var white := Color(1.0, 1.0, 1.0, fade)
+	var tint := Color(1.0, 0.95, 0.72, fade * 0.85)
+	draw_line(origin + Vector2(-major, 0.0), origin + Vector2(major, 0.0), white, 2.4, true)
+	draw_line(origin + Vector2(0.0, -major), origin + Vector2(0.0, major), white, 2.4, true)
+	draw_line(origin + Vector2(-minor, -minor), origin + Vector2(minor, minor), tint, 1.5, true)
+	draw_line(origin + Vector2(-minor, minor), origin + Vector2(minor, -minor), tint, 1.5, true)
+	draw_circle(origin, major * 0.18, white)

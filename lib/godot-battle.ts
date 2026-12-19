@@ -15,6 +15,7 @@ export interface LiveBattleInput {
   playerGuarding?:boolean;
   enemyGuarding?:boolean;
   enemyTelegraph?:boolean;
+  enemyDormant?:boolean;
   scene?:LiveBattleScene;
   player:LiveFighter; enemy:LiveFighter; phase:'normal'|'domain'|'jackpot'|'rest';
   turn:number; luck:number; skill:{name:string;cooldown:number}; paused:boolean;
@@ -96,7 +97,8 @@ export function godotAttackContact(cue:Pick<DisplayCue,'at'|'duration'|'side'|'p
   const enemyMichele=cue.side==='enemy'&&enemyName==='Michele Castaldo';
   const third=michele&&cue.passive==='michele-il-terzo';
   const ranged=(michele&&form==='ssj3'&&!third)||(enemyMichele&&enemyForm==='ssj3');
-  return cue.at+Math.round(Math.max(cue.duration,GODOT_ACTION_MS)*(ranged?0.80625:third?0.5:0.55));
+  const dummyShot=cue.side==='enemy'&&enemyName===GODOT_TRAINING_DUMMY;
+  return cue.at+Math.round(Math.max(cue.duration,GODOT_ACTION_MS)*(ranged?0.80625:dummyShot?0.62:third?0.5:0.55));
 }
 export function godotResultDelay(snapshot:Pick<LiveBattleSnapshot,'cues'|'nowMs'>,defeatMs:number) {
   const defeatAt=Math.max(snapshot.nowMs,...snapshot.cues.filter(c=>c.kind==='impact').map(c=>c.at+120));
@@ -122,7 +124,7 @@ export function selectGodotSnapshot(input:LiveBattleInput,nowMs:number):LiveBatt
   };
   const enemyHasForm=input.enemy.name==='Michele Castaldo'||marcoEnemy;
   const settleAt=Math.max(0,...cues.filter(c=>c.kind==='impact').map(c=>contactAt(c)+120));
-  return {playerForm:input.playerForm??'base',...(enemyHasForm&&input.enemyForm&&input.enemyForm!=='base'?{enemyForm:input.enemyForm}:{}),...(antonio?{canineActive:input.canineActive===true}:{}),...(typeof input.playerGuarding==='boolean'?{playerGuarding:input.playerGuarding}:{}),...(typeof input.enemyGuarding==='boolean'?{enemyGuarding:input.enemyGuarding}:{}),...(typeof input.enemyTelegraph==='boolean'?{enemyTelegraph:input.enemyTelegraph}:{}),scene:input.scene?{...input.scene}:{zoneId:'foresta',isBoss:false},player:fighter(input.player),enemy:fighter(input.enemy),phase:input.phase,turn:input.turn,luck:input.luck,
+  return {playerForm:input.playerForm??'base',...(enemyHasForm&&input.enemyForm&&input.enemyForm!=='base'?{enemyForm:input.enemyForm}:{}),...(antonio?{canineActive:input.canineActive===true}:{}),...(typeof input.playerGuarding==='boolean'?{playerGuarding:input.playerGuarding}:{}),...(typeof input.enemyGuarding==='boolean'?{enemyGuarding:input.enemyGuarding}:{}),...(typeof input.enemyTelegraph==='boolean'?{enemyTelegraph:input.enemyTelegraph}:{}),...(input.enemy.name===GODOT_TRAINING_DUMMY&&typeof input.enemyDormant==='boolean'?{enemyDormant:input.enemyDormant}:{}),scene:input.scene?{...input.scene}:{zoneId:'foresta',isBoss:false},player:fighter(input.player),enemy:fighter(input.enemy),phase:input.phase,turn:input.turn,luck:input.luck,
     skill:{name:input.skill.name,cooldown:input.skill.cooldown},paused:input.paused,outcome:input.outcome==='fled'||nowMs>=settleAt?input.outcome:'',nowMs,
     cues:cues.filter(c=>nowMs>=c.at&&nowMs-(c.kind==='death'?Math.max(c.at,settleAt):contactAt(c))<=Math.max(displayDuration(c),600)).map(c=>{
       const shown:DisplayCue={id:c.id,kind:c.kind,at:c.kind==='death'?Math.max(c.at,settleAt):contactAt(c),duration:displayDuration(c)};

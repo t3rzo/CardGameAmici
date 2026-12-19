@@ -298,14 +298,87 @@ func run(tree: SceneTree) -> Array[String]:
 		dummy_snapshot.cues = [{"id":11,"kind":"attack","side":"enemy","at":0,"duration":1600}]
 		if not dummy_scene.accept_packet(dummy_packet) or not dummy_scene.fighters.enemy.sprite.texture.atlas.resource_path.ends_with("dummy-attack.png"):
 			failures.append("Training dummy must play dummy-attack.png when attacking")
-		if dummy_scene.fighters.enemy.position.x >= dummy_scene._homes.enemy.x:
-			failures.append("Training dummy attack must lunge toward player")
+		if absf(dummy_scene.fighters.enemy.position.x - dummy_scene._homes.enemy.x) > 0.01:
+			failures.append("Training dummy attack must remain stationary at home")
+		if dummy_scene._tactical_fx.frame.get("ranged_shots", []).is_empty():
+			failures.append("Training dummy attack must emit procedural ranged shot FX at frame 9")
+		# Dormant sleep state + return directly to sleep after hit
 		dummy_packet.revision = 4
 		dummy_snapshot.nowMs = 2200
+		dummy_snapshot.cues = []
+		dummy_snapshot.enemyDormant = true
+		if not dummy_scene.accept_packet(dummy_packet) or dummy_scene.fighters.enemy.current_action() != "sleep":
+			failures.append("Training dummy must enter sleep state when enemyDormant is true")
+		elif not dummy_scene.fighters.enemy.sprite.texture.atlas.resource_path.ends_with("dummy-sleep.png"):
+			failures.append("Training dummy must render dummy-sleep.png while dormant")
+		elif dummy_scene._tactical_fx.frame.get("sleeps", []).is_empty():
+			failures.append("Training dummy must emit procedural Zzz FX while sleeping")
+		dummy_packet.revision = 5
+		dummy_snapshot.nowMs = 2400
+		dummy_snapshot.cues = [{"id":12,"kind":"impact","side":"enemy","at":2200,"duration":600}]
+		if not dummy_scene.accept_packet(dummy_packet) or not dummy_scene.fighters.enemy.sprite.texture.atlas.resource_path.ends_with("dummy-hit.png"):
+			failures.append("Dormant training dummy must play dummy-hit.png on impact")
+		if not dummy_scene._tactical_fx.frame.get("sleeps", []).is_empty():
+			failures.append("Dormant training dummy must hide Zzz FX while taking a hit")
+		dummy_packet.revision = 6
+		dummy_snapshot.nowMs = 3100
+		dummy_snapshot.cues = []
+		if not dummy_scene.accept_packet(dummy_packet) or dummy_scene.fighters.enemy.current_action() != "sleep":
+			failures.append("Dormant training dummy must return directly to sleep after hit finishes")
+		elif dummy_scene._tactical_fx.frame.get("sleeps", []).is_empty():
+			failures.append("Dormant training dummy must resume Zzz FX after hit finishes")
+		# idle_alts fidget scheduler: trigger after 2 cycles, emit catch glint on f15, return to idle, and interrupt on sleep
+		dummy_packet.revision = 7
+		dummy_snapshot.nowMs = 3200
+		dummy_snapshot.enemyDormant = false
+		if not dummy_scene.accept_packet(dummy_packet) or dummy_scene.fighters.enemy.current_action() != "idle":
+			failures.append("Training dummy must wake to idle when enemyDormant is false")
+		dummy_scene.fighters.enemy._fidget_cycles_override = 2
+		dummy_scene.fighters.enemy.play_action("idle", {})
+		dummy_scene.fighters.enemy._next_fidget_at = 2
+		var entered_fidget := false
+		for _step in 45:
+			dummy_scene.fighters.enemy._process(0.1)
+			if dummy_scene.fighters.enemy.current_action() == "idle_alt":
+				entered_fidget = true
+				break
+		if not entered_fidget or not dummy_scene.fighters.enemy.sprite.texture.atlas.resource_path.ends_with("dummy-idle-alt.png"):
+			failures.append("Training dummy idle_alts scheduler must trigger dummy-idle-alt.png after 2 idle loops")
+		else:
+			dummy_scene.fighters.enemy.play_action_at("idle_alt", 15000.0 / 16.0 + 5.0)
+			dummy_scene._draw_cues()
+			if dummy_scene._tactical_fx.frame.get("glints", []).is_empty():
+				failures.append("Training dummy idle_alt frame 15 must emit catch glint FX")
+			for _end_step in 20:
+				dummy_scene.fighters.enemy._process(0.1)
+				if dummy_scene.fighters.enemy.current_action() == "idle":
+					break
+			if dummy_scene.fighters.enemy.current_action() != "idle":
+				failures.append("Training dummy idle_alt must return cleanly to idle after finishing")
+			# Instant interruption from active fidget into dormant sleep
+			dummy_scene.fighters.enemy.play_action("idle_alt", {})
+			dummy_packet.revision = 8
+			dummy_snapshot.nowMs = 3600
+			dummy_snapshot.enemyDormant = true
+			if not dummy_scene.accept_packet(dummy_packet) or dummy_scene.fighters.enemy.current_action() != "sleep":
+				failures.append("Training dummy idle_alt must be interrupted immediately by sleep")
+		# KO defeat: clear sleep/telegraph FX, freeze on frame 23, keep scale_multiplier
+		dummy_packet.revision = 9
+		dummy_snapshot.nowMs = 4000
 		dummy_snapshot.outcome = "victory"
 		dummy_snapshot.cues = []
 		if not dummy_scene.accept_packet(dummy_packet) or dummy_scene.fighters.enemy._kind != "defeat":
 			failures.append("Training dummy must play defeat animation on victory")
+		else:
+			if not dummy_scene._tactical_fx.frame.get("sleeps", []).is_empty():
+				failures.append("Training dummy must clear Zzz FX on KO defeat")
+			for _ko_step in 25:
+				dummy_scene.fighters.enemy._process(0.1)
+			dummy_scene._draw_cues()
+			if dummy_scene.fighters.enemy.current_frame() != 23 or not dummy_scene.fighters.enemy._finished:
+				failures.append("Training dummy defeat must freeze permanently on frame 23")
+			if absf(dummy_scene.fighters.enemy.sprite.scale.x - 0.5 * 1.1111) > 0.005:
+				failures.append("Training dummy defeat must preserve scale_multiplier=1.1111")
 	dummy_scene.queue_free()
 	await _test_modular_composer(tree, script, failures)
 	await _test_multi_pack_queue(tree, script, failures)

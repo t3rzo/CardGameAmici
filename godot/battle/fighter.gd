@@ -21,6 +21,12 @@ var _shadow_drop := 0.0
 var _layout_bounds := Vector2(-64,64)
 var _locomotion: Dictionary = {}
 var _idle_cycle: Array = []
+var _idle_alts: Array = []
+var _idle_loop_count := 0
+var _next_fidget_at := 3
+var _fidget_cycles_override := 0
+var _rest_action := "idle"
+var _current_frame := 0
 var _base_sprite_scale := 1.0
 var _base_material: Material
 var _tactical_material: ShaderMaterial
@@ -33,6 +39,11 @@ func configure(info: Dictionary) -> void:
 	_default_texture_path = str(info.get("texture", ""))
 	_locomotion = info.get("locomotion",{}).duplicate(true)
 	_idle_cycle = info.get("idle_cycle",[]).duplicate()
+	_idle_alts = info.get("idle_alts",[]).duplicate()
+	_rest_action = "idle"
+	_idle_loop_count = 0
+	_next_fidget_at = _roll_fidget_cycles()
+	_current_frame = 0
 	var bounds: Array = info.get("layout_bounds",[-64.0,64.0])
 	_layout_bounds = Vector2(bounds[0],bounds[1])
 	_base_sprite_scale = float(info.get("texture_scale",1.0))
@@ -86,7 +97,7 @@ func _evict_unused_actions(keep_action: String) -> void:
 	while _action_lru.size() > MAX_NON_IDLE_CACHED_ACTIONS and limit > 0:
 		limit -= 1
 		var candidate: String = _action_lru.pop_front()
-		if candidate == keep_action or candidate == _kind or candidate == "idle":
+		if candidate == keep_action or candidate == _kind or candidate == "idle" or candidate == _rest_action:
 			_action_lru.append(candidate)
 			continue
 		_textures.erase(candidate)
@@ -193,20 +204,43 @@ func set_tactical_stance(guard_strength: float = 0.0, telegraph_strength: float 
 	if companion != null:
 		companion.set_tactical_stance(guard_strength, telegraph_strength, counter_flash, phase_time, reduced)
 
+func is_stationary() -> bool:
+	return str(_locomotion.get("mode", "burst")) == "stationary"
+
+func current_action() -> String:
+	return _kind
+
+func current_frame() -> int:
+	return _current_frame
+
+func _roll_fidget_cycles() -> int:
+	return _fidget_cycles_override if _fidget_cycles_override > 0 else randi_range(2, 4)
+
+func set_rest_action(action: String) -> void:
+	var target := action if _animations.has(action) else "idle"
+	var changed := _rest_action != target
+	_rest_action = target
+	if not _host_sampled and (_kind == "idle" or _kind == "sleep" or _kind in _idle_alts):
+		if _kind != target and (changed or _kind != "idle" or target == "sleep"):
+			play_action(target, {})
+
 func uses_dash_glide() -> bool:
+	if is_stationary(): return false
 	var mode: String = _locomotion.get("mode", "burst")
 	return mode == "dash" or (mode == "burst" and not _animations.has("advance"))
 
 func set_dash_pose(skew_rad: float = 0.0, stretch: Vector2 = Vector2.ONE) -> void:
 	sprite.skew = skew_rad
-	sprite.scale = Vector2(_base_sprite_scale * stretch.x, _base_sprite_scale * stretch.y)
+	var sm: float = float(_animations.get(_kind, {}).get("scale_multiplier", 1.0))
+	sprite.scale = Vector2(_base_sprite_scale * sm * stretch.x, _base_sprite_scale * sm * stretch.y)
 	if companion != null:
 		companion.set_dash_pose(0.0, Vector2.ONE)
 
 func sample_idle_guard() -> void:
-	if _animations.has("idle"):
+	var rest := _rest_action if _animations.has(_rest_action) else "idle"
+	if _animations.has(rest):
 		_host_sampled = true
-		_kind = "idle"
+		_kind = rest
 		_finished = false
 		_render(0)
 
@@ -271,10 +305,12 @@ func set_display_height(height: float) -> void:
 
 func play_action(kind: String, _payload: Dictionary) -> void:
 	if companion != null: companion.play_action(kind, _payload)
-	if not _animations.has(kind): kind = "idle"
+	if not _animations.has(kind): kind = _rest_action if _animations.has(_rest_action) else "idle"
 	_host_sampled = false
 	_kind = kind
 	_elapsed = 0
+	if kind == "idle":
+		_idle_loop_count = 0
 	_finished = false
 	_render(0)
 
@@ -301,7 +337,7 @@ func sample_action(kind: String, elapsed_ms: float, duration_ms: float, first_fr
 		if kind == "attack" and _active_member == 1: return
 	if not _animations.has(kind): return
 	if elapsed_ms >= duration_ms or duration_ms <= 0:
-		if _host_sampled and _kind == kind: play_action("idle", {})
+		if _host_sampled and _kind == kind: play_action(_rest_action, {})
 		return
 	_host_sampled = true
 	_kind = kind
@@ -316,7 +352,7 @@ func sample_action(kind: String, elapsed_ms: float, duration_ms: float, first_fr
 
 func finish_sampled_action() -> void:
 	if companion != null: companion.finish_sampled_action()
-	if _host_sampled: play_action("idle", {})
+	if _host_sampled: play_action(_rest_action, {})
 
 func _sample_idle_cycle() -> bool:
 	if _kind != "idle" or _idle_cycle.is_empty(): return false
@@ -337,8 +373,11 @@ func _sample_idle_cycle() -> bool:
 func _render(index: int, action_override: String = "") -> void:
 	var action := _kind if action_override.is_empty() else action_override
 	if not _ensure_action_textures(action): return
+	_current_frame = index
 	sprite.flip_h = false
 	sprite.texture = _textures[action][index]
+	var sm: float = float(_animations[action].get("scale_multiplier", 1.0))
+	sprite.scale = Vector2.ONE * (_base_sprite_scale * sm)
 	var offset_data: Array = _animations[action].frames[index].offset
 	sprite.offset = Vector2(offset_data[0], offset_data[1])
 
@@ -350,13 +389,30 @@ func _process(delta: float) -> void:
 	_elapsed += minf(delta, 0.1) * playback_speed
 	if _sample_idle_cycle(): return
 	var animation: Dictionary = _animations[_kind]
-	var index := int(floorf(_elapsed * float(animation.fps)))
+	var raw_idx := int(floorf(_elapsed * float(animation.fps)))
+	var index := raw_idx
 	if animation.loop:
-		index %= animation.frames.size()
+		var count: int = animation.frames.size()
+		index = raw_idx % count
+		if _kind == "idle" and not _idle_alts.is_empty() and _rest_action == "idle":
+			var loops_completed := raw_idx / count
+			if loops_completed > _idle_loop_count:
+				_idle_loop_count = loops_completed
+				if _idle_loop_count >= _next_fidget_at:
+					var valid: Array[String] = []
+					for alt_name in _idle_alts:
+						if _animations.has(str(alt_name)):
+							valid.append(str(alt_name))
+					if not valid.is_empty():
+						var chosen: String = valid[randi() % valid.size()]
+						_idle_loop_count = 0
+						_next_fidget_at = _roll_fidget_cycles()
+						play_action(chosen, {})
+						return
 	elif index >= animation.frames.size():
 		index = animation.frames.size() - 1
 		_finished = true
 	_render(index)
 	if _finished:
 		action_finished.emit()
-		if _kind != "defeat": play_action("idle", {})
+		if _kind != "defeat": play_action(_rest_action, {})

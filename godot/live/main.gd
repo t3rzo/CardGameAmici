@@ -66,6 +66,7 @@ var _now := 0.0
 var _hidden := false
 var _host_paused := false
 var _attack: Dictionary = {}
+var _ranged_shots: Array = []
 var _pose_cues: Dictionary = {}
 var _homes: Dictionary = {}
 var _window
@@ -514,6 +515,7 @@ func accept_packet(packet: Dictionary) -> bool:
 	if s.has("playerGuarding") and not s.playerGuarding is bool: return false
 	if s.has("enemyGuarding") and not s.enemyGuarding is bool: return false
 	if s.has("enemyTelegraph") and not s.enemyTelegraph is bool: return false
+	if s.has("enemyDormant") and (enemy_name != "Avversario di prova" or not s.enemyDormant is bool): return false
 	for side in ["player","enemy"]:
 		for key in ["hp","maxHp","attack","defense","speed"]:
 			var number = s[side].get(key)
@@ -601,6 +603,9 @@ func accept_packet(packet: Dictionary) -> bool:
 		layout_for_size(get_viewport_rect().size)
 	if profile_changed:
 		_evict_unused_side_assets()
+	var enemy_dormant: bool = enemy_name == "Avversario di prova" and bool(s.get("enemyDormant", false))
+	if s.outcome != "victory" and not _is_defeated("enemy"):
+		fighters.enemy.set_rest_action("sleep" if enemy_dormant else "idle")
 	fighters.player.show()
 	fighters.enemy.show()
 	set_hidden(_hidden)
@@ -753,6 +758,7 @@ func _draw_cues() -> void:
 	_duo_fx.present({})
 	_motion_fx.clear_frame()
 	_tactical_fx.clear_frame()
+	_ranged_shots.clear()
 	_badge.text = ""
 	_title.text = ""
 	_aura.hide()
@@ -780,7 +786,8 @@ func _draw_cues() -> void:
 		if pose.kind == "canine-entry": action = "rinforzi"
 		if pose.get("passive") == "rinforzi-canini": action = "reinforced"
 		var side_ranged: bool = (side=="player" and _player_key=="michele_ss3") or (side=="enemy" and _enemy_key=="michele_ss3")
-		if pose.kind == "attack" and not pose.has("passive") and not side_ranged:
+		var actor_stationary: bool = fighters[side].active_actor().is_stationary()
+		if pose.kind == "attack" and not pose.has("passive") and not side_ranged and not actor_stationary:
 			var t := elapsed/maxf(1,float(pose.duration))
 			var actor_node: Node2D = fighters[side].active_actor()
 			var actor_anims: Dictionary = actor_node._animations
@@ -837,8 +844,25 @@ func _draw_cues() -> void:
 			var approach := clampf((t-0.08)/0.32,0,1)
 			var recovery := clampf((t-0.70)/0.28,0,1)
 			var attack_ranged: bool = (ranged and side == "player") or (enemy_ranged and side == "enemy")
+			var actor_stationary: bool = fighters[side].active_actor().is_stationary()
 			if _attack.get("passive") == "michele-il-terzo":
 				_show_kamehameha(t)
+			elif actor_stationary:
+				fighters[side].position = _homes[side]
+				fighters[side].apply_travel(_homes[side], 0.0)
+				if t >= 0.50 and t < 0.72:
+					var muzzle: Vector2 = _tactical_fx.to_local(fighters[side].strike_origin())
+					var tgt_h: float = fighters[target]._base_height * absf(fighters[target].scale.y)
+					var impact_pos: Vector2 = _tactical_fx.to_local(_homes[target] + Vector2(0.0, -tgt_h * 0.52))
+					_ranged_shots.append({
+						"side": side,
+						"origin": muzzle,
+						"target": impact_pos,
+						"flight": clampf((t - 0.50) / 0.12, 0.0, 1.0),
+						"muzzle_alpha": clampf(1.0 - (t - 0.50) / 0.07, 0.0, 1.0),
+						"impact_alpha": clampf(1.0 - (t - 0.62) / 0.10, 0.0, 1.0) if t >= 0.62 else 0.0,
+						"scale": absf(fighters[side].scale.y),
+					})
 			elif not attack_ranged:
 				var actor: Node2D = fighters[side].active_actor()
 				var reduced: bool = snapshot.get("reducedEffects", false)
@@ -1001,6 +1025,8 @@ func _present_tactical_fx() -> void:
 
 	var guards: Array = []
 	var telegraphs: Array = []
+	var sleeps: Array = []
+	var glints: Array = []
 	for side in ["player", "enemy"]:
 		if _is_defeated(side): continue
 		var f: Node2D = fighters[side]
@@ -1024,12 +1050,34 @@ func _present_tactical_fx() -> void:
 				"origin": _tactical_fx.to_local(f.position),
 				"height": f_height,
 			})
+		if f.current_action() == "sleep":
+			sleeps.append({
+				"side": side,
+				"origin": _tactical_fx.to_local(f.position),
+				"height": f_height,
+			})
+		if f.current_action() == "idle_alt":
+			var alt_anim: Dictionary = f._animations.get("idle_alt", {})
+			var cf: int = int(alt_anim.get("catch_frame", 15))
+			var cur_f: int = f.current_frame()
+			if cur_f == cf or cur_f == cf + 1:
+				var cp: Array = alt_anim.get("catch_point", [18.0, -62.5])
+				var gpos: Vector2 = _tactical_fx.to_local(f.sprite.global_position + Vector2(float(cp[0]), float(cp[1])) * f.scale)
+				glints.append({
+					"side": side,
+					"origin": gpos,
+					"frame_offset": cur_f - cf,
+					"height": f_height,
+				})
 
-	if not guards.is_empty() or not telegraphs.is_empty() or not counters.is_empty():
+	if not guards.is_empty() or not telegraphs.is_empty() or not counters.is_empty() or not _ranged_shots.is_empty() or not sleeps.is_empty() or not glints.is_empty():
 		_tactical_fx.present({
 			"guards": guards,
 			"telegraphs": telegraphs,
 			"counters": counters,
+			"ranged_shots": _ranged_shots.duplicate(),
+			"sleeps": sleeps,
+			"glints": glints,
 			"time_s": time_s,
 			"reduced": reduced,
 		})

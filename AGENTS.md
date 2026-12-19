@@ -62,6 +62,10 @@ Aggiornamento vigente2026-11-15: utente chiede di completare TUTTI i personaggi,
 ## Ambito attuale
 B6/Trappola implementata secondo regola approvata: riflesso singolo del 50% del danno finale, per difetto, prossima risposta nemica inclusa quella immediata; ricarica4 invariata, sconfitta se entrambi a zero. 31 test mirati, suite220, typecheck/build e browser superati. B6 concluso, sei effetti attivi; salvataggi e altri effetti invariati. Prossimo task singolo B10/equipaggiamento: verificare e proporre i bonus prima di implementare; pozioni/economia/sblocchi separati. Merge/push del lotto autorizzati, solo GitHub e Vercel disabilitato.
 
+## Pipeline Sprite & Animazioni 2D
+- Riferimento canonico obbligatorio per tutti i futuri personaggi: [`docs/SPRITE-STANDARD.md`](docs/SPRITE-STANDARD.md) (Path A `720p`/`3s` default, `#FF00FF` puro, cremisi scuro, griglia `6×4` `1920×1280`, Lossy WebP `compress/mode=1` qualità `0.85` `mipmaps=false`, loop `13+11=24` zero-cut, `1 Base + 1 Fidget` in `idle_alts` su Frame 0 ogni `2–4` cicli con interruzione istantanea, `stationary` per tiratori fissi vs dash-glide `advance` per melee, FX procedurali in `godot/live/tactical_fx.gd`).
+- Mai copiare `.mp4` grezzi, ancore `.jpg` o snapshot `_qa/` nel repository Git; usare `tools/sprite_despill.py`, `tools/sprite_qa.py` e `tools/build_qa_dashboard.py` con output QA in `C:\Users\Admin\Desktop\sprite-pipeline\_qa\<personaggio>\`.
+
 ## Formato della risposta finale dell'agente
 - **Task:** ...
 - **Modifiche:** ...

@@ -5,7 +5,7 @@ import Link from 'next/link';
 import dynamic from 'next/dynamic';
 import GodotBattleView from './GodotBattleView';
 const TrainingSandboxPanel = dynamic(() => import('./TrainingSandboxPanel'), { ssr: false });
-import { GODOT_ACTION_MS, godotAttackContact, godotResultDelay, hasGodotCharacterSprites, PauseReasons, recordGodotOutcome, selectGodotSnapshot, supportsGodotBattle, type LiveAttackPassive, type LiveCue, type LiveBattleInput } from '@/lib/godot-battle';
+import { GODOT_ACTION_MS, GODOT_TRAINING_DUMMY, godotAttackContact, godotResultDelay, hasGodotCharacterSprites, PauseReasons, recordGodotOutcome, selectGodotSnapshot, supportsGodotBattle, type LiveAttackPassive, type LiveCue, type LiveBattleInput } from '@/lib/godot-battle';
 import { BattleTimeline } from '@/lib/battle-timeline';
 import { createUgoPassives, ugoStats, ugoCritChance, beginUgoTurn, rollUgoDie, recordUgoHit, recoverUgoDamage, useUltima, canAutoUltimaFinisher, markUgoAction, ugoPhase, ugoTurns, isUgoDomain, isUgoJackpot, isUgoRest } from '@/lib/game/ugo-cesarini-passives';
 import { createUgoAudio } from '@/lib/ugo-audio';
@@ -925,6 +925,7 @@ function Fight({
     const state=b.current,stats=combatStats(),curEnemy=state.activeEnemy;
     const current=skillKeys.length?SKILLS[skillKeys[state.skillIdx%skillKeys.length]]:null;
     const enemyTelegraph = !ghostMode && !state.over && (state.enemyTelegraph || (training && Boolean(trainingConfigRef.current.dummyTelegraph)));
+    const enemyDormant = !ghostMode && !state.over && training && curEnemy.nome === GODOT_TRAINING_DUMMY && trainingConfigRef.current.dummyMode === 'stand';
     return selectGodotSnapshot({
       scene:{zoneId:zone.id,isBoss:rewards.isBoss},
       playerForm:state.activeName==='Marco Manna'?(state.marcoIraCharging?'charging':isMarcoRageActive(state.roster)?'rage':'base'):(state.passives?.form??'base'),
@@ -933,6 +934,7 @@ function Fight({
       playerGuarding:state.playerGuarding,
       enemyGuarding:false,
       enemyTelegraph,
+      enemyDormant,
       player:{name:state.activeName,hp:state.playerHp,maxHp:state.activePlayer.health,attack:stats.attack,defense:shieldDefense(stats.defense,state.shield),speed:stats.speed},
       enemy:{name:curEnemy.nome,hp:state.enemyHp,maxHp:curEnemy.stats.health,attack:curEnemy.stats.attack,defense:curEnemy.stats.defense,speed:curEnemy.stats.speed},
       phase:state.ugo?ugoPhase(state.ugo):'normal',turn:state.ugo?.turn??0,luck:state.ugo?.luck??0,

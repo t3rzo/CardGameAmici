@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { supportsGodotBattle, hasGodotCharacterSprites, hasGodotEnemySprites, GODOT_CHARACTER_FIGHTERS, GODOT_FIGHTER_PACKS, godotPacksForFighter, selectGodotSnapshot, godotResultDelay, isGodotReply, PauseReasons, GodotViewLifecycle, recordGodotOutcome, type LiveBattleInput } from '../lib/godot-battle';
+import { supportsGodotBattle, hasGodotCharacterSprites, hasGodotEnemySprites, GODOT_CHARACTER_FIGHTERS, GODOT_FIGHTER_PACKS, godotPacksForFighter, selectGodotSnapshot, godotAttackContact, godotResultDelay, isGodotReply, PauseReasons, GodotViewLifecycle, recordGodotOutcome, type LiveBattleInput } from '../lib/godot-battle';
 
 const input: LiveBattleInput = {
   player:{name:'Ugo e Cesarini',hp:410,maxHp:450,attack:91,defense:80,speed:81},
@@ -276,6 +276,32 @@ test('tactical guard, counter and telegraph flags and cues pass cleanly through 
     ],
   );
   assert.deepEqual(tacticalInput, before);
+});
+
+test('enemyDormant is scoped to training dummy and ranged shot contact uses 0.62 ratio', () => {
+  const nonDummy = selectGodotSnapshot({
+    ...input,
+    enemy: { ...input.enemy, name: 'Matteo Iazzetta' },
+    enemyDormant: true,
+  }, 200);
+  assert.equal('enemyDormant' in nonDummy, false);
+
+  const dummySnap = selectGodotSnapshot({
+    ...input,
+    scene: { zoneId: 'prova', isBoss: false },
+    enemy: { ...input.enemy, name: 'Avversario di prova' },
+    enemyDormant: true,
+  }, 200);
+  assert.equal(dummySnap.enemyDormant, true);
+
+  const contact = godotAttackContact(
+    { at: 1000, duration: 1600, side: 'enemy' },
+    'Marco Manna',
+    'base',
+    'Avversario di prova',
+    'base',
+  );
+  assert.equal(contact, 1000 + Math.round(1600 * 0.62));
 });
 test('Marco Manna Ira del Murcia cue and rage form are forwarded only for Marco Manna',()=>{
   const marcoSource:LiveBattleInput={

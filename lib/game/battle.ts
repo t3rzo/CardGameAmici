@@ -9,6 +9,7 @@ import type { Stats } from './stats';
 import { equipmentBonuses } from './equipment';
 import type { EquipmentOwnership } from './equipment-ownership';
 import { DEFAULT_ENCOUNTER_REWARDS, encounterRewards, rollEquipmentDrop } from './battle-rewards';
+import { cardLevelMultipliers, clampCardLevel } from './card-mastery';
 import { ownedCards, type CollectionData } from './collection';
 
 export const DEFAULT_BATTLE_CARD = 'Michele Castaldo';
@@ -29,16 +30,22 @@ export interface PlayerBattleStats extends Stats { critChance: number; }
 
 /**
  * Statistiche di combattimento del giocatore. `health` è già moltiplicata per HP_MULTIPLIER ed è il massimo dei punti vita.
+ * Il livello della carta (`cardLevel`, 1..50) scala ATT (+4%/lvl) e HP/DIF (+3%/lvl).
  * Carta sconosciuta o assente: combattente di riserva con statistiche fisse.
  */
-export function playerBattleStats(card?: Card, ownership?: EquipmentOwnership): PlayerBattleStats {
+export function playerBattleStats(card?: Card, ownership?: EquipmentOwnership, cardLevel = 1): PlayerBattleStats {
   if (!card) return { attack: 20, health: 100, defense: 15, speed: 15, critChance: CRIT_CHANCE };
   const s = card.stats;
   const bonus = equipmentBonuses(card.name, ownership);
+  const lv = clampCardLevel(cardLevel);
+  const mult = cardLevelMultipliers(lv);
+  const rawAttack = s.attack + bonus.attack;
+  const rawHealth = s.health * HP_MULTIPLIER + bonus.health;
+  const rawDefense = s.defense + bonus.defense;
   return {
-    attack: Math.max(1, s.attack + bonus.attack),
-    health: Math.max(1, s.health * HP_MULTIPLIER + bonus.health),
-    defense: Math.max(0, s.defense + bonus.defense),
+    attack: Math.max(1, lv === 1 ? rawAttack : Math.round(rawAttack * mult.attack)),
+    health: Math.max(1, lv === 1 ? rawHealth : Math.round(rawHealth * mult.health)),
+    defense: Math.max(0, lv === 1 ? rawDefense : Math.round(rawDefense * mult.defense)),
     speed: Math.max(0, s.speed + bonus.speed),
     critChance: Math.min(1, Math.max(0, CRIT_CHANCE + bonus.crit)),
   };

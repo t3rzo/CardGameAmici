@@ -6,6 +6,8 @@ import dynamic from 'next/dynamic';
 import { imageUrl } from '@/lib/assets';
 import { findCard } from '@/lib/data/cards';
 import { characterPassives } from '@/lib/data/passives';
+import { characterSkillKit } from '@/lib/data/character-skills';
+import { getCardLevel } from '@/lib/game/card-mastery';
 import type { Enemy } from '@/lib/data/enemies';
 import { TRAINING_ZONE, ZONES, type Zone } from '@/lib/data/zones';
 import { SSJ3_IMAGE } from '@/lib/game/michele-passives';
@@ -751,6 +753,33 @@ export default function MultiplayerArena({ initialRoomCode }: MultiplayerArenaPr
     }
   }, [room, playerToken, seat, applyRoomUpdate]);
 
+  const triggerActiveMove = useCallback(
+    async (kind: 'signature_skill' | 'ultimate') => {
+      if (!room || !playerToken || !room.match || room.phase !== 'playing' || room.match.over) return;
+      if (!seat || room.match.activeSeat !== seat) return;
+      if (attackInFlightRef.current) return;
+
+      audioRef.current?.unlock();
+      sfxRef.current?.unlock();
+      setShowVsIntro(false);
+      setSwitchPickerOpen(false);
+      attackInFlightRef.current = true;
+      setErrorBanner(null);
+      const res = await sendMultiplayerAction(room.code, playerToken, {
+        type: kind,
+        expectedTurn: room.match.turn,
+        actionId: createActionId(`${kind}-${seat}-t${room.match.turn}`),
+      });
+      attackInFlightRef.current = false;
+      if (res.ok) {
+        applyRoomUpdate(res.room);
+      } else if (res.code !== 'stale-turn' && res.code !== 'not-your-turn') {
+        setErrorBanner(res.error);
+      }
+    },
+    [room, playerToken, seat, applyRoomUpdate],
+  );
+
   const triggerSwitchFighter = useCallback(
     async (benchIndex: number) => {
       if (!room || !playerToken || !seat || !room.match) return;
@@ -915,9 +944,12 @@ export default function MultiplayerArena({ initialRoomCode }: MultiplayerArenaPr
     setSquadServerError(null);
     if (!room || !playerToken || room.phase !== 'lobby') return;
     if (nextSquad.length === 0) return;
+    const squadLevels: Record<string, number> = {};
+    for (const cName of nextSquad) squadLevels[cName] = getCardLevel(game.collection, cName);
     const res = await sendMultiplayerAction(room.code, playerToken, {
       type: 'set_squad',
       squad: nextSquad,
+      squadLevels,
       playerName: playerName.trim() || undefined,
     });
     if (res.ok) {
@@ -934,10 +966,13 @@ export default function MultiplayerArena({ initialRoomCode }: MultiplayerArenaPr
     setSquadServerError(null);
     setErrorBanner(null);
     const nextReady = !myPlayer.ready;
+    const squadLevels: Record<string, number> = {};
+    for (const cName of draftSquad) squadLevels[cName] = getCardLevel(game.collection, cName);
     const res = await sendMultiplayerAction(room.code, playerToken, {
       type: 'set_ready',
       ready: nextReady,
       squad: nextReady ? draftSquad : undefined,
+      squadLevels: nextReady ? squadLevels : undefined,
     });
     if (res.ok) {
       applyRoomUpdate(res.room);
@@ -2527,10 +2562,15 @@ export default function MultiplayerArena({ initialRoomCode }: MultiplayerArenaPr
             </div>
           )}
 
-          {/* STICKY THUMB-ZONE ACTION DOCK (ATTACCA + GUARDIA + CAMBIA sempre raggiungibili!) */}
+          {/* STICKY THUMB-ZONE ACTION DOCK (4-MOSSE: ATTACCA + GUARDIA + SKILL FIRMA + ULTIMA + CAMBIA) */}
           {room.phase === 'playing' && (() => {
             const myGuardCooldown = leftFighter.guardCooldown ?? 0;
+            const mySkillCooldown = leftFighter.skillCooldown ?? 0;
+            const myEnergy = leftFighter.energy ?? 0;
+            const mpKit = characterSkillKit(leftFighter.name);
             const canGuardMp = isMyTurn && canUseGuard(myGuardCooldown);
+            const canSigMp = isMyTurn && mySkillCooldown <= 0;
+            const canUltMp = isMyTurn && myEnergy >= 100;
             const mpCounterEst = computeGuardCounterDamage(leftFighter.attack, rightFighter.defense);
             const hasBench = leftFighter.benchDetails.length > 0;
             return (
@@ -2548,13 +2588,13 @@ export default function MultiplayerArena({ initialRoomCode }: MultiplayerArenaPr
                   data-testid="mp-attack-btn"
                 >
                   <span className="mp-attack-cta-main">
-                    <Glyph name="sword" size={22} />
+                    <Glyph name="sword" size={20} />
                     <span>{isMyTurn ? 'ATTACCA' : 'ATTENDI'}</span>
                   </span>
                   <span className="mp-attack-cta-meta">
                     {isMyTurn && attackEstimate
-                      ? `${attackEstimate.min}–${attackEstimate.max} danni`
-                      : `${turnRemainingSec}s rimasti`}
+                      ? `${attackEstimate.min}–${attackEstimate.max} · +25⚡`
+                      : `${turnRemainingSec}s`}
                   </span>
                 </button>
 
@@ -2564,11 +2604,6 @@ export default function MultiplayerArena({ initialRoomCode }: MultiplayerArenaPr
                   disabled={!canGuardMp}
                   onClick={() => void triggerGuard()}
                   data-testid="mp-guard-btn"
-                  aria-label={
-                    myGuardCooldown > 0
-                      ? `Guardia in ricarica (${myGuardCooldown} turno)`
-                      : `Guardia: riduce i danni del 50% e contrattacca per ${mpCounterEst} danni`
-                  }
                 >
                   <span className="mp-guard-cta-main">
                     <span aria-hidden="true">🛡️</span>
@@ -2578,25 +2613,60 @@ export default function MultiplayerArena({ initialRoomCode }: MultiplayerArenaPr
                     )}
                   </span>
                   <span className="mp-guard-cta-meta">
-                    {myGuardCooldown > 0 ? `Ricarica ${myGuardCooldown}t` : `−50% · +${mpCounterEst}`}
+                    {myGuardCooldown > 0 ? `CD ${myGuardCooldown}` : `−50% · +${mpCounterEst}`}
                   </span>
                 </button>
 
                 <button
                   type="button"
-                  className={`mp-switch-cta${isMyTurn && hasBench ? ' is-ready' : ''}${switchPickerOpen ? ' is-open' : ''}`}
-                  disabled={!isMyTurn || !hasBench}
-                  onClick={() => setSwitchPickerOpen((v) => !v)}
-                  aria-expanded={switchPickerOpen}
-                  data-testid="mp-open-switch-btn"
+                  className={`mp-guard-cta${canSigMp ? ' is-ready' : ''}${mySkillCooldown > 0 ? ' is-cooldown' : ''}`}
+                  disabled={!canSigMp}
+                  onClick={() => void triggerActiveMove('signature_skill')}
+                  data-testid="mp-skill-btn"
+                  style={{ borderColor: mpKit.signature.accentColor }}
                 >
-                  <span className="mp-switch-cta-main">⇄ Cambia</span>
-                  <span className="mp-switch-cta-meta">
-                    {hasBench
-                      ? `${leftFighter.benchDetails.length} ${leftFighter.benchDetails.length === 1 ? 'Amico' : 'Amici'}`
-                      : '0 riserve'}
+                  <span className="mp-guard-cta-main">
+                    <span aria-hidden="true">{mpKit.signature.icon}</span>
+                    <span>{mpKit.signature.shortLabel}</span>
+                    {mySkillCooldown > 0 && (
+                      <span className="mp-guard-cd-badge" aria-hidden="true">{mySkillCooldown}</span>
+                    )}
+                  </span>
+                  <span className="mp-guard-cta-meta">
+                    {mySkillCooldown > 0 ? `CD ${mySkillCooldown}` : '+15⚡'}
                   </span>
                 </button>
+
+                <button
+                  type="button"
+                  className={`mp-attack-cta${canUltMp ? ' is-ready' : ''}`}
+                  disabled={!canUltMp}
+                  onClick={() => void triggerActiveMove('ultimate')}
+                  data-testid="mp-ult-btn"
+                  style={{ borderColor: mpKit.ultimate.accentColor }}
+                >
+                  <span className="mp-attack-cta-main">
+                    <span aria-hidden="true">{mpKit.ultimate.icon}</span>
+                    <span>{mpKit.ultimate.shortLabel}</span>
+                  </span>
+                  <span className="mp-attack-cta-meta">
+                    {canUltMp ? 'ULTIMA!' : `${myEnergy}%⚡`}
+                  </span>
+                </button>
+
+                {hasBench && (
+                  <button
+                    type="button"
+                    className={`mp-switch-cta${isMyTurn ? ' is-ready' : ''}${switchPickerOpen ? ' is-open' : ''}`}
+                    disabled={!isMyTurn}
+                    onClick={() => setSwitchPickerOpen((v) => !v)}
+                    aria-expanded={switchPickerOpen}
+                    data-testid="mp-open-switch-btn"
+                  >
+                    <span className="mp-switch-cta-main">⇄</span>
+                    <span className="mp-switch-cta-meta">{leftFighter.benchDetails.length}</span>
+                  </button>
+                )}
               </div>
 
               <div className="mp-dock-tools">

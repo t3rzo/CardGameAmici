@@ -49,6 +49,10 @@ func _draw() -> void:
 	for gl in glints:
 		_draw_catch_glint(gl, reduced)
 
+	var skill_fx: Array = frame.get("skill_fx", [])
+	for fx in skill_fx:
+		_draw_skill_fx(fx, time_s, reduced)
+
 func _draw_guard_shield(g: Dictionary, time_s: float, reduced: bool) -> void:
 	var origin: Vector2 = g.origin
 	var facing: float = float(g.get("facing", 1.0))
@@ -274,3 +278,109 @@ func _draw_catch_glint(gl: Dictionary, reduced: bool) -> void:
 	draw_line(origin + Vector2(-minor, -minor), origin + Vector2(minor, minor), tint, 1.5, true)
 	draw_line(origin + Vector2(-minor, minor), origin + Vector2(minor, -minor), tint, 1.5, true)
 	draw_circle(origin, major * 0.18, white)
+
+func _draw_skill_fx(fx: Dictionary, time_s: float, reduced: bool) -> void:
+	var kind: String = str(fx.get("vfx", "slash"))
+	var target: Vector2 = fx.target
+	var caster: Vector2 = fx.get("caster", target)
+	var scale_h: float = maxf(48.0, float(fx.get("height", 150.0)))
+	var progress: float = clampf(float(fx.get("progress", 0.0)), 0.0, 1.0)
+	var is_ult: bool = bool(fx.get("ultimate", false))
+	var hits: int = maxi(1, int(fx.get("hits", 1)))
+	var accent := Color(str(fx.get("color", "#f5b841")))
+	var alpha := (0.85 if reduced else sin(progress * PI))
+	if alpha <= 0.03: return
+	var core := Color(1.0, 0.98, 0.92, alpha)
+	var glow := Color(accent.r, accent.g, accent.b, alpha * 0.92)
+	var soft := Color(accent.r, accent.g, accent.b, alpha * 0.34)
+	var center := target + Vector2(0.0, -scale_h * 0.50)
+	var caster_center := caster + Vector2(0.0, -scale_h * 0.50)
+	var boost := 1.45 if is_ult else 1.0
+
+	match kind:
+		"slash", "flurry":
+			var slash_count := maxi(hits, 3 if kind == "flurry" else 2)
+			for i in range(slash_count):
+				var local_p := clampf((progress * float(slash_count) - float(i) * 0.45), 0.0, 1.0)
+				if local_p <= 0.01 or local_p >= 0.99: continue
+				var slash_a := sin(local_p * PI)
+				var angle := -0.65 + float(i) * 0.95
+				var r := scale_h * (0.48 + 0.22 * local_p) * boost
+				var sweep := PI * 0.72
+				var pts := PackedVector2Array()
+				for s in range(13):
+					var a := angle - sweep * 0.5 + sweep * (float(s) / 12.0)
+					pts.append(center + Vector2(cos(a) * r, sin(a) * r * 0.78))
+				draw_polyline(pts, Color(accent.r, accent.g, accent.b, slash_a * 0.9), maxf(5.0, scale_h * 0.048 * boost), true)
+				draw_polyline(pts, Color(1.0, 1.0, 1.0, slash_a), maxf(2.2, scale_h * 0.022 * boost), true)
+		"fire":
+			var r_main := scale_h * (0.28 + 0.52 * progress) * boost
+			draw_circle(center, r_main * 0.55, Color(accent.r, accent.g, accent.b, alpha * 0.25))
+			draw_arc(center, r_main, 0.0, TAU, 24, glow, maxf(3.5, scale_h * 0.032 * boost), true)
+			draw_arc(center, r_main * 0.72, 0.0, TAU, 20, core, maxf(2.0, scale_h * 0.018), true)
+			var tongues := 6 if reduced else 10
+			for i in range(tongues):
+				var ang := TAU * float(i) / float(tongues) + progress * 1.4
+				var p1 := center + Vector2.from_angle(ang) * (r_main * 0.45)
+				var p2 := center + Vector2.from_angle(ang) * (r_main * 1.18) + Vector2(0.0, -scale_h * 0.14 * progress)
+				draw_line(p1, p2, glow, maxf(3.0, scale_h * 0.028), true)
+		"lightning":
+			var top_pt := center + Vector2(0.0, -scale_h * 1.35)
+			var bolts := 2 if is_ult else 1
+			for b in range(bolts):
+				var pts := PackedVector2Array()
+				var x_off := (float(b) - 0.5) * scale_h * 0.22 if bolts > 1 else 0.0
+				for s in range(7):
+					var f := float(s) / 6.0
+					var zig := (1.0 if s % 2 == 0 else -1.0) * scale_h * 0.14 * sin(f * PI)
+					pts.append(top_pt.lerp(center, f) + Vector2(zig + x_off, 0.0))
+				draw_polyline(pts, glow, maxf(5.5, scale_h * 0.045 * boost), true)
+				draw_polyline(pts, core, maxf(2.2, scale_h * 0.018 * boost), true)
+			var ring_r := scale_h * (0.20 + 0.45 * progress) * boost
+			draw_arc(center, ring_r, 0.0, TAU, 22, glow, maxf(2.6, scale_h * 0.022), true)
+		"shatter":
+			var shards := 6 if reduced else 10
+			for i in range(shards):
+				var ang := TAU * float(i) / float(shards) + 0.3
+				var dist := scale_h * (0.14 + 0.62 * progress) * boost
+				var pos := center + Vector2.from_angle(ang) * dist
+				var sz := scale_h * (0.08 * (1.0 - progress * 0.45)) * boost
+				var poly := PackedVector2Array([
+					pos + Vector2.from_angle(ang) * sz * 1.4,
+					pos + Vector2.from_angle(ang + 2.1) * sz,
+					pos + Vector2.from_angle(ang - 2.1) * sz,
+				])
+				draw_colored_polygon(poly, glow)
+				draw_polyline(poly, core, 1.5, true)
+			draw_arc(center, scale_h * (0.18 + 0.36 * progress) * boost, 0.0, TAU, 18, core, maxf(2.4, scale_h * 0.02), true)
+		"shield":
+			var dome_r := scale_h * (0.42 + 0.18 * sin(progress * PI)) * boost
+			draw_circle(caster_center, dome_r, soft)
+			draw_arc(caster_center, dome_r, 0.0, TAU, 28, glow, maxf(3.2, scale_h * 0.028), true)
+			var hex := PackedVector2Array()
+			for i in range(7):
+				var a := TAU * float(i) / 6.0 + time_s * 1.8
+				hex.append(caster_center + Vector2(cos(a), sin(a)) * dome_r * 0.72)
+			draw_polyline(hex, core, maxf(2.0, scale_h * 0.016), true)
+		"drain":
+			var orbs := 4 if reduced else 7
+			for i in range(orbs):
+				var orb_p := clampf(progress * 1.4 - float(i) * 0.08, 0.0, 1.0)
+				var arc_y := -sin(orb_p * PI) * scale_h * (0.28 + 0.08 * float(i % 3))
+				var pos := center.lerp(caster_center, orb_p) + Vector2(0.0, arc_y)
+				var rad := maxf(4.0, scale_h * 0.055 * (1.0 - 0.3 * orb_p))
+				draw_circle(pos, rad * 1.6, soft)
+				draw_circle(pos, rad, glow)
+				draw_circle(pos, rad * 0.5, core)
+		_:
+			# Ultimate / Burst Nova Shockwave + Starburst Rays
+			var r_wave := scale_h * (0.22 + 0.85 * progress) * boost
+			draw_circle(center, r_wave * 0.48, soft)
+			draw_arc(center, r_wave, 0.0, TAU, 28, glow, maxf(4.4, scale_h * 0.038 * boost), true)
+			draw_arc(center, r_wave * 0.68, 0.0, TAU, 24, core, maxf(2.4, scale_h * 0.022 * boost), true)
+			var rays := 8 if reduced else 14
+			for i in range(rays):
+				var ang := TAU * float(i) / float(rays) + progress * 0.6
+				var inner := center + Vector2.from_angle(ang) * (r_wave * 0.25)
+				var outer := center + Vector2.from_angle(ang) * (r_wave * 1.28)
+				draw_line(inner, outer, core if i % 2 == 0 else glow, maxf(2.2, scale_h * 0.022 * boost), true)

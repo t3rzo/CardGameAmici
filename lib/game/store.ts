@@ -19,7 +19,7 @@ import type { CollectionData } from './collection';
 import { COST_SINGLE, COST_TEN, type Rng } from './gacha';
 import { applySummonCards, getPityCounters, pullWithPity, upgradeCardPrestige } from './pity-and-duplicates';
 import { claimMilestone as applyClaimMilestone, milestoneViews, type MilestoneView } from './milestones';
-import { awardCardMasteryXp, type CardMasteryUpdate } from './card-mastery';
+import { awardCardMasteryXp, powerUpCardLevel, type CardMasteryUpdate, type LevelUpCurrency } from './card-mastery';
 import { validateSquad } from './squad';
 import * as state from './state';
 import { changeEquipment, getEquipmentOwnership, EquipmentRuleError, type EquipmentActionResult, type EquipmentOwnership } from './equipment-ownership';
@@ -54,6 +54,10 @@ export type FighterNameResult =
   | { ok: true; name: string; changedAt: number }
   | { ok: false; reason: 'invalid' | 'cooldown' | 'save-unavailable'; remainingMs?: number };
 
+export type CardLevelUpResult =
+  | { ok: true; levelBefore: number; levelAfter: number; cost: number; currency: LevelUpCurrency }
+  | { ok: false; reason: 'not-owned' | 'max-level' | 'insufficient-funds' | 'save-unavailable' };
+
 export interface GameStore {
   getState(): GameSnapshot;
   subscribe(listener: Listener): () => void;
@@ -65,6 +69,7 @@ export interface GameStore {
   claimDailyTask(id: string, day: string): boolean;
   claimMilestone(id: string): boolean;
   upgradePrestige(cardName: string): boolean;
+  levelUpCard(cardName: string, currency?: LevelUpCurrency): CardLevelUpResult;
   setSquad(cardNames: readonly string[]): boolean;
   setFighterName(rawName: string): FighterNameResult;
   recordDailyChallenge(day: string, turns: number, score: number, rewardFragments: number, rewardDust: number): boolean;
@@ -216,6 +221,16 @@ export function createGameStore(storage: KeyValueStore | null, options: StoreOpt
       if (!commit(res.save, true)) return false;
       notify(`✦ ${cardName} raggiunge Maestria ${res.prestige}!`);
       return true;
+    },
+
+    levelUpCard(cardName, currency = 'fragments') {
+      if (!writable || loaded.session.hasConflict()) return { ok: false, reason: 'save-unavailable' };
+      const res = powerUpCardLevel(save, cardName, currency);
+      if (!res.ok) return { ok: false, reason: res.reason };
+      if (!commit(res.save, true)) return { ok: false, reason: 'save-unavailable' };
+      const label = res.currency === 'dust' ? 'Polvere' : 'Fragment';
+      notify(`⬆️ ${cardName} sale al Lv. ${res.levelAfter}! (−${res.cost} ${label})`);
+      return { ok: true, levelBefore: res.levelBefore, levelAfter: res.levelAfter, cost: res.cost, currency: res.currency };
     },
     setSquad(cardNames) {
       if (!writable || loaded.session.hasConflict()) return false;

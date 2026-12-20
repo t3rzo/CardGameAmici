@@ -1,0 +1,214 @@
+.rs-kit-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: rgba(10, 18, 30, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.rs-kit-preview.is-compact {
+  padding: 10px 12px;
+  gap: 8px;
+}
+
+.rs-kit-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.rs-kit-head h3 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  color: #fff2d3;
+}
+
+.rs-kit-head span {
+  font-size: 11px;
+  font-weight: 700;
+  color: rgba(203, 213, 225, 0.75);
+}
+
+.rs-kit-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+@media (max-width: 600px) {
+  .rs-kit-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.rs-kit-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(15, 23, 42, 0.75);
+  border: 1px solid color-mix(in srgb, var(--kit-accent, #f5b841) 52%, rgba(255, 255, 255, 0.16));
+}
+
+.rs-kit-card.is-ultimate {
+  background: linear-gradient(155deg, color-mix(in srgb, var(--kit-accent, #ef4444) 18%, rgba(15, 23, 42, 0.9)), rgba(10, 16, 28, 0.92));
+}
+
+.rs-kit-card-top {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.rs-kit-icon {
+  font-size: 20px;
+  line-height: 1;
+  flex-shrink: 0;
+}
+
+.rs-kit-title-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.rs-kit-title-wrap small {
+  font-size: 9.5px;
+  font-weight: 900;
+  letter-spacing: 0.1em;
+  color: var(--kit-accent, #f5b841);
+}
+
+.rs-kit-title-wrap strong {
+  font-size: 13px;
+  font-weight: 800;
+  color: #ffffff;
+}
+
+.rs-kit-card p {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: rgba(226, 232, 240, 0.9);
+}
+
+.rs-kit-passives {
+  padding-top: 8px;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.rs-kit-passives-kicker {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #dfbd78;
+}
+
+.rs-kit-passives ul {
+  margin: 0;
+  padding-left: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  line-height: 1.4;
+  color: rgba(226, 232, 240, 0.92);
+}
+
+/* Card Level Power-Up Section inside CardDetail */
+.rs-detail-levelup {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px 18px;
+  border-radius: 16px;
+  background: linear-gradient(145deg, rgba(245, 184, 65, 0.12), rgba(15, 23, 42, 0.78));
+  border: 1px solid rgba(245, 184, 65, 0.4);
+}
+
+.rs-detail-levelup-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.rs-detail-levelup-head h2 {
+  margin: 0;
+  font-size: 16px;
+  color: #fff2d3;
+}
+
+.rs-detail-levelup-bonus {
+  font-size: 12px;
+  font-weight: 800;
+  color: #fde047;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgba(250, 204, 21, 0.14);
+  border: 1px solid rgba(250, 204, 21, 0.35);
+}
+
+.rs-detail-levelup-bar {
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  overflow: hidden;
+}
+
+.rs-detail-levelup-bar > span {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #f59e0b, #fde047);
+  transition: width 0.25s ease;
+}
+
+.rs-detail-levelup-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.rs-levelup-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 9px 16px;
+  border-radius: 11px;
+  border: 1.5px solid rgba(250, 204, 21, 0.75);
+  background: linear-gradient(155deg, rgba(161, 98, 7, 0.85), rgba(30, 22, 10, 0.92));
+  color: #fffbeb;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: transform 0.12s ease, opacity 0.15s ease;
+}
+
+.rs-levelup-btn.is-dust {
+  border-color: rgba(168, 85, 247, 0.75);
+  background: linear-gradient(155deg, rgba(107, 33, 168, 0.85), rgba(20, 14, 34, 0.92));
+}
+
+.rs-levelup-btn:active:not(:disabled) {
+  transform: scale(0.96);
+}
+
+.rs-levelup-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}

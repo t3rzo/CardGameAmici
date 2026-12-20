@@ -19,6 +19,7 @@ interface GameApi {
   claimDailyTask: GameStore['claimDailyTask'];
   claimMilestone: GameStore['claimMilestone'];
   upgradePrestige: GameStore['upgradePrestige'];
+  levelUpCard: GameStore['levelUpCard'];
   setSquad: GameStore['setSquad'];
   setFighterName: GameStore['setFighterName'];
   recordDailyChallenge: GameStore['recordDailyChallenge'];
@@ -111,6 +112,7 @@ export default function GameProvider({ children }: { children: ReactNode }) {
       },
       claimMilestone: (id) => store?.claimMilestone(id) ?? false,
       upgradePrestige: (cardName) => store?.upgradePrestige(cardName) ?? false,
+      levelUpCard: (cardName, currency) => store?.levelUpCard(cardName, currency) ?? { ok: false, reason: 'save-unavailable' },
       setSquad: (names) => store?.setSquad(names) ?? false,
       setFighterName: (rawName) => store?.setFighterName(rawName) ?? { ok: false, reason: 'save-unavailable' },
       recordDailyChallenge: (day, turns, score, ff, dust) => store?.recordDailyChallenge(day, turns, score, ff, dust) ?? false,

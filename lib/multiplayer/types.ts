@@ -39,6 +39,7 @@ export interface RoomPlayerRecord {
   token: string;
   name: string;
   squad: string[];
+  squadLevels?: Record<string, number>;
   ready: boolean;
   autoMode: boolean;
   connected: boolean;
@@ -93,6 +94,7 @@ export interface BenchFighterPreview {
 
 export interface PublicFighterView {
   name: string;
+  level: number;
   hp: number;
   maxHp: number;
   attack: number;
@@ -103,6 +105,11 @@ export interface PublicFighterView {
   hitsTaken: number;
   guarding: boolean;
   guardCooldown: number;
+  energy: number;
+  skillCooldown: number;
+  shield: number;
+  stunned: boolean;
+  statusIcons: Array<{ id: string; icon: string; value?: string; tone: string }>;
   bench: string[];
   benchDetails: BenchFighterPreview[];
   tagIns: number;
@@ -169,10 +176,12 @@ export interface RoomView {
 
 export type MultiplayerActionPayload =
   | { type: 'set_settings'; zoneId?: string; normalizeStats?: boolean; turnTimeoutMs?: number }
-  | { type: 'set_squad'; squad: unknown; playerName?: string }
-  | { type: 'set_ready'; ready: boolean; squad?: unknown }
+  | { type: 'set_squad'; squad: unknown; squadLevels?: Record<string, number>; playerName?: string }
+  | { type: 'set_ready'; ready: boolean; squad?: unknown; squadLevels?: Record<string, number> }
   | { type: 'attack'; expectedTurn?: number; actionId?: string }
   | { type: 'guard'; expectedTurn?: number; actionId?: string }
+  | { type: 'signature_skill'; expectedTurn?: number; actionId?: string }
+  | { type: 'ultimate'; expectedTurn?: number; actionId?: string }
   | { type: 'switch_fighter'; benchIndex: number; expectedTurn?: number; actionId?: string }
   | { type: 'set_auto'; enabled: boolean }
   | { type: 'ping' }

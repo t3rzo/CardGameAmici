@@ -18,7 +18,14 @@ import { SLOT_LABELS, type EquipmentItem, type EquipSlot } from '@/lib/data/equi
 import type { EquipmentReason } from '@/lib/game/equipment-ownership';
 import { isOwned } from '@/lib/game/collection';
 import { MAX_PRESTIGE_RANK, PRESTIGE_DUST_COSTS } from '@/lib/game/pity-and-duplicates';
-import { cardMasteryTitle, cardMasteryXpNeeded, MAX_CARD_MASTERY_LEVEL } from '@/lib/game/card-mastery';
+import {
+  cardLevelMultipliers,
+  cardLevelUpCost,
+  cardMasteryTitle,
+  cardMasteryXpNeeded,
+  getCardLevel,
+  MAX_CARD_MASTERY_LEVEL,
+} from '@/lib/game/card-mastery';
 import { flash, pastaRain, playGlitchSound, spawnParticles } from '@/lib/fx';
 import { RARITY_COLORS } from '@/lib/rarity';
 import { sumStats } from '@/lib/game/stats';
@@ -27,6 +34,7 @@ import { createCardAudio, type CardAudioController, type CardAudioState } from '
 import { characterPassives } from '@/lib/data/passives';
 import { passiveDensity, passiveVisualMeta } from '@/lib/passive-format';
 import CharacterPassivesPanel from './CharacterPassivesPanel';
+import CharacterKitPreview from './CharacterKitPreview';
 import './redesign/passives.css';
 
 const STAT_ROWS = [
@@ -72,7 +80,10 @@ export default function CardDetail({ card, onCyber }: { card: Card; onCyber: () 
   const prestige = owned ? (meta?.prestige ?? 0) : 0;
   const nextPrestigeCost = prestige < MAX_PRESTIGE_RANK ? (PRESTIGE_DUST_COSTS[prestige] ?? 250) : null;
   const canUpgradePrestige = owned && game.ready && game.saving !== false && nextPrestigeCost !== null && resonanceDust >= nextPrestigeCost;
-  const stats = playerBattleStats(card, game.equipmentOwnership);
+  const cardLevel = owned ? getCardLevel(game.collection, card.name) : 1;
+  const levelMult = cardLevelMultipliers(cardLevel);
+  const levelUpCosts = owned ? cardLevelUpCost(cardLevel) : null;
+  const stats = playerBattleStats(card, game.equipmentOwnership, cardLevel);
   const equipped = owned ? game.save.equipped[card.name] ?? {} : {};
   const assignments = game.equipmentOwnership.assignments.filter(a => a.cardName === card.name || a.status === 'pending');
   const selectedAssignment = slot ? game.equipmentOwnership.assignments.find(a => a.cardName === card.name && a.slot === slot) : undefined;
@@ -202,13 +213,62 @@ export default function CardDetail({ card, onCyber }: { card: Card; onCyber: () 
         </div>
 
         <section className="rs-detail-stats" aria-label="Statistiche della carta">
-          <h2>Il suo carattere</h2>
+          <h2>Il suo carattere · Lv. {cardLevel}</h2>
           {STAT_ROWS.map((row) => <div key={row.key} className={`rs-detail-stat ${row.cls}`}>
             <span>{row.label}</span><strong>{stats[row.key]}</strong>
             <div className="rs-detail-stat-track" aria-hidden="true"><span style={{ width: `${barsOn ? Math.min(100, stats[row.key] / (row.key === 'health' ? HP_MULTIPLIER : 1)) : 0}%` }} /></div>
           </div>)}
-          <p>Vita base: {card.stats.health} · Critico: {Math.round(stats.critChance * 100)}%. Valori con gli equipaggiamenti utilizzabili.</p>
+          <p>Vita base: {card.stats.health} · Critico: {Math.round(stats.critChance * 100)}%. Valori con livello (Lv. {cardLevel}) ed equipaggiamenti.</p>
         </section>
+
+        {owned && (() => {
+          const entry = game.collection[card.name];
+          const needed = cardMasteryXpNeeded(cardLevel);
+          const atCap = cardLevel >= MAX_CARD_MASTERY_LEVEL;
+          const xpPct = atCap ? 100 : Math.min(100, Math.round((entry.xp / Math.max(1, needed)) * 100));
+          const atkPct = Math.round((levelMult.attack - 1) * 100);
+          const defPct = Math.round((levelMult.health - 1) * 100);
+          return (
+            <section className="rs-detail-levelup" aria-label="Livello e potenziamento">
+              <div className="rs-detail-levelup-head">
+                <h2>Livello {cardLevel}/{MAX_CARD_MASTERY_LEVEL} · {cardMasteryTitle(cardLevel)}</h2>
+                <span className="rs-detail-levelup-bonus">+{atkPct}% ATT · +{defPct}% HP/DIF</span>
+              </div>
+              <div className="rs-detail-levelup-bar" role="progressbar" aria-valuenow={xpPct} aria-valuemin={0} aria-valuemax={100}>
+                <span style={{ width: `${xpPct}%` }} />
+              </div>
+              <p style={{ margin: 0, fontSize: 12, opacity: 0.85 }}>
+                {atCap
+                  ? 'Livello massimo raggiunto! Questo personaggio esprime il pieno potenziale in PvE e PvP.'
+                  : `${entry.xp}/${needed} XP (guadagna XP combattendo o potenzia subito qui sotto).`}
+              </p>
+              {levelUpCosts && (
+                <div className="rs-detail-levelup-actions">
+                  <button
+                    type="button"
+                    className="rs-levelup-btn"
+                    data-testid="rs-levelup-fragments"
+                    disabled={!game.ready || game.saving === false || game.currency < levelUpCosts.fragments}
+                    onClick={() => game.levelUpCard(card.name, 'fragments')}
+                  >
+                    ⬆️ +1 Livello · {levelUpCosts.fragments} Fragment
+                  </button>
+                  <button
+                    type="button"
+                    className="rs-levelup-btn is-dust"
+                    data-testid="rs-levelup-dust"
+                    disabled={!game.ready || game.saving === false || resonanceDust < levelUpCosts.dust}
+                    onClick={() => game.levelUpCard(card.name, 'dust')}
+                  >
+                    ✨ +1 Livello · {levelUpCosts.dust} Polvere
+                  </button>
+                </div>
+              )}
+            </section>
+          );
+        })()}
+
+        <CharacterKitPreview cardName={card.name} />
 
         <section className="rs-card-audio" aria-label="Audio della carta">
           {hasAudio ? <>

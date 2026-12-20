@@ -4,12 +4,15 @@ import {
   createCombatEngine,
   normalizeSeed,
   stepCombatGuard,
+  stepCombatSkill,
   stepCombatSwitch,
   stepCombatTurn,
   type CombatEngineState,
   type FighterState,
   type Side,
 } from '../game/engine';
+import { compactStatusIcons } from '../game/active-combat';
+import { clampCardLevel } from '../game/card-mastery';
 import { buildPvpFighterSpecs, PVP_COST_CAP, type PvpMatchSetup } from '../game/pvp-rules';
 import { squadCost, SQUAD_MAX_SIZE, validateSquad } from '../game/squad';
 import { isUgoDomain, isUgoJackpot, ugoPhase } from '../game/ugo-cesarini-passives';
@@ -87,6 +90,17 @@ function generateRoomCode(randomHex: (bytes: number) => string): string {
     out += CODE_ALPHABET[byte % CODE_ALPHABET.length];
   }
   return out;
+}
+
+function sanitizeSquadLevels(raw: unknown): Record<string, number> | undefined {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined;
+  const out: Record<string, number> = {};
+  for (const [k, v] of Object.entries(raw as Record<string, unknown>)) {
+    if (typeof v === 'number' && Number.isFinite(v)) {
+      out[k] = clampCardLevel(v);
+    }
+  }
+  return Object.keys(out).length > 0 ? out : undefined;
 }
 
 function validateRawSquadPayload(raw: unknown): { ok: true; squad: string[] } | { ok: false; errors: string[] } {
@@ -209,6 +223,7 @@ function toPublicFighter(
 ): PublicFighterView {
   return {
     name: f.name,
+    level: clampCardLevel(f.level),
     hp: f.hp,
     maxHp: f.maxHp,
     attack: Math.round(f.baseStats.attack),
@@ -219,6 +234,11 @@ function toPublicFighter(
     hitsTaken: f.hitsTaken,
     guarding: f.guarding,
     guardCooldown: f.guardCooldown,
+    energy: f.active?.energy ?? 0,
+    skillCooldown: f.active?.skillCooldown ?? 0,
+    shield: f.active?.status?.shield ?? 0,
+    stunned: Boolean(f.active?.status?.stunned),
+    statusIcons: f.active?.status ? compactStatusIcons(f.active.status) : [],
     bench: bench.map((b) => b.name),
     benchDetails: bench.map((b, idx) => {
       const saved = benchStates?.[idx];
@@ -371,8 +391,16 @@ function startMatchOnRoom(
     };
   }
 
-  const p1Specs = buildPvpFighterSpecs(v1.cards.map((c) => c.name), room.settings.normalizeStats);
-  const p2Specs = buildPvpFighterSpecs(v2.cards.map((c) => c.name), room.settings.normalizeStats);
+  const p1Specs = buildPvpFighterSpecs(
+    v1.cards.map((c) => c.name),
+    room.settings.normalizeStats,
+    room.players.p1.squadLevels,
+  );
+  const p2Specs = buildPvpFighterSpecs(
+    v2.cards.map((c) => c.name),
+    room.settings.normalizeStats,
+    room.players.p2.squadLevels,
+  );
   const matchNumber = (room.match?.matchNumber ?? 0) + 1;
   const seed = `mp-${room.code}-m${matchNumber}-${randomHex(4)}`;
   const firstSide = chooseFirstSide(p1Specs[0].stats.speed, p2Specs[0].stats.speed, seed);
@@ -859,6 +887,8 @@ export function createRoomService(store: RoomStore = getRoomStore(), options: Ro
               };
             }
             player.squad = validated.squad;
+            const parsedLevels = sanitizeSquadLevels(payload.squadLevels);
+            if (parsedLevels) player.squadLevels = parsedLevels;
             player.ready = false;
             if (payload.playerName !== undefined) {
               player.name = sanitizePlayerName(payload.playerName, player.name);
@@ -883,6 +913,8 @@ export function createRoomService(store: RoomStore = getRoomStore(), options: Ro
               }
               player.squad = validated.squad;
             }
+            const readyLevels = sanitizeSquadLevels(payload.squadLevels);
+            if (readyLevels) player.squadLevels = readyLevels;
             if (payload.ready) {
               const check = validateSquad(player.squad, { costCap: PVP_COST_CAP, maxSize: SQUAD_MAX_SIZE });
               if (!check.ok) {
@@ -947,6 +979,64 @@ export function createRoomService(store: RoomStore = getRoomStore(), options: Ro
             }
 
             const step = stepCombatTurn(room.match.engine);
+            room.match.engine = step.state;
+            room.match.events.push(...step.events);
+            if (actionId) {
+              room.match.processedActionIds.push(actionId);
+              if (room.match.processedActionIds.length > MAX_PROCESSED_ACTION_IDS) {
+                room.match.processedActionIds = room.match.processedActionIds.slice(-MAX_PROCESSED_ACTION_IDS);
+              }
+            }
+            if (room.match.engine.over) {
+              room.phase = 'finished';
+              room.match.turnDeadlineAt = now;
+            } else {
+              room.match.turnDeadlineAt = now + room.settings.turnTimeoutMs;
+            }
+            return { ok: true, changed: true };
+          }
+
+          case 'signature_skill':
+          case 'ultimate': {
+            if (room.phase !== 'playing' || !room.match) {
+              return { ok: false, status: 409, code: 'not-playing', error: 'Nessuno scontro attivo.' };
+            }
+            if (room.match.engine.over || room.match.forfeitWinner) {
+              return { ok: true, changed: presenceChanged, idempotent: true };
+            }
+
+            const actionId =
+              typeof payload.actionId === 'string' && payload.actionId.trim().length > 0
+                ? payload.actionId.trim().slice(0, 64)
+                : null;
+            if (actionId && room.match.processedActionIds.includes(actionId)) {
+              return { ok: true, changed: presenceChanged, idempotent: true };
+            }
+
+            if (typeof payload.expectedTurn === 'number' && payload.expectedTurn !== room.match.engine.turn) {
+              return {
+                ok: false,
+                status: 409,
+                code: 'stale-turn',
+                error: 'Turno già risolto: stato riallineato.',
+              };
+            }
+
+            const activeSeat = sideToSeat(room.match.engine.activeSide);
+            if (activeSeat !== seat) {
+              return { ok: false, status: 409, code: 'not-your-turn', error: 'Non è il tuo turno.' };
+            }
+
+            const kind = payload.type === 'ultimate' ? 'ultimate' : 'signature';
+            const step = stepCombatSkill(room.match.engine, kind);
+            if (!step.executed) {
+              return {
+                ok: false,
+                status: 409,
+                code: kind === 'ultimate' ? 'ultimate-not-ready' : 'skill-on-cooldown',
+                error: kind === 'ultimate' ? 'Energia insufficiente per l’Ultima.' : 'Skill Firma ancora in ricarica.',
+              };
+            }
             room.match.engine = step.state;
             room.match.events.push(...step.events);
             if (actionId) {

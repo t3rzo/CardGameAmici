@@ -5,7 +5,26 @@
  */
 import type { EquipmentSynergy } from '../data/equipment';
 import { enemyPassivesFor, type EnemyPassiveDef } from '../data/enemy-passives';
+import { characterSkillKit, type SkillVfxKind } from '../data/character-skills';
+import {
+  absorbWithShield,
+  addEnergy,
+  canUseSignatureSkill,
+  canUseUltimate,
+  createActiveSkillRuntime,
+  effectiveActiveStats,
+  ENERGY_ON_ATTACK,
+  ENERGY_ON_GUARD,
+  ENERGY_ON_HIT_TAKEN,
+  ENERGY_ON_SKILL,
+  MAX_ENERGY,
+  resolveActiveMoveExecution,
+  resolveTurnStartStatus,
+  tickSkillCooldown,
+  type ActiveSkillRuntime,
+} from './active-combat';
 import { calcDamage, type PlayerBattleStats } from './battle';
+import { clampCardLevel } from './card-mastery';
 import type { Rng } from './gacha';
 import {
   beginRosterPlayerTurn,
@@ -412,6 +431,8 @@ export interface CombatEvent {
     | 'battle-start'
     | 'turn-start'
     | 'attack'
+    | 'skill'
+    | 'ultimate'
     | 'guard'
     | 'counter'
     | 'telegraph'
@@ -429,11 +450,15 @@ export interface CombatEvent {
   label: string;
   amount?: number;
   critical?: boolean;
+  vfx?: SkillVfxKind;
+  accentColor?: string;
+  hits?: number;
   winner?: Side | 'draw';
 }
 
 export interface FighterSpec {
   name: string;
+  level?: number;
   stats: PlayerBattleStats;
   synergies?: readonly EquipmentSynergy[];
   enemyPassives?: readonly EnemyPassiveDef[];
@@ -443,6 +468,7 @@ export interface FighterSpec {
 export interface FighterState {
   side: Side;
   name: string;
+  level: number;
   baseStats: PlayerBattleStats;
   hp: number;
   maxHp: number;
@@ -451,6 +477,7 @@ export interface FighterState {
   hitsTaken: number;
   guarding: boolean;
   guardCooldown: number;
+  active: ActiveSkillRuntime;
   synergies: readonly EquipmentSynergy[];
   enemyPassives: readonly EnemyPassiveDef[];
   tonic: TonicRuntimeState;
@@ -516,6 +543,7 @@ function createFighter(side: Side, spec: FighterSpec): FighterState {
   return {
     side,
     name: spec.name,
+    level: clampCardLevel(spec.level),
     baseStats: { ...stats },
     hp: stats.health,
     maxHp: stats.health,
@@ -524,6 +552,7 @@ function createFighter(side: Side, spec: FighterSpec): FighterState {
     hitsTaken: 0,
     guarding: false,
     guardCooldown: 0,
+    active: createActiveSkillRuntime(),
     synergies: [...(spec.synergies ?? [])],
     enemyPassives: spec.enemyPassives ? [...spec.enemyPassives] : side === 'enemy' ? enemyPassivesFor(spec.name) : [],
     tonic: createTonicState(tonicId),
@@ -573,6 +602,9 @@ function effectiveStats(fighter: FighterState, opponent: FighterState, isAttacke
   );
   if (opponent.antonio) {
     stats = { ...stats, attack: canineEnemyAttack(stats.attack, opponent.antonio) };
+  }
+  if (fighter.active?.status && (fighter.active.status.atkBuff || fighter.active.status.armorBreak)) {
+    stats = effectiveActiveStats(stats, fighter.active.status);
   }
   return { ...stats, critChance: ugoCritChance(fighter.critChance, fighter.ugo) };
 }
@@ -809,6 +841,43 @@ export function stepCombatTurn(prev: CombatEngineState): {
 
   if (actor.roster) {
     actor.roster = beginRosterPlayerTurn(actor.roster);
+  }
+
+  if (actor.active?.status) {
+    const st = actor.active.status;
+    if (st.bleed || st.burn || st.armorBreak || st.atkBuff || st.stunned) {
+      const statusRes = resolveTurnStartStatus(st, actor.hp);
+      if (statusRes.dotDamage > 0) {
+        actor.hp = statusRes.hpAfter;
+        pushEvent(state, events, {
+          window: 'onTurnStart',
+          type: 'status-tick',
+          actor: targetSide,
+          target: actorSide,
+          amount: statusRes.dotDamage,
+          label: statusRes.callouts.filter((c) => !c.includes('STORDITO')).join(' · ') || `Danni nel tempo · −${statusRes.dotDamage} HP`,
+        });
+        if (tryTagInOrFinish(state, events)) {
+          return { state, events };
+        }
+      }
+      if (statusRes.stunned) {
+        actor.guarding = false;
+        actor.guardCooldown = tickGuardCooldown(actor.guardCooldown);
+        tickSkillCooldown(actor.active);
+        if (actorSide === 'enemy') state.enemyTelegraph = false;
+        pushEvent(state, events, {
+          window: 'onTurnStart',
+          type: 'status-tick',
+          actor: actorSide,
+          label: `⚡ ${actor.name} è stordito e salta il turno!`,
+        });
+        state.activeSide = targetSide;
+        state.actionsRemaining = 1;
+        state.turn += 1;
+        return { state, events };
+      }
+    }
   }
 
   if (actor.ugo) {
@@ -1061,6 +1130,22 @@ export function stepCombatTurn(prev: CombatEngineState): {
     });
   }
 
+  // Scudo attivo assorbe il danno prima di colpire gli HP
+  if (target.active?.status && target.active.status.shield > 0 && dmg > 0) {
+    const shielded = absorbWithShield(target.active.status, dmg);
+    if (shielded.absorbed > 0) {
+      dmg = shielded.remainingDmg;
+      pushEvent(state, events, {
+        window: 'onBeforeIncomingDamage',
+        type: 'guard',
+        actor: targetSide,
+        target: actorSide,
+        amount: shielded.absorbed,
+        label: `🛡️ Scudo di ${target.name} assorbe ${shielded.absorbed} danni`,
+      });
+    }
+  }
+
   // 5. Apply damage through character-specific attack/response passives
   const targetHpBefore = target.hp;
   let stepanSelfDamage = 0;
@@ -1089,6 +1174,8 @@ export function stepCombatTurn(prev: CombatEngineState): {
   } else {
     target.hp = Math.max(0, target.hp - dmg);
   }
+  if (actor.active) addEnergy(actor.active, ENERGY_ON_ATTACK);
+  if (target.active && dmg > 0) addEnergy(target.active, ENERGY_ON_HIT_TAKEN);
   target.hitsTaken += 1;
 
   // 6. Target defensive reactions: Roster response, Michele Founder/SS3, Antonio Canine, Ugo regen, Reflect/Thorns, Tonic Vitale
@@ -1351,6 +1438,7 @@ export function stepCombatTurn(prev: CombatEngineState): {
     if (!actorTaggedIn && actor.antonio) actor.antonio = endAntonioTurn(actor.antonio);
     if (!actorTaggedIn) {
       actor.guardCooldown = tickGuardCooldown(actor.guardCooldown);
+      if (actor.active) tickSkillCooldown(actor.active);
     }
     if (actorSide === 'enemy' && state.isBoss && !state.over && actor.hp > 0) {
       const teleDecision = evaluateBossTelegraph({
@@ -1457,6 +1545,43 @@ export function stepCombatGuard(prev: CombatEngineState): {
     actor.roster = beginRosterPlayerTurn(actor.roster);
   }
 
+  if (actor.active?.status) {
+    const st = actor.active.status;
+    if (st.bleed || st.burn || st.armorBreak || st.atkBuff || st.stunned) {
+      const statusRes = resolveTurnStartStatus(st, actor.hp);
+      if (statusRes.dotDamage > 0) {
+        actor.hp = statusRes.hpAfter;
+        pushEvent(state, events, {
+          window: 'onTurnStart',
+          type: 'status-tick',
+          actor: targetSide,
+          target: actorSide,
+          amount: statusRes.dotDamage,
+          label: statusRes.callouts.filter((c) => !c.includes('STORDITO')).join(' · ') || `Danni nel tempo · −${statusRes.dotDamage} HP`,
+        });
+        if (tryTagInOrFinish(state, events)) {
+          return { state, events, guarded: false };
+        }
+      }
+      if (statusRes.stunned) {
+        actor.guarding = false;
+        actor.guardCooldown = tickGuardCooldown(actor.guardCooldown);
+        tickSkillCooldown(actor.active);
+        if (actorSide === 'enemy') state.enemyTelegraph = false;
+        pushEvent(state, events, {
+          window: 'onTurnStart',
+          type: 'status-tick',
+          actor: actorSide,
+          label: `⚡ ${actor.name} è stordito e salta il turno!`,
+        });
+        state.activeSide = targetSide;
+        state.actionsRemaining = 1;
+        state.turn += 1;
+        return { state, events, guarded: false };
+      }
+    }
+  }
+
   const opponentWasGuarding = target.guarding;
   if (opponentWasGuarding) {
     target.guarding = false;
@@ -1475,12 +1600,190 @@ export function stepCombatGuard(prev: CombatEngineState): {
       : `🛡️ ${actor.name} entra in Guardia (−50% danni + contrattacco)`,
   });
 
+  if (actor.active) {
+    addEnergy(actor.active, ENERGY_ON_GUARD);
+    tickSkillCooldown(actor.active);
+  }
   if (actor.antonio) actor.antonio = endAntonioTurn(actor.antonio);
   state.activeSide = targetSide;
   state.actionsRemaining = 1;
   state.turn += 1;
 
   return { state, events, guarded: true };
+}
+
+/**
+ * Esegue la Skill Firma (ricarica a turni) o la mossa Ultima (100 Energia) del combattente attivo.
+ * Rispetta Guardia nemica, Scudo, Status, Passive di risposta e genera eventi VFX/Cut-In.
+ */
+export function stepCombatSkill(
+  prev: CombatEngineState,
+  kind: 'signature' | 'ultimate',
+): {
+  state: CombatEngineState;
+  events: CombatEvent[];
+  executed: boolean;
+} {
+  const state: CombatEngineState = structuredClone(prev);
+  const events: CombatEvent[] = [];
+  if (state.over) return { state, events, executed: false };
+
+  const rng: Rng = () => nextRandom(state);
+  const actorSide = state.activeSide;
+  const targetSide: Side = actorSide === 'player' ? 'enemy' : 'player';
+  const actor = actorSide === 'player' ? state.player : state.enemy;
+  const target = targetSide === 'player' ? state.player : state.enemy;
+
+  if (actor.hp <= 0 || !actor.active) return { state, events, executed: false };
+  if (kind === 'signature' && !canUseSignatureSkill(actor.active)) {
+    return { state, events, executed: false };
+  }
+  if (kind === 'ultimate' && !canUseUltimate(actor.active)) {
+    return { state, events, executed: false };
+  }
+
+  const kit = characterSkillKit(actor.name);
+  const move = kind === 'ultimate' ? kit.ultimate : kit.signature;
+
+  const { healMult, sudden } = resolveTurnEnvironment(
+    state.terrain,
+    domainOverrideFor(state),
+    state.turn,
+  );
+
+  // Tick status di inizio turno sul caster
+  if (actor.active.status) {
+    const st = actor.active.status;
+    if (st.bleed || st.burn || st.armorBreak || st.atkBuff || st.stunned) {
+      const statusRes = resolveTurnStartStatus(st, actor.hp);
+      if (statusRes.dotDamage > 0) {
+        actor.hp = statusRes.hpAfter;
+        pushEvent(state, events, {
+          window: 'onTurnStart',
+          type: 'status-tick',
+          actor: targetSide,
+          target: actorSide,
+          amount: statusRes.dotDamage,
+          label: statusRes.callouts.filter((c) => !c.includes('STORDITO')).join(' · ') || `Danni nel tempo · −${statusRes.dotDamage} HP`,
+        });
+        if (tryTagInOrFinish(state, events)) {
+          return { state, events, executed: true };
+        }
+      }
+      if (statusRes.stunned) {
+        actor.guarding = false;
+        actor.guardCooldown = tickGuardCooldown(actor.guardCooldown);
+        tickSkillCooldown(actor.active);
+        pushEvent(state, events, {
+          window: 'onTurnStart',
+          type: 'status-tick',
+          actor: actorSide,
+          label: `⚡ ${actor.name} è stordito e salta il turno!`,
+        });
+        state.activeSide = targetSide;
+        state.actionsRemaining = 1;
+        state.turn += 1;
+        return { state, events, executed: true };
+      }
+    }
+  }
+
+  // Consuma risorsa / imposta ricarica
+  if (kind === 'ultimate') {
+    actor.active.energy = Math.max(0, actor.active.energy - MAX_ENERGY);
+    tickSkillCooldown(actor.active);
+  } else {
+    actor.active.skillCooldown = move.cooldown;
+    addEnergy(actor.active, move.energyGain ?? ENERGY_ON_SKILL);
+  }
+
+  actor.guarding = false;
+  const actorStats = effectiveStats(actor, target, true);
+  const targetStats = effectiveStats(target, actor, false);
+  const res = resolveActiveMoveExecution({
+    move,
+    casterStats: actorStats,
+    targetStats,
+    casterMaxHp: actor.maxHp,
+    targetMaxHp: target.maxHp,
+    casterStatus: actor.active.status,
+    targetStatus: target.active.status,
+    critChance: actorStats.critChance,
+    damageBonusMult: sudden.active ? sudden.damageMultiplier : 1,
+    rng,
+  });
+
+  let dmg = res.totalDamage;
+  const targetWasGuarding = target.guarding;
+  target.guarding = false;
+  if (targetWasGuarding && dmg > 0) {
+    const guarded = computeGuardedDamage(dmg);
+    dmg = guarded.dmg;
+    pushEvent(state, events, {
+      window: 'onBeforeIncomingDamage',
+      type: 'guard',
+      actor: targetSide,
+      target: actorSide,
+      amount: guarded.mitigated,
+      label: `🛡️ Guardia di ${target.name} · −${guarded.mitigated} danni (−50%)`,
+    });
+  }
+
+  if (dmg > 0) {
+    target.hp = Math.max(0, target.hp - dmg);
+    target.hitsTaken += 1;
+    addEnergy(target.active, ENERGY_ON_HIT_TAKEN);
+  }
+  actor.attacksMade += 1;
+
+  if (res.healAmount > 0) {
+    applyHeal(state, actor, res.healAmount, healMult, move.name, events, 'onAfterHit');
+  }
+
+  if (res.appliedStun && targetSide === 'enemy') {
+    state.enemyTelegraph = false;
+  }
+
+  pushEvent(state, events, {
+    window: 'onAfterHit',
+    type: kind === 'ultimate' ? 'ultimate' : 'skill',
+    actor: actorSide,
+    target: targetSide,
+    amount: dmg,
+    critical: res.isCrit,
+    vfx: res.vfx,
+    accentColor: res.accentColor,
+    hits: move.hits ?? 1,
+    label: `${move.icon} ${move.name}${dmg > 0 ? ` · ${dmg} danni` : ''}${res.callouts.length ? ` · ${res.callouts.join(' · ')}` : ''}`,
+  });
+
+  // Contrattacco se il bersaglio era in Guardia ed è vivo e non stordito
+  if (targetWasGuarding && target.hp > 0 && !res.appliedStun) {
+    const counterDmg = computeGuardCounterDamage(targetStats.attack, actorStats.defense);
+    const shielded = absorbWithShield(actor.active.status, counterDmg);
+    if (shielded.remainingDmg > 0) {
+      actor.hp = Math.max(0, actor.hp - shielded.remainingDmg);
+    }
+    pushEvent(state, events, {
+      window: 'onAfterDamaged',
+      type: 'counter',
+      actor: targetSide,
+      target: actorSide,
+      amount: shielded.remainingDmg,
+      label: `⚡ Contrattacco di ${target.name} · ${shielded.remainingDmg} danni!`,
+    });
+  }
+
+  if (tryTagInOrFinish(state, events)) {
+    return { state, events, executed: true };
+  }
+
+  actor.guardCooldown = tickGuardCooldown(actor.guardCooldown);
+  if (actor.antonio) actor.antonio = endAntonioTurn(actor.antonio);
+  state.activeSide = targetSide;
+  state.actionsRemaining = 1;
+  state.turn += 1;
+  return { state, events, executed: true };
 }
 
 /**

@@ -10,6 +10,7 @@ import { characterPassives } from '@/lib/data/passives';
 import { imageUrl } from '@/lib/assets';
 import { terrainForZone } from '@/lib/game/arena-rules';
 import { playerBattleStats } from '@/lib/game/battle';
+import { getCardLevel } from '@/lib/game/card-mastery';
 import { projectedDropResult, removeSquadSlot, resolveEnemyPhotoUrl } from '@/lib/game/battle-prep';
 import { ownedCards } from '@/lib/game/collection';
 import { equippedSynergies } from '@/lib/game/equipment';
@@ -27,6 +28,7 @@ import { passiveDensity, passiveVisualMeta } from '@/lib/passive-format';
 import { useGame } from './GameProvider';
 import { EquipmentIllustration, TonicIllustration } from './BattlePrepArt';
 import PassiveText from './PassiveText';
+import CharacterKitPreview from './CharacterKitPreview';
 import { CardAura } from './redesign/CardAura';
 import { Glyph } from './redesign/RisonanzaUI';
 import SafeImg from './SafeImg';
@@ -213,7 +215,8 @@ export default function BattleScouting({
   }
 
   const leadCard = findCard(cardName) ?? owned[0]?.card;
-  const baseLeadStats = leadCard ? playerBattleStats(leadCard, game.equipmentOwnership) : null;
+  const leadLevel = leadCard ? getCardLevel(game.collection, leadCard.name) : 1;
+  const baseLeadStats = leadCard ? playerBattleStats(leadCard, game.equipmentOwnership, leadLevel) : null;
   const liveLeadStats = baseLeadStats
     ? ghostMode
       ? baseLeadStats
@@ -640,6 +643,7 @@ export default function BattleScouting({
                   })}
                 </ul>
               )}
+              <CharacterKitPreview cardName={inspectedCard.name} compact />
             </div>
           )}
         </article>

@@ -6,6 +6,7 @@ import { findCard, type Card } from '../data/cards';
 import type { Enemy } from '../data/enemies';
 import { imageUrl } from '../assets';
 import { playerBattleStats, type PlayerBattleStats } from './battle';
+import { cardLevelMultipliers, clampCardLevel } from './card-mastery';
 import { runFullCombat, type CombatEngineState, type CombatEvent, type FighterSpec, type Side } from './engine';
 import { DEFAULT_COST_CAP, validateSquad } from './squad';
 
@@ -19,15 +20,17 @@ export interface PvpNormalizedStats extends PlayerBattleStats {
  * Normalizzazione PvP: porta le statistiche base dentro una curva competitiva bilanciata
  * (preserva l'identità ATK/DEF/HP/SPD e le passive senza lasciare che il solo divario di rarità decida il match).
  */
-export function normalizePvpStats(card: Card): PvpNormalizedStats {
-  const base = playerBattleStats(card);
+export function normalizePvpStats(card: Card, cardLevel = 1): PvpNormalizedStats {
+  const base = playerBattleStats(card, undefined, 1);
   const statBudget = base.attack + base.defense + base.speed + base.health / 5;
   const targetBudget = 180;
   const scale = statBudget > 0 ? Math.min(1.25, Math.max(0.85, targetBudget / statBudget)) : 1;
+  const lv = clampCardLevel(cardLevel);
+  const mult = cardLevelMultipliers(lv);
   return {
-    attack: Math.max(10, Math.round(base.attack * scale)),
-    health: Math.max(120, Math.round(base.health * scale)),
-    defense: Math.max(5, Math.round(base.defense * scale)),
+    attack: Math.max(10, Math.round(base.attack * scale * mult.attack)),
+    health: Math.max(120, Math.round(base.health * scale * mult.health)),
+    defense: Math.max(5, Math.round(base.defense * scale * mult.defense)),
     speed: Math.max(10, Math.round(base.speed * scale)),
     critChance: base.critChance,
     normalizedFromRarity: card.rarity,
@@ -53,13 +56,19 @@ export interface PvpReplayResult {
   finalState?: CombatEngineState;
 }
 
-export function buildPvpFighterSpecs(names: readonly string[], normalize: boolean): FighterSpec[] {
+export function buildPvpFighterSpecs(
+  names: readonly string[],
+  normalize: boolean,
+  cardLevels?: Readonly<Record<string, number>>,
+): FighterSpec[] {
   return names.flatMap((name) => {
     const card = findCard(name);
     if (!card) return [];
+    const level = clampCardLevel(cardLevels?.[card.name]);
     return [{
       name: card.name,
-      stats: normalize ? normalizePvpStats(card) : playerBattleStats(card),
+      level,
+      stats: normalize ? normalizePvpStats(card, level) : playerBattleStats(card, undefined, level),
       enemyPassives: [],
     }];
   });

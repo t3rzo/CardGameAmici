@@ -6,6 +6,7 @@ import { CardAura } from './CardAura';
 import SummonCardAudio from './SummonCardAudio';
 import { Glyph } from './RisonanzaUI';
 import { rarityPresentation } from '@/lib/rarity-presentation';
+import CharacterKitPreview from '../CharacterKitPreview';
 import './summon-reveal.css';
 
 function RevealScene({ card, index, onReveal }: { card: Portrait; index: number; onReveal?: () => void }) {
@@ -37,7 +38,7 @@ function RevealScene({ card, index, onReveal }: { card: Portrait; index: number;
       </div>
       {!ready && <p className="rs-reveal-image-loading" role="status">Preparazione della carta…</p>}
     </div>
-    <div className="rs-reveal-copy"><span className="rs-reveal-rarity"><Glyph name="star" size={19} />{presentation.label}</span><p className="rs-reveal-headline">{presentation.headline}</p><h3>{card.name}</h3><p className="rs-reveal-description">{card.description}</p>{ready && <SummonCardAudio name={card.name} duckIntro={!!onReveal} />}<div className="rs-reveal-divider" aria-hidden="true"><span />✧<span /></div></div>
+    <div className="rs-reveal-copy"><span className="rs-reveal-rarity"><Glyph name="star" size={19} />{presentation.label}</span><p className="rs-reveal-headline">{presentation.headline}</p><h3>{card.name}</h3><p className="rs-reveal-description">{card.description}</p>{ready && <SummonCardAudio name={card.name} duckIntro={!!onReveal} />}<div className="rs-reveal-divider" aria-hidden="true"><span />✧<span /></div><CharacterKitPreview cardName={card.name} compact showPassives /></div>
   </section>;
 }
 

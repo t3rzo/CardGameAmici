@@ -1,10 +1,13 @@
 import type { UgoVisualEvent } from './ugo-fx';
+import type { SkillVfxKind } from './data/character-skills';
 
 export type LiveAttackPassive = 'michele-il-terzo'|'rinforzi-canini';
 export type LiveCue = UgoVisualEvent & { side?: 'player'|'enemy' } | {
-  id:number; kind:'attack'|'skill'|'impact'|'transformation'|'founder'|'canine-entry'|'marco-ira'; at:number; duration:number; side:'player'|'enemy'; passive?:LiveAttackPassive;
+  id:number; kind:'attack'|'skill'|'ultimate'|'impact'|'transformation'|'founder'|'canine-entry'|'marco-ira'; at:number; duration:number; side:'player'|'enemy'; passive?:LiveAttackPassive;
+  vfx?:SkillVfxKind; accentColor?:string; moveName?:string; hits?:number; amount?:number; critical?:boolean; callout?:string;
 } | {
-  id:number; kind:'guard'|'counter'|'telegraph'; at:number; duration:number; side:'player'|'enemy';
+  id:number; kind:'guard'|'counter'|'telegraph'|'status-pop'; at:number; duration:number; side:'player'|'enemy';
+  amount?:number; callout?:string; accentColor?:string;
 };
 export interface LiveFighter { name:string; hp:number; maxHp:number; attack:number; defense:number; speed:number }
 export interface LiveBattleScene { zoneId:string; isBoss:boolean }
@@ -27,6 +30,7 @@ export interface DisplayCue {
   result?:'miss'|'pair'|'jackpot';heal?:number;atkGain?:number;luckGain?:number;
   opened?:boolean;failedOpening?:boolean;blocked?:boolean;
   passive?:LiveAttackPassive;
+  vfx?:SkillVfxKind;accentColor?:string;moveName?:string;hits?:number;amount?:number;critical?:boolean;callout?:string;
 }
 export interface LiveBattleSnapshot extends Omit<LiveBattleInput,'cues'|'scene'> { scene:LiveBattleScene; nowMs:number; cues:DisplayCue[]; reducedEffects?:boolean }
 export interface GodotPacket { protocol:1;session:string;revision:number;type:'snapshot';snapshot:LiveBattleSnapshot }
@@ -91,7 +95,7 @@ export function supportsGodotBattle(cardName:string,enemyName:string,zoneId:stri
 }
 const fighter=(f:LiveFighter):LiveFighter=>({name:f.name,hp:Math.max(0,f.hp),maxHp:f.maxHp,attack:f.attack,defense:f.defense,speed:f.speed});
 export const GODOT_ACTION_MS=1600;
-const displayDuration=(cue:LiveCue)=>cue.kind==='attack'||cue.kind==='skill'?Math.max(cue.duration,GODOT_ACTION_MS):cue.kind==='impact'?Math.max(cue.duration,600):cue.duration;
+const displayDuration=(cue:LiveCue)=>cue.kind==='ultimate'?Math.max(cue.duration,1900):cue.kind==='attack'||cue.kind==='skill'?Math.max(cue.duration,GODOT_ACTION_MS):cue.kind==='impact'?Math.max(cue.duration,600):cue.duration;
 export function godotAttackContact(cue:Pick<DisplayCue,'at'|'duration'|'side'|'passive'>,playerName:string,form='base',enemyName='',enemyForm='base') {
   const michele=cue.side==='player'&&playerName==='Michele Castaldo';
   const enemyMichele=cue.side==='enemy'&&enemyName==='Michele Castaldo';
@@ -118,7 +122,7 @@ export function selectGodotSnapshot(input:LiveBattleInput,nowMs:number):LiveBatt
   const contactAt=(cue:LiveCue)=>{
     const gain=input.player.name==='Ugo e Cesarini'&&(cue.kind==='hit'||cue.kind==='crit'||cue.kind==='regen');
     if(cue.kind!=='impact'&&cue.kind!=='founder'&&!gain)return cue.at;
-    const attack=cues.findLast(c=>c.kind==='attack'&&(gain?c.side===(cue.kind==='regen'?'enemy':'player'):c.side!==cue.side)&&c.at<=cue.at&&cue.at-c.at<=80);
+    const attack=cues.findLast(c=>(c.kind==='attack'||c.kind==='skill'||c.kind==='ultimate')&&(gain?c.side===(cue.kind==='regen'?'enemy':'player'):c.side!==cue.side)&&c.at<=cue.at&&cue.at-c.at<=80);
     if(!attack)return cue.at;
     return godotAttackContact(attack,input.player.name,input.playerForm,input.enemy.name,input.enemyForm);
   };
@@ -129,6 +133,13 @@ export function selectGodotSnapshot(input:LiveBattleInput,nowMs:number):LiveBatt
     cues:cues.filter(c=>nowMs>=c.at&&nowMs-(c.kind==='death'?Math.max(c.at,settleAt):contactAt(c))<=Math.max(displayDuration(c),600)).map(c=>{
       const shown:DisplayCue={id:c.id,kind:c.kind,at:c.kind==='death'?Math.max(c.at,settleAt):contactAt(c),duration:displayDuration(c)};
       if(c.side)shown.side=c.side;
+      if('vfx' in c&&c.vfx)shown.vfx=c.vfx;
+      if('accentColor' in c&&c.accentColor)shown.accentColor=c.accentColor;
+      if('moveName' in c&&c.moveName)shown.moveName=c.moveName;
+      if('hits' in c&&typeof c.hits==='number')shown.hits=c.hits;
+      if('amount' in c&&typeof c.amount==='number')shown.amount=c.amount;
+      if('critical' in c&&typeof c.critical==='boolean')shown.critical=c.critical;
+      if('callout' in c&&c.callout)shown.callout=c.callout;
       if(c.kind==='attack'&&c.side==='player'&&'passive' in c){
         if(antonio&&c.passive==='rinforzi-canini')shown.passive=c.passive;
         if(input.player.name==='Michele Castaldo'&&c.passive==='michele-il-terzo')shown.passive=c.passive;

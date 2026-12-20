@@ -6,7 +6,7 @@ import { GodotViewLifecycle,isGodotReply,type GodotPacket,type LiveBattleSnapsho
 import './redesign/godot-battle.css';
 
 interface Props {
-  session:string;cardName:string;enemyName?:string;ghostMode?:boolean;eyebrowLabel?:string;getSnapshot:()=>LiveBattleSnapshot;getNow:()=>number;
+  session:string;cardName:string;enemyName?:string;ghostMode?:boolean;eyebrowLabel?:string;immersive?:boolean;getSnapshot:()=>LiveBattleSnapshot;getNow:()=>number;
   /** Contatore opzionale incrementato ad ogni cambio stato/cue per invio event-driven immediato. */
   stateVersion?:number;
   onPauseChange:(reason:'godot-loading',paused:boolean)=>void;
@@ -84,12 +84,16 @@ export default function GodotBattleView(props:Props){
   const duo=props.cardName==='Ugo e Cesarini';
   const eyebrow=props.eyebrowLabel??(props.ghostMode?'ARENA FANTASMA · 1V1':duo?'UNA CARTA · DUE ALLEATI':'COMBATTIMENTO A TURNI');
   const heading=(props.ghostMode||props.eyebrowLabel)&&props.enemyName?`${props.cardName} vs ${props.enemyName}`:props.cardName;
-  return <section className="rs-live-view" data-duo={duo} aria-label="Visuale del combattimento">
-    <div className="rs-live-view-actions">
-      <div className="rs-live-profile"><span className="rs-live-eyebrow">{eyebrow}</span><strong>{heading}</strong></div>
-      <span className="rs-live-status" role="status" data-mode={mode}>{mode==='ready'?(duo?'Attacchi alternati · passive condivise':'Attacco normale · passive automatiche'):mode==='loading'?'Preparazione dell’arena… Lo scontro è in pausa.':'Arena non disponibile. Puoi continuare con la visuale classica.'}</span>
-      {mode==='error'&&<button type="button" onClick={start}>Riprova Arena 2D</button>}
-    </div>
+  return <section className={`rs-live-view${props.immersive?' is-immersive':''}`} data-duo={duo} aria-label="Visuale del combattimento">
+    {props.immersive ? (
+      <span className="rs-live-status rs-sr-only" role="status" data-mode={mode}>{mode}</span>
+    ) : (
+      <div className="rs-live-view-actions">
+        <div className="rs-live-profile"><span className="rs-live-eyebrow">{eyebrow}</span><strong>{heading}</strong></div>
+        <span className="rs-live-status" role="status" data-mode={mode}>{mode==='ready'?(duo?'Attacchi alternati · passive condivise':'Attacco normale · passive automatiche'):mode==='loading'?'Preparazione dell’arena… Lo scontro è in pausa.':'Arena non disponibile. Puoi continuare con la visuale classica.'}</span>
+        {mode==='error'&&<button type="button" onClick={start}>Riprova Arena 2D</button>}
+      </div>
+    )}
     {(mode==='loading'||mode==='ready')&&<div className="rs-live-frame" aria-busy={mode==='loading'}>
       {mode==='loading'&&<p role="status">Preparazione dell’arena… Il primo caricamento può richiedere qualche istante.</p>}
       <iframe ref={frame} title="Arena 2D del combattimento reale" src={buildBattle2dIframeSrc(runtime.entry,token)} style={{visibility:mode==='ready'?'visible':'hidden'}} tabIndex={-1} onError={()=>{

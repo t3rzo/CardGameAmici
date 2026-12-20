@@ -534,8 +534,8 @@ func accept_packet(packet: Dictionary) -> bool:
 		for key in ["id","at","duration"]:
 			var number = cue.get(key)
 			if not (number is int or number is float) or not is_finite(float(number)) or number < 0: return false
-		if not cue.get("kind") in ["attack","skill","impact","transformation","founder","canine-entry","marco-ira","guard","counter","telegraph","dice","hit","crit","regen","domain","slot","jackpot","coin","death","pulse"]: return false
-		if cue.kind in ["attack","skill","impact","transformation","founder","marco-ira","guard","counter","telegraph"] and not cue.get("side") in ["player","enemy"]: return false
+		if not cue.get("kind") in ["attack","skill","ultimate","impact","transformation","founder","canine-entry","marco-ira","guard","counter","telegraph","status-pop","dice","hit","crit","regen","domain","slot","jackpot","coin","death","pulse"]: return false
+		if cue.kind in ["attack","skill","ultimate","impact","transformation","founder","marco-ira","guard","counter","telegraph","status-pop"] and not cue.get("side") in ["player","enemy"]: return false
 		if cue.kind in ["transformation","founder"] and (not is_michele or cue.side != "player"): return false
 		if cue.kind == "canine-entry" and (not is_antonio or cue.get("side") != "player"): return false
 		if cue.kind == "marco-ira" and not ((cue.side == "player" and is_marco) or (cue.side == "enemy" and enemy_is_marco)): return false
@@ -646,10 +646,10 @@ func _start_cues() -> void:
 		if _now-cue.at >=cue.duration: continue
 		var side: String = cue.get("side","player")
 		if not fighters.has(side): continue
-		if cue.kind in ["attack","skill","transformation","canine-entry","marco-ira"]:
+		if cue.kind in ["attack","skill","ultimate","transformation","canine-entry","marco-ira"]:
 			if cue.kind == "transformation" and form != "charging": continue
 			_pose_cues[side] = cue.duplicate()
-			if cue.kind == "attack":
+			if cue.kind == "attack" or cue.kind == "ultimate" or (cue.kind == "skill" and cue.has("vfx")):
 				fighters[side].begin_attack()
 				_attack = cue.duplicate()
 		elif cue.kind == "impact" and not (side == "player" and form == "charging"): _pose_cues[side] = cue.duplicate()
@@ -782,12 +782,13 @@ func _draw_cues() -> void:
 		if pose.kind == "marco-ira":
 			_present_marco_ira(side, elapsed, float(pose.duration))
 			continue
-		var action: String = "kamehameha" if pose.get("passive") == "michele-il-terzo" else "hit" if pose.kind == "impact" else pose.kind
+		var is_active_strike: bool = pose.kind == "attack" or pose.kind == "ultimate" or (pose.kind == "skill" and pose.has("vfx"))
+		var action: String = "kamehameha" if pose.get("passive") == "michele-il-terzo" else "hit" if pose.kind == "impact" else "attack" if pose.kind == "ultimate" or (pose.kind == "skill" and pose.has("vfx")) else pose.kind
 		if pose.kind == "canine-entry": action = "rinforzi"
 		if pose.get("passive") == "rinforzi-canini": action = "reinforced"
 		var side_ranged: bool = (side=="player" and _player_key=="michele_ss3") or (side=="enemy" and _enemy_key=="michele_ss3")
 		var actor_stationary: bool = fighters[side].active_actor().is_stationary()
-		if pose.kind == "attack" and not pose.has("passive") and not side_ranged and not actor_stationary:
+		if is_active_strike and not pose.has("passive") and not side_ranged and not actor_stationary:
 			var t := elapsed/maxf(1,float(pose.duration))
 			var actor_node: Node2D = fighters[side].active_actor()
 			var actor_anims: Dictionary = actor_node._animations
@@ -814,7 +815,7 @@ func _draw_cues() -> void:
 				if animation.get("rhythm","") == "three-pats":
 					progress = clampf((t-0.40)/0.30,0,0.999)
 				elapsed = progress*float(pose.duration)
-		elif pose.kind == "attack" and not pose.has("passive") and side_ranged:
+		elif is_active_strike and not pose.has("passive") and side_ranged:
 			var t := elapsed/maxf(1,float(pose.duration))
 			var progress := lerpf(0,7.0/24.0,clampf(t/0.28,0,1)) if t<0.28 else lerpf(7.0/24.0,14.0/24.0,clampf((t-0.28)/0.54,0,1)) if t<0.82 else lerpf(14.0/24.0,0.999,clampf((t-0.82)/0.18,0,1))
 			elapsed = progress*float(pose.duration)
@@ -998,6 +999,9 @@ func _present_tactical_fx() -> void:
 	}
 	var counter_strength := {"player": 0.0, "enemy": 0.0}
 	var counters: Array = []
+	var skill_fx: Array = []
+	var shake_power := 0.0
+	var zoom_boost := 0.0
 
 	for cue in snapshot.cues:
 		var elapsed: float = _now - float(cue.at)
@@ -1022,6 +1026,66 @@ func _present_tactical_fx() -> void:
 					"height": f._base_height * absf(f.scale.y),
 					"progress": progress,
 				})
+			"impact":
+				var imp_p := clampf(elapsed / duration, 0.0, 1.0)
+				var is_crit: bool = bool(cue.get("critical", false))
+				var has_vfx: bool = cue.has("vfx")
+				var f_imp: Node2D = fighters[side]
+				var attacker_side := "enemy" if side == "player" else "player"
+				if not reduced and imp_p < 0.35:
+					var flash_w := 1.0 + (1.35 if is_crit or has_vfx else 0.75) * (1.0 - imp_p / 0.35)
+					f_imp.sprite.modulate = Color(flash_w, flash_w, flash_w, 1.0)
+					var recoil_dir := 1.0 if side == "enemy" else -1.0
+					var recoil_px := (16.0 if is_crit or has_vfx else 9.0) * sin((imp_p / 0.35) * PI)
+					f_imp.position = _homes[side] + Vector2(recoil_dir * recoil_px, 0.0)
+					shake_power = maxf(shake_power, (9.0 if is_crit or has_vfx else 4.5) * (1.0 - imp_p / 0.35))
+				if has_vfx or is_crit:
+					skill_fx.append({
+						"vfx": str(cue.get("vfx", "slash")),
+						"color": str(cue.get("accentColor", "#fde047")),
+						"target": _tactical_fx.to_local(f_imp.position),
+						"caster": _tactical_fx.to_local(fighters[attacker_side].position),
+						"height": f_imp._base_height * absf(f_imp.scale.y),
+						"progress": imp_p,
+						"ultimate": false,
+						"hits": int(cue.get("hits", 1)),
+					})
+			"skill", "ultimate":
+				var sk_p := clampf(elapsed / duration, 0.0, 1.0)
+				var is_ult := str(cue.kind) == "ultimate"
+				var target_side := "enemy" if side == "player" else "player"
+				var f_caster: Node2D = fighters[side]
+				var f_target: Node2D = fighters[target_side]
+				if is_ult and not reduced:
+					zoom_boost = maxf(zoom_boost, 0.065 * sin(sk_p * PI))
+				elif not reduced:
+					zoom_boost = maxf(zoom_boost, 0.03 * sin(sk_p * PI))
+				if sk_p >= 0.38 and sk_p <= 0.88:
+					var fx_p := clampf((sk_p - 0.38) / 0.50, 0.0, 1.0)
+					skill_fx.append({
+						"vfx": str(cue.get("vfx", "burst" if is_ult else "slash")),
+						"color": str(cue.get("accentColor", "#f59e0b")),
+						"target": _tactical_fx.to_local(f_target.position),
+						"caster": _tactical_fx.to_local(f_caster.position),
+						"height": f_target._base_height * absf(f_target.scale.y),
+						"progress": fx_p,
+						"ultimate": is_ult,
+						"hits": int(cue.get("hits", 1)),
+					})
+					if not reduced:
+						shake_power = maxf(shake_power, (11.0 if is_ult else 6.0) * sin(fx_p * PI))
+
+	# Dynamic impact camera shake & skill zoom (resets cleanly to identity when idle)
+	if not reduced and (shake_power > 0.1 or zoom_boost > 0.002):
+		var view := get_viewport_rect().size
+		var z := 1.0 + zoom_boost
+		var sx := sin(_now * 0.075) * shake_power
+		var sy := cos(_now * 0.092) * shake_power * 0.55
+		scale = Vector2(z, z)
+		position = (view * 0.5) * (1.0 - z) + Vector2(sx, sy)
+	else:
+		scale = Vector2.ONE
+		position = Vector2.ZERO
 
 	var guards: Array = []
 	var telegraphs: Array = []
@@ -1070,7 +1134,7 @@ func _present_tactical_fx() -> void:
 					"height": f_height,
 				})
 
-	if not guards.is_empty() or not telegraphs.is_empty() or not counters.is_empty() or not _ranged_shots.is_empty() or not sleeps.is_empty() or not glints.is_empty():
+	if not guards.is_empty() or not telegraphs.is_empty() or not counters.is_empty() or not _ranged_shots.is_empty() or not sleeps.is_empty() or not glints.is_empty() or not skill_fx.is_empty():
 		_tactical_fx.present({
 			"guards": guards,
 			"telegraphs": telegraphs,
@@ -1078,6 +1142,7 @@ func _present_tactical_fx() -> void:
 			"ranged_shots": _ranged_shots.duplicate(),
 			"sleeps": sleeps,
 			"glints": glints,
+			"skill_fx": skill_fx,
 			"time_s": time_s,
 			"reduced": reduced,
 		})

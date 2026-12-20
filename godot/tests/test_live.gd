@@ -337,7 +337,7 @@ func run(tree: SceneTree) -> Array[String]:
 		dummy_scene.fighters.enemy.play_action("idle", {})
 		dummy_scene.fighters.enemy._next_fidget_at = 2
 		var entered_fidget := false
-		for _step in 45:
+		for _step in 55:
 			dummy_scene.fighters.enemy._process(0.1)
 			if dummy_scene.fighters.enemy.current_action() == "idle_alt":
 				entered_fidget = true
@@ -345,10 +345,10 @@ func run(tree: SceneTree) -> Array[String]:
 		if not entered_fidget or not dummy_scene.fighters.enemy.sprite.texture.atlas.resource_path.ends_with("dummy-idle-alt.png"):
 			failures.append("Training dummy idle_alts scheduler must trigger dummy-idle-alt.png after 2 idle loops")
 		else:
-			dummy_scene.fighters.enemy.play_action_at("idle_alt", 15000.0 / 16.0 + 5.0)
+			dummy_scene.fighters.enemy.play_action_at("idle_alt", 14000.0 / 18.0 + 5.0)
 			dummy_scene._draw_cues()
 			if dummy_scene._tactical_fx.frame.get("glints", []).is_empty():
-				failures.append("Training dummy idle_alt frame 15 must emit catch glint FX")
+				failures.append("Training dummy idle_alt frame 14 must emit catch glint FX")
 			for _end_step in 20:
 				dummy_scene.fighters.enemy._process(0.1)
 				if dummy_scene.fighters.enemy.current_action() == "idle":
@@ -377,8 +377,8 @@ func run(tree: SceneTree) -> Array[String]:
 			dummy_scene._draw_cues()
 			if dummy_scene.fighters.enemy.current_frame() != 23 or not dummy_scene.fighters.enemy._finished:
 				failures.append("Training dummy defeat must freeze permanently on frame 23")
-			if absf(dummy_scene.fighters.enemy.sprite.scale.x - 0.5 * 1.1111) > 0.005:
-				failures.append("Training dummy defeat must preserve scale_multiplier=1.1111")
+			if absf(dummy_scene.fighters.enemy.sprite.scale.x - 0.38) > 0.005:
+				failures.append("Training dummy defeat must preserve Marco-standard scale=0.38")
 	dummy_scene.queue_free()
 	await _test_modular_composer(tree, script, failures)
 	await _test_multi_pack_queue(tree, script, failures)

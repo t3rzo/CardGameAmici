@@ -759,13 +759,27 @@ func _test_special_highlight_and_scale(tree: SceneTree, script, failures: Array[
 			failures.append("Special highlight phase must zoom camera onto highlighted caster")
 		if hl._title.text != "FURIA SUPREMA":
 			failures.append("Special highlight phase must display uppercase moveName title")
-	# Phase 2: Post-highlight execution (elapsed 2750ms -> 450ms into 1900ms strike -> dashing!)
+	# Phase 2: Post-highlight execution (elapsed 2750ms -> 450ms into 1900ms strike -> airborne meteor leap!)
 	hl._now = 2750
 	hl._draw_cues()
 	if not hl._tactical_fx.frame.get("highlights", []).is_empty():
 		failures.append("Special highlight FX must clear once attack execution begins")
 	if hl.fighters.player.position.x <= hl._homes.player.x + 10.0:
 		failures.append("Caster must advance into attack after special highlight wait completes")
+	if hl.fighters.player.position.y >= hl._homes.player.y - 15.0:
+		failures.append("Ultimate attack must perform distinct airborne meteor leap (y lifted above ground)")
+	# Normal attack & normal non-crit impact must emit crisp attack_fx and hit_fx!
+	pkt.revision += 1
+	snap.nowMs = 5900
+	snap.cues = [
+		{"id":54,"kind":"attack","side":"player","at":5000,"duration":1600},
+		{"id":55,"kind":"impact","side":"enemy","at":5880,"duration":600},
+	]
+	hl.accept_packet(pkt)
+	if hl._tactical_fx.frame.get("attack_fx", []).is_empty():
+		failures.append("Normal attack must emit visible attack_fx (windup glint / swing crescent)")
+	if hl._tactical_fx.frame.get("hit_fx", []).is_empty():
+		failures.append("Normal non-crit impact must emit visible hit_fx starburst")
 	# Malformed introMs must be rejected
 	for bad_cue in [
 		{"id":51,"kind":"attack","side":"player","at":0,"duration":1600,"introMs":500},

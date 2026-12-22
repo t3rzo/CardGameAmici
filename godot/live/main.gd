@@ -770,6 +770,7 @@ func _draw_cues() -> void:
 	_ranged_shots.clear()
 	_badge.text = ""
 	_title.text = ""
+	_title.modulate.a = 1.0
 	_aura.hide()
 	_blast.hide()
 	_beam.hide()
@@ -885,14 +886,97 @@ func _draw_cues() -> void:
 			elif not attack_ranged:
 				var actor: Node2D = fighters[side].active_actor()
 				var reduced: bool = snapshot.get("reducedEffects", false)
+				var atk_kind: String = str(_attack.kind)
+				var atk_accent := Color(str(_attack.get("accentColor", "#f59e0b")))
 				var reach: float = fighters[side].strike_reach()*absf(fighters[side].scale.x)
 				var padding: float = actor._animations.get("attack",{}).get("target_padding",0.0)*absf(fighters[target].scale.x)*(fighters[target]._base_height/128.0)
 				var offset := (reach+padding)*(-1.0 if target=="enemy" else 1.0)
 				var end: Vector2 = _homes[target]+fighters[target].contact_offset()+Vector2(offset,0)-fighters[side].contact_offset()
-				if actor.uses_dash_glide():
+				var unit_scale := absf(fighters[side].scale.y)
+				if atk_kind == "ultimate":
+					# Tier 3 — Final Move: Explosive Airborne Meteor Leap & Multi-Strike Anime Finisher!
 					var lift := 0.0
 					var amount := 0.0
-					var unit_scale := absf(fighters[side].scale.y)
+					var fx_dir := 0.0
+					var fx_prog := -1.0
+					if t < 0.12:
+						var coil := sin(clampf(t / 0.12, 0.0, 1.0) * PI * 0.5)
+						if not reduced:
+							actor.set_dash_pose(-0.12 * coil, Vector2(1.0 + 0.14 * coil, 1.0 - 0.18 * coil))
+					elif t < 0.42:
+						var p := clampf((t - 0.12) / 0.30, 0.0, 1.0)
+						amount = 1.0 - pow(1.0 - p, 2.4)
+						var arc := sin(p * PI)
+						lift = arc * 96.0 * maxf(0.85, unit_scale)
+						if not reduced:
+							actor.set_dash_pose(0.32 * arc, Vector2(1.0 + 0.15 * arc, 1.0 - 0.09 * arc))
+						fx_dir = signf(end.x - _homes[side].x)
+						fx_prog = p
+					elif t < 0.70:
+						amount = 1.0
+						if not reduced and t < 0.49:
+							var slam := sin(clampf((t - 0.42) / 0.07, 0.0, 1.0) * PI)
+							actor.set_dash_pose(0.14 * slam, Vector2(1.0 + 0.14 * slam, 1.0 - 0.14 * slam))
+					elif t < 0.96:
+						var p := clampf((t - 0.70) / 0.26, 0.0, 1.0)
+						amount = 1.0 - (1.0 - pow(1.0 - p, 2.0))
+						var arc := sin(p * PI)
+						lift = arc * 58.0 * maxf(0.85, unit_scale)
+						if not reduced:
+							actor.set_dash_pose(-0.20 * arc, Vector2(1.0 - 0.06 * arc, 1.0 + 0.08 * arc))
+						fx_dir = -signf(end.x - _homes[side].x)
+						fx_prog = p
+					else:
+						amount = 0.0
+						if not reduced:
+							var land := sin(clampf((t - 0.96) / 0.04, 0.0, 1.0) * PI)
+							actor.set_dash_pose(0.0, Vector2(1.0 + 0.08 * land, 1.0 - 0.09 * land))
+					fighters[side].position = _homes[side].lerp(end, amount) - Vector2(0.0, lift)
+					fighters[side].apply_travel(_homes[side], amount)
+					if fx_prog >= 0.0:
+						_motion_fx.present(actor, fx_dir, fx_prog, reduced, true, Color(1.0, 0.78, 0.28, 1.0))
+				elif atk_kind == "skill":
+					# Tier 2 — Special Move: Hyper-Speed Phantom Power-Blitz with Accent Afterimages!
+					var lift := 0.0
+					var amount := 0.0
+					var fx_dir := 0.0
+					var fx_prog := -1.0
+					if t < 0.10:
+						var coil := sin(clampf(t / 0.10, 0.0, 1.0) * PI * 0.5)
+						if not reduced:
+							actor.set_dash_pose(-0.08 * coil, Vector2(1.0 + 0.10 * coil, 1.0 - 0.12 * coil))
+					elif t < 0.34:
+						var p := clampf((t - 0.10) / 0.24, 0.0, 1.0)
+						amount = 1.0 - pow(1.0 - p, 3.6)
+						var vel := pow(1.0 - p, 1.1) * sin(clampf(p * 3.5, 0.0, 1.0) * PI * 0.5)
+						lift = sin(p * PI) * 24.0 * maxf(0.8, unit_scale)
+						if not reduced:
+							actor.set_dash_pose(0.28 * vel, Vector2(1.0 + 0.16 * vel, 1.0 - 0.10 * vel))
+						fx_dir = signf(end.x - _homes[side].x)
+						fx_prog = p
+					elif t < 0.72:
+						amount = 1.0
+						if not reduced and t < 0.40:
+							var brake := sin(clampf((t - 0.34) / 0.06, 0.0, 1.0) * PI)
+							actor.set_dash_pose(0.08 * brake, Vector2(1.0 + 0.07 * brake, 1.0 - 0.08 * brake))
+					elif t < 0.96:
+						var p := clampf((t - 0.72) / 0.24, 0.0, 1.0)
+						amount = 1.0 - (1.0 - pow(1.0 - p, 2.2))
+						var arc := sin(p * PI)
+						lift = arc * 26.0 * maxf(0.8, unit_scale)
+						if not reduced:
+							actor.set_dash_pose(-0.16 * arc, Vector2(1.0 - 0.05 * arc, 1.0 + 0.06 * arc))
+						fx_dir = -signf(end.x - _homes[side].x)
+						fx_prog = p
+					else:
+						amount = 0.0
+					fighters[side].position = _homes[side].lerp(end, amount) - Vector2(0.0, lift)
+					fighters[side].apply_travel(_homes[side], amount)
+					if fx_prog >= 0.0:
+						_motion_fx.present(actor, fx_dir, fx_prog, reduced, true, atk_accent)
+				elif actor.uses_dash_glide():
+					var lift := 0.0
+					var amount := 0.0
 					var fx_dir := 0.0
 					var fx_prog := -1.0
 					if t < 0.07:
@@ -958,6 +1042,10 @@ func _draw_cues() -> void:
 				if is_ugo_attack and t >= 0.55 and t < 0.70:
 					_duo_fx.present({"kind":"impact","origin":_duo_fx.to_local(fighters[side].strike_origin()),"member":fighters[side]._active_member,"strength":1.0-(t-0.55)/0.15,"size":clampf(absf(fighters[side].scale.x),0.6,1.4),"reduced":snapshot.get("reducedEffects",false)})
 			elif t >= 0.28 and _ensure_michele_effect("ki_blast"):
+				if str(_attack.kind) == "ultimate" and not snapshot.get("reducedEffects", false):
+					var lev := sin(clampf(t / 0.85, 0.0, 1.0) * PI) * 42.0
+					fighters[side].position = _homes[side] - Vector2(0.0, lev)
+					fighters[side].apply_travel(_homes[side], 0.0)
 				var progress := clampf((t-0.28)/0.72,0,0.999)
 				var count: int = _effect_textures.ki_blast.size()
 				var frame_progress := lerpf(2.0/count,6.0/count,clampf(progress/0.73,0,1)) if progress<=0.73 else lerpf(6.0/count,0.999,clampf((progress-0.73)/0.27,0,1))
@@ -1026,6 +1114,8 @@ func _present_tactical_fx() -> void:
 	}
 	var counter_strength := {"player": 0.0, "enemy": 0.0}
 	var counters: Array = []
+	var attack_fx: Array = []
+	var hit_fx: Array = []
 	var skill_fx: Array = []
 	var highlights: Array = []
 	var shake_power := 0.0
@@ -1041,6 +1131,33 @@ func _present_tactical_fx() -> void:
 		var side: String = str(cue.get("side", ""))
 		if not fighters.has(side) or _is_defeated(side): continue
 		match str(cue.kind):
+			"attack":
+				# Tier 1 — Normal Attack telegraph glint + directional swing crescent so every attack reads clearly!
+				var atk_p := clampf(elapsed / duration, 0.0, 1.0)
+				var f_atk: Node2D = fighters[side]
+				var atk_h: float = f_atk._base_height * absf(f_atk.scale.y)
+				var facing_dir := 1.0 if side == "player" else -1.0
+				if atk_p < 0.26:
+					var wp := clampf(atk_p / 0.26, 0.0, 1.0)
+					if not reduced:
+						var pop := 1.0 + 0.22 * sin(wp * PI)
+						f_atk.sprite.modulate = Color(pop, pop * 0.98, pop * 0.90, 1.0)
+					attack_fx.append({
+						"phase": "windup",
+						"origin": _tactical_fx.to_local(f_atk.position + Vector2(facing_dir * atk_h * 0.14, -atk_h * 0.62)),
+						"facing": facing_dir,
+						"height": atk_h,
+						"progress": wp,
+					})
+				elif atk_p >= 0.44 and atk_p < 0.70:
+					var sp := clampf((atk_p - 0.44) / 0.26, 0.0, 1.0)
+					attack_fx.append({
+						"phase": "swing",
+						"origin": _tactical_fx.to_local(f_atk.strike_origin()),
+						"facing": facing_dir,
+						"height": atk_h,
+						"progress": sp,
+					})
 			"guard":
 				guard_state[side] = true
 				guard_entry[side] = clampf(elapsed / minf(400.0, duration), 0.0, 1.0)
@@ -1063,13 +1180,21 @@ func _present_tactical_fx() -> void:
 				var has_vfx: bool = cue.has("vfx")
 				var f_imp: Node2D = fighters[side]
 				var attacker_side := "enemy" if side == "player" else "player"
-				if not reduced and imp_p < 0.35:
-					var flash_w := 1.0 + (1.35 if is_crit or has_vfx else 0.75) * (1.0 - imp_p / 0.35)
+				var recoil_dir := 1.0 if side == "enemy" else -1.0
+				if not reduced and imp_p < 0.38:
+					var flash_w := 1.0 + (1.45 if is_crit or has_vfx else 0.90) * (1.0 - imp_p / 0.38)
 					f_imp.sprite.modulate = Color(flash_w, flash_w, flash_w, 1.0)
-					var recoil_dir := 1.0 if side == "enemy" else -1.0
-					var recoil_px := (18.0 if is_crit or has_vfx else 10.0) * sin((imp_p / 0.35) * PI)
+					var recoil_px := (20.0 if is_crit or has_vfx else 12.0) * sin((imp_p / 0.38) * PI)
 					f_imp.position = _homes[side] + Vector2(recoil_dir * recoil_px, 0.0)
-					shake_power = maxf(shake_power, (10.5 if is_crit or has_vfx else 4.8) * (1.0 - imp_p / 0.35))
+					shake_power = maxf(shake_power, (11.5 if is_crit or has_vfx else 5.8) * (1.0 - imp_p / 0.38))
+				# ALWAYS emit crisp comic hit-spark impact FX even on normal non-crit attacks!
+				hit_fx.append({
+					"target": _tactical_fx.to_local(f_imp.position),
+					"dir": recoil_dir,
+					"height": f_imp._base_height * absf(f_imp.scale.y),
+					"progress": imp_p,
+					"critical": is_crit,
+				})
 				if has_vfx or is_crit:
 					skill_fx.append({
 						"vfx": str(cue.get("vfx", "slash")),
@@ -1089,31 +1214,40 @@ func _present_tactical_fx() -> void:
 				var caster_h: float = f_caster._base_height * absf(f_caster.scale.y)
 				var intro_ms := maxf(0.0, float(cue.get("introMs", 0.0)))
 				if intro_ms > 0.0 and elapsed < intro_ms:
-					# Phase 1: Dramatic Special Move Highlight (wait before attacking!)
+					# Phase 1: Dramatic Close-Up Character Zoom (distinct intensity for Special vs Final Move!)
 					var hl_p := clampf(elapsed / intro_ms, 0.0, 1.0)
-					var env := 0.9 if reduced else clampf(sin(minf(hl_p * 5.0, 1.0) * PI * 0.5) * (1.0 - maxf(0.0, (hl_p - 0.90) / 0.10)), 0.0, 1.0)
+					var env := 0.9 if reduced else clampf(sin(minf(hl_p * 5.2, 1.0) * PI * 0.5) * (1.0 - maxf(0.0, (hl_p - 0.92) / 0.08)), 0.0, 1.0)
 					if tint_rect != null:
-						tint_rect.color = Color(0.04, 0.025, 0.015, (0.64 if is_ult else 0.42) * env)
-					# Dim opponent slightly so the highlighted caster pops vividly!
-					f_target.sprite.modulate = Color(0.56, 0.52, 0.48, 1.0)
+						if is_ult and not reduced and hl_p >= 0.87 and hl_p < 0.94:
+							# True Anime Impact-Frame flash right before Final Attack launches!
+							tint_rect.color = Color(1.0, 0.96, 0.82, 0.72)
+						else:
+							tint_rect.color = Color(0.05, 0.02, 0.015, (0.62 if is_ult else 0.38) * env)
+					# Dim opponent so the zoomed attacker commands 100% focus
+					f_target.sprite.modulate = Color(0.50, 0.46, 0.44, 1.0)
 					if f_target.companion != null:
-						f_target.companion.sprite.modulate = Color(0.56, 0.52, 0.48, 1.0)
-					# Illuminate & energize the highlighted caster
-					var glow_pulse := 1.0 + (0.34 if is_ult else 0.22) * (0.85 if reduced else (0.55 + 0.45 * sin(time_s * 12.0)))
-					var glow_col := Color(glow_pulse, glow_pulse * 0.97, glow_pulse * 0.86, 1.0)
+						f_target.companion.sprite.modulate = Color(0.50, 0.46, 0.44, 1.0)
+					# Energize & illuminate the zoomed caster
+					var glow_pulse := 1.0 + (0.38 if is_ult else 0.24) * (0.85 if reduced else (0.55 + 0.45 * sin(time_s * (15.0 if is_ult else 11.0))))
+					var glow_col := Color(glow_pulse, glow_pulse * 0.96, glow_pulse * 0.84, 1.0)
 					f_caster.sprite.modulate = glow_col
 					if f_caster.companion != null:
 						f_caster.companion.sprite.modulate = glow_col
 					if not reduced:
-						var swell := (0.045 if is_ult else 0.028) * env
-						f_caster.active_actor().set_dash_pose(0.0, Vector2(1.0 + swell * 0.7, 1.0 + swell))
-						var zoom_target := (0.24 if is_ult else 0.14) * env * (0.82 + 0.18 * hl_p)
+						var swell := (0.065 if is_ult else 0.036) * env
+						f_caster.active_actor().set_dash_pose(-0.04 * env if is_ult else 0.0, Vector2(1.0 + swell * 0.8, 1.0 + swell))
+						var zoom_target := (0.44 if is_ult else 0.28) * env * (0.84 + 0.16 * hl_p)
 						if zoom_target > zoom_boost:
 							zoom_boost = zoom_target
-							zoom_focus = Vector2(clampf(f_caster.position.x, view.x * 0.20, view.x * 0.80), clampf(f_caster.position.y - caster_h * 0.48, view.y * 0.25, view.y * 0.75))
+							# Bias focus slightly away from the left/right comic starburst so the zoomed hero stands clear beside it!
+							var side_bias := -view.x * 0.055 if side == "player" else view.x * 0.055
+							zoom_focus = Vector2(
+								clampf(f_caster.position.x + side_bias, view.x * 0.14, view.x * 0.86),
+								clampf(f_caster.position.y - caster_h * 0.50, view.y * 0.22, view.y * 0.76)
+							)
 							has_custom_focus = true
-						if hl_p >= 0.78:
-							shake_power = maxf(shake_power, (4.5 if is_ult else 2.2) * ((hl_p - 0.78) / 0.22))
+						if hl_p >= 0.72:
+							shake_power = maxf(shake_power, (5.5 if is_ult else 2.6) * ((hl_p - 0.72) / 0.28))
 					highlights.append({
 						"side": side,
 						"origin": _tactical_fx.to_local(f_caster.position),
@@ -1125,19 +1259,24 @@ func _present_tactical_fx() -> void:
 					})
 					if _title.text.is_empty() and cue.has("moveName"):
 						_title.text = str(cue.moveName).to_upper()
+						_title.modulate.a = 0.0
 				else:
-					# Phase 2: Special Attack Execution & Amplified VFX
+					# Phase 2: Distinct Special Blitz vs Final Meteor Finisher Execution & VFX
 					var strike_elapsed := elapsed - intro_ms
 					var strike_dur := maxf(1.0, duration - intro_ms)
 					var sk_p := clampf(strike_elapsed / strike_dur, 0.0, 1.0)
-					if intro_ms > 0.0 and not reduced and sk_p < 0.07 and tint_rect != null:
-						tint_rect.color = Color(1.0, 0.94, 0.78, (1.0 - sk_p / 0.07) * (0.36 if is_ult else 0.20))
+					if intro_ms > 0.0 and not reduced and tint_rect != null:
+						if is_ult and sk_p >= 0.42 and sk_p < 0.49:
+							# Anime Impact-Frame flash on Ultimate Meteor Contact!
+							tint_rect.color = Color(1.0, 0.96, 0.84, (1.0 - (sk_p - 0.42) / 0.07) * 0.62)
+						elif sk_p < 0.08:
+							tint_rect.color = Color(1.0, 0.92, 0.74, (1.0 - sk_p / 0.08) * (0.34 if is_ult else 0.20))
 					if is_ult and not reduced:
-						zoom_boost = maxf(zoom_boost, 0.08 * sin(sk_p * PI))
+						zoom_boost = maxf(zoom_boost, 0.13 * sin(sk_p * PI))
 					elif not reduced:
-						zoom_boost = maxf(zoom_boost, 0.04 * sin(sk_p * PI))
-					if sk_p >= 0.36 and sk_p <= 0.90:
-						var fx_p := clampf((sk_p - 0.36) / 0.54, 0.0, 1.0)
+						zoom_boost = maxf(zoom_boost, 0.06 * sin(sk_p * PI))
+					if sk_p >= 0.34 and sk_p <= 0.92:
+						var fx_p := clampf((sk_p - 0.34) / 0.58, 0.0, 1.0)
 						skill_fx.append({
 							"vfx": str(cue.get("vfx", "burst" if is_ult else "slash")),
 							"color": str(cue.get("accentColor", "#f59e0b")),
@@ -1149,7 +1288,7 @@ func _present_tactical_fx() -> void:
 							"hits": int(cue.get("hits", 1)),
 						})
 						if not reduced:
-							shake_power = maxf(shake_power, (13.0 if is_ult else 7.0) * sin(fx_p * PI))
+							shake_power = maxf(shake_power, (16.5 if is_ult else 10.2) * sin(fx_p * PI))
 
 	# Dynamic impact camera shake & spotlight focus zoom (resets cleanly to identity when idle)
 	if not reduced and (shake_power > 0.1 or zoom_boost > 0.002):
@@ -1216,7 +1355,7 @@ func _present_tactical_fx() -> void:
 					"height": f_height,
 				})
 
-	if not highlights.is_empty() or not guards.is_empty() or not telegraphs.is_empty() or not counters.is_empty() or not _ranged_shots.is_empty() or not sleeps.is_empty() or not glints.is_empty() or not skill_fx.is_empty():
+	if not highlights.is_empty() or not guards.is_empty() or not telegraphs.is_empty() or not counters.is_empty() or not _ranged_shots.is_empty() or not sleeps.is_empty() or not glints.is_empty() or not attack_fx.is_empty() or not hit_fx.is_empty() or not skill_fx.is_empty():
 		_tactical_fx.present({
 			"highlights": highlights,
 			"guards": guards,
@@ -1225,6 +1364,8 @@ func _present_tactical_fx() -> void:
 			"ranged_shots": _ranged_shots.duplicate(),
 			"sleeps": sleeps,
 			"glints": glints,
+			"attack_fx": attack_fx,
+			"hit_fx": hit_fx,
 			"skill_fx": skill_fx,
 			"time_s": time_s,
 			"reduced": reduced,

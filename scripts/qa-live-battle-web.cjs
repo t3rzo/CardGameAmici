@@ -560,11 +560,11 @@ async function main() {
       requestAnimationFrame(step);
     })`);
 
-    // Click Signature Special Move to verify dramatic highlight animation wait BEFORE attacking!
+    // Click Signature Special Move to verify comic starburst + zoom highlight wait BEFORE attacking!
     await waitUntil(() => cdpB.eval('!!document.querySelector("[data-testid=\\"rs-skill-btn\\"]:not(:disabled)")'), 20000, 'signature skill button enabled');
     await cdpB.eval('document.querySelector("[data-testid=\\"rs-skill-btn\\"]").click(); true');
     await sleep(420);
-    const specialHighlightVisible = await cdpB.eval('!!document.querySelector(".rs-ult-cutin[data-special-kind=\\"signature\\"]")');
+    const specialHighlightVisible = await cdpB.eval('!!document.querySelector(".rs-ult-cutin[data-special-kind=\\"signature\\"] .rs-comic-burst")');
     await shot(cdpB, '10-next-battle-special.png');
     await waitUntil(() => cdpB.eval('!!document.querySelector(".rs-command-attack:not(:disabled)") || !!document.querySelector(".rs-outcome, .rs-result") || /Vittoria|Sconfitta/.test(document.body.innerText)'), 20000, 'special turn resolution');
     await shot(cdpB, '10-next-battle-turn.png');
@@ -577,11 +577,17 @@ async function main() {
     const overflowMobileLandscape = await cdpB.eval('document.documentElement.scrollWidth > innerWidth');
     await cdpB.send('Emulation.clearDeviceMetricsOverride');
 
-    // Capture Hub warm RPG theme screenshot
+    // Capture Hub animated carousel stage screenshot + verify clicking Next switches active card!
     await cdpB.send('Page.navigate', { url: `${origin}/hub` });
-    await waitUntil(() => cdpB.eval('!!document.querySelector(".hub-deck")'), 15000, 'Hub loaded');
+    await waitUntil(() => cdpB.eval('!!document.querySelector(".hub-deck.hub-carousel")'), 15000, 'Hub carousel loaded');
     await sleep(600);
+    const hubInitialSection = await cdpB.eval('document.querySelector(".hub-deck.hub-carousel")?.getAttribute("data-active-section") || ""');
     await shot(cdpB, '14-hub-rpg-theme.png');
+    await cdpB.eval('document.querySelector(".hub-stage-nav.is-next")?.click(); true');
+    await sleep(650);
+    const hubSwitchedSection = await cdpB.eval('document.querySelector(".hub-deck.hub-carousel")?.getAttribute("data-active-section") || ""');
+    await shot(cdpB, '15-hub-carousel-switched.png');
+    const hubCarouselSwitched = Boolean(hubInitialSection && hubSwitchedSection && hubInitialSection !== hubSwitchedSection);
     const overflowHub = await cdpB.eval('document.documentElement.scrollWidth > innerWidth');
 
     // Real Training Dojo page (/battle?zone=prova&card=Michele%20Castaldo)
@@ -621,6 +627,7 @@ async function main() {
 
     state.checks.suiteB = {
       specialHighlightVisible,
+      hubCarouselSwitched,
       perfBench,
       overflowBattle,
       overflowMobileLandscape,
@@ -656,6 +663,7 @@ async function main() {
       state.failedRequests.length > 0 ||
       missingPacks.length > 0 ||
       !specialHighlightVisible ||
+      !hubCarouselSwitched ||
       perfBench.backdropBlurLayers > 0 ||
       overflowBattle ||
       overflowMobileLandscape ||

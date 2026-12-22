@@ -154,14 +154,11 @@ body.rs-battle-fullscreen {
   transition: opacity 0.18s ease, transform 0.22s ease;
 }
 
-.rs-combat-immersive.is-special-active .rs-hud-top {
-  opacity: 0;
-  transform: translateY(-10px);
-}
-
+/* Keep top HP bars cleanly visible during special & final moves (matching comic battle framing);
+   only slide away the bottom action deck so the stage & zoomed fighter shine! */
 .rs-combat-immersive.is-special-active .rs-hud-bottom {
   opacity: 0;
-  transform: translateY(12px);
+  transform: translateY(14px);
 }
 
 .rs-hud-bars-row {
@@ -559,207 +556,243 @@ body.rs-battle-fullscreen {
 }
 
 /* ============================================================================
-   DRAMATIC 2D RPG SPECIAL MOVE & ULTIMATE HIGHLIGHT OVERLAY
-   Keeps the left highlighted character clearly visible in Godot spotlight while
-   framing the arena in cinema letterbox bars + dynamic anime cut-in panel!
+   COMIC STARBURST SPECIAL & FINAL ATTACK CALLOUT + CUTSCENE LAYER
+   Bursts dynamically from the attacking character's edge (left for player,
+   mirrored right for enemy) while Godot tightly zooms onto the attacker,
+   keeping both top HP bars visible!
    ============================================================================ */
 .rs-ult-cutin {
   position: absolute;
   inset: 0;
   z-index: 22;
   pointer-events: none;
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  padding: 0 clamp(14px, 4vw, 56px);
-  animation: rs-cutin-envelope var(--special-dur, 2300ms) cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  overflow: hidden;
+  animation: rs-cutin-envelope var(--special-dur, 2200ms) cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
-/* Top & Bottom Cinema Letterbox Bars */
-.rs-ult-cutin::before,
-.rs-ult-cutin::after {
-  content: '';
-  position: absolute;
-  left: 0;
-  right: 0;
-  height: clamp(22px, 5.2dvh, 46px);
-  background: linear-gradient(180deg, #0b0805, #17100a);
-  z-index: 1;
-}
-
-.rs-ult-cutin::before {
-  top: 0;
-  border-bottom: 2px solid var(--ult-accent, #f3c15b);
-  animation: rs-letterbox-top var(--special-dur, 2300ms) ease forwards;
-}
-
-.rs-ult-cutin::after {
-  bottom: 0;
-  border-top: 2px solid var(--ult-accent, #f3c15b);
-  animation: rs-letterbox-bot var(--special-dur, 2300ms) ease forwards;
-}
-
-.rs-ult-cutin.is-signature::before,
-.rs-ult-cutin.is-signature::after {
-  height: clamp(14px, 3dvh, 26px);
-}
-
-/* Speedline Slash Flash Overlay */
-.rs-ult-cutin-flash {
+.rs-cutscene-video {
   position: absolute;
   inset: 0;
-  background: radial-gradient(circle at 28% 58%, color-mix(in srgb, var(--ult-accent, #f59e0b) 28%, transparent) 0%, transparent 56%);
-  animation: rs-cutin-pulse var(--special-dur, 2300ms) ease-out forwards;
-}
-
-/* Comic-Inked Cut-In Card anchored right-of-center so highlighted hero on left is 100% visible */
-.rs-ult-cutin-strip {
-  position: relative;
-  z-index: 3;
-  width: min(560px, 56vw);
-  min-height: clamp(104px, 22dvh, 172px);
-  display: flex;
-  align-items: center;
-  gap: clamp(12px, 1.8vw, 20px);
-  padding: clamp(10px, 1.5vw, 18px) clamp(14px, 2vw, 24px);
-  border-radius: 16px 6px 20px 6px;
-  background:
-    repeating-linear-gradient(
-      -22deg,
-      rgba(255, 255, 255, 0.04) 0px,
-      rgba(255, 255, 255, 0.04) 6px,
-      transparent 6px,
-      transparent 16px
-    ),
-    linear-gradient(125deg, #1b130c 0%, color-mix(in srgb, var(--ult-accent, #f59e0b) 42%, #1a110a) 55%, #120c07 100%);
-  border: 3px solid #0b0805;
-  box-shadow:
-    0 0 0 2px var(--ult-accent, #f3c15b),
-    0 12px 0 rgba(10, 7, 4, 0.85),
-    0 0 42px color-mix(in srgb, var(--ult-accent, #f59e0b) 55%, transparent);
-  transform: skewX(-6deg);
-  animation: rs-cutin-slash var(--special-dur, 2300ms) cubic-bezier(0.16, 1, 0.3, 1) forwards;
-}
-
-.rs-ult-cutin.is-signature .rs-ult-cutin-strip {
-  width: min(440px, 48vw);
-  min-height: clamp(82px, 16dvh, 126px);
-}
-
-.rs-ult-cutin-portrait {
-  height: clamp(86px, 18dvh, 146px);
-  aspect-ratio: 4 / 5;
-  border-radius: 10px;
-  overflow: hidden;
-  border: 2.5px solid #ffe5a3;
-  box-shadow: 0 6px 0 #0c0805;
-  flex-shrink: 0;
-  transform: skewX(6deg);
-  background: #140e09;
-}
-
-.rs-ult-cutin.is-signature .rs-ult-cutin-portrait {
-  height: clamp(66px, 13dvh, 102px);
-}
-
-.rs-ult-cutin-portrait img {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  transform: scale(1.06);
+  z-index: 5;
+  background: #0b0805;
 }
 
-.rs-ult-cutin-copy {
+/* Dynamic comic energy vignette & climax impact-frame flash */
+.rs-ult-cutin-flash {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    circle at 38% 58%,
+    color-mix(in srgb, var(--ult-accent, #f97316) 22%, transparent) 0%,
+    transparent 52%
+  );
+  animation: rs-cutin-pulse var(--special-dur, 2200ms) ease-out forwards;
+}
+
+.rs-ult-cutin.is-ultimate .rs-ult-cutin-flash {
+  background:
+    repeating-conic-gradient(
+      from 0deg at 42% 56%,
+      rgba(255, 229, 153, 0.12) 0deg 4deg,
+      transparent 4deg 14deg
+    ),
+    radial-gradient(
+      circle at 42% 56%,
+      color-mix(in srgb, var(--ult-accent, #ef4444) 30%, transparent) 0%,
+      transparent 56%
+    );
+  animation: rs-cutin-ult-flash var(--special-dur, 2200ms) ease-out forwards;
+}
+
+/* Jagged Comic Starburst Callout Container anchored to the attacker's edge */
+.rs-comic-burst {
+  position: absolute;
+  left: -10px;
+  top: clamp(58px, 12.5dvh, 96px);
+  width: min(440px, 41vw);
+  height: clamp(210px, 56dvh, 410px);
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  transform-origin: left center;
+  filter: drop-shadow(0 12px 0 rgba(10, 7, 4, 0.72)) drop-shadow(0 0 28px color-mix(in srgb, var(--ult-accent, #ef4444) 55%, transparent));
+  animation: rs-burst-slam var(--special-dur, 1350ms) cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.rs-ult-cutin.is-ultimate .rs-comic-burst {
+  width: min(500px, 46vw);
+  height: clamp(235px, 62dvh, 450px);
+  filter: drop-shadow(0 14px 0 rgba(10, 7, 4, 0.85)) drop-shadow(0 0 42px rgba(255, 198, 72, 0.72));
+  animation: rs-burst-slam-ult var(--special-dur, 2200ms) cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.rs-ult-cutin.is-side-enemy .rs-comic-burst {
+  left: auto;
+  right: -10px;
+  transform-origin: right center;
+}
+
+.rs-ult-cutin.is-side-enemy .rs-comic-burst-svg {
+  transform: scaleX(-1);
+}
+
+.rs-comic-burst-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.rs-comic-burst-content {
+  position: relative;
+  z-index: 2;
   display: flex;
   flex-direction: column;
-  gap: 5px;
-  min-width: 0;
-  flex: 1;
-  transform: skewX(6deg);
-  text-shadow: 0 3px 0 #0c0805;
+  align-items: flex-start;
+  gap: clamp(6px, 1dvh, 12px);
+  padding: 18px 26% 18px clamp(18px, 2.4vw, 34px);
+  max-width: 100%;
+  transform: rotate(-7deg);
 }
 
-.rs-ult-cutin-kicker {
+.rs-ult-cutin.is-side-enemy .rs-comic-burst-content {
+  align-items: flex-end;
+  text-align: right;
+  padding: 18px clamp(18px, 2.4vw, 34px) 18px 26%;
+  transform: rotate(7deg);
+}
+
+.rs-comic-burst-headline {
+  display: flex;
+  flex-direction: column;
+  line-height: 0.9;
+  font-family: 'Unbounded', 'Orbitron', sans-serif;
+  font-size: clamp(28px, 4.4vw, 58px);
+  font-weight: 900;
+  letter-spacing: -0.04em;
+  text-transform: uppercase;
+  color: #fffef5;
+  -webkit-text-stroke: 2.5px #0c0805;
+  paint-order: stroke fill;
+  text-shadow:
+    4px 5px 0 #0c0805,
+    0 0 24px rgba(255, 226, 132, 0.55);
+}
+
+.rs-ult-cutin.is-ultimate .rs-comic-burst-headline {
+  font-size: clamp(32px, 5vw, 66px);
+  color: #fff7c2;
+  -webkit-text-stroke: 3px #0c0805;
+  text-shadow:
+    5px 6px 0 #0c0805,
+    0 0 32px rgba(255, 224, 112, 0.85);
+}
+
+.rs-comic-burst-line {
+  display: block;
+}
+
+.rs-comic-burst-move {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  font-size: clamp(10px, 1.3vw, 12px);
-  font-weight: 900;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: #ffe39b;
-}
-
-.rs-ult-cutin-title {
+  gap: 7px;
+  padding: clamp(5px, 0.7dvh, 8px) clamp(10px, 1.3vw, 16px);
+  border-radius: 9px;
+  background: #140d07;
+  border: 2.5px solid #ffe599;
+  box-shadow: 4px 4px 0 #0a0603;
   font-family: 'Unbounded', 'Orbitron', sans-serif;
-  font-size: clamp(18px, 2.9vw, 34px);
+  font-size: clamp(11px, 1.45vw, 18px);
   font-weight: 900;
-  letter-spacing: -0.02em;
+  letter-spacing: 0.02em;
   text-transform: uppercase;
-  color: #ffffff;
-  line-height: 1.06;
-  text-wrap: balance;
+  color: #fff8e6;
+  line-height: 1.1;
+  max-width: 96%;
 }
 
-.rs-ult-cutin.is-signature .rs-ult-cutin-title {
-  font-size: clamp(15px, 2.2vw, 24px);
+.rs-ult-cutin.is-ultimate .rs-comic-burst-move {
+  background: linear-gradient(90deg, #1b0b08, #3d120a);
+  border-color: #fff0a8;
+  font-size: clamp(12.5px, 1.65vw, 20px);
 }
 
-.rs-ult-cutin-charge {
-  margin-top: 4px;
+.rs-comic-burst-icon {
+  font-size: 1.15em;
+  flex-shrink: 0;
+}
+
+.rs-comic-burst-meter {
+  width: min(210px, 78%);
   height: 7px;
-  width: 100%;
   border-radius: 999px;
-  background: rgba(12, 8, 5, 0.85);
-  border: 1.5px solid rgba(255, 227, 155, 0.55);
+  background: rgba(12, 8, 5, 0.88);
+  border: 2px solid #0c0805;
+  box-shadow: 0 0 0 1.5px rgba(255, 232, 160, 0.65);
   overflow: hidden;
 }
 
-.rs-ult-cutin-charge > span {
+.rs-comic-burst-meter > span {
   display: block;
   height: 100%;
   width: 0%;
-  background: linear-gradient(90deg, var(--ult-accent, #f59e0b), #ffe599, #ffffff);
-  animation: rs-charge-fill var(--special-dur, 2300ms) cubic-bezier(0.25, 0.8, 0.25, 1) forwards;
+  background: linear-gradient(90deg, #ffde59, #ffffff);
+  animation: rs-charge-fill var(--special-dur, 1350ms) cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
-@keyframes rs-cutin-slash {
-  0% { transform: skewX(-6deg) translateX(70px) scale(0.92); opacity: 0; }
-  12% { transform: skewX(-6deg) translateX(0) scale(1.02); opacity: 1; }
-  84% { transform: skewX(-6deg) translateX(-4px) scale(1); opacity: 1; }
-  94% { transform: skewX(-6deg) translateX(-14px) scale(1.04); opacity: 1; }
-  100% { transform: skewX(-6deg) translateX(40px) scale(1.06); opacity: 0; }
+@keyframes rs-burst-slam {
+  0% { transform: translateX(-115%) scale(0.74) rotate(-8deg); opacity: 0; }
+  11% { transform: translateX(4%) scale(1.06) rotate(1deg); opacity: 1; }
+  18% { transform: translateX(0) scale(1) rotate(0deg); opacity: 1; }
+  52% { transform: translateX(2px) scale(1.015) rotate(-0.8deg); opacity: 1; }
+  85% { transform: translateX(0) scale(1.02) rotate(0.5deg); opacity: 1; }
+  94% { transform: translateX(12px) scale(1.07) rotate(1.2deg); opacity: 1; }
+  100% { transform: translateX(-35%) scale(1.12); opacity: 0; }
+}
+
+@keyframes rs-burst-slam-ult {
+  0% { transform: translateX(-120%) scale(0.68) rotate(-10deg); opacity: 0; }
+  10% { transform: translateX(6%) scale(1.1) rotate(1.5deg); opacity: 1; }
+  17% { transform: translateX(0) scale(1) rotate(0deg); opacity: 1; }
+  36% { transform: translateX(3px) scale(1.03) rotate(-1deg); opacity: 1; }
+  58% { transform: translateX(-2px) scale(1.01) rotate(1deg); opacity: 1; }
+  78% { transform: translateX(4px) scale(1.05) rotate(-1.2deg); opacity: 1; }
+  88% { transform: translateX(10px) scale(1.09) rotate(1.5deg); opacity: 1; }
+  94% { transform: translateX(16px) scale(1.12) rotate(0deg); opacity: 1; }
+  100% { transform: translateX(-30%) scale(1.18); opacity: 0; }
 }
 
 @keyframes rs-cutin-envelope {
   0% { opacity: 0; }
-  8% { opacity: 1; }
-  90% { opacity: 1; }
+  7% { opacity: 1; }
+  92% { opacity: 1; }
   100% { opacity: 0; }
 }
 
 @keyframes rs-cutin-pulse {
   0% { opacity: 0; }
-  15% { opacity: 0.7; }
-  82% { opacity: 0.9; }
-  92% { opacity: 1; background: rgba(255, 245, 210, 0.45); }
+  14% { opacity: 0.72; }
+  84% { opacity: 0.88; }
+  93% { opacity: 1; background: rgba(255, 244, 206, 0.36); }
   100% { opacity: 0; }
 }
 
-@keyframes rs-letterbox-top {
-  0% { transform: translateY(-100%); }
-  10%, 88% { transform: translateY(0); }
-  100% { transform: translateY(-100%); }
-}
-
-@keyframes rs-letterbox-bot {
-  0% { transform: translateY(100%); }
-  10%, 88% { transform: translateY(0); }
-  100% { transform: translateY(100%); }
+@keyframes rs-cutin-ult-flash {
+  0% { opacity: 0; }
+  12% { opacity: 0.85; }
+  45% { opacity: 0.95; }
+  84% { opacity: 1; }
+  89% { opacity: 1; background: rgba(255, 250, 224, 0.78); }
+  94% { opacity: 0.9; background: rgba(220, 38, 38, 0.32); }
+  100% { opacity: 0; }
 }
 
 @keyframes rs-charge-fill {
-  0% { width: 6%; }
+  0% { width: 8%; }
   86% { width: 100%; }
   100% { width: 100%; }
 }
@@ -1139,26 +1172,29 @@ body.rs-battle-fullscreen {
     min-height: 42px;
     width: 48px;
   }
-  .rs-ult-cutin-strip {
-    width: min(440px, 54vw);
-    min-height: 82px;
-    padding: 8px 14px;
+  .rs-comic-burst {
+    top: 46px;
+    width: min(290px, 42vw);
+    height: clamp(150px, 58dvh, 230px);
   }
-  .rs-ult-cutin-portrait {
-    height: 70px;
+  .rs-ult-cutin.is-ultimate .rs-comic-burst {
+    width: min(330px, 46vw);
+    height: clamp(165px, 64dvh, 250px);
   }
-  .rs-ult-cutin-title {
-    font-size: 18px;
+  .rs-comic-burst-headline {
+    font-size: clamp(20px, 3.8vw, 32px);
+  }
+  .rs-comic-burst-move {
+    font-size: 11px;
+    padding: 4px 8px;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .rs-ult-cutin,
-  .rs-ult-cutin::before,
-  .rs-ult-cutin::after,
-  .rs-ult-cutin-strip,
+  .rs-comic-burst,
   .rs-ult-cutin-flash,
-  .rs-ult-cutin-charge > span {
+  .rs-comic-burst-meter > span {
     animation-duration: 0.01ms !important;
   }
 }

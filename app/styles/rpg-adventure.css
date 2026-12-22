@@ -250,62 +250,6 @@ body.rs-premium-body {
   box-shadow: 0 3px 0 rgba(10, 7, 4, 0.72);
 }
 
-.rs .hub-card {
-  border-width: 2px;
-  border-radius: 18px;
-  box-shadow:
-    0 6px 0 rgba(10, 7, 4, 0.82),
-    0 18px 36px rgba(8, 5, 3, 0.56),
-    inset 0 1.5px 0 rgba(255, 240, 200, 0.28);
-  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s ease, box-shadow 0.2s ease;
-}
-
-.rs .hub-card:hover {
-  transform: translateY(-3px);
-}
-
-.rs .hub-card:active {
-  transform: translateY(1px);
-}
-
-.hub-battle {
-  --ink: #f4be54;
-  --base: #23190f;
-  border-color: rgba(244, 190, 84, 0.72);
-  box-shadow:
-    0 6px 0 rgba(10, 7, 4, 0.86),
-    0 0 34px rgba(244, 190, 84, 0.18),
-    inset 0 1.5px 0 rgba(255, 240, 200, 0.34);
-}
-
-.hub-summon {
-  --ink: #ff9c54;
-  --base: #261611;
-}
-
-.hub-gallery {
-  --ink: #6ee09a;
-  --base: #152318;
-}
-
-.hub-collection {
-  --ink: #f3c87c;
-  --base: #241b13;
-}
-
-.hub-card::after {
-  background: linear-gradient(180deg, rgba(18, 13, 8, 0.28) 0%, rgba(18, 13, 8, 0.54) 55%, rgba(14, 10, 6, 0.92) 100%) !important;
-}
-
-.hub-card .hub-art {
-  transition: transform 4.5s ease-out, filter 0.3s ease;
-}
-
-.hub-card:hover .hub-art {
-  transform: scale(1.06);
-  filter: saturate(1.16) brightness(1.06);
-}
-
 /* ============================================================================
    3. BATTLE MODE HUB, EXPEDITION SCOUTING & COLLECTION/CATALOG — WARM RPG
    ============================================================================ */
@@ -471,25 +415,16 @@ body.rs-premium-body {
     padding: 10px 14px 12px !important;
   }
 
-  /* Hub Destinations: compact 4-col landscape deck */
+  /* Hub Destinations: animated carousel stage handles its own mobile-landscape sizing */
   .hub-heading {
-    margin-bottom: 8px !important;
+    margin-bottom: 6px !important;
     gap: 6px 14px !important;
   }
   .hub-lobby h1 {
-    font-size: clamp(18px, 2.4vw, 26px) !important;
+    font-size: clamp(17px, 2.3vw, 24px) !important;
   }
   .hub-subtitle {
     display: none !important;
-  }
-  .hub-deck {
-    grid-template-columns: 1.2fr 1fr 1fr 1fr !important;
-    grid-auto-rows: minmax(175px, 1fr) !important;
-    gap: 10px !important;
-  }
-  .rs .hub-card {
-    padding: 12px !important;
-    border-radius: 14px !important;
   }
 
   /* Summon Screen: compact landscape split */

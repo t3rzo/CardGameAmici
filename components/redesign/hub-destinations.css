@@ -1,4 +1,12 @@
+/* ============================================================================
+   HUB DESTINATIONS — ANIMATED 2D RPG LANDSCAPE STAGE CAROUSEL
+   One focal animated destination at center stage + visible peeking neighbors
+   + always-visible Adventure Compass Dock so every option is clear at a glance.
+   ============================================================================ */
+
 .hub-lobby {
+  position: relative;
+  isolation: isolate;
   flex: 1 1 auto;
   display: flex;
   flex-direction: column;
@@ -12,57 +20,57 @@
   flex-wrap: wrap;
   align-items: flex-end;
   justify-content: space-between;
-  gap: 12px 24px;
-  margin-bottom: clamp(12px, 1.8dvh, 22px);
+  gap: 10px 24px;
+  margin-bottom: clamp(10px, 1.5dvh, 18px);
 }
 
 .hub-heading-copy {
   display: grid;
-  gap: 5px;
+  gap: 4px;
   min-width: 0;
 }
 
 .hub-lobby h1 {
   margin: 0;
-  font: 700 clamp(26px, 2.75vw, 48px)/1.08 var(--rs-display);
+  font: 700 clamp(24px, 2.6vw, 44px)/1.08 var(--rs-display);
   letter-spacing: -0.04em;
   color: var(--rs-ivory);
   text-wrap: balance;
 }
 
 .hub-fighter-name {
-  color: var(--rs-gold, #f5ce87);
-  text-shadow: 0 0 24px rgba(245, 206, 135, 0.28);
+  color: var(--rs-gold, #f3c15b);
+  text-shadow: 0 0 24px rgba(243, 193, 91, 0.34);
 }
 
 .hub-subtitle {
   margin: 0;
-  font-size: clamp(14px, 1.12vw, 18px);
-  line-height: 1.45;
+  font-size: clamp(13px, 1.05vw, 17px);
+  line-height: 1.4;
   color: var(--rs-silver);
-  max-width: 62ch;
+  max-width: 60ch;
 }
 
 .hub-status-strip {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
 }
 
 .hub-stat-pill {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  padding: clamp(8px, 0.8dvh, 11px) clamp(14px, 1.15vw, 18px);
+  padding: clamp(7px, 0.75dvh, 10px) clamp(12px, 1.1vw, 16px);
   border-radius: 999px;
-  border: 2px solid rgba(243, 193, 91, 0.38);
-  background: linear-gradient(180deg, rgba(42, 30, 20, 0.94), rgba(26, 19, 12, 0.96));
+  border: 2px solid rgba(243, 193, 91, 0.42);
+  background: linear-gradient(180deg, rgba(42, 30, 20, 0.95), rgba(24, 17, 11, 0.97));
   color: var(--rs-ivory);
-  font-size: clamp(13px, 0.98vw, 16px);
+  font-size: clamp(12px, 0.95vw, 15px);
   line-height: 1;
   font-variant-numeric: tabular-nums;
-  box-shadow: 0 3px 0 rgba(10, 7, 4, 0.72);
+  box-shadow: 0 3px 0 rgba(10, 7, 4, 0.78);
 }
 
 .hub-stat-pill > svg {
@@ -74,67 +82,195 @@
 }
 
 .hub-stat-pill-dust {
-  border-color: rgba(168, 240, 156, 0.34);
+  border-color: rgba(110, 224, 154, 0.4);
 }
 
-.hub-deck {
+/* ============================================================================
+   CAROUSEL STAGE CONTAINER
+   ============================================================================ */
+.hub-deck.hub-carousel {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: clamp(10px, 1.6dvh, 18px);
+  min-height: 0;
+  width: 100%;
+}
+
+.hub-stage-viewport {
+  position: relative;
   flex: 1 1 auto;
   display: grid;
-  grid-template-columns: 1.28fr 1fr 1fr 1fr;
-  grid-auto-rows: minmax(clamp(230px, 44dvh, 520px), 1fr);
-  gap: clamp(12px, 1.3vw, 22px);
-  min-height: 0;
+  place-items: center;
+  width: 100%;
+  min-height: clamp(230px, 46dvh, 510px);
+  overflow: hidden;
+  perspective: 1400px;
 }
 
-.rs .hub-card {
+.hub-stage-track {
   position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: inherit;
+  display: grid;
+  place-items: center;
+}
+
+/* Prev / Next tactile arrows */
+.hub-stage-nav {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 20;
+  width: clamp(38px, 3.4vw, 50px);
+  height: clamp(38px, 3.4vw, 50px);
+  border-radius: 50%;
+  border: 2.5px solid rgba(243, 193, 91, 0.65);
+  background: linear-gradient(180deg, rgba(46, 33, 21, 0.94), rgba(24, 17, 10, 0.96));
+  color: #ffe5a3;
+  font-size: clamp(22px, 2.2vw, 30px);
+  font-weight: 900;
+  line-height: 1;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  box-shadow: 0 4px 0 #0c0805, 0 10px 24px rgba(8, 5, 3, 0.6);
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), border-color 180ms ease, background 180ms ease;
+}
+
+.hub-stage-nav.is-prev {
+  left: clamp(6px, 1.2vw, 18px);
+}
+
+.hub-stage-nav.is-next {
+  right: clamp(6px, 1.2vw, 18px);
+}
+
+.hub-stage-nav:hover {
+  transform: translateY(-50%) scale(1.08);
+  border-color: #ffe5a3;
+  background: linear-gradient(180deg, rgba(68, 48, 28, 0.98), rgba(34, 24, 14, 0.98));
+}
+
+.hub-stage-nav:active {
+  transform: translateY(-48%) scale(0.95);
+}
+
+.hub-stage-nav:focus-visible {
+  outline: 2.5px solid var(--rs-gold);
+  outline-offset: 3px;
+}
+
+/* ============================================================================
+   CAROUSEL CARDS (CENTER FOCAL + PEEKING NEIGHBORS)
+   ============================================================================ */
+.rs .hub-card {
+  position: absolute;
   isolation: isolate;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  min-width: 0;
-  min-height: 44px;
-  height: 100%;
-  padding: clamp(18px, 1.9vw, 32px);
+  width: min(700px, 62vw);
+  height: 92%;
+  min-height: clamp(210px, 42dvh, 470px);
+  max-height: 500px;
+  padding: clamp(18px, 2vw, 32px);
   overflow: hidden;
-  border: 1px solid color-mix(in srgb, var(--ink) 46%, rgba(255, 255, 255, 0.14));
+  border: 2.5px solid color-mix(in srgb, var(--ink) 52%, #0c0805);
   border-radius: 22px;
   background: var(--base);
-  color: #ffffff;
+  color: #fffaf0;
   text-align: left;
   cursor: pointer;
+  transform-origin: center center;
   box-shadow:
-    0 22px 46px rgba(2, 5, 14, 0.66),
-    inset 0 1px 0 rgba(255, 255, 255, 0.24),
-    inset 0 -1px 0 color-mix(in srgb, var(--ink) 32%, transparent);
+    0 8px 0 rgba(10, 7, 4, 0.88),
+    0 24px 48px rgba(8, 5, 3, 0.72),
+    inset 0 1.5px 0 rgba(255, 240, 200, 0.28);
+  transition:
+    transform 460ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 360ms ease,
+    filter 360ms ease,
+    border-color 260ms ease,
+    box-shadow 320ms ease;
+  will-change: transform, opacity;
 }
 
+/* Active Center Spotlight */
+.rs .hub-card[data-slot='center'] {
+  z-index: 12;
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1) rotateY(0deg);
+  filter: saturate(1.06) brightness(1);
+  border-color: var(--ink);
+  box-shadow:
+    0 9px 0 rgba(10, 7, 4, 0.92),
+    0 28px 60px rgba(8, 5, 3, 0.78),
+    0 0 42px color-mix(in srgb, var(--ink) 28%, transparent),
+    inset 0 2px 0 rgba(255, 244, 210, 0.38);
+}
+
+/* Left & Right Peeking Neighbor Options — ALWAYS visibly showing other choices! */
+.rs .hub-card[data-slot='prev'] {
+  z-index: 6;
+  opacity: 0.76;
+  transform: translate3d(calc(-56% - clamp(16px, 2.2vw, 36px)), 6px, -110px) scale(0.79) rotateY(13deg);
+  filter: saturate(0.82) brightness(0.76);
+}
+
+.rs .hub-card[data-slot='next'] {
+  z-index: 6;
+  opacity: 0.76;
+  transform: translate3d(calc(56% + clamp(16px, 2.2vw, 36px)), 6px, -110px) scale(0.79) rotateY(-13deg);
+  filter: saturate(0.82) brightness(0.76);
+}
+
+.rs .hub-card[data-slot='prev']:hover {
+  opacity: 0.94;
+  filter: saturate(1) brightness(0.92);
+  transform: translate3d(calc(-53% - clamp(14px, 2vw, 30px)), 2px, -80px) scale(0.83) rotateY(9deg);
+  border-color: color-mix(in srgb, var(--ink) 78%, #fff);
+}
+
+.rs .hub-card[data-slot='next']:hover {
+  opacity: 0.94;
+  filter: saturate(1) brightness(0.92);
+  transform: translate3d(calc(53% + clamp(14px, 2vw, 30px)), 2px, -80px) scale(0.83) rotateY(-9deg);
+  border-color: color-mix(in srgb, var(--ink) 78%, #fff);
+}
+
+/* Opposite 4th card tucked behind so circular wrap glides smoothly */
+.rs .hub-card[data-slot='far'] {
+  z-index: 1;
+  opacity: 0;
+  pointer-events: none;
+  transform: translate3d(0, 18px, -240px) scale(0.64);
+}
+
+/* Warm RPG section palettes (zero cold blue!) */
 .hub-battle {
   --ink: #f4be54;
   --base: #23190f;
-  border-color: rgba(244, 190, 84, 0.68);
-  box-shadow:
-    0 6px 0 rgba(10, 7, 4, 0.84),
-    0 20px 44px rgba(8, 5, 3, 0.65),
-    0 0 34px rgba(244, 190, 84, 0.16),
-    inset 0 1px 0 rgba(255, 240, 200, 0.32);
 }
 
 .hub-summon {
-  --ink: #ff9f54;
-  --base: #261710;
+  --ink: #ff9c54;
+  --base: #261610;
 }
 
 .hub-gallery {
-  --ink: #5ee39a;
+  --ink: #66e09a;
   --base: #152317;
 }
 
 .hub-collection {
   --ink: #f3c87c;
-  --base: #241b13;
+  --base: #241b12;
 }
 
+/* Golden diagonal sheen sweep when active */
 .hub-card::before {
   content: '';
   position: absolute;
@@ -143,13 +279,17 @@
   background: linear-gradient(
     118deg,
     transparent 24%,
-    rgba(255, 248, 224, 0.18) 46%,
-    rgba(255, 255, 255, 0.05) 54%,
-    transparent 70%
+    rgba(255, 245, 210, 0.22) 47%,
+    rgba(255, 255, 255, 0.06) 55%,
+    transparent 72%
   );
-  transform: translateX(-115%);
-  transition: transform 560ms cubic-bezier(0.23, 1, 0.32, 1);
+  transform: translateX(-125%);
+  transition: transform 680ms cubic-bezier(0.22, 1, 0.36, 1);
   z-index: 2;
+}
+
+.hub-card[data-slot='center']:hover::before {
+  transform: translateX(125%);
 }
 
 .hub-art,
@@ -164,24 +304,25 @@
 .hub-art {
   z-index: -2;
   object-fit: cover;
-  object-position: center 30%;
-  filter: saturate(1.12) contrast(1.06) brightness(0.98);
+  object-position: center 26%;
+  filter: saturate(1.14) contrast(1.06) brightness(0.98);
+  transition: transform 720ms cubic-bezier(0.22, 1, 0.36, 1), filter 360ms ease;
 }
 
 .hub-battle .hub-art {
-  object-position: center 16%;
-  filter: saturate(1.18) contrast(1.08) brightness(1.02);
+  object-position: center 18%;
+  filter: saturate(1.2) contrast(1.08) brightness(1.02);
 }
 
-.hub-collection .hub-art {
-  object-position: center 30%;
+.hub-card[data-slot='center'] .hub-art {
+  transform: scale(1.04);
 }
 
 .hub-art-video {
   z-index: -1;
   object-position: inherit;
   opacity: 0;
-  transition: opacity 220ms ease-out;
+  transition: opacity 280ms ease-out;
 }
 
 .hub-art-video[data-playing='true'] {
@@ -194,16 +335,17 @@
   }
 }
 
+/* Warm hand-inked parchment/espresso scrim over artwork */
 .hub-card::after {
   content: '';
   z-index: -1;
   background:
-    linear-gradient(180deg, rgba(4, 8, 18, 0.5) 0%, transparent 26%),
+    linear-gradient(180deg, rgba(16, 11, 7, 0.56) 0%, transparent 28%),
     linear-gradient(
       0deg,
-      color-mix(in srgb, var(--base) 96%, #03060e) 0%,
-      color-mix(in srgb, var(--base) 80%, #03060e) 26%,
-      rgba(4, 8, 18, 0.12) 54%,
+      color-mix(in srgb, var(--base) 96%, #0c0805) 0%,
+      color-mix(in srgb, var(--base) 76%, #0c0805) 30%,
+      rgba(16, 11, 7, 0.14) 58%,
       transparent 100%
     );
 }
@@ -220,36 +362,37 @@
 .hub-emblem {
   display: grid;
   place-items: center;
-  width: clamp(36px, 2.5vw, 46px);
-  height: clamp(36px, 2.5vw, 46px);
+  width: clamp(38px, 2.8vw, 48px);
+  height: clamp(38px, 2.8vw, 48px);
   border-radius: 50%;
-  background: rgba(8, 12, 30, 0.84);
-  border: 1.5px solid color-mix(in srgb, var(--ink) 74%, transparent);
+  background: rgba(20, 14, 9, 0.88);
+  border: 2px solid color-mix(in srgb, var(--ink) 78%, transparent);
   color: var(--ink);
   flex-shrink: 0;
+  box-shadow: 0 3px 0 rgba(10, 7, 4, 0.8);
 }
 
 .hub-live-badge {
   display: inline-flex;
   align-items: center;
-  padding: clamp(6px, 0.65dvh, 9px) clamp(12px, 1.05vw, 16px);
+  padding: clamp(6px, 0.65dvh, 9px) clamp(12px, 1.1vw, 16px);
   border-radius: 999px;
-  background: rgba(8, 12, 30, 0.86);
-  border: 1px solid color-mix(in srgb, var(--ink) 56%, transparent);
+  background: rgba(20, 14, 9, 0.9);
+  border: 1.5px solid color-mix(in srgb, var(--ink) 62%, transparent);
   color: var(--ink);
   font-size: clamp(12px, 0.95vw, 15px);
-  font-weight: 700;
+  font-weight: 800;
   line-height: 1.2;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
+  box-shadow: 0 3px 0 rgba(10, 7, 4, 0.72);
 }
 
 .hub-card-body {
   position: relative;
   z-index: 1;
   display: grid;
-  gap: clamp(10px, 1.2dvh, 16px);
-  padding-right: clamp(38px, 3vw, 52px);
+  gap: clamp(8px, 1.1dvh, 14px);
 }
 
 .hub-caption {
@@ -259,26 +402,49 @@
 
 .hub-kicker {
   font-style: normal;
-  font-size: clamp(11px, 0.84vw, 14px);
-  font-weight: 700;
+  font-size: clamp(11px, 0.88vw, 14px);
+  font-weight: 800;
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--ink);
-  opacity: 0.95;
-  text-shadow: 0 1px 10px rgba(4, 7, 18, 0.85);
+  text-shadow: 0 2px 0 rgba(12, 8, 5, 0.92);
 }
 
 .hub-caption strong {
-  font: 700 clamp(25px, 2.45vw, 44px)/1.05 var(--rs-display);
-  letter-spacing: -0.04em;
-  color: #ffffff;
-  text-shadow: 0 4px 18px rgba(4, 7, 18, 0.9);
+  font: 800 clamp(26px, 2.9vw, 48px)/1.04 var(--rs-display);
+  letter-spacing: -0.03em;
+  color: #fffdf8;
+  text-shadow: 0 4px 0 rgba(12, 8, 5, 0.92), 0 8px 22px rgba(8, 5, 3, 0.78);
 }
 
 .hub-caption small {
-  font: 500 clamp(14px, 1.08vw, 18px)/1.38 'Figtree', sans-serif;
-  color: rgba(244, 240, 230, 0.92);
-  text-shadow: 0 1px 10px rgba(4, 7, 18, 0.8);
+  font: 600 clamp(13px, 1.08vw, 18px)/1.36 'Figtree', sans-serif;
+  color: rgba(250, 241, 220, 0.94);
+  text-shadow: 0 2px 8px rgba(10, 7, 4, 0.9);
+  max-width: 48ch;
+}
+
+/* Smooth animated text entrance when a card slides into center spotlight */
+@keyframes hub-copy-pop {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .hub-card[data-slot='center'] .hub-card-body {
+    animation: hub-copy-pop 340ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+}
+
+.hub-card:not([data-slot='center']) .hub-kicker,
+.hub-card:not([data-slot='center']) .hub-caption small {
+  opacity: 0.72;
 }
 
 .hub-primary-cta {
@@ -286,38 +452,53 @@
   align-items: center;
   gap: 10px;
   width: fit-content;
-  margin-top: 6px;
-  padding: clamp(12px, 1.15dvh, 15px) clamp(18px, 1.6vw, 26px);
+  margin-top: 4px;
+  padding: clamp(11px, 1.1dvh, 15px) clamp(18px, 1.8vw, 28px);
   border-radius: 12px;
-  background: linear-gradient(125deg, #ffe7b0 0%, #f1be62 62%, #d89b3c 100%);
-  color: #14121d;
-  font-size: clamp(13px, 1vw, 16px);
-  font-weight: 800;
-  letter-spacing: 0.04em;
+  border: 2px solid #0e0a06;
+  background: linear-gradient(125deg, #ffe7b0 0%, var(--ink, #f3c15b) 62%, #d88f2f 100%);
+  color: #16100a;
+  font-size: clamp(12.5px, 1vw, 16px);
+  font-weight: 900;
+  letter-spacing: 0.05em;
   text-transform: uppercase;
-  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.75);
-  transition: transform 180ms cubic-bezier(0.23, 1, 0.32, 1), filter 180ms ease;
+  box-shadow: 0 4px 0 #0c0805, 0 12px 24px rgba(8, 5, 3, 0.48), inset 0 1.5px 0 rgba(255, 255, 255, 0.75);
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), filter 180ms ease;
 }
 
-.hub-battle .hub-arrow {
-  display: none;
+.hub-card[data-slot='center']:hover .hub-primary-cta {
+  filter: brightness(1.08);
+  transform: translateX(4px);
 }
 
-.hub-battle .hub-card-body {
-  padding-right: 0;
+.hub-peek-hint {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: rgba(18, 12, 7, 0.85);
+  border: 1.5px solid color-mix(in srgb, var(--ink) 50%, transparent);
+  color: var(--ink);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
 }
 
 .hub-collection-meta {
   display: flex;
   align-items: center;
   gap: 12px;
+  max-width: 380px;
 }
 
 .hub-progress {
   flex: 1;
-  height: 6px;
+  height: 7px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.18);
+  background: rgba(255, 240, 210, 0.18);
+  border: 1px solid rgba(12, 8, 5, 0.7);
   overflow: hidden;
 }
 
@@ -325,7 +506,7 @@
   display: block;
   height: 100%;
   width: var(--progress);
-  background: linear-gradient(90deg, var(--ink), var(--rs-gold));
+  background: linear-gradient(90deg, var(--ink), #ffe5a3);
   border-radius: inherit;
 }
 
@@ -342,9 +523,9 @@
   height: 30px;
   border-radius: 50%;
   overflow: hidden;
-  border: 2px solid #121833;
+  border: 2px solid #2b1f14;
   margin-left: -8px;
-  background: #080c24;
+  background: #140e09;
 }
 
 .hub-mini-portrait img {
@@ -354,143 +535,162 @@
   object-fit: cover;
 }
 
-.hub-arrow {
-  position: absolute;
-  right: clamp(14px, 1.5vw, 24px);
-  bottom: clamp(14px, 1.5vw, 24px);
-  z-index: 1;
-  display: grid;
-  place-items: center;
-  width: clamp(34px, 2.3vw, 44px);
-  height: clamp(34px, 2.3vw, 44px);
-  border-radius: 50%;
-  background: color-mix(in srgb, var(--ink) 16%, rgba(8, 12, 30, 0.88));
-  border: 1.5px solid color-mix(in srgb, var(--ink) 64%, transparent);
-  color: var(--ink);
-  transition: transform 180ms cubic-bezier(0.23, 1, 0.32, 1), background-color 180ms ease;
-}
-
 .rs .hub-card:focus-visible {
   outline: 2.5px solid var(--rs-gold);
-  outline-offset: 3px;
+  outline-offset: 4px;
 }
 
 .hub-card[data-returned='true'] {
-  box-shadow: 0 0 0 2px var(--ink), 0 16px 38px rgba(3, 6, 18, 0.6);
+  box-shadow: 0 0 0 3px var(--ink), 0 20px 44px rgba(8, 5, 3, 0.72);
 }
 
-@keyframes hub-deal {
-  from {
-    opacity: 0;
-    transform: translateY(10px) scale(0.985);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
+.hub-deck[data-entering] .hub-card[data-selected] {
+  transform: translate3d(0, -4px, 0) scale(1.03);
+  filter: brightness(1.1);
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  .hub-card {
-    animation: hub-deal 260ms var(--deal, 0s) cubic-bezier(0.23, 1, 0.32, 1) both;
-    transition: transform 180ms cubic-bezier(0.23, 1, 0.32, 1), border-color 180ms ease, box-shadow 200ms ease, opacity 180ms ease;
-  }
-
-  .hub-summon { --deal: 35ms; }
-  .hub-gallery { --deal: 70ms; }
-  .hub-collection { --deal: 105ms; }
-
-  .hub-art {
-    transition: transform 280ms cubic-bezier(0.23, 1, 0.32, 1);
-  }
-
-  .hub-card:active {
-    transform: scale(0.975);
-  }
-
-  .hub-deck[data-entering] .hub-card:not([data-selected]) {
-    opacity: 0.55;
-    transform: scale(0.985);
-  }
-
-  .hub-deck .hub-card[data-selected] {
-    z-index: 1;
-    transform: scale(1.02);
-    box-shadow: 0 0 0 2px var(--ink), 0 18px 38px rgba(2, 5, 16, 0.78);
-  }
-
-  .hub-deck .hub-card[data-selected] .hub-art {
-    transform: scale(1.05);
-  }
+/* ============================================================================
+   ALWAYS-VISIBLE ADVENTURE COMPASS DOCK (ALL 4 OPTIONS AT A GLANCE)
+   ============================================================================ */
+.hub-compass-dock {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(6px, 0.9vw, 12px);
+  padding: clamp(6px, 0.8dvh, 10px) clamp(10px, 1.4vw, 16px);
+  margin: 0 auto;
+  width: fit-content;
+  max-width: 100%;
+  border-radius: 16px;
+  border: 2px solid rgba(243, 193, 91, 0.34);
+  background: linear-gradient(180deg, rgba(36, 26, 17, 0.94), rgba(20, 14, 9, 0.97));
+  box-shadow: 0 5px 0 rgba(10, 7, 4, 0.84), 0 12px 28px rgba(8, 5, 3, 0.52);
+  flex-shrink: 0;
 }
 
-@media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  .hub-card:hover {
-    transform: translateY(-3px);
-    border-color: var(--ink);
-    box-shadow:
-      0 28px 60px rgba(2, 5, 16, 0.78),
-      0 0 34px color-mix(in srgb, var(--ink) 32%, transparent);
-  }
-
-  .hub-card:hover::before {
-    transform: translateX(115%);
-  }
-
-  .hub-card:hover .hub-primary-cta {
-    filter: brightness(1.08);
-    transform: translateX(3px);
-  }
-
-  .hub-card:hover .hub-arrow {
-    transform: translateX(3px);
-    background: color-mix(in srgb, var(--ink) 28%, rgba(8, 12, 30, 0.92));
-  }
+.hub-dock-pill {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: clamp(7px, 0.8dvh, 10px) clamp(11px, 1.3vw, 18px);
+  border-radius: 11px;
+  border: 1.5px solid transparent;
+  background: rgba(255, 240, 210, 0.04);
+  color: rgba(242, 230, 208, 0.76);
+  cursor: pointer;
+  transition:
+    transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    background 180ms ease,
+    border-color 180ms ease,
+    color 180ms ease;
 }
 
-/* Tablet & medium screens */
+.hub-dock-battle { --dock-ink: #f4be54; }
+.hub-dock-summon { --dock-ink: #ff9c54; }
+.hub-dock-gallery { --dock-ink: #66e09a; }
+.hub-dock-collection { --dock-ink: #f3c87c; }
+
+.hub-dock-pill:hover {
+  background: rgba(243, 193, 91, 0.12);
+  color: #fffaf0;
+  transform: translateY(-2px);
+}
+
+.hub-dock-pill.is-active {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--dock-ink) 26%, rgba(48, 34, 21, 0.96)), rgba(28, 20, 12, 0.98));
+  border-color: var(--dock-ink);
+  color: #fffdf8;
+  box-shadow: 0 3px 0 #0c0805, 0 0 18px color-mix(in srgb, var(--dock-ink) 28%, transparent);
+  transform: translateY(-2px);
+}
+
+.hub-dock-icon {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  background: rgba(14, 10, 6, 0.76);
+  border: 1px solid color-mix(in srgb, var(--dock-ink) 45%, transparent);
+  color: var(--dock-ink);
+  flex-shrink: 0;
+}
+
+.hub-dock-copy {
+  display: grid;
+  text-align: left;
+  line-height: 1.15;
+}
+
+.hub-dock-copy strong {
+  font-size: clamp(12px, 0.98vw, 14.5px);
+  font-weight: 800;
+}
+
+.hub-dock-copy small {
+  font-size: clamp(10px, 0.78vw, 11.5px);
+  color: var(--dock-ink);
+  opacity: 0.9;
+  font-variant-numeric: tabular-nums;
+}
+
+.hub-dock-counter {
+  margin-left: 4px;
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: rgba(12, 8, 5, 0.8);
+  border: 1px solid rgba(243, 193, 91, 0.3);
+  color: #f3c15b;
+  font-size: 11px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* ============================================================================
+   RESPONSIVE BREAKPOINTS (TABLET, MOBILE LANDSCAPE, NARROW FALLBACK)
+   ============================================================================ */
 @media (max-width: 1080px) {
-  .hub-deck {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    grid-auto-rows: minmax(clamp(200px, 38dvh, 300px), 1fr);
-    gap: 12px;
-  }
-
   .rs .hub-card {
-    padding: 14px;
+    width: min(560px, 66vw);
+    padding: 16px 20px;
   }
 
-  .hub-caption strong {
-    font-size: clamp(16px, 2vw, 22px);
+  .rs .hub-card[data-slot='prev'] {
+    transform: translate3d(-60%, 6px, -110px) scale(0.76) rotateY(12deg);
   }
 
-  .hub-caption small {
-    font-size: 12.5px;
-  }
-}
-
-/* Narrow portrait phones: 2x2 grid */
-@media (max-width: 620px) {
-  .hub-deck {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    grid-auto-rows: minmax(clamp(165px, 28dvh, 230px), 1fr);
-    gap: 10px;
-  }
-
-  .hub-subtitle {
-    font-size: 12.5px;
+  .rs .hub-card[data-slot='next'] {
+    transform: translate3d(60%, 6px, -110px) scale(0.76) rotateY(-12deg);
   }
 }
 
-/* Mobile landscape (e.g. 844x390 and 667x375): fill screen cleanly above the fold */
-@media (max-height: 460px) and (min-width: 621px) {
+@media (max-width: 680px) {
+  .rs .hub-card {
+    width: 78vw;
+  }
+
+  .hub-dock-copy small,
+  .hub-dock-counter {
+    display: none;
+  }
+
+  .hub-dock-pill {
+    padding: 7px 9px;
+    gap: 6px;
+  }
+}
+
+/* Mobile landscape (e.g. 844x390 and 667x375): crisp above-the-fold animated stage */
+@media (orientation: landscape) and (max-height: 540px) {
   .hub-heading {
-    margin-bottom: 8px;
-    gap: 8px 16px;
+    margin-bottom: 6px;
+    gap: 6px 14px;
   }
 
   .hub-lobby h1 {
-    font-size: clamp(18px, 2.4vw, 24px);
+    font-size: clamp(17px, 2.3vw, 24px);
   }
 
   .hub-subtitle {
@@ -498,79 +698,102 @@
   }
 
   .hub-stat-pill {
-    padding: 5px 10px;
+    padding: 4px 10px;
     font-size: 11px;
   }
 
-  .hub-deck {
-    grid-template-columns: 1.22fr 1fr 1fr 1fr;
-    grid-auto-rows: minmax(clamp(150px, 44dvh, 210px), 1fr);
-    gap: 10px;
+  .hub-deck.hub-carousel {
+    gap: 6px;
+  }
+
+  .hub-stage-viewport {
+    min-height: clamp(165px, 50dvh, 250px);
   }
 
   .rs .hub-card {
-    padding: 10px 12px;
-    border-radius: 14px;
+    width: min(460px, 58vw);
+    height: 94%;
+    min-height: 155px;
+    padding: 11px 16px;
+    border-radius: 16px;
+  }
+
+  .rs .hub-card[data-slot='prev'] {
+    transform: translate3d(-58%, 4px, -100px) scale(0.76) rotateY(12deg);
+  }
+
+  .rs .hub-card[data-slot='next'] {
+    transform: translate3d(58%, 4px, -100px) scale(0.76) rotateY(-12deg);
+  }
+
+  .hub-stage-nav {
+    width: 34px;
+    height: 34px;
+    font-size: 20px;
   }
 
   .hub-emblem {
-    width: 28px;
-    height: 28px;
+    width: 30px;
+    height: 30px;
   }
 
   .hub-live-badge {
-    padding: 3px 8px;
-    font-size: 10px;
-  }
-
-  .hub-card-body {
-    gap: 6px;
-    padding-right: 30px;
-  }
-
-  .hub-caption {
-    gap: 2px;
+    padding: 3px 9px;
+    font-size: 10.5px;
   }
 
   .hub-kicker {
     display: none;
   }
 
-  .hub-primary-cta {
-    padding: 5px 10px;
-    font-size: 10px;
-    gap: 5px;
-    border-radius: 8px;
-  }
-
   .hub-caption strong {
-    font-size: 15.5px;
+    font-size: clamp(19px, 2.6vw, 26px);
   }
 
   .hub-caption small {
-    font-size: 11px;
+    font-size: 11.5px;
     line-height: 1.25;
+  }
+
+  .hub-primary-cta {
+    padding: 6px 13px;
+    font-size: 11px;
+    gap: 6px;
+    border-radius: 9px;
   }
 
   .hub-mini-portraits {
     display: none;
   }
 
-  .hub-arrow {
-    right: 10px;
-    bottom: 10px;
-    width: 26px;
-    height: 26px;
+  .hub-compass-dock {
+    padding: 4px 8px;
+    gap: 6px;
+    border-radius: 12px;
+  }
+
+  .hub-dock-pill {
+    padding: 5px 10px;
+    gap: 6px;
+  }
+
+  .hub-dock-icon {
+    width: 22px;
+    height: 22px;
+  }
+
+  .hub-dock-copy strong {
+    font-size: 11.5px;
+  }
+
+  .hub-dock-copy small {
+    display: none;
   }
 }
 
-
-/* Dettagli atmosferici Hub: silhouette d'ombra di sprite reali ai margini dello sfondo */
-.hub-lobby {
-  position: relative;
-  isolation: isolate;
-}
-
+/* ============================================================================
+   WARM RPG ATMOSPHERIC BACKGROUND SILHOUETTES (ZERO COLD BLUE!)
+   ============================================================================ */
 .hub-bg-silhouettes {
   position: fixed;
   inset: 0;
@@ -592,17 +815,17 @@
 .hub-bg-silhouette.is-left {
   left: max(-18px, -1vw);
   height: clamp(220px, 44dvh, 460px);
-  opacity: 0.16;
-  filter: brightness(0) drop-shadow(0 0 26px rgba(92, 242, 255, 0.45));
+  opacity: 0.14;
+  filter: brightness(0) drop-shadow(0 0 26px rgba(243, 193, 91, 0.42));
   transform-origin: bottom left;
 }
 
 .hub-bg-silhouette.is-right {
   right: max(-16px, -0.8vw);
   height: clamp(210px, 42dvh, 430px);
-  opacity: 0.15;
+  opacity: 0.14;
   transform: scaleX(-1);
-  filter: brightness(0) drop-shadow(0 0 26px rgba(245, 206, 135, 0.46));
+  filter: brightness(0) drop-shadow(0 0 26px rgba(232, 137, 52, 0.42));
   animation-delay: -3.2s;
   transform-origin: bottom right;
 }
@@ -611,9 +834,9 @@
   right: clamp(70px, 8vw, 150px);
   bottom: clamp(16px, 3dvh, 36px);
   height: clamp(160px, 31dvh, 320px);
-  opacity: 0.09;
+  opacity: 0.08;
   transform: scaleX(-1);
-  filter: brightness(0) drop-shadow(0 0 20px rgba(172, 149, 255, 0.36));
+  filter: brightness(0) drop-shadow(0 0 20px rgba(245, 206, 135, 0.34));
   animation-delay: -5.8s;
 }
 
@@ -626,14 +849,16 @@
   }
 }
 
-@media (max-width: 900px), (max-height: 500px) {
+@media (max-width: 900px), (max-height: 540px) {
   .hub-bg-silhouettes {
     display: none;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .hub-bg-silhouette {
+  .hub-bg-silhouette,
+  .rs .hub-card {
     animation: none;
+    transition: none;
   }
 }

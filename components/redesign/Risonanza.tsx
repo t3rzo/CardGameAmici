@@ -1,9 +1,10 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from 'react';
 import './risonanza.css';
 import './banner-characters.css';
 import { Glyph, RollingNumber } from './RisonanzaUI';
+import AudioQuickControl from './AudioQuickControl';
 import { CardAura } from './CardAura';
 import SummonReveal from './SummonReveal';
 import SummonCharge from './SummonCharge';
@@ -15,6 +16,7 @@ import HubModes from './HubModes';
 import { createSceneAudio } from '@/lib/scene-audio';
 import { sfxConfirm, sfxError, sfxHeal, sfxHover, sfxPassive, sfxSwitch } from '@/lib/audio/global-sfx';
 import { SUMMON_SOUNDS, SUMMON_CHARGE_MS } from '@/lib/game-sounds';
+import { xpToReach } from '@/lib/game/battle';
 
 import { EPIC_PITY_THRESHOLD, MYTHIC_PITY_THRESHOLD } from '@/lib/game/pity-and-duplicates';
 import type { MilestoneView } from '@/lib/game/milestones';
@@ -32,6 +34,7 @@ export interface RisonanzaProps {
   onClaimMilestone?: (id: string) => boolean;
   energy?: { current: number; max: number };
   playerLevel: number;
+  playerXp?: number;
   fighterName?: string | null;
   ownedCount: number;
   catalogCount: number;
@@ -156,23 +159,74 @@ export default function Risonanza(props: RisonanzaProps) {
   }
   const busy = phase !== 'idle';
   const claimableMilestones = (props.milestones ?? []).filter((m) => m.unlocked && !m.claimed);
+  const xpNeeded = xpToReach(props.playerLevel + 1);
+  const currentXp = Math.max(0, Math.min(xpNeeded, Math.floor(props.playerXp ?? 0)));
+  const xpPct = xpNeeded > 0 ? Math.min(100, Math.round((currentXp / xpNeeded) * 100)) : 0;
+  const dustCount = props.resonanceDust ?? 0;
 
   if (!portrait) return <p>Il catalogo non è disponibile.</p>;
   return <div className="rs" data-screen={screen} data-charging={phase === 'charging'}>
     {demo && <div className="rs-demo">Anteprima interattiva · saldo, energia e risultati dimostrativi</div>}
     <header className="rs-header">
-      <button className="rs-brand" type="button" onMouseEnter={() => sfxHover()} onClick={() => { sfxConfirm(); onScreen('hub'); }} aria-label="CardGameAmici, apri l’hub"><Glyph name="star" size={30} /><span>amici<span className="rs-brand-dot">.</span><small>CardGameAmici</small></span></button>
+      <button className="rs-brand" type="button" onMouseEnter={() => sfxHover()} onClick={() => { sfxConfirm(); onScreen('hub'); }} aria-label="CardGameAmici, apri l’hub">
+        <span className="rs-brand-crest" aria-hidden="true"><Glyph name="star" size={32} /></span>
+        <span>amici<span className="rs-brand-dot">.</span><small>CardGameAmici</small></span>
+      </button>
       <nav className="rs-top-nav" aria-label="Schermate principali"><button type="button" aria-current={screen === 'hub' ? 'page' : undefined} onMouseEnter={() => sfxHover()} onClick={() => { sfxConfirm(); onScreen('hub'); }}>Il tuo mondo</button><button type="button" onMouseEnter={() => sfxHover()} onClick={() => { sfxConfirm(); onNavigate('battle'); }}>Combatti</button><button type="button" aria-current={screen === 'summon' ? 'page' : undefined} onMouseEnter={() => sfxHover()} onClick={() => { sfxConfirm(); onScreen('summon'); }}>Evocazioni</button><button type="button" onMouseEnter={() => sfxHover()} onClick={() => { sfxConfirm(); onNavigate('gallery'); }}>Galleria</button><button type="button" onMouseEnter={() => sfxHover()} onClick={() => { sfxConfirm(); onNavigate('collection'); }}>Collezione</button></nav>
       <div className="rs-wallet">
         {props.energy && <div className="rs-energy" aria-label={`Energia ${props.energy.current} su ${props.energy.max}`}><Glyph name="bolt" size={16} /><span>{props.energy.current}<small>/{props.energy.max}</small></span></div>}
-        <div className="rs-currency" aria-label={`Saldo ${fragments} Fragment`}><Glyph name="gem" size={19} /><RollingNumber value={fragments} /><span className="rs-currency-label">Fragment</span></div>
+        <div className="rs-currency" aria-label={`Saldo ${fragments} Fragment`}><span className="rs-currency-crest" aria-hidden="true"><Glyph name="gem" size={22} /></span><RollingNumber value={fragments} /><span className="rs-currency-label">Fragment</span></div>
+        {dustCount > 0 && (
+          <div className="rs-dust-pill" aria-label={`${dustCount} Polvere di Risonanza`} title="Polvere di Risonanza">
+            <span className="rs-dust-icon" aria-hidden="true"><Glyph name="star" size={16} /></span>
+            <strong>{new Intl.NumberFormat('it-IT').format(dustCount)}</strong>
+            <span className="rs-dust-label">Polvere</span>
+          </div>
+        )}
+        <AudioQuickControl />
         {props.headerTools}
-        <span className="rs-avatar" aria-label={`Livello ${props.playerLevel}`}>{props.playerLevel}</span>
+        <div
+          className="rs-level-pill"
+          aria-label={`Livello ${props.playerLevel}`}
+          title={`${props.fighterName ? `${props.fighterName} · ` : ''}Livello ${props.playerLevel} — ${currentXp}/${xpNeeded} XP`}
+        >
+          <span className="rs-level-crest" aria-hidden="true">
+            <small>Lv.</small>
+            <strong>{props.playerLevel}</strong>
+          </span>
+          <div className="rs-level-meta" aria-hidden="true">
+            <div className="rs-level-top">
+              <span className="rs-level-name">{props.fighterName || `Livello ${props.playerLevel}`}</span>
+              <span className="rs-level-xp-text">{currentXp}/{xpNeeded} XP</span>
+            </div>
+            <div className="rs-xp-track">
+              <span className="rs-xp-fill" style={{ '--xp-pct': `${xpPct}%` } as CSSProperties} />
+            </div>
+          </div>
+        </div>
       </div>
     </header>
     <div className="rs-layout">
       <nav className="rs-rail" aria-label="Navigazione rapida">
-        {[['home', 'Hub', () => onScreen('hub'), screen === 'hub'], ['cards', 'Galleria', () => onNavigate('gallery'), false], ['star', 'Evoca', () => onScreen('summon'), screen === 'summon'], ['sword', 'Combatti', () => onNavigate('battle'), false], ['cards', 'Collezione', () => onNavigate('collection'), false]].map(([icon, label, click, active]) => <button type="button" key={String(label)} onMouseEnter={() => sfxHover()} onClick={() => { sfxConfirm(); (click as () => void)(); }} aria-current={active ? 'page' : undefined}><Glyph name={String(icon)} /><span>{String(label)}</span></button>)}
+        {([
+          ['home', 'Hub', () => onScreen('hub'), screen === 'hub'],
+          ['cards', 'Galleria', () => onNavigate('gallery'), false],
+          ['star', 'Evoca', () => onScreen('summon'), screen === 'summon'],
+          ['sword', 'Combatti', () => onNavigate('battle'), false],
+          ['gem', 'Collezione', () => onNavigate('collection'), false],
+        ] as const).map(([icon, label, click, active], index) => (
+          <button
+            type="button"
+            key={label}
+            style={{ '--nav-i': index } as CSSProperties}
+            onMouseEnter={() => sfxHover()}
+            onClick={() => { sfxConfirm(); click(); }}
+            aria-current={active ? 'page' : undefined}
+          >
+            <span className="rs-rail-icon" aria-hidden="true"><Glyph name={icon} size={22} /></span>
+            <span>{label}</span>
+          </button>
+        ))}
         <span className="rs-rail-bottom" aria-hidden="true">◇</span>
       </nav>
       <main className="rs-main">

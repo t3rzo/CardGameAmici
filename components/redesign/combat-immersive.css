@@ -267,7 +267,8 @@ body.rs-battle-fullscreen {
   text-shadow: 0 1px 0 #0c0805;
 }
 
-.rs-hud-energy-row {
+.rs-hud-energy-row,
+.rs-hud-bar-energy {
   display: flex;
   align-items: center;
   gap: 7px;
@@ -290,8 +291,12 @@ body.rs-battle-fullscreen {
   transition: width 0.26s ease;
 }
 
+.rs-hud-fighter.is-enemy .rs-hud-energy-fill {
+  background: linear-gradient(90deg, #b91c1c 0%, #f97316 65%, #fde047 100%);
+}
+
 .rs-hud-energy-fill.is-full {
-  background: linear-gradient(90deg, #f59e0b 0%, #fde047 50%, #ffffff 100%);
+  background: linear-gradient(90deg, #f59e0b 0%, #fde047 50%, #ffffff 100%) !important;
   box-shadow: 0 0 10px rgba(253, 224, 71, 0.85);
 }
 
@@ -405,6 +410,9 @@ body.rs-battle-fullscreen {
 }
 
 .rs-hud-turn-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   padding: 3px 11px;
   border-radius: 999px;
   background: linear-gradient(180deg, #2c2014, #1a120b);
@@ -421,6 +429,28 @@ body.rs-battle-fullscreen {
 .rs-hud-turn-pill[data-ready="true"] {
   border-color: #f3c15b;
   color: #ffe39b;
+}
+
+.rs-hud-mp-timer {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(14, 10, 6, 0.92);
+  border: 1.5px solid rgba(243, 193, 91, 0.48);
+  font-size: 10px;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+  color: #ffe39b;
+}
+
+.rs-hud-mp-timer.is-urgent {
+  background: rgba(185, 28, 28, 0.92);
+  border-color: #fca5a5;
+  color: #fff1f2;
+  animation: rs-intent-pulse 0.7s ease-in-out infinite;
 }
 
 .rs-hud-utils {
@@ -592,6 +622,14 @@ body.rs-battle-fullscreen {
   animation: rs-cutin-pulse var(--special-dur, 2200ms) ease-out forwards;
 }
 
+.rs-ult-cutin.is-side-enemy .rs-ult-cutin-flash {
+  background: radial-gradient(
+    circle at 62% 58%,
+    color-mix(in srgb, var(--ult-accent, #f97316) 22%, transparent) 0%,
+    transparent 52%
+  );
+}
+
 .rs-ult-cutin.is-ultimate .rs-ult-cutin-flash {
   background:
     repeating-conic-gradient(
@@ -605,6 +643,20 @@ body.rs-battle-fullscreen {
       transparent 56%
     );
   animation: rs-cutin-ult-flash var(--special-dur, 2200ms) ease-out forwards;
+}
+
+.rs-ult-cutin.is-ultimate.is-side-enemy .rs-ult-cutin-flash {
+  background:
+    repeating-conic-gradient(
+      from 0deg at 58% 56%,
+      rgba(255, 229, 153, 0.12) 0deg 4deg,
+      transparent 4deg 14deg
+    ),
+    radial-gradient(
+      circle at 58% 56%,
+      color-mix(in srgb, var(--ult-accent, #ef4444) 30%, transparent) 0%,
+      transparent 56%
+    );
 }
 
 /* Jagged Comic Starburst Callout Container anchored to the attacker's edge */
@@ -633,6 +685,11 @@ body.rs-battle-fullscreen {
   left: auto;
   right: -10px;
   transform-origin: right center;
+  animation: rs-burst-slam-right var(--special-dur, 1350ms) cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.rs-ult-cutin.is-ultimate.is-side-enemy .rs-comic-burst {
+  animation: rs-burst-slam-ult-right var(--special-dur, 2200ms) cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
 .rs-ult-cutin.is-side-enemy .rs-comic-burst-svg {
@@ -764,6 +821,28 @@ body.rs-battle-fullscreen {
   88% { transform: translateX(10px) scale(1.09) rotate(1.5deg); opacity: 1; }
   94% { transform: translateX(16px) scale(1.12) rotate(0deg); opacity: 1; }
   100% { transform: translateX(-30%) scale(1.18); opacity: 0; }
+}
+
+@keyframes rs-burst-slam-right {
+  0% { transform: translateX(115%) scale(0.74) rotate(8deg); opacity: 0; }
+  11% { transform: translateX(-4%) scale(1.06) rotate(-1deg); opacity: 1; }
+  18% { transform: translateX(0) scale(1) rotate(0deg); opacity: 1; }
+  52% { transform: translateX(-2px) scale(1.015) rotate(0.8deg); opacity: 1; }
+  85% { transform: translateX(0) scale(1.02) rotate(-0.5deg); opacity: 1; }
+  94% { transform: translateX(-12px) scale(1.07) rotate(-1.2deg); opacity: 1; }
+  100% { transform: translateX(35%) scale(1.12); opacity: 0; }
+}
+
+@keyframes rs-burst-slam-ult-right {
+  0% { transform: translateX(120%) scale(0.68) rotate(10deg); opacity: 0; }
+  10% { transform: translateX(-6%) scale(1.1) rotate(-1.5deg); opacity: 1; }
+  17% { transform: translateX(0) scale(1) rotate(0deg); opacity: 1; }
+  36% { transform: translateX(-3px) scale(1.03) rotate(1deg); opacity: 1; }
+  58% { transform: translateX(2px) scale(1.01) rotate(-1deg); opacity: 1; }
+  78% { transform: translateX(-4px) scale(1.05) rotate(1.2deg); opacity: 1; }
+  88% { transform: translateX(-10px) scale(1.09) rotate(-1.5deg); opacity: 1; }
+  94% { transform: translateX(-16px) scale(1.12) rotate(0deg); opacity: 1; }
+  100% { transform: translateX(30%) scale(1.18); opacity: 0; }
 }
 
 @keyframes rs-cutin-envelope {
@@ -1110,6 +1189,93 @@ body.rs-battle-fullscreen {
   font-size: 11px;
   font-weight: 800;
   color: #d1fae5;
+}
+
+/* Multiplayer In-Map Overlays (zero backdrop-filter over WebGL!) */
+.rs-hud-fighter.is-interactive {
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+.rs-hud-icon-btn.is-danger {
+  background: linear-gradient(180deg, #7f1d1d, #450a0a);
+  border-color: #f87171;
+  color: #fee2e2;
+}
+
+.rs-mp-error-toast {
+  pointer-events: auto;
+  align-self: center;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: rgba(127, 29, 29, 0.96);
+  border: 2px solid #fca5a5;
+  color: #fff1f2;
+  font-size: 11px;
+  font-weight: 800;
+  box-shadow: 0 4px 0 rgba(10, 7, 4, 0.8);
+}
+
+.rs-mp-result-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 28;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(12, 8, 5, 0.82);
+  overflow-y: auto;
+}
+
+.rs-mp-result-overlay .mp-result-banner {
+  width: min(680px, 100%);
+  max-height: calc(100dvh - 32px);
+  overflow-y: auto;
+  background: linear-gradient(180deg, #2b1e13, #17100a);
+  border: 2.5px solid #f3c15b;
+  border-radius: 18px;
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.85);
+}
+
+.rs-mp-log-drawer {
+  position: absolute;
+  top: 62px;
+  right: 12px;
+  bottom: 78px;
+  width: min(380px, calc(100vw - 24px));
+  z-index: 26;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border-radius: 16px;
+  background: linear-gradient(180deg, rgba(34, 24, 15, 0.98), rgba(18, 12, 8, 0.99));
+  border: 2px solid #f3c15b;
+  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.82);
+  pointer-events: auto;
+}
+
+.rs-mp-log-drawer .mp-log-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.rs-mp-passive-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(12, 8, 5, 0.8);
+}
+
+.rs-mp-passive-overlay .mp-passive-sheet {
+  max-height: calc(100dvh - 32px);
+  overflow-y: auto;
 }
 
 /* Mobile Portrait Fallback */

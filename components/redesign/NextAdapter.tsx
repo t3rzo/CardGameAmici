@@ -31,7 +31,7 @@ export default function NextAdapter({screen}:{screen:'hub'|'summon'}) {
     saveWarning={game.ready&&!game.saving ? game.saveWarning ?? 'I progressi non vengono salvati.' : undefined}
     fragments={game.currency} resonanceDust={game.resonanceDust} pity={game.pity}
     milestones={game.milestones} onClaimMilestone={game.claimMilestone}
-    playerLevel={game.save.level} fighterName={game.fighterName} ownedCount={owned.length}
+    playerLevel={game.save.level} playerXp={game.save.xp} fighterName={game.fighterName} ownedCount={owned.length}
     catalogCount={CARDS.length} owned={owned} featured={featured} rates={rates}
     singleCost={COST_SINGLE} tenCost={COST_TEN} canSummon={game.ready&&game.saving}
     onNavigate={(destination)=>router.push(destination==='gallery'?'/gallery':destination==='collection'?'/collection':destination==='backup'?'/collection#save-tools':destination==='daily'?'/battle?mode=daily':destination==='ghost'?'/battle?mode=ghost':destination==='multiplayer'?'/multiplayer':'/battle')}

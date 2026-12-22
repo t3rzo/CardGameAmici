@@ -75,9 +75,7 @@ export default function HubDestinations({
   ownedCount,
   catalogCount,
   playerLevel,
-  fighterName,
   fragments,
-  resonanceDust,
   singleCost,
   tenCost,
   owned,
@@ -399,42 +397,9 @@ export default function HubDestinations({
         />
       </div>
 
-      <div className="hub-heading">
-        <div className="hub-heading-copy">
-          <h1 id="hub-heading">
-            {fighterName ? (
-              <>
-                Bentornato in arena, <span className="hub-fighter-name">{fighterName}</span>
-              </>
-            ) : (
-              'Il rifugio degli Amici'
-            )}
-          </h1>
-          <p className="hub-subtitle">
-            Scorri o scegli una destinazione — ogni tappa si anima in primo piano.
-          </p>
-        </div>
-        <div className="hub-status-strip" aria-label="Riepilogo salvataggio">
-          <span className="hub-stat-pill">
-            <Glyph name="sword" size={14} />
-            <strong>Lv. {playerLevel}</strong>
-          </span>
-          <span className="hub-stat-pill">
-            <Glyph name="cards" size={14} />
-            <strong>
-              {ownedCount}/{catalogCount}
-            </strong>
-            <span>Amici</span>
-          </span>
-          {typeof resonanceDust === 'number' && resonanceDust > 0 && (
-            <span className="hub-stat-pill hub-stat-pill-dust">
-              <Glyph name="star" size={14} />
-              <strong>{resonanceDust}</strong>
-              <span>Polvere</span>
-            </span>
-          )}
-        </div>
-      </div>
+      <h1 id="hub-heading" className="rs-sr-only">
+        Destinazioni principali
+      </h1>
 
       {/* Animated Landscape Showcase Carousel: 1 focal stage + visible peeking neighbors */}
       <nav
@@ -587,12 +552,13 @@ export default function HubDestinations({
                 }}
               >
                 <span className="hub-dock-icon" aria-hidden="true">
-                  <Glyph name={icon} size={15} />
+                  <Glyph name={icon} size={16} />
                 </span>
                 <span className="hub-dock-copy">
                   <strong>{title}</strong>
                   <small>{info.badge}</small>
                 </span>
+                <span className="hub-dock-lantern" aria-hidden="true" />
               </button>
             );
           })}

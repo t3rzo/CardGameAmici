@@ -51,6 +51,9 @@ import {
   type TrainingSandboxConfig,
 } from '@/lib/game/training-sandbox';
 import { createCombatSfx, type CombatSfxEngine } from '@/lib/audio/combat-sfx';
+import { getAudioPrefs, setAudioPrefs, subscribeAudioPrefs } from '@/lib/audio/audio-prefs';
+import { duckGlobalMusic, setMusicSceneOverride } from '@/lib/audio/music-engine';
+import SpecialMoveCutIn, { type SpecialCutInState } from './combat/SpecialMoveCutIn';
 import { BOSS_CHANCE, BATTLE_ZONES, TRAINING_ZONE, type Zone } from '@/lib/data/zones';
 import { encounterRewards } from '@/lib/game/battle-rewards';
 import { createSceneAudio } from '@/lib/scene-audio';
@@ -232,9 +235,35 @@ export default function Battle({ cardName, zoneId, mode, ghostDeckId }: Props) {
   const squadHydrated = useRef(false);
   const squadNamesRef = useRef<string[]>([name]);
   squadNamesRef.current = squadNames;
-  const [transformationSound, setTransformationSound] = useState({ volume: .5, muted: false });
+  const [transformationSound, setTransformationSound] = useState(() => {
+    const prefs = getAudioPrefs();
+    return { volume: prefs.sfxVolume, muted: prefs.masterMuted };
+  });
   const key = `${name}|${zone.id}|${dailyMode ? `daily:${dailySpec?.day ?? 'pending'}` : ghostMode ? `ghost:${selectedGhostId}` : 'std'}|${round}`;
   const [picked, setPicked] = useState<{ key: string; enemy: Enemy; enemyReserves?: GhostFighterEnemy[] } | null>(null);
+
+  useEffect(() => {
+    const syncPrefs = () => {
+      const prefs = getAudioPrefs();
+      setTransformationSound((prev) =>
+        prev.volume === prefs.sfxVolume && prev.muted === prefs.masterMuted
+          ? prev
+          : { volume: prefs.sfxVolume, muted: prefs.masterMuted },
+      );
+    };
+    syncPrefs();
+    return subscribeAudioPrefs(syncPrefs);
+  }, []);
+
+  useEffect(() => {
+    if (scouting || !picked || picked.key !== key) {
+      setMusicSceneOverride('battle-tension', 0);
+    }
+  }, [scouting, picked, key]);
+
+  useEffect(() => () => {
+    setMusicSceneOverride(null);
+  }, []);
 
   useEffect(() => {
     const saved = readSkipScouting();
@@ -687,18 +716,7 @@ function Fight({
   } | null>>(reserves.map(() => null));
   const [switchPickerOpen, setSwitchPickerOpen] = useState(false);
   const [labOpen, setLabOpen] = useState(false);
-  const [ultimateCutIn, setUltimateCutIn] = useState<{
-    kind: 'signature' | 'ultimate';
-    side: 'player' | 'enemy';
-    durationMs: number;
-    name: string;
-    moveName: string;
-    calloutHeadline: string;
-    icon: string;
-    accentColor: string;
-    portraitUrl: string;
-    videoUrl?: string;
-  } | null>(null);
+  const [ultimateCutIn, setUltimateCutIn] = useState<SpecialCutInState | null>(null);
   const enemyReservesRef = useRef<GhostFighterEnemy[]>([...enemyReserves]);
   const b = useRef({
     godotLoading: false,
@@ -760,14 +778,39 @@ function Fight({
   const { volume: transformationVolume, muted: transformationMuted } = transformationSound;
 
   useEffect(() => {
-    const sfx = createCombatSfx({ initialVolume: transformationSound.volume, initialMuted: transformationSound.muted });
+    const prefs = getAudioPrefs();
+    const sfx = createCombatSfx({
+      onDuckMusic: duckGlobalMusic,
+      initialVolume: prefs.sfxVolume,
+      initialMuted: prefs.masterMuted,
+    });
     combatSfx.current = sfx;
-    return () => { sfx.dispose(); combatSfx.current = null; };
+    const unsub = subscribeAudioPrefs((nextPrefs) => {
+      sfx.setVolume(nextPrefs.sfxVolume);
+      sfx.setMuted(nextPrefs.masterMuted);
+      combatAudio.current?.setVolume(nextPrefs.sfxVolume);
+      combatAudio.current?.setMuted(nextPrefs.masterMuted);
+      transformationAudio.current?.setVolume(nextPrefs.sfxVolume);
+      transformationAudio.current?.setMuted(nextPrefs.masterMuted);
+      ugoAudio.current?.setVolume(nextPrefs.sfxVolume);
+      ugoAudio.current?.setMuted(nextPrefs.masterMuted);
+    });
+    return () => {
+      unsub();
+      sfx.dispose();
+      combatSfx.current = null;
+    };
   }, []);
 
   useEffect(() => {
     combatSfx.current?.setVolume(transformationVolume);
     combatSfx.current?.setMuted(transformationMuted);
+    combatAudio.current?.setVolume(transformationVolume);
+    combatAudio.current?.setMuted(transformationMuted);
+    transformationAudio.current?.setVolume(transformationVolume);
+    transformationAudio.current?.setMuted(transformationMuted);
+    ugoAudio.current?.setVolume(transformationVolume);
+    ugoAudio.current?.setMuted(transformationMuted);
   }, [transformationVolume, transformationMuted]);
 
   useEffect(() => {
@@ -1018,18 +1061,33 @@ function Fight({
     const attack=snapshot.cues.findLast(c=>c.kind==='attack'||c.kind==='skill'||c.kind==='ultimate');
     return attack?Math.max(0,godotAttackContact(attack,b.current.activeName,snapshot.playerForm,b.current.activeEnemy.nome,snapshot.enemyForm)-snapshot.nowMs):0;
   }
-  const playBattleSound = (cue: keyof typeof COMBAT_SOUNDS) => {
+  const playBattleSound = (cue: keyof typeof COMBAT_SOUNDS, opts?: { isCrit?: boolean; blocked?: boolean }) => {
     const play = () => {
-    if (cue === 'attack') combatSfx.current?.playAttack();
-    else if (cue === 'hit') combatSfx.current?.playHit(false);
-    else if (cue === 'victory') combatSfx.current?.playVictory();
-    else if (cue === 'defeat') combatSfx.current?.playDefeat();
-    if (b.current.ugo) {
-      if (cue==='hit') ugoAudio.current?.play('battle-hit');
-      if (cue==='skill') ugoAudio.current?.play('battle-skill');
-      if (cue==='victory') ugoAudio.current?.play('battle-victory');
-      if (cue==='defeat') ugoAudio.current?.play('battle-defeat');
-    } else combatAudio.current?.play(cue);
+      if (cue === 'attack') {
+        combatSfx.current?.playAttack();
+        return;
+      }
+      if (cue === 'hit') {
+        if (opts?.blocked) combatSfx.current?.playBlock(false);
+        else combatSfx.current?.playHit(Boolean(opts?.isCrit));
+        if (b.current.ugo) ugoAudio.current?.play('battle-hit');
+        return;
+      }
+      if (cue === 'victory') {
+        combatSfx.current?.playVictory();
+        if (b.current.ugo) ugoAudio.current?.play('battle-victory');
+        return;
+      }
+      if (cue === 'defeat') {
+        combatSfx.current?.playDefeat();
+        if (b.current.ugo) ugoAudio.current?.play('battle-defeat');
+        return;
+      }
+      if (b.current.ugo) {
+        if (cue === 'skill') ugoAudio.current?.play('battle-skill');
+      } else {
+        combatAudio.current?.play(cue);
+      }
     };
     const delay=cue==='hit'?liveImpactDelay():liveActiveRef.current&&(cue==='victory'||cue==='defeat')?godotResultDelay(liveSnapshot(),cue==='victory'&&enemy.nome==='Mario Postongino'?1500:GODOT_ACTION_MS):0;
     if(delay)later(play,delay);else play();
@@ -1965,13 +2023,16 @@ function Fight({
       b.current.enemyHp = Math.max(0, b.current.enemyHp - counterDmg);
       recordPassiveImpact('Contrattacco', { bonusDamage: counterDmg });
       emitLive('counter', 'player', 750);
-      combatSfx.current?.playHit(true);
+      const counterDelay = liveImpactDelay();
+      later(() => combatSfx.current?.playBlock(true), counterDelay + 140);
       popup('enemy', `-${counterDmg}`, 'crit');
       queuePassivePop('counter', `⚡ Contrattacco · ${counterDmg} danni!`);
       addLog(`⚡ Contrattacco! Infliggi ${counterDmg} danni a ${currentEnemy.nome}!`);
     }
-    const playerTaggedIn = b.current.playerHp <= 0 && tryRelayTagIn();
-    if (b.current.enemyHp <= 0) tryEnemyRelayTagIn();
+    const playerFell = b.current.playerHp <= 0;
+    const enemyFell = b.current.enemyHp <= 0;
+    const playerTaggedIn = playerFell && tryRelayTagIn();
+    if (enemyFell) tryEnemyRelayTagIn();
     const enemyOutcome = b.current.playerHp <= 0 ? 'defeat' : b.current.enemyHp <= 0 ? 'victory' : null;
     if (!playerTaggedIn) {
       b.current.duo = enemyOutcome
@@ -1983,7 +2044,13 @@ function Fight({
         if(regen.healed>0){recordPassiveImpact('REGEN', { healing: regen.healed });visual('regen',250,{heal:regen.healed});ugoAudio.current?.play('regen',70);addLog(`REGEN: +${regen.healed} HP, 90% della perdita effettiva.`);}
       }
     }
-    playBattleSound('hit');
+    combatSfx.current?.playAttack();
+    playBattleSound('hit', { isCrit: incoming.isCrit, blocked: playerWasGuarding });
+    if (playerFell || enemyFell) {
+      const koDelay = liveImpactDelay();
+      if (koDelay > 0) later(() => combatSfx.current?.playKo(), koDelay + 60);
+      else combatSfx.current?.playKo();
+    }
     hit('player');
     popup('player', `-${dmg}`, 'normal');
     addLog(`👾 ${currentEnemy.nome} ti infligge ${dmg} danni!`);
@@ -2853,18 +2920,21 @@ function Fight({
       queuePassivePop('counter', `${currentEnemy.nome} · ${refl.source} (−${refl.amount})`);
       addLog(`🪞 ${refl.source}: ${currentEnemy.nome} riflette ${refl.amount} danni!`);
     }
-    const playerTaggedIn = b.current.playerHp <= 0 && tryRelayTagIn();
-    if (b.current.enemyHp <= 0) tryEnemyRelayTagIn();
+    const playerFell = b.current.playerHp <= 0;
+    const enemyFell = b.current.enemyHp <= 0;
+    const playerTaggedIn = playerFell && tryRelayTagIn();
+    if (enemyFell) tryEnemyRelayTagIn();
 
     const { isCrit } = hitResult;
     b.current.guaranteedCrit = false;
-    if (!b.current.ugo) {
-      const delay=Math.max(0,liveImpactDelay()-120);
-      if(delay)later(()=>{combatAudio.current?.play('attack');combatSfx.current?.playAttack();combatSfx.current?.playHit(isCrit);},delay);
-      else {combatAudio.current?.play('attack');combatSfx.current?.playAttack();combatSfx.current?.playHit(isCrit);}
-    } else if (isCrit) {
-      combatSfx.current?.playHit(true);
-    }
+    combatSfx.current?.playAttack();
+    const hitDelay = liveActiveRef.current ? liveImpactDelay() : 120;
+    const playImpact = () => {
+      combatSfx.current?.playHit(isCrit);
+      if (enemyFell || playerFell) combatSfx.current?.playKo();
+    };
+    if (hitDelay > 0) later(playImpact, hitDelay);
+    else playImpact();
     if (!playerTaggedIn) settleUgoHit(isCrit);
     hit('enemy');
     popup('enemy', `-${dmg}${isCrit ? '!' : ''}`, isCrit ? 'crit' : 'normal');
@@ -2943,7 +3013,11 @@ function Fight({
           ? SSJ3_IMAGE
           : imageUrl(b.current.activeName),
     });
-    combatAudio.current?.play('skill');
+    if (kind === 'ultimate') {
+      combatSfx.current?.playUltimate(res.vfx, 'cutin');
+    } else {
+      combatSfx.current?.playSpecial(res.vfx, 'cutin');
+    }
     later(() => setUltimateCutIn(null), introMs);
 
     emitLive(
@@ -2966,6 +3040,7 @@ function Fight({
     const applyDamageAndSettle = () => {
       if (b.current.over) return;
       const contactOffsetMs = liveActiveRef.current ? Math.round(strikeMs * 0.50) : 160;
+      const willEnemyKo = res.totalDamage > 0 && b.current.enemyHp - res.totalDamage <= 0;
       if (res.totalDamage > 0) {
         b.current.enemyHp = Math.max(0, b.current.enemyHp - res.totalDamage);
         emitLive('impact', 'enemy', 600, undefined, {
@@ -2977,15 +3052,28 @@ function Fight({
         });
         later(() => {
           hit('enemy');
+          if (kind === 'ultimate') {
+            combatSfx.current?.playUltimate(res.vfx, 'impact');
+          } else {
+            combatSfx.current?.playSpecial(res.vfx, 'impact');
+          }
           if (res.hitDamages.length > 1) {
             res.hitDamages.forEach((hd, idx) => {
-              later(() => popup('enemy', `-${hd}${res.isCrit && idx === res.hitDamages.length - 1 ? '!' : ''}`, res.isCrit && idx === res.hitDamages.length - 1 ? 'crit' : 'normal'), idx * 110);
+              const isLastHit = idx === res.hitDamages.length - 1;
+              later(() => {
+                popup('enemy', `-${hd}${res.isCrit && isLastHit ? '!' : ''}`, res.isCrit && isLastHit ? 'crit' : 'normal');
+                if (idx > 0) {
+                  combatSfx.current?.playHit(res.isCrit || (kind === 'ultimate' && isLastHit));
+                }
+                if (willEnemyKo && isLastHit) {
+                  combatSfx.current?.playKo();
+                }
+              }, idx * 110);
             });
           } else {
             popup('enemy', `-${res.totalDamage}${res.isCrit ? '!' : ''}`, res.isCrit ? 'crit' : 'normal');
+            if (willEnemyKo) combatSfx.current?.playKo();
           }
-          combatSfx.current?.playAttack();
-          combatSfx.current?.playHit(res.isCrit || kind === 'ultimate');
         }, contactOffsetMs);
       } else {
         combatSfx.current?.playHeal();
@@ -3043,6 +3131,7 @@ function Fight({
     tickSkillCooldown(b.current.playerActive);
     closeAntonioTurn();
     recordPassiveImpact('Guardia', {});
+    combatSfx.current?.playBlock(false);
     emitLive('guard', 'player', 900);
     feedback('ward', 'Guardia · −50% danni + contrattacco');
     addLog(`🛡️ ${b.current.activeName} entra in Guardia (−50% danni + contrattacco)!`);
@@ -3349,6 +3438,27 @@ function Fight({
   const enemyIntentShort = effectiveEnemyTelegraph ? 'CARICA ×1.5' : nextEnemyIntent.label;
   const ugoPresentationPhase = b.current.ugo && !over ? ugoPhase(b.current.ugo) : 'normal';
   const showGodotStage = !ghostMode && !autoFarmActive && supportsGodotBattle(name, enemy.nome, zone.id);
+  const battleMusicIntensity: 1 | 2 =
+    pp < 35 ||
+    ep < 35 ||
+    suddenDeath.active ||
+    playerEnergy >= MAX_ENERGY ||
+    (reserves.length > 0 && reservesRef.current.length === 0) ||
+    (enemyReserves.length > 0 && enemyReservesRef.current.length === 0)
+      ? 2
+      : 1;
+
+  useEffect(() => {
+    if (over) {
+      setMusicSceneOverride('battle-tension', 0);
+      return;
+    }
+    if (ugoPresentationPhase === 'domain' || ugoPresentationPhase === 'jackpot') {
+      setMusicSceneOverride('none');
+      return;
+    }
+    setMusicSceneOverride('battle-tension', battleMusicIntensity);
+  }, [over, ugoPresentationPhase, battleMusicIntensity]);
 
   return (
     <section
@@ -3499,9 +3609,11 @@ function Fight({
                 aria-pressed={transformationMuted}
                 onClick={() => {
                   const muted = !transformationMuted;
+                  setAudioPrefs({ masterMuted: muted });
                   onTransformationSound({ ...transformationSound, muted });
                   transformationAudio.current?.setMuted(muted);
                   combatAudio.current?.setMuted(muted);
+                  combatSfx.current?.setMuted(muted);
                   ugoAudio.current?.setMuted(muted);
                 }}
                 title={transformationMuted ? 'Riattiva audio' : 'Silenzia audio'}
@@ -3582,97 +3694,7 @@ function Fight({
             <div key={p.id} className={`rs-float-pop tone-${p.tone}`}>{p.text}</div>
           ))}
         </div>
-        {ultimateCutIn && (
-          <div
-            className={`rs-ult-cutin is-${ultimateCutIn.kind} is-side-${ultimateCutIn.side}`}
-            data-special-kind={ultimateCutIn.kind}
-            style={{
-              ['--ult-accent' as string]: ultimateCutIn.accentColor,
-              ['--special-dur' as string]: `${ultimateCutIn.durationMs}ms`,
-            }}
-          >
-            {ultimateCutIn.videoUrl ? (
-              <video
-                className="rs-cutscene-video"
-                src={ultimateCutIn.videoUrl}
-                autoPlay
-                muted={transformationMuted}
-                playsInline
-              />
-            ) : (
-              <>
-                <div className="rs-ult-cutin-flash" aria-hidden="true" />
-                <div className="rs-comic-burst" aria-hidden="true">
-                  <svg
-                    className="rs-comic-burst-svg"
-                    viewBox="0 0 420 420"
-                    preserveAspectRatio="none"
-                  >
-                    <defs>
-                      <linearGradient id="rsBurstFillSig" x1="0%" y1="0%" x2="100%" y2="100%">
-                        <stop offset="0%" stopColor="#ef233c" />
-                        <stop offset="56%" stopColor="#f97316" />
-                        <stop offset="100%" stopColor="#ffd166" />
-                      </linearGradient>
-                      <linearGradient id="rsBurstFillUlt" x1="0%" y1="0%" x2="100%" y2="100%">
-                        <stop offset="0%" stopColor="#b91c1c" />
-                        <stop offset="42%" stopColor="#ef4444" />
-                        <stop offset="78%" stopColor="#f59e0b" />
-                        <stop offset="100%" stopColor="#fff3b0" />
-                      </linearGradient>
-                    </defs>
-                    {ultimateCutIn.kind === 'ultimate' && (
-                      <polygon
-                        className="rs-comic-burst-outer"
-                        points="0,0 296,8 228,80 412,96 276,178 408,248 250,286 352,374 0,418"
-                        fill="#ffe599"
-                        stroke="#0c0805"
-                        strokeWidth="12"
-                        strokeLinejoin="miter"
-                      />
-                    )}
-                    <polygon
-                      className="rs-comic-burst-main"
-                      points={
-                        ultimateCutIn.kind === 'ultimate'
-                          ? '0,10 264,22 198,90 384,112 246,188 372,254 222,292 308,366 0,404'
-                          : '0,18 242,32 178,104 344,126 218,196 322,256 188,292 248,354 0,388'
-                      }
-                      fill={ultimateCutIn.kind === 'ultimate' ? 'url(#rsBurstFillUlt)' : 'url(#rsBurstFillSig)'}
-                      stroke="#0c0805"
-                      strokeWidth="11"
-                      strokeLinejoin="miter"
-                    />
-                    <polyline
-                      className="rs-comic-burst-rim"
-                      points={
-                        ultimateCutIn.kind === 'ultimate'
-                          ? '12,26 244,36 182,94 352,116 228,188 340,250 206,284 282,350 12,386'
-                          : '12,32 224,44 164,108 314,130 200,196 294,250 172,284 224,338 12,370'
-                      }
-                      fill="none"
-                      stroke="#fff8dc"
-                      strokeWidth="4.5"
-                      strokeOpacity="0.88"
-                    />
-                  </svg>
-                  <div className="rs-comic-burst-content">
-                    <span className="rs-comic-burst-headline">
-                      {ultimateCutIn.calloutHeadline.split('\n').map((line, i) => (
-                        <span key={i} className="rs-comic-burst-line">{line}</span>
-                      ))}
-                    </span>
-                    <strong className="rs-comic-burst-move">
-                      <span className="rs-comic-burst-icon">{ultimateCutIn.icon}</span>
-                      <span>{ultimateCutIn.moveName}</span>
-                    </strong>
-                    <div className="rs-comic-burst-meter" aria-hidden="true"><span /></div>
-                  </div>
-                </div>
-              </>
-            )}
-          </div>
-        )}
+        <SpecialMoveCutIn cutIn={ultimateCutIn} muted={transformationMuted} />
       </div>
 
       {/* LAYER 3: Bottom Thumb-Zone 4-Move Arcade Action Deck (Inside Map!) */}

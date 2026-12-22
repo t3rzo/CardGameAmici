@@ -31,6 +31,7 @@ import { RARITY_COLORS } from '@/lib/rarity';
 import { sumStats } from '@/lib/game/stats';
 import { HP_MULTIPLIER, playerBattleStats } from '@/lib/game/battle';
 import { createCardAudio, type CardAudioController, type CardAudioState } from '@/lib/card-audio';
+import { setExternalAudioActive } from '@/lib/audio/music-engine';
 import { characterPassives } from '@/lib/data/passives';
 import { passiveDensity, passiveVisualMeta } from '@/lib/passive-format';
 import CharacterPassivesPanel from './CharacterPassivesPanel';
@@ -156,6 +157,14 @@ export default function CardDetail({ card, onCyber }: { card: Card; onCyber: () 
     setEquipmentMessage(message);
     game.notify(message);
   }
+
+  useEffect(() => {
+    const voicePlaying = audioState === 'playing' && !audioMuted;
+    setExternalAudioActive(voicePlaying);
+    return () => {
+      setExternalAudioActive(false);
+    };
+  }, [audioState, audioMuted]);
 
   useEffect(() => {
     const dialog = equipmentDialog.current;

@@ -4,6 +4,19 @@
    + always-visible Adventure Compass Dock so every option is clear at a glance.
    ============================================================================ */
 
+/* Visually hidden heading for screen-reader accessibility */
+.rs-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
 .hub-lobby {
   position: relative;
   isolation: isolate;
@@ -15,76 +28,6 @@
   margin: 0;
 }
 
-.hub-heading {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 10px 24px;
-  margin-bottom: clamp(10px, 1.5dvh, 18px);
-}
-
-.hub-heading-copy {
-  display: grid;
-  gap: 4px;
-  min-width: 0;
-}
-
-.hub-lobby h1 {
-  margin: 0;
-  font: 700 clamp(24px, 2.6vw, 44px)/1.08 var(--rs-display);
-  letter-spacing: -0.04em;
-  color: var(--rs-ivory);
-  text-wrap: balance;
-}
-
-.hub-fighter-name {
-  color: var(--rs-gold, #f3c15b);
-  text-shadow: 0 0 24px rgba(243, 193, 91, 0.34);
-}
-
-.hub-subtitle {
-  margin: 0;
-  font-size: clamp(13px, 1.05vw, 17px);
-  line-height: 1.4;
-  color: var(--rs-silver);
-  max-width: 60ch;
-}
-
-.hub-status-strip {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-}
-
-.hub-stat-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: clamp(7px, 0.75dvh, 10px) clamp(12px, 1.1vw, 16px);
-  border-radius: 999px;
-  border: 2px solid rgba(243, 193, 91, 0.42);
-  background: linear-gradient(180deg, rgba(42, 30, 20, 0.95), rgba(24, 17, 11, 0.97));
-  color: var(--rs-ivory);
-  font-size: clamp(12px, 0.95vw, 15px);
-  line-height: 1;
-  font-variant-numeric: tabular-nums;
-  box-shadow: 0 3px 0 rgba(10, 7, 4, 0.78);
-}
-
-.hub-stat-pill > svg {
-  color: var(--rs-gold);
-}
-
-.hub-stat-pill > span {
-  color: var(--rs-silver);
-}
-
-.hub-stat-pill-dust {
-  border-color: rgba(110, 224, 154, 0.4);
-}
-
 /* ============================================================================
    CAROUSEL STAGE CONTAINER
    ============================================================================ */
@@ -93,7 +36,7 @@
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  gap: clamp(10px, 1.6dvh, 18px);
+  gap: clamp(10px, 1.5dvh, 18px);
   min-height: 0;
   width: 100%;
 }
@@ -104,7 +47,7 @@
   display: grid;
   place-items: center;
   width: 100%;
-  min-height: clamp(230px, 46dvh, 510px);
+  min-height: clamp(290px, 56dvh, 570px);
   overflow: hidden;
   perspective: 1400px;
 }
@@ -137,7 +80,7 @@
   place-items: center;
   cursor: pointer;
   box-shadow: 0 4px 0 #0c0805, 0 10px 24px rgba(8, 5, 3, 0.6);
-  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), border-color 180ms ease, background 180ms ease;
+  transition: transform 180ms cubic-bezier(0.23, 1, 0.32, 1), border-color 180ms ease, background 180ms ease;
 }
 
 .hub-stage-nav.is-prev {
@@ -155,7 +98,8 @@
 }
 
 .hub-stage-nav:active {
-  transform: translateY(-48%) scale(0.95);
+  transform: translateY(-50%) scale(0.95);
+  transition-duration: 100ms;
 }
 
 .hub-stage-nav:focus-visible {
@@ -172,11 +116,11 @@
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  width: min(700px, 62vw);
-  height: 92%;
-  min-height: clamp(210px, 42dvh, 470px);
-  max-height: 500px;
-  padding: clamp(18px, 2vw, 32px);
+  width: min(740px, 60vw);
+  height: 94%;
+  min-height: clamp(270px, 52dvh, 535px);
+  max-height: 550px;
+  padding: clamp(20px, 2.2vw, 34px);
   overflow: hidden;
   border: 2.5px solid color-mix(in srgb, var(--ink) 52%, #0c0805);
   border-radius: 22px;
@@ -190,11 +134,11 @@
     0 24px 48px rgba(8, 5, 3, 0.72),
     inset 0 1.5px 0 rgba(255, 240, 200, 0.28);
   transition:
-    transform 460ms cubic-bezier(0.22, 1, 0.36, 1),
-    opacity 360ms ease,
-    filter 360ms ease,
-    border-color 260ms ease,
-    box-shadow 320ms ease;
+    transform 440ms cubic-bezier(0.23, 1, 0.32, 1),
+    opacity 320ms ease,
+    filter 320ms ease,
+    border-color 240ms ease,
+    box-shadow 280ms ease;
   will-change: transform, opacity;
 }
 
@@ -210,6 +154,11 @@
     0 28px 60px rgba(8, 5, 3, 0.78),
     0 0 42px color-mix(in srgb, var(--ink) 28%, transparent),
     inset 0 2px 0 rgba(255, 244, 210, 0.38);
+}
+
+.rs .hub-card[data-slot='center']:active {
+  transform: translate3d(0, 1px, 0) scale(0.985) rotateY(0deg);
+  transition-duration: 110ms;
 }
 
 /* Left & Right Peeking Neighbor Options — ALWAYS visibly showing other choices! */
@@ -357,6 +306,15 @@
   align-items: center;
   justify-content: space-between;
   gap: 10px;
+  transition: opacity 260ms var(--ease-out);
+}
+
+.hub-card[data-slot='prev'] .hub-card-top,
+.hub-card[data-slot='next'] .hub-card-top,
+.hub-card[data-slot='prev'] .hub-card-body,
+.hub-card[data-slot='next'] .hub-card-body {
+  opacity: 0;
+  pointer-events: none;
 }
 
 .hub-emblem {
@@ -553,18 +511,22 @@
    ALWAYS-VISIBLE ADVENTURE COMPASS DOCK (ALL 4 OPTIONS AT A GLANCE)
    ============================================================================ */
 .hub-compass-dock {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: clamp(6px, 0.9vw, 12px);
-  padding: clamp(6px, 0.8dvh, 10px) clamp(10px, 1.4vw, 16px);
+  gap: clamp(6px, 0.85vw, 12px);
+  padding: clamp(6px, 0.75dvh, 9px) clamp(10px, 1.25vw, 15px);
   margin: 0 auto;
   width: fit-content;
   max-width: 100%;
   border-radius: 16px;
-  border: 2px solid rgba(243, 193, 91, 0.34);
-  background: linear-gradient(180deg, rgba(36, 26, 17, 0.94), rgba(20, 14, 9, 0.97));
-  box-shadow: 0 5px 0 rgba(10, 7, 4, 0.84), 0 12px 28px rgba(8, 5, 3, 0.52);
+  border: 1.5px solid rgba(243, 193, 91, 0.34);
+  background: linear-gradient(180deg, rgba(35, 25, 16, 0.96), rgba(19, 13, 8, 0.98));
+  box-shadow:
+    0 5px 0 rgba(10, 7, 4, 0.86),
+    0 14px 30px rgba(8, 5, 3, 0.56),
+    inset 0 1px 0 rgba(255, 236, 188, 0.16);
   flex-shrink: 0;
 }
 
@@ -572,18 +534,20 @@
   position: relative;
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  padding: clamp(7px, 0.8dvh, 10px) clamp(11px, 1.3vw, 18px);
+  gap: 9px;
+  padding: clamp(7px, 0.8dvh, 10px) clamp(12px, 1.3vw, 18px);
   border-radius: 11px;
   border: 1.5px solid transparent;
-  background: rgba(255, 240, 210, 0.04);
-  color: rgba(242, 230, 208, 0.76);
+  background: rgba(255, 240, 210, 0.035);
+  color: rgba(240, 226, 200, 0.78);
   cursor: pointer;
+  overflow: visible;
   transition:
-    transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 180ms cubic-bezier(0.23, 1, 0.32, 1),
     background 180ms ease,
     border-color 180ms ease,
-    color 180ms ease;
+    color 180ms ease,
+    box-shadow 200ms ease;
 }
 
 .hub-dock-battle { --dock-ink: #f4be54; }
@@ -592,29 +556,86 @@
 .hub-dock-collection { --dock-ink: #f3c87c; }
 
 .hub-dock-pill:hover {
-  background: rgba(243, 193, 91, 0.12);
+  background: rgba(243, 193, 91, 0.11);
+  border-color: color-mix(in srgb, var(--dock-ink) 38%, transparent);
   color: #fffaf0;
   transform: translateY(-2px);
 }
 
+.hub-dock-pill:hover .hub-dock-icon {
+  transform: translateY(-1px) scale(1.08);
+  border-color: color-mix(in srgb, var(--dock-ink) 72%, transparent);
+}
+
+.hub-dock-pill:active {
+  transform: scale(0.96);
+  transition-duration: 100ms;
+}
+
 .hub-dock-pill.is-active {
-  background: linear-gradient(180deg, color-mix(in srgb, var(--dock-ink) 26%, rgba(48, 34, 21, 0.96)), rgba(28, 20, 12, 0.98));
-  border-color: var(--dock-ink);
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--dock-ink) 24%, rgba(50, 35, 22, 0.98)),
+    rgba(26, 18, 11, 0.98)
+  );
+  border-color: color-mix(in srgb, var(--dock-ink) 88%, #fff4d2);
   color: #fffdf8;
-  box-shadow: 0 3px 0 #0c0805, 0 0 18px color-mix(in srgb, var(--dock-ink) 28%, transparent);
+  box-shadow:
+    0 3px 0 #0c0805,
+    0 0 22px color-mix(in srgb, var(--dock-ink) 32%, transparent),
+    inset 0 1px 0 rgba(255, 244, 212, 0.28);
   transform: translateY(-2px);
+}
+
+/* Warm golden lantern glow bar beneath the active destination tab */
+.hub-dock-lantern {
+  position: absolute;
+  left: 16%;
+  right: 16%;
+  bottom: -4px;
+  height: 3px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, transparent, var(--dock-ink), #fff1c2, var(--dock-ink), transparent);
+  box-shadow:
+    0 0 12px var(--dock-ink),
+    0 2px 10px color-mix(in srgb, var(--dock-ink) 75%, transparent);
+  opacity: 0;
+  transform: scaleX(0.32);
+  pointer-events: none;
+  transition:
+    transform 220ms cubic-bezier(0.23, 1, 0.32, 1),
+    opacity 180ms ease;
+}
+
+.hub-dock-pill.is-active .hub-dock-lantern {
+  opacity: 1;
+  transform: scaleX(1);
 }
 
 .hub-dock-icon {
   display: grid;
   place-items: center;
-  width: 26px;
-  height: 26px;
+  width: 28px;
+  height: 28px;
   border-radius: 8px;
-  background: rgba(14, 10, 6, 0.76);
+  background: rgba(14, 10, 6, 0.82);
   border: 1px solid color-mix(in srgb, var(--dock-ink) 45%, transparent);
   color: var(--dock-ink);
   flex-shrink: 0;
+  transition: transform 200ms cubic-bezier(0.23, 1, 0.32, 1), border-color 180ms ease, box-shadow 200ms ease;
+}
+
+.hub-dock-pill.is-active .hub-dock-icon {
+  background: radial-gradient(circle at 50% 35%, color-mix(in srgb, var(--dock-ink) 34%, transparent), rgba(16, 11, 7, 0.92));
+  border-color: var(--dock-ink);
+  box-shadow: 0 0 14px color-mix(in srgb, var(--dock-ink) 38%, transparent);
+  animation: hub-dock-icon-pop 280ms cubic-bezier(0.23, 1, 0.32, 1) both;
+}
+
+@keyframes hub-dock-icon-pop {
+  0% { transform: scale(0.84); }
+  58% { transform: scale(1.13) translateY(-1px); }
+  100% { transform: scale(1.03); }
 }
 
 .hub-dock-copy {
@@ -624,28 +645,29 @@
 }
 
 .hub-dock-copy strong {
-  font-size: clamp(12px, 0.98vw, 14.5px);
+  font-size: clamp(12px, 0.96vw, 14.5px);
   font-weight: 800;
 }
 
 .hub-dock-copy small {
-  font-size: clamp(10px, 0.78vw, 11.5px);
+  font-size: clamp(10px, 0.76vw, 11.5px);
   color: var(--dock-ink);
-  opacity: 0.9;
+  opacity: 0.92;
   font-variant-numeric: tabular-nums;
 }
 
 .hub-dock-counter {
   margin-left: 4px;
-  padding: 4px 9px;
+  padding: 5px 10px;
   border-radius: 999px;
-  background: rgba(12, 8, 5, 0.8);
-  border: 1px solid rgba(243, 193, 91, 0.3);
-  color: #f3c15b;
-  font-size: 11px;
+  background: linear-gradient(180deg, rgba(24, 17, 11, 0.94), rgba(12, 8, 5, 0.96));
+  border: 1.5px solid rgba(243, 193, 91, 0.38);
+  color: #ffe39b;
+  font-size: 11.5px;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
+  box-shadow: inset 0 1px 0 rgba(255, 240, 200, 0.14);
 }
 
 /* ============================================================================
@@ -653,7 +675,7 @@
    ============================================================================ */
 @media (max-width: 1080px) {
   .rs .hub-card {
-    width: min(560px, 66vw);
+    width: min(580px, 66vw);
     padding: 16px 20px;
   }
 
@@ -666,9 +688,9 @@
   }
 }
 
-@media (max-width: 680px) {
+@media (max-width: 680px) and (orientation: portrait) {
   .rs .hub-card {
-    width: 78vw;
+    width: 82vw;
   }
 
   .hub-dock-copy small,
@@ -684,37 +706,20 @@
 
 /* Mobile landscape (e.g. 844x390 and 667x375): crisp above-the-fold animated stage */
 @media (orientation: landscape) and (max-height: 540px) {
-  .hub-heading {
-    margin-bottom: 6px;
-    gap: 6px 14px;
-  }
-
-  .hub-lobby h1 {
-    font-size: clamp(17px, 2.3vw, 24px);
-  }
-
-  .hub-subtitle {
-    display: none;
-  }
-
-  .hub-stat-pill {
-    padding: 4px 10px;
-    font-size: 11px;
-  }
-
   .hub-deck.hub-carousel {
     gap: 6px;
   }
 
   .hub-stage-viewport {
-    min-height: clamp(165px, 50dvh, 250px);
+    min-height: clamp(190px, 56dvh, 270px);
   }
 
   .rs .hub-card {
-    width: min(460px, 58vw);
-    height: 94%;
-    min-height: 155px;
-    padding: 11px 16px;
+    width: min(500px, 60vw);
+    height: 95%;
+    min-height: clamp(178px, 52dvh, 256px);
+    max-height: 264px;
+    padding: 12px 18px;
     border-radius: 16px;
   }
 
@@ -747,7 +752,7 @@
   }
 
   .hub-caption strong {
-    font-size: clamp(19px, 2.6vw, 26px);
+    font-size: clamp(20px, 2.7vw, 27px);
   }
 
   .hub-caption small {
@@ -768,12 +773,12 @@
 
   .hub-compass-dock {
     padding: 4px 8px;
-    gap: 6px;
+    gap: 5px;
     border-radius: 12px;
   }
 
   .hub-dock-pill {
-    padding: 5px 10px;
+    padding: 5px 9px;
     gap: 6px;
   }
 
@@ -783,11 +788,16 @@
   }
 
   .hub-dock-copy strong {
-    font-size: 11.5px;
+    font-size: 11px;
   }
 
   .hub-dock-copy small {
     display: none;
+  }
+
+  .hub-dock-counter {
+    padding: 3px 8px;
+    font-size: 10px;
   }
 }
 

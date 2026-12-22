@@ -5,7 +5,9 @@ import {
   type LiveBattleInput,
   type LiveCue,
 } from '../godot-battle';
+import { characterSkillKit } from '../data/character-skills';
 import { MARCO_IRA_IMPACT_MS, MARCO_IRA_MS } from '../game/roster-passives';
+import { resolveSpecialPresentation } from '../special-cutscenes';
 import type { PassiveFeedbackEvent, PassiveFeedbackKind } from '@/components/PassiveCombatFeedback';
 import type { PublicFighterView, RoomView, Seat } from './types';
 
@@ -38,6 +40,8 @@ export function buildMultiplayerLiveCues(
   viewerSeat: Seat,
   nowMs: number,
   nextId: () => number,
+  speed: 1 | 2 = 1,
+  fighterNames?: Partial<Record<Seat, string>>,
 ): { cues: LiveCue[]; passiveFeedback: PassiveFeedbackEvent | null; passiveEvents: PassiveFeedbackEvent[] } {
   const cues: LiveCue[] = [];
   let passiveFeedback: PassiveFeedbackEvent | null = null;
@@ -45,9 +49,57 @@ export function buildMultiplayerLiveCues(
 
   const hasIlTerzo = freshEvents.some((e) => e.type === 'passive-trigger' && e.label.includes('Il Terzo'));
   const hasCanineActive = freshEvents.some((e) => e.type === 'passive-trigger' && e.label.includes('Rinforzi canini'));
+  let cursor = nowMs;
 
   for (const ev of freshEvents) {
-    if (ev.type === 'attack' && ev.actor && ev.target) {
+    if ((ev.type === 'skill' || ev.type === 'ultimate') && ev.actor) {
+      const eventSeat: Seat = ev.actor === 'enemy' ? 'p2' : 'p1';
+      const atkSide = eventSideForViewer(ev.actor, viewerSeat);
+      const tgtSide: 'player' | 'enemy' = ev.target
+        ? eventSideForViewer(ev.target, viewerSeat)
+        : atkSide === 'player'
+          ? 'enemy'
+          : 'player';
+      const tier = ev.type === 'ultimate' ? 'ultimate' : 'signature';
+      const actorName = fighterNames?.[eventSeat] ?? '';
+      const pres = resolveSpecialPresentation(actorName, tier);
+      const kitMove = characterSkillKit(actorName)[tier];
+      const introMs = speed === 2 ? pres.fastIntroMs : pres.introMs;
+      const strikeMs = pres.strikeMs;
+      const vfx = ev.vfx ?? kitMove.vfx;
+      const accentColor = ev.accentColor ?? kitMove.accentColor;
+      const moveName = ev.moveName ?? kitMove.name;
+      const hits = ev.hits ?? kitMove.hits ?? 1;
+
+      cues.push({
+        id: nextId(),
+        kind: ev.type === 'ultimate' ? 'ultimate' : 'skill',
+        at: cursor,
+        duration: introMs + strikeMs,
+        side: atkSide,
+        introMs,
+        vfx,
+        accentColor,
+        moveName,
+        hits,
+        ...(typeof ev.amount === 'number' ? { amount: ev.amount } : {}),
+        ...(typeof ev.critical === 'boolean' ? { critical: ev.critical } : {}),
+        ...(ev.callout ? { callout: ev.callout } : {}),
+      });
+      cues.push({
+        id: nextId(),
+        kind: 'impact',
+        at: cursor + introMs,
+        duration: 600,
+        side: tgtSide,
+        vfx,
+        accentColor,
+        hits,
+        ...(typeof ev.amount === 'number' ? { amount: ev.amount } : {}),
+        ...(typeof ev.critical === 'boolean' ? { critical: ev.critical } : {}),
+      });
+      cursor += introMs;
+    } else if (ev.type === 'attack' && ev.actor && ev.target) {
       const atkSide = eventSideForViewer(ev.actor, viewerSeat);
       const tgtSide = eventSideForViewer(ev.target, viewerSeat);
       let passive: LiveAttackPassive | undefined;
@@ -56,7 +108,7 @@ export function buildMultiplayerLiveCues(
       cues.push({
         id: nextId(),
         kind: 'attack',
-        at: nowMs,
+        at: cursor,
         duration: GODOT_ACTION_MS,
         side: atkSide,
         ...(passive ? { passive } : {}),
@@ -64,21 +116,21 @@ export function buildMultiplayerLiveCues(
       cues.push({
         id: nextId(),
         kind: 'impact',
-        at: nowMs + 40,
+        at: cursor + 40,
         duration: 600,
         side: tgtSide,
       });
     } else if (ev.type === 'passive-trigger') {
       const side = eventSideForViewer(ev.actor, viewerSeat);
       if (ev.label.includes('Fondatore')) {
-        cues.push({ id: nextId(), kind: 'founder', at: nowMs + 40, duration: 900, side });
+        cues.push({ id: nextId(), kind: 'founder', at: cursor + 40, duration: 900, side });
       } else if (ev.label.includes('Risveglio')) {
-        cues.push({ id: nextId(), kind: 'transformation', at: nowMs + 140, duration: 2400, side });
+        cues.push({ id: nextId(), kind: 'transformation', at: cursor + 140, duration: 2400, side });
       } else if (ev.label.includes('Rinforzi canini attivi')) {
-        cues.push({ id: nextId(), kind: 'canine-entry', at: nowMs + 140, duration: 1800, side });
+        cues.push({ id: nextId(), kind: 'canine-entry', at: cursor + 140, duration: 1800, side });
       } else if (ev.label.includes('Ira del Murcia')) {
         const tgtSide: 'player' | 'enemy' = side === 'player' ? 'enemy' : 'player';
-        const iraStart = nowMs + 600;
+        const iraStart = cursor + 600;
         cues.push({ id: nextId(), kind: 'marco-ira', at: iraStart, duration: MARCO_IRA_MS, side });
         cues.push({ id: nextId(), kind: 'impact', at: iraStart + MARCO_IRA_IMPACT_MS, duration: 600, side: tgtSide });
       }
@@ -91,7 +143,7 @@ export function buildMultiplayerLiveCues(
       passiveEvents.push(nextEv);
     } else if (ev.type === 'guard') {
       const side = eventSideForViewer(ev.actor, viewerSeat);
-      cues.push({ id: nextId(), kind: 'guard', at: nowMs, duration: 900, side });
+      cues.push({ id: nextId(), kind: 'guard', at: cursor, duration: 900, side });
       const nextEv: PassiveFeedbackEvent = {
         id: nextId(),
         kind: 'ward',
@@ -102,8 +154,8 @@ export function buildMultiplayerLiveCues(
     } else if (ev.type === 'counter') {
       const side = eventSideForViewer(ev.actor, viewerSeat);
       const tgtSide = eventSideForViewer(ev.target, viewerSeat);
-      cues.push({ id: nextId(), kind: 'counter', at: nowMs + 160, duration: 750, side });
-      cues.push({ id: nextId(), kind: 'impact', at: nowMs + 220, duration: 600, side: tgtSide });
+      cues.push({ id: nextId(), kind: 'counter', at: cursor + 160, duration: 750, side });
+      cues.push({ id: nextId(), kind: 'impact', at: cursor + 220, duration: 600, side: tgtSide });
       const nextEv: PassiveFeedbackEvent = {
         id: nextId(),
         kind: 'counter',
@@ -113,7 +165,7 @@ export function buildMultiplayerLiveCues(
       passiveEvents.push(nextEv);
     } else if (ev.type === 'telegraph') {
       const side = eventSideForViewer(ev.actor, viewerSeat);
-      cues.push({ id: nextId(), kind: 'telegraph', at: nowMs, duration: 900, side });
+      cues.push({ id: nextId(), kind: 'telegraph', at: cursor, duration: 900, side });
     } else if (ev.type === 'status-tick') {
       const nextEv: PassiveFeedbackEvent = {
         id: nextId(),
@@ -128,9 +180,11 @@ export function buildMultiplayerLiveCues(
   return { cues, passiveFeedback, passiveEvents };
 }
 
-function toGodotForm(f: PublicFighterView): 'base' | 'ssj3' | 'rage' {
-  if (f.form === 'ssj3') return 'ssj3';
-  if (f.form === 'rage') return 'rage';
+function toGodotForm(f: PublicFighterView): 'base' | 'charging' | 'ssj3' | 'rage' {
+  const form = f.form as string;
+  if (form === 'charging') return 'charging';
+  if (form === 'ssj3') return 'ssj3';
+  if (form === 'rage') return 'rage';
   return 'base';
 }
 
@@ -158,11 +212,16 @@ export function buildMultiplayerLiveInput(params: {
   const oppSeat: Seat = viewerSeat === 'p1' ? 'p2' : 'p1';
   const left = room.match.fighters[viewerSeat];
   const right = room.match.fighters[oppSeat];
+  const leftKit = characterSkillKit(left.name);
+  const leftPhase = toGodotPhase(left);
+  const rightPhase = toGodotPhase(right);
+  const effectivePhase = leftPhase !== 'normal' ? leftPhase : rightPhase;
   const outcome: LiveBattleInput['outcome'] = !room.match.over
     ? ''
     : room.match.winnerSeat === viewerSeat
       ? 'victory'
       : 'defeat';
+  const enemyTelegraph = !room.match.over && right.energy >= 100 && !right.guarding;
 
   return {
     playerForm: toGodotForm(left),
@@ -170,7 +229,7 @@ export function buildMultiplayerLiveInput(params: {
     canineActive: left.form === 'canine',
     playerGuarding: left.guarding,
     enemyGuarding: right.guarding,
-    enemyTelegraph: false,
+    enemyTelegraph,
     scene: { zoneId: room.settings.zoneId, isBoss: false },
     player: {
       name: left.name,
@@ -188,10 +247,10 @@ export function buildMultiplayerLiveInput(params: {
       defense: right.defense,
       speed: right.speed,
     },
-    phase: toGodotPhase(left),
+    phase: effectivePhase,
     turn: room.match.turn,
-    luck: extractLuck(left),
-    skill: { name: 'Attacco normale', cooldown: 0 },
+    luck: leftPhase !== 'normal' ? extractLuck(left) : extractLuck(right),
+    skill: { name: leftKit.signature.name, cooldown: left.skillCooldown },
     paused,
     outcome,
     cues,

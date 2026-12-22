@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import Shell from '../Shell';
+import AudioController from './AudioController';
 import GameLoading from './GameLoading';
 import LandscapeGuard from './LandscapeGuard';
 import StartPanel from './StartPanel';
@@ -161,6 +162,7 @@ export default function PresentationGate({ children }: { children: ReactNode }) 
   return (
     <>
       {premium ? <>{children}</> : <Shell>{children}</Shell>}
+      <AudioController active />
       <LandscapeGuard />
     </>
   );

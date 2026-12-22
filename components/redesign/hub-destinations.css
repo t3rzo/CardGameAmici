@@ -56,12 +56,13 @@
   gap: 8px;
   padding: clamp(8px, 0.8dvh, 11px) clamp(14px, 1.15vw, 18px);
   border-radius: 999px;
-  border: 1px solid rgba(245, 206, 135, 0.28);
-  background: rgba(17, 24, 49, 0.88);
+  border: 2px solid rgba(243, 193, 91, 0.38);
+  background: linear-gradient(180deg, rgba(42, 30, 20, 0.94), rgba(26, 19, 12, 0.96));
   color: var(--rs-ivory);
   font-size: clamp(13px, 0.98vw, 16px);
   line-height: 1;
   font-variant-numeric: tabular-nums;
+  box-shadow: 0 3px 0 rgba(10, 7, 4, 0.72);
 }
 
 .hub-stat-pill > svg {
@@ -109,28 +110,29 @@
 }
 
 .hub-battle {
-  --ink: #5cf2ff;
-  --base: #071926;
-  border-color: rgba(92, 242, 255, 0.56);
+  --ink: #f4be54;
+  --base: #23190f;
+  border-color: rgba(244, 190, 84, 0.68);
   box-shadow:
-    0 24px 54px rgba(2, 10, 18, 0.74),
-    0 0 38px rgba(92, 242, 255, 0.14),
-    inset 0 1px 0 rgba(255, 255, 255, 0.3);
+    0 6px 0 rgba(10, 7, 4, 0.84),
+    0 20px 44px rgba(8, 5, 3, 0.65),
+    0 0 34px rgba(244, 190, 84, 0.16),
+    inset 0 1px 0 rgba(255, 240, 200, 0.32);
 }
 
 .hub-summon {
-  --ink: #fbd27f;
-  --base: #131c2c;
+  --ink: #ff9f54;
+  --base: #261710;
 }
 
 .hub-gallery {
-  --ink: #ffb969;
-  --base: #21150f;
+  --ink: #5ee39a;
+  --base: #152317;
 }
 
 .hub-collection {
-  --ink: #7edcff;
-  --base: #0c1729;
+  --ink: #f3c87c;
+  --base: #241b13;
 }
 
 .hub-card::before {

@@ -83,6 +83,8 @@ var _aura: Sprite2D
 var _blast: Sprite2D
 var _beam: Sprite2D
 var _beam_tail: Sprite2D
+var _beam_cap_atlas: AtlasTexture
+var _beam_shaft_atlas: AtlasTexture
 var _effect_textures: Dictionary = {}
 var _founder_cue: Dictionary = {}
 var _duo_fx: Node2D
@@ -543,6 +545,9 @@ func accept_packet(packet: Dictionary) -> bool:
 			if not cue.passive is String: return false
 			if cue.kind != "attack" or cue.side != "player": return false
 			if not ((is_michele and cue.passive == "michele-il-terzo") or (is_antonio and cue.passive == "rinforzi-canini")): return false
+		if cue.has("introMs"):
+			var ims = cue.get("introMs")
+			if not cue.kind in ["skill","ultimate"] or not (ims is int or ims is float) or not is_finite(float(ims)) or float(ims) < 0.0 or float(ims) >= float(cue.duration): return false
 		if cue.has("heads") and not cue.heads is bool: return false
 		if cue.has("result") and (cue.kind != "slot" or is_michele or not cue.result in ["miss","pair","jackpot"]): return false
 		if cue.kind == "slot":
@@ -700,14 +705,16 @@ func _show_kamehameha(progress: float) -> void:
 	_beam.visible = progress >= 2.0/24.0 and progress < 21.0/24.0
 	if _beam.visible and progress >= 11.0/24.0:
 		# Keep the emitter round and attached to the hands. Stretch only the beam shaft.
-		var cap := AtlasTexture.new()
-		cap.atlas = frame
-		cap.region = Rect2(0,0,125,180)
-		_beam.texture = cap
-		var shaft := AtlasTexture.new()
-		shaft.atlas = frame
-		shaft.region = Rect2(125,0,101,180)
-		_beam_tail.texture = shaft
+		if _beam_cap_atlas == null:
+			_beam_cap_atlas = AtlasTexture.new()
+			_beam_cap_atlas.region = Rect2(0,0,125,180)
+		_beam_cap_atlas.atlas = frame
+		_beam.texture = _beam_cap_atlas
+		if _beam_shaft_atlas == null:
+			_beam_shaft_atlas = AtlasTexture.new()
+			_beam_shaft_atlas.region = Rect2(125,0,101,180)
+		_beam_shaft_atlas.atlas = frame
+		_beam_tail.texture = _beam_shaft_atlas
 		_beam_tail.offset = Vector2(0,-float(info.origin[1]))
 		_beam_tail.rotation = _beam.rotation
 		var cap_length: float = (125-float(info.origin[0]))*fighters.player.scale.x
@@ -723,17 +730,17 @@ func layout_for_size(view: Vector2) -> void:
 	var player_bounds: Vector2 = fighters.player.horizontal_bounds()
 	var enemy_bounds: Vector2 = fighters.enemy.horizontal_bounds()
 	var width_per_height: float = (player_bounds.y-player_bounds.x)/fighters.player._base_height+(enemy_bounds.y-enemy_bounds.x)/fighters.enemy._base_height
-	var height: float = minf(minf(230,view.y*0.55),maxf(1,view.x-28)/width_per_height)
+	var height: float = minf(minf(430.0,view.y*0.62),maxf(1,view.x-28)/width_per_height)
 	for side in fighters:
-		_homes[side] = Vector2(view.x*(0.25 if side=="player" else 0.75),ground)
+		_homes[side] = Vector2(view.x*(0.26 if side=="player" else 0.74),ground)
 		fighters[side].set_display_height(height)
 	_homes.player.x = maxf(_homes.player.x,8-player_bounds.x*fighters.player.scale.y)
 	var enemy_minimum: float = _homes.player.x+player_bounds.y*fighters.player.scale.y+12-enemy_bounds.x*fighters.enemy.scale.y
 	_homes.enemy.x = minf(maxf(_homes.enemy.x,enemy_minimum),view.x-8-enemy_bounds.y*fighters.enemy.scale.y)
 	for side in fighters: fighters[side].position = _homes[side]
-	_title.position = Vector2(0,view.y*0.02)
-	_title.size = Vector2(view.x,view.y*0.30)
-	_title.add_theme_font_size_override("font_size",int(clampf(view.y*0.10,20,44)))
+	_title.position = Vector2(0,view.y*0.09)
+	_title.size = Vector2(view.x,view.y*0.24)
+	_title.add_theme_font_size_override("font_size",int(clampf(view.y*0.075,20,38)))
 	_badge.position = Vector2(0,view.y*0.12)
 	_badge.size = Vector2(view.x,70)
 	if _passive_fx != null and _homes.has("player"):
@@ -747,6 +754,8 @@ func set_hidden(value: bool) -> void:
 	_hidden = value
 	for fighter in fighters.values(): fighter.suspended = _hidden or _host_paused
 	if _canine != null: _canine.suspended = _hidden or _host_paused
+	if _arena != null:
+		_arena.set_atmosphere_state(bool(snapshot.get("reducedEffects", false)), _hidden or _host_paused)
 
 func _process(delta: float) -> void:
 	if snapshot.is_empty() or _hidden or _host_paused: return
@@ -771,7 +780,6 @@ func _draw_cues() -> void:
 		if fighters[side].companion != null:
 			fighters[side].companion.sprite.modulate = Color.WHITE
 		fighters[side].set_dash_pose()
-		fighters[side].set_tactical_stance()
 	for side in _pose_cues.keys():
 		var pose: Dictionary = _pose_cues[side]
 		var elapsed := _now-float(pose.at)
@@ -782,6 +790,14 @@ func _draw_cues() -> void:
 		if pose.kind == "marco-ira":
 			_present_marco_ira(side, elapsed, float(pose.duration))
 			continue
+		var intro_ms: float = maxf(0.0, float(pose.get("introMs", 0.0))) if pose.kind in ["skill", "ultimate"] else 0.0
+		var pose_duration: float = float(pose.duration)
+		if intro_ms > 0.0:
+			if elapsed < intro_ms:
+				fighters[side].active_actor().sample_idle_guard()
+				continue
+			elapsed -= intro_ms
+			pose_duration = maxf(1.0, pose_duration - intro_ms)
 		var is_active_strike: bool = pose.kind == "attack" or pose.kind == "ultimate" or (pose.kind == "skill" and pose.has("vfx"))
 		var action: String = "kamehameha" if pose.get("passive") == "michele-il-terzo" else "hit" if pose.kind == "impact" else "attack" if pose.kind == "ultimate" or (pose.kind == "skill" and pose.has("vfx")) else pose.kind
 		if pose.kind == "canine-entry": action = "rinforzi"
@@ -789,7 +805,7 @@ func _draw_cues() -> void:
 		var side_ranged: bool = (side=="player" and _player_key=="michele_ss3") or (side=="enemy" and _enemy_key=="michele_ss3")
 		var actor_stationary: bool = fighters[side].active_actor().is_stationary()
 		if is_active_strike and not pose.has("passive") and not side_ranged and not actor_stationary:
-			var t := elapsed/maxf(1,float(pose.duration))
+			var t := elapsed/maxf(1,pose_duration)
 			var actor_node: Node2D = fighters[side].active_actor()
 			var actor_anims: Dictionary = actor_node._animations
 			if actor_node.uses_dash_glide():
@@ -802,7 +818,7 @@ func _draw_cues() -> void:
 					actor_node.sample_dash_frame(true)
 					continue
 				var progress := 0.5*clampf((t-0.36)/0.19,0,1) if t<0.55 else 0.5+0.499*clampf((t-0.55)/0.08,0,1) if t<0.63 else 0.999
-				elapsed = progress*float(pose.duration)
+				elapsed = progress*pose_duration
 			else:
 				# Hold standing guard outside the planted strike window so boundary frames
 				# (0..0.08, 0.70, 0.98..1.00) never flash a stray attack frame for any fighter.
@@ -814,15 +830,15 @@ func _draw_cues() -> void:
 				var animation: Dictionary = actor_anims.get("attack",{})
 				if animation.get("rhythm","") == "three-pats":
 					progress = clampf((t-0.40)/0.30,0,0.999)
-				elapsed = progress*float(pose.duration)
+				elapsed = progress*pose_duration
 		elif is_active_strike and not pose.has("passive") and side_ranged:
-			var t := elapsed/maxf(1,float(pose.duration))
+			var t := elapsed/maxf(1,pose_duration)
 			var progress := lerpf(0,7.0/24.0,clampf(t/0.28,0,1)) if t<0.28 else lerpf(7.0/24.0,14.0/24.0,clampf((t-0.28)/0.54,0,1)) if t<0.82 else lerpf(14.0/24.0,0.999,clampf((t-0.82)/0.18,0,1))
-			elapsed = progress*float(pose.duration)
+			elapsed = progress*pose_duration
 		# Hit frame0 is the unchanged guard; show the first visible flinch at contact.
 		var profile: Dictionary = _meta.fighters[_player_key if side=="player" else _enemy_key]
 		var hit_start: int = profile.get("hit_start_frame",1)
-		fighters[side].sample_action(action,elapsed,float(pose.duration),hit_start if pose.kind=="impact" else 0)
+		fighters[side].sample_action(action,elapsed,pose_duration,hit_start if pose.kind=="impact" else 0)
 	if not _founder_cue.is_empty():
 		var elapsed: float = _now-float(_founder_cue.at)
 		if _outcome.is_empty() and _player_card == "Michele Castaldo" and elapsed>=0 and elapsed<float(_founder_cue.duration):
@@ -838,7 +854,9 @@ func _draw_cues() -> void:
 	var ranged: bool = _player_key == "michele_ss3"
 	var enemy_ranged: bool = _enemy_key == "michele_ss3"
 	if not _attack.is_empty() and _attack.get("passive") != "rinforzi-canini" and not _is_defeated(_attack.side):
-		var t := (_now-float(_attack.at))/maxf(1,float(_attack.duration))
+		var atk_intro: float = maxf(0.0, float(_attack.get("introMs", 0.0))) if _attack.kind in ["skill", "ultimate"] else 0.0
+		var atk_dur: float = maxf(1.0, float(_attack.duration) - atk_intro)
+		var t := (_now - float(_attack.at) - atk_intro) / atk_dur
 		if t>=0 and t<1:
 			var side: String = _attack.side
 			var target: String = "enemy" if side=="player" else "player"
@@ -985,7 +1003,16 @@ func _draw_cues() -> void:
 	_sample_passive_fx()
 
 func _present_tactical_fx() -> void:
-	if _tactical_fx == null or snapshot.is_empty() or not _outcome.is_empty(): return
+	var tint_rect: ColorRect = _arena.get_node_or_null("Tint") if _arena != null else null
+	if tint_rect != null:
+		tint_rect.color = Color(1.0, 1.0, 1.0, 0.0)
+	if _tactical_fx == null or snapshot.is_empty() or not _outcome.is_empty():
+		scale = Vector2.ONE
+		position = Vector2.ZERO
+		for side in ["player", "enemy"]:
+			if fighters.has(side):
+				fighters[side].set_tactical_stance()
+		return
 	var reduced: bool = snapshot.get("reducedEffects", false)
 	var time_s: float = _now / 1000.0
 	var guard_state := {
@@ -1000,8 +1027,12 @@ func _present_tactical_fx() -> void:
 	var counter_strength := {"player": 0.0, "enemy": 0.0}
 	var counters: Array = []
 	var skill_fx: Array = []
+	var highlights: Array = []
 	var shake_power := 0.0
 	var zoom_boost := 0.0
+	var view := get_viewport_rect().size
+	var zoom_focus := view * 0.5
+	var has_custom_focus := false
 
 	for cue in snapshot.cues:
 		var elapsed: float = _now - float(cue.at)
@@ -1036,9 +1067,9 @@ func _present_tactical_fx() -> void:
 					var flash_w := 1.0 + (1.35 if is_crit or has_vfx else 0.75) * (1.0 - imp_p / 0.35)
 					f_imp.sprite.modulate = Color(flash_w, flash_w, flash_w, 1.0)
 					var recoil_dir := 1.0 if side == "enemy" else -1.0
-					var recoil_px := (16.0 if is_crit or has_vfx else 9.0) * sin((imp_p / 0.35) * PI)
+					var recoil_px := (18.0 if is_crit or has_vfx else 10.0) * sin((imp_p / 0.35) * PI)
 					f_imp.position = _homes[side] + Vector2(recoil_dir * recoil_px, 0.0)
-					shake_power = maxf(shake_power, (9.0 if is_crit or has_vfx else 4.5) * (1.0 - imp_p / 0.35))
+					shake_power = maxf(shake_power, (10.5 if is_crit or has_vfx else 4.8) * (1.0 - imp_p / 0.35))
 				if has_vfx or is_crit:
 					skill_fx.append({
 						"vfx": str(cue.get("vfx", "slash")),
@@ -1051,38 +1082,88 @@ func _present_tactical_fx() -> void:
 						"hits": int(cue.get("hits", 1)),
 					})
 			"skill", "ultimate":
-				var sk_p := clampf(elapsed / duration, 0.0, 1.0)
 				var is_ult := str(cue.kind) == "ultimate"
 				var target_side := "enemy" if side == "player" else "player"
 				var f_caster: Node2D = fighters[side]
 				var f_target: Node2D = fighters[target_side]
-				if is_ult and not reduced:
-					zoom_boost = maxf(zoom_boost, 0.065 * sin(sk_p * PI))
-				elif not reduced:
-					zoom_boost = maxf(zoom_boost, 0.03 * sin(sk_p * PI))
-				if sk_p >= 0.38 and sk_p <= 0.88:
-					var fx_p := clampf((sk_p - 0.38) / 0.50, 0.0, 1.0)
-					skill_fx.append({
-						"vfx": str(cue.get("vfx", "burst" if is_ult else "slash")),
-						"color": str(cue.get("accentColor", "#f59e0b")),
-						"target": _tactical_fx.to_local(f_target.position),
-						"caster": _tactical_fx.to_local(f_caster.position),
-						"height": f_target._base_height * absf(f_target.scale.y),
-						"progress": fx_p,
-						"ultimate": is_ult,
-						"hits": int(cue.get("hits", 1)),
-					})
+				var caster_h: float = f_caster._base_height * absf(f_caster.scale.y)
+				var intro_ms := maxf(0.0, float(cue.get("introMs", 0.0)))
+				if intro_ms > 0.0 and elapsed < intro_ms:
+					# Phase 1: Dramatic Special Move Highlight (wait before attacking!)
+					var hl_p := clampf(elapsed / intro_ms, 0.0, 1.0)
+					var env := 0.9 if reduced else clampf(sin(minf(hl_p * 5.0, 1.0) * PI * 0.5) * (1.0 - maxf(0.0, (hl_p - 0.90) / 0.10)), 0.0, 1.0)
+					if tint_rect != null:
+						tint_rect.color = Color(0.04, 0.025, 0.015, (0.64 if is_ult else 0.42) * env)
+					# Dim opponent slightly so the highlighted caster pops vividly!
+					f_target.sprite.modulate = Color(0.56, 0.52, 0.48, 1.0)
+					if f_target.companion != null:
+						f_target.companion.sprite.modulate = Color(0.56, 0.52, 0.48, 1.0)
+					# Illuminate & energize the highlighted caster
+					var glow_pulse := 1.0 + (0.34 if is_ult else 0.22) * (0.85 if reduced else (0.55 + 0.45 * sin(time_s * 12.0)))
+					var glow_col := Color(glow_pulse, glow_pulse * 0.97, glow_pulse * 0.86, 1.0)
+					f_caster.sprite.modulate = glow_col
+					if f_caster.companion != null:
+						f_caster.companion.sprite.modulate = glow_col
 					if not reduced:
-						shake_power = maxf(shake_power, (11.0 if is_ult else 6.0) * sin(fx_p * PI))
+						var swell := (0.045 if is_ult else 0.028) * env
+						f_caster.active_actor().set_dash_pose(0.0, Vector2(1.0 + swell * 0.7, 1.0 + swell))
+						var zoom_target := (0.24 if is_ult else 0.14) * env * (0.82 + 0.18 * hl_p)
+						if zoom_target > zoom_boost:
+							zoom_boost = zoom_target
+							zoom_focus = Vector2(clampf(f_caster.position.x, view.x * 0.20, view.x * 0.80), clampf(f_caster.position.y - caster_h * 0.48, view.y * 0.25, view.y * 0.75))
+							has_custom_focus = true
+						if hl_p >= 0.78:
+							shake_power = maxf(shake_power, (4.5 if is_ult else 2.2) * ((hl_p - 0.78) / 0.22))
+					highlights.append({
+						"side": side,
+						"origin": _tactical_fx.to_local(f_caster.position),
+						"height": caster_h,
+						"progress": hl_p,
+						"ultimate": is_ult,
+						"color": str(cue.get("accentColor", "#f59e0b")),
+						"view": view,
+					})
+					if _title.text.is_empty() and cue.has("moveName"):
+						_title.text = str(cue.moveName).to_upper()
+				else:
+					# Phase 2: Special Attack Execution & Amplified VFX
+					var strike_elapsed := elapsed - intro_ms
+					var strike_dur := maxf(1.0, duration - intro_ms)
+					var sk_p := clampf(strike_elapsed / strike_dur, 0.0, 1.0)
+					if intro_ms > 0.0 and not reduced and sk_p < 0.07 and tint_rect != null:
+						tint_rect.color = Color(1.0, 0.94, 0.78, (1.0 - sk_p / 0.07) * (0.36 if is_ult else 0.20))
+					if is_ult and not reduced:
+						zoom_boost = maxf(zoom_boost, 0.08 * sin(sk_p * PI))
+					elif not reduced:
+						zoom_boost = maxf(zoom_boost, 0.04 * sin(sk_p * PI))
+					if sk_p >= 0.36 and sk_p <= 0.90:
+						var fx_p := clampf((sk_p - 0.36) / 0.54, 0.0, 1.0)
+						skill_fx.append({
+							"vfx": str(cue.get("vfx", "burst" if is_ult else "slash")),
+							"color": str(cue.get("accentColor", "#f59e0b")),
+							"target": _tactical_fx.to_local(f_target.position),
+							"caster": _tactical_fx.to_local(f_caster.position),
+							"height": f_target._base_height * absf(f_target.scale.y),
+							"progress": fx_p,
+							"ultimate": is_ult,
+							"hits": int(cue.get("hits", 1)),
+						})
+						if not reduced:
+							shake_power = maxf(shake_power, (13.0 if is_ult else 7.0) * sin(fx_p * PI))
 
-	# Dynamic impact camera shake & skill zoom (resets cleanly to identity when idle)
+	# Dynamic impact camera shake & spotlight focus zoom (resets cleanly to identity when idle)
 	if not reduced and (shake_power > 0.1 or zoom_boost > 0.002):
-		var view := get_viewport_rect().size
 		var z := 1.0 + zoom_boost
 		var sx := sin(_now * 0.075) * shake_power
 		var sy := cos(_now * 0.092) * shake_power * 0.55
+		var pivot := zoom_focus if has_custom_focus else (view * 0.5)
 		scale = Vector2(z, z)
-		position = (view * 0.5) * (1.0 - z) + Vector2(sx, sy)
+		var target_pos := (view * 0.5) - pivot * z + Vector2(sx, sy)
+		# Keep zoomed viewport tightly inside stage bounds so edges never reveal black bars
+		position = Vector2(
+			clampf(target_pos.x, view.x * (1.0 - z), 0.0),
+			clampf(target_pos.y, view.y * (1.0 - z), 0.0)
+		) + Vector2(sx, sy)
 	else:
 		scale = Vector2.ONE
 		position = Vector2.ZERO
@@ -1092,13 +1173,14 @@ func _present_tactical_fx() -> void:
 	var sleeps: Array = []
 	var glints: Array = []
 	for side in ["player", "enemy"]:
-		if _is_defeated(side): continue
+		if _is_defeated(side):
+			fighters[side].set_tactical_stance()
+			continue
 		var f: Node2D = fighters[side]
 		var g_val := 1.0 if guard_state[side] else 0.0
 		var t_val := 1.0 if telegraph_state[side] else 0.0
 		var c_val := float(counter_strength[side])
-		if g_val > 0.0 or t_val > 0.0 or c_val > 0.0:
-			f.set_tactical_stance(g_val, t_val, c_val, time_s, reduced)
+		f.set_tactical_stance(g_val, t_val, c_val, time_s, reduced)
 		var f_height: float = f._base_height * absf(f.scale.y)
 		if guard_state[side]:
 			guards.append({
@@ -1134,8 +1216,9 @@ func _present_tactical_fx() -> void:
 					"height": f_height,
 				})
 
-	if not guards.is_empty() or not telegraphs.is_empty() or not counters.is_empty() or not _ranged_shots.is_empty() or not sleeps.is_empty() or not glints.is_empty() or not skill_fx.is_empty():
+	if not highlights.is_empty() or not guards.is_empty() or not telegraphs.is_empty() or not counters.is_empty() or not _ranged_shots.is_empty() or not sleeps.is_empty() or not glints.is_empty() or not skill_fx.is_empty():
 		_tactical_fx.present({
+			"highlights": highlights,
 			"guards": guards,
 			"telegraphs": telegraphs,
 			"counters": counters,

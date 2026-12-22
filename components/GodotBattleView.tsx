@@ -13,8 +13,8 @@ interface Props {
   onActiveChange:(active:boolean)=>void;
 }
 function snapshotSignature(s:LiveBattleSnapshot):string{
-  const lastCue=s.cues[s.cues.length-1];
-  return `${s.player.name}|${s.player.hp}|${s.player.attack}|${s.player.defense}|${s.enemy.name}|${s.enemy.hp}|${s.phase}|${s.turn}|${s.luck}|${s.paused}|${s.outcome}|${s.playerForm??'base'}|${s.enemyForm??'base'}|${s.playerGuarding?1:0}|${s.enemyGuarding?1:0}|${s.enemyTelegraph?1:0}|${s.enemyDormant?1:0}|${s.cues.length}|${lastCue?.id??0}`;
+  const cueSig=s.cues.map(c=>`${c.id}:${c.kind}:${c.at}:${c.duration}:${c.introMs??0}:${c.heads===undefined?'':c.heads?1:0}:${c.reels?c.reels.join(','):''}:${c.result??''}`).join(';');
+  return `${s.scene.zoneId}|${s.scene.isBoss?1:0}|${s.player.name}|${s.player.hp}|${s.player.attack}|${s.player.defense}|${s.enemy.name}|${s.enemy.hp}|${s.phase}|${s.turn}|${s.luck}|${s.paused}|${s.outcome}|${s.playerForm??'base'}|${s.enemyForm??'base'}|${s.canineActive?1:0}|${s.playerGuarding?1:0}|${s.enemyGuarding?1:0}|${s.enemyTelegraph?1:0}|${s.enemyDormant?1:0}|${cueSig}`;
 }
 export default function GodotBattleView(props:Props){
   const latest=useRef(props);latest.current=props;
@@ -63,11 +63,9 @@ export default function GodotBattleView(props:Props){
       try{
         const snapshot=latest.current.getSnapshot();
         const sig=snapshotSignature(snapshot);
-        const nowMs=latest.current.getNow();
-        const hasActiveCue=snapshot.cues.some(c=>nowMs>=c.at&&nowMs<c.at+c.duration);
-        if(!force&&sig===lastSignature.current&&!hasActiveCue)return;
+        if(!force&&sig===lastSignature.current)return;
         lastSignature.current=sig;
-        snapshot.nowMs=nowMs;
+        snapshot.nowMs=latest.current.getNow();
         snapshot.reducedEffects=reducedEffects.matches;
         const packet:GodotPacket={protocol:1,type:'snapshot',session:token,revision:++revision.current,snapshot};
         frame.current.contentWindow.postMessage(packet,location.origin);

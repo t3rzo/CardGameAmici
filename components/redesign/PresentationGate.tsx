@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import Shell from '../Shell';
 import GameLoading from './GameLoading';
+import LandscapeGuard from './LandscapeGuard';
 import StartPanel from './StartPanel';
 
 export const START_SESSION_KEY = 'amiciStartEntered';
@@ -147,10 +148,20 @@ export default function PresentationGate({ children }: { children: ReactNode }) 
   }, [pathname, router]);
 
   if (gateView === 'start-panel') {
-    return <StartPanel onEnter={handleEnterFromStart} />;
+    return (
+      <>
+        <StartPanel onEnter={handleEnterFromStart} />
+        <LandscapeGuard />
+      </>
+    );
   }
   if (gateView === 'pending' || pathname === '/') {
     return <GameLoading />;
   }
-  return premium ? <>{children}</> : <Shell>{children}</Shell>;
+  return (
+    <>
+      {premium ? <>{children}</> : <Shell>{children}</Shell>}
+      <LandscapeGuard />
+    </>
+  );
 }

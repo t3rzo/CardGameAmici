@@ -1,6 +1,7 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene load_steps=4 format=3]
 [ext_resource type="PackedScene" path="res://battle/fighter.tscn" id="1"]
 [ext_resource type="Script" path="res://battle/arena.gd" id="2"]
+[ext_resource type="Script" path="res://battle/arena_atmosphere.gd" id="3"]
 [node name="Arena" type="Control"]
 script=ExtResource("2")
 clip_contents=true
@@ -10,7 +11,9 @@ layout_mode=0
 mouse_filter=2
 expand_mode=1
 stretch_mode=6
-texture_filter=1
+texture_filter=2
+[node name="Atmosphere" type="Node2D" parent="."]
+script=ExtResource("3")
 [node name="Tint" type="ColorRect" parent="."]
 layout_mode=0
 mouse_filter=2

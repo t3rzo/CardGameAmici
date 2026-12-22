@@ -647,14 +647,21 @@ export default function MultiplayerArena({ initialRoomCode }: MultiplayerArenaPr
     };
   }, [room?.code, playerToken, applyRoomUpdate]);
 
-  // Orologio locale 250ms per countdown turno
+  // Orologio locale 1s (o scatto al cambio secondo) per evitare re-render 4x/sec durante la battaglia
   useEffect(() => {
     if (!room || room.phase !== 'playing' || !room.match || room.match.over) return;
+    let lastSec = -1;
+    const deadline = room.match.turnDeadlineAt;
     const timer = setInterval(() => {
-      setNowTick(Date.now());
-    }, 250);
+      const now = Date.now();
+      const remSec = Math.ceil(Math.max(0, deadline - (now + serverClockOffsetRef.current)) / 1000);
+      if (remSec !== lastSec) {
+        lastSec = remSec;
+        setNowTick(now);
+      }
+    }, 500);
     return () => clearInterval(timer);
-  }, [room?.phase, room?.match?.over, room?.code]);
+  }, [room?.phase, room?.match?.over, room?.match?.turnDeadlineAt, room?.code]);
 
   const estimatedServerNow = nowTick > 0 ? nowTick + serverClockOffsetRef.current : (room?.serverNow ?? 0);
   const turnRemainingMs =

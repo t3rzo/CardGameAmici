@@ -137,17 +137,29 @@ func begin_attack() -> void:
 
 # Keep the supporting character at home while the other actor advances.
 func apply_travel(home: Vector2, amount: float) -> void:
-	_shadow_drop = maxf(0,home.y-position.y)/absf(scale.y)
-	queue_redraw()
-	if companion == null: return
+	var next_drop := maxf(0,home.y-position.y)/absf(scale.y)
+	var dirty := absf(next_drop - _shadow_drop) > 0.05
+	_shadow_drop = next_drop
+	if companion == null:
+		if dirty: queue_redraw()
+		return
 	var ratio := maxf(0.001, absf(companion.scale.y))
-	companion._shadow_drop = _shadow_drop / ratio if _active_member == 1 else 0.0
-	companion.queue_redraw()
+	var next_comp_drop := _shadow_drop / ratio if _active_member == 1 else 0.0
+	if absf(next_comp_drop - companion._shadow_drop) > 0.05:
+		companion._shadow_drop = next_comp_drop
+		companion.queue_redraw()
 	var sep := _partner_separation()
 	var local_travel := (position-home)/scale
-	sprite.position = Vector2(sep,0) - (local_travel if _active_member == 1 else Vector2.ZERO)
-	companion.position = Vector2(-sep+(2.0*sep)*amount if _active_member == 1 else -sep,0) - (local_travel if _active_member == 0 else Vector2.ZERO)
-	queue_redraw()
+	var next_sprite_pos := Vector2(sep,0) - (local_travel if _active_member == 1 else Vector2.ZERO)
+	var next_comp_pos := Vector2(-sep+(2.0*sep)*amount if _active_member == 1 else -sep,0) - (local_travel if _active_member == 0 else Vector2.ZERO)
+	if sprite.position.distance_squared_to(next_sprite_pos) > 0.001:
+		sprite.position = next_sprite_pos
+		dirty = true
+	if companion.position.distance_squared_to(next_comp_pos) > 0.001:
+		companion.position = next_comp_pos
+		dirty = true
+	if dirty:
+		queue_redraw()
 
 func contact_offset() -> Vector2:
 	return Vector2(_partner_separation()*scale.x,0) if companion != null else Vector2.ZERO
@@ -177,7 +189,8 @@ func strike_origin() -> Vector2:
 func set_tactical_stance(guard_strength: float = 0.0, telegraph_strength: float = 0.0, counter_flash: float = 0.0, phase_time: float = 0.0, reduced: bool = false) -> void:
 	var active := guard_strength > 0.001 or telegraph_strength > 0.001 or counter_flash > 0.001
 	if _base_material != null:
-		sprite.material = _base_material
+		if sprite.material != _base_material:
+			sprite.material = _base_material
 		if active:
 			var tint := Color.WHITE
 			if guard_strength > 0.001:
@@ -198,9 +211,11 @@ func set_tactical_stance(guard_strength: float = 0.0, telegraph_strength: float 
 		_tactical_material.set_shader_parameter("counter_flash", clampf(counter_flash, 0.0, 1.0))
 		_tactical_material.set_shader_parameter("phase_time", phase_time)
 		_tactical_material.set_shader_parameter("reduced_effects", 1.0 if reduced else 0.0)
-		sprite.material = _tactical_material
+		if sprite.material != _tactical_material:
+			sprite.material = _tactical_material
 	else:
-		sprite.material = null
+		if sprite.material != null:
+			sprite.material = null
 	if companion != null:
 		companion.set_tactical_stance(guard_strength, telegraph_strength, counter_flash, phase_time, reduced)
 

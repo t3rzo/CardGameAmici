@@ -1,10 +1,12 @@
 .rs {
-  --rs-abyss:#080c24; --rs-glass:#151c3b; --rs-ivory:#f3ecdd;
-  --rs-silver:#abb4d2; --rs-amethyst:#ac95ff; --rs-gold:#f5ce87;
-  --rs-line:rgba(171,180,210,.19); --rs-display:'Unbounded',sans-serif;
+  --rs-abyss:#16110c; --rs-glass:#241b13; --rs-ivory:#faf1dc;
+  --rs-silver:#d2be9c; --rs-amethyst:#e88934; --rs-gold:#f3c15b;
+  --rs-line:rgba(243,193,91,.24); --rs-display:'Unbounded',sans-serif;
   color-scheme:dark; background:var(--rs-abyss); color:var(--rs-ivory);
   font:400 16px/1.55 'Figtree',sans-serif; min-height:100dvh; width:100%;
-  background-image:radial-gradient(ellipse at 74% 15%,#202450 0,transparent 46%);
+  background-image:
+    radial-gradient(ellipse at 74% 15%,rgba(232,137,52,.17) 0,transparent 48%),
+    radial-gradient(ellipse at 18% 85%,rgba(51,193,118,.11) 0,transparent 52%);
   isolation:isolate; text-align:left; overflow-x:clip;
 }
 .rs *, .rs *::before, .rs *::after { box-sizing:border-box; }
@@ -13,8 +15,8 @@
 .rs button:disabled { opacity:.4; cursor:not-allowed; }
 .rs button:focus-visible,.rs summary:focus-visible { outline:2px solid var(--rs-gold); outline-offset:5px; }
 .rs button svg { flex-shrink:0; }
-.rs-demo { text-align:center; padding:7px 16px; font-size:11px; color:var(--rs-silver); background:#040715; }
-.rs-header { min-height:92px; display:flex; align-items:center; justify-content:space-between; gap:24px; padding:18px 38px; border-bottom:1px solid var(--rs-line); background:#080c24b8; }
+.rs-demo { text-align:center; padding:7px 16px; font-size:11px; color:var(--rs-silver); background:#0f0b07; }
+.rs-header { min-height:92px; display:flex; align-items:center; justify-content:space-between; gap:24px; padding:18px 38px; border-bottom:2px solid var(--rs-line); background:linear-gradient(180deg,#231a11f5,#17110bf5); }
 .rs-brand { display:flex; align-items:center; gap:11px; background:none; padding:0; text-align:left; }
 .rs-brand>svg { color:var(--rs-gold); }
 .rs-brand>span { font:600 32px/1 var(--rs-display); letter-spacing:-2px; }
@@ -30,7 +32,7 @@
 .rs-currency { display:flex; align-items:center; gap:9px; font-weight:600; }
 .rs-currency>svg { color:var(--rs-gold); }
 .rs-currency-label { font-size:11px; color:var(--rs-silver); }
-.rs-avatar { display:grid; place-items:center; width:36px; height:36px; border:1px solid #ac95ff66; border-radius:50%; background:#ac95ff13; font-size:12px; }
+.rs-avatar { display:grid; place-items:center; width:36px; height:36px; border:2px solid #f3c15b88; border-radius:50%; background:#382817; color:#ffe39b; font-size:12px; font-weight:700; }
 .rs-number { display:inline-flex; font-variant-numeric:tabular-nums; }
 .rs-number>span { display:flex; align-items:center; }
 .rs-digit { display:inline-block; height:1.2em; width:.65em; overflow:hidden; }
@@ -267,19 +269,17 @@
   height: 100%;
   padding: clamp(13px, 1.15vw, 17px) clamp(14px, 1.25vw, 18px) clamp(12px, 1.05vw, 15px);
   overflow: hidden;
-  border: 1px solid color-mix(in srgb, var(--mode-accent) 26%, rgba(255, 255, 255, 0.1));
+  border: 2px solid color-mix(in srgb, var(--mode-accent) 34%, rgba(255, 232, 178, 0.14));
   border-radius: 16px;
   background:
-    radial-gradient(125% 95% at 0% 0%, color-mix(in srgb, var(--mode-accent) 16%, transparent), transparent 58%),
-    linear-gradient(155deg, rgba(17, 24, 44, 0.92) 0%, rgba(9, 13, 25, 0.96) 100%);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+    radial-gradient(125% 95% at 0% 0%, color-mix(in srgb, var(--mode-accent) 18%, transparent), transparent 58%),
+    linear-gradient(155deg, rgba(42, 30, 20, 0.94) 0%, rgba(24, 17, 11, 0.97) 100%);
   color: var(--rs-ivory);
   text-align: left;
   box-shadow:
-    0 14px 32px rgba(2, 5, 14, 0.52),
-    inset 0 1px 0 rgba(255, 255, 255, 0.1),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.35);
+    0 5px 0 rgba(10, 7, 4, 0.78),
+    0 14px 30px rgba(8, 5, 3, 0.5),
+    inset 0 1px 0 rgba(255, 234, 182, 0.16);
   transition:
     transform 180ms var(--rs-ease-out, cubic-bezier(0.23, 1, 0.32, 1)),
     border-color 180ms ease,
@@ -317,10 +317,10 @@
   z-index: 1;
 }
 
-.rs .hub-mode-multiplayer { --mode-accent: #b59cff; }
+.rs .hub-mode-multiplayer { --mode-accent: #f3c15b; }
 .rs .hub-mode-daily { --mode-accent: #f6c96c; }
-.rs .hub-mode-ghost { --mode-accent: #ff8b7b; }
-.rs .hub-mode-backup { --mode-accent: #7fd0ff; }
+.rs .hub-mode-ghost { --mode-accent: #f97352; }
+.rs .hub-mode-backup { --mode-accent: #5ee39a; }
 
 .rs .hub-mode-card.is-coming-soon,
 .rs .hub-mode-card.is-coming-soon:disabled {

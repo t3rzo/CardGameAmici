@@ -687,6 +687,8 @@ function Fight({
   const [switchPickerOpen, setSwitchPickerOpen] = useState(false);
   const [labOpen, setLabOpen] = useState(false);
   const [ultimateCutIn, setUltimateCutIn] = useState<{
+    kind: 'signature' | 'ultimate';
+    durationMs: number;
     name: string;
     moveName: string;
     icon: string;
@@ -957,7 +959,7 @@ function Fight({
     side: 'player' | 'enemy',
     duration = 350,
     passive?: LiveAttackPassive,
-    extra?: { vfx?: SkillVfxKind; accentColor?: string; moveName?: string; hits?: number; amount?: number; critical?: boolean; callout?: string },
+    extra?: { introMs?: number; vfx?: SkillVfxKind; accentColor?: string; moveName?: string; hits?: number; amount?: number; critical?: boolean; callout?: string },
   ) {
     if (!ugoClock.current || b.current.over) return;
     const cue = {
@@ -1009,7 +1011,7 @@ function Fight({
   function liveImpactDelay() {
     if(!liveActiveRef.current)return 0;
     const snapshot=liveSnapshot();
-    const attack=snapshot.cues.findLast(c=>c.kind==='attack');
+    const attack=snapshot.cues.findLast(c=>c.kind==='attack'||c.kind==='skill'||c.kind==='ultimate');
     return attack?Math.max(0,godotAttackContact(attack,b.current.activeName,snapshot.playerForm,b.current.activeEnemy.nome,snapshot.enemyForm)-snapshot.nowMs):0;
   }
   const playBattleSound = (cue: keyof typeof COMBAT_SOUNDS) => {
@@ -2916,27 +2918,33 @@ function Fight({
       critChance: ugoCritChance(b.current.activePlayer.critChance, b.current.ugo),
     });
 
-    if (kind === 'ultimate') {
-      setUltimateCutIn({
-        name: b.current.activeName,
-        moveName: move.name,
-        icon: move.icon,
-        accentColor: move.accentColor,
-        portraitUrl: b.current.antonio?.reinforcements === 'active'
-          ? ANTONIO_IMAGE
-          : b.current.passives?.form === 'ssj3'
-            ? SSJ3_IMAGE
-            : imageUrl(b.current.activeName),
-      });
-      later(() => setUltimateCutIn(null), speedRef.current === 2 ? 520 : 900);
-    }
+    const isFast = speedRef.current === 2;
+    const introMs = kind === 'ultimate' ? (isFast ? 1250 : 2300) : (isFast ? 800 : 1450);
+    const strikeMs = kind === 'ultimate' ? 1900 : 1600;
+
+    setUltimateCutIn({
+      kind,
+      durationMs: introMs,
+      name: b.current.activeName,
+      moveName: move.name,
+      icon: move.icon,
+      accentColor: move.accentColor,
+      portraitUrl: b.current.antonio?.reinforcements === 'active'
+        ? ANTONIO_IMAGE
+        : b.current.passives?.form === 'ssj3'
+          ? SSJ3_IMAGE
+          : imageUrl(b.current.activeName),
+    });
+    combatAudio.current?.play('skill');
+    later(() => setUltimateCutIn(null), introMs);
 
     emitLive(
       kind === 'ultimate' ? 'ultimate' : 'skill',
       'player',
-      kind === 'ultimate' ? 1900 : 1600,
+      introMs + strikeMs,
       undefined,
       {
+        introMs,
         vfx: res.vfx,
         accentColor: res.accentColor,
         moveName: move.name,
@@ -2949,6 +2957,7 @@ function Fight({
 
     const applyDamageAndSettle = () => {
       if (b.current.over) return;
+      const contactOffsetMs = liveActiveRef.current ? Math.round(strikeMs * 0.50) : 160;
       if (res.totalDamage > 0) {
         b.current.enemyHp = Math.max(0, b.current.enemyHp - res.totalDamage);
         emitLive('impact', 'enemy', 600, undefined, {
@@ -2958,17 +2967,18 @@ function Fight({
           critical: res.isCrit,
           hits: move.hits ?? 1,
         });
-        hit('enemy');
-        if (res.hitDamages.length > 1) {
-          res.hitDamages.forEach((hd, idx) => {
-            later(() => popup('enemy', `-${hd}${res.isCrit && idx === res.hitDamages.length - 1 ? '!' : ''}`, res.isCrit && idx === res.hitDamages.length - 1 ? 'crit' : 'normal'), idx * 110);
-          });
-        } else {
-          popup('enemy', `-${res.totalDamage}${res.isCrit ? '!' : ''}`, res.isCrit ? 'crit' : 'normal');
-        }
-        combatAudio.current?.play('skill');
-        combatSfx.current?.playAttack();
-        combatSfx.current?.playHit(res.isCrit || kind === 'ultimate');
+        later(() => {
+          hit('enemy');
+          if (res.hitDamages.length > 1) {
+            res.hitDamages.forEach((hd, idx) => {
+              later(() => popup('enemy', `-${hd}${res.isCrit && idx === res.hitDamages.length - 1 ? '!' : ''}`, res.isCrit && idx === res.hitDamages.length - 1 ? 'crit' : 'normal'), idx * 110);
+            });
+          } else {
+            popup('enemy', `-${res.totalDamage}${res.isCrit ? '!' : ''}`, res.isCrit ? 'crit' : 'normal');
+          }
+          combatSfx.current?.playAttack();
+          combatSfx.current?.playHit(res.isCrit || kind === 'ultimate');
+        }, contactOffsetMs);
       } else {
         combatSfx.current?.playHeal();
       }
@@ -2995,12 +3005,8 @@ function Fight({
       afterPlayerAction(hpBefore);
     };
 
-    if (kind === 'ultimate') {
-      later(applyDamageAndSettle, speedRef.current === 2 ? 260 : 460);
-      render();
-    } else {
-      applyDamageAndSettle();
-    }
+    later(applyDamageAndSettle, introMs);
+    render();
   }
 
   function guard() {
@@ -3338,7 +3344,7 @@ function Fight({
 
   return (
     <section
-      className="rs-combat-immersive rs-combat-scene rs-combat-stage"
+      className={`rs-combat-immersive rs-combat-scene rs-combat-stage${ultimateCutIn ? ' is-special-active' : ''}`}
       aria-label="Arena di combattimento"
       data-zone={zone.id}
       data-boss={rewards.isBoss}
@@ -3569,14 +3575,25 @@ function Fight({
           ))}
         </div>
         {ultimateCutIn && (
-          <div className="rs-ult-cutin" style={{ ['--ult-accent' as string]: ultimateCutIn.accentColor }}>
+          <div
+            className={`rs-ult-cutin${ultimateCutIn.kind === 'signature' ? ' is-signature' : ''}`}
+            data-special-kind={ultimateCutIn.kind}
+            style={{
+              ['--ult-accent' as string]: ultimateCutIn.accentColor,
+              ['--special-dur' as string]: `${ultimateCutIn.durationMs}ms`,
+            }}
+          >
+            <div className="rs-ult-cutin-flash" aria-hidden="true" />
             <div className="rs-ult-cutin-strip">
               <div className="rs-ult-cutin-portrait">
                 <SafeImg src={ultimateCutIn.portraitUrl} alt={ultimateCutIn.name} />
               </div>
               <div className="rs-ult-cutin-copy">
-                <span className="rs-ult-cutin-kicker">ULTIMA · {ultimateCutIn.name}</span>
+                <span className="rs-ult-cutin-kicker">
+                  {ultimateCutIn.kind === 'ultimate' ? '🔥 TECNICA SUPREMA' : '⚡ MOSSA SPECIALE'} · {ultimateCutIn.name}
+                </span>
                 <strong className="rs-ult-cutin-title">{ultimateCutIn.icon} {ultimateCutIn.moveName}</strong>
+                <div className="rs-ult-cutin-charge" aria-hidden="true"><span /></div>
               </div>
             </div>
           </div>

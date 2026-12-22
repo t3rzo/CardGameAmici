@@ -12,12 +12,16 @@ func _ready() -> void:
 		_ghosts.append(ghost)
 
 func clear_frame() -> void:
+	var dirty := not frame.is_empty()
 	frame = {}
 	for ghost in _ghosts:
+		if ghost.visible or ghost.texture != null or ghost.skew != 0.0:
+			dirty = true
 		ghost.skew = 0.0
 		ghost.texture = null
 		ghost.hide()
-	queue_redraw()
+	if dirty:
+		queue_redraw()
 
 func present(actor: Node2D, direction: float, progress: float, reduced: bool, dash_boost: bool = false) -> void:
 	var color := Color(actor._locomotion.get("color","b4cedd"))

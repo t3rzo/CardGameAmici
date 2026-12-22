@@ -17,6 +17,7 @@ func present(value: Dictionary) -> void:
 	queue_redraw()
 
 func clear_frame() -> void:
+	if frame.is_empty(): return
 	frame = {}
 	queue_redraw()
 
@@ -24,6 +25,10 @@ func _draw() -> void:
 	if frame.is_empty(): return
 	var reduced: bool = frame.get("reduced", false)
 	var time_s: float = float(frame.get("time_s", 0.0))
+
+	var highlights: Array = frame.get("highlights", [])
+	for hl in highlights:
+		_draw_special_highlight(hl, time_s, reduced)
 
 	var guards: Array = frame.get("guards", [])
 	for g in guards:
@@ -384,3 +389,106 @@ func _draw_skill_fx(fx: Dictionary, time_s: float, reduced: bool) -> void:
 				var inner := center + Vector2.from_angle(ang) * (r_wave * 0.25)
 				var outer := center + Vector2.from_angle(ang) * (r_wave * 1.28)
 				draw_line(inner, outer, core if i % 2 == 0 else glow, maxf(2.2, scale_h * 0.022 * boost), true)
+
+func _draw_special_highlight(hl: Dictionary, time_s: float, reduced: bool) -> void:
+	var origin: Vector2 = hl.origin
+	var scale_h: float = maxf(80.0, float(hl.get("height", 280.0)))
+	var progress: float = clampf(float(hl.get("progress", 0.0)), 0.0, 1.0)
+	var is_ult: bool = bool(hl.get("ultimate", false))
+	var accent := Color(str(hl.get("color", "#f59e0b")))
+	var view: Vector2 = hl.get("view", Vector2(1280.0, 720.0))
+	var env := 0.9 if reduced else clampf(sin(minf(progress * 4.5, 1.0) * PI * 0.5) * (1.0 - maxf(0.0, (progress - 0.92) / 0.08)), 0.0, 1.0)
+	if env <= 0.01:
+		return
+
+	var torso := origin + Vector2(0.0, -scale_h * 0.50)
+	var gold := Color(1.0, 0.89, 0.56, 1.0)
+	var white := Color(1.0, 0.99, 0.94, 1.0)
+	var pulse := 0.85 if reduced else (0.76 + 0.24 * sin(time_s * (14.0 if is_ult else 9.5)))
+	var intensity := (1.0 if is_ult else 0.72) * env
+
+	# 1. Dramatic overhead spotlight beam illuminating the highlighted caster
+	var top_w := scale_h * (0.44 if is_ult else 0.34)
+	var bot_w := scale_h * (0.72 if is_ult else 0.54)
+	var beam_poly := PackedVector2Array([
+		Vector2(origin.x - top_w, -60.0),
+		Vector2(origin.x + top_w, -60.0),
+		Vector2(origin.x + bot_w, origin.y + scale_h * 0.14),
+		Vector2(origin.x - bot_w, origin.y + scale_h * 0.14),
+	])
+	draw_colored_polygon(beam_poly, Color(accent.r, accent.g, accent.b, 0.14 * intensity * pulse))
+	var inner_beam := PackedVector2Array([
+		Vector2(origin.x - top_w * 0.48, -60.0),
+		Vector2(origin.x + top_w * 0.48, -60.0),
+		Vector2(origin.x + bot_w * 0.52, origin.y + scale_h * 0.10),
+		Vector2(origin.x - bot_w * 0.52, origin.y + scale_h * 0.10),
+	])
+	draw_colored_polygon(inner_beam, Color(gold.r, gold.g, gold.b, 0.12 * intensity * pulse))
+
+	# 2. Ground power circle + expanding concentric energy shockwaves
+	var rx := scale_h * (0.48 + 0.08 * pulse)
+	var ry := scale_h * (0.10 + 0.02 * pulse)
+	var ring_pts := PackedVector2Array()
+	for i in range(29):
+		var a := TAU * float(i) / 28.0
+		ring_pts.append(origin + Vector2(cos(a) * rx, sin(a) * ry))
+	draw_colored_polygon(ring_pts, Color(accent.r, accent.g, accent.b, 0.24 * intensity))
+	draw_polyline(ring_pts, Color(gold.r, gold.g, gold.b, 0.92 * intensity), maxf(2.4, scale_h * 0.015), true)
+
+	if not reduced:
+		var wave_count := 2 if is_ult else 1
+		for w_i in range(wave_count):
+			var wp := fposmod(progress * (2.6 if is_ult else 1.8) + float(w_i) * 0.5, 1.0)
+			var wrx := scale_h * (0.42 + 0.65 * wp)
+			var wry := scale_h * (0.085 + 0.13 * wp)
+			var wpts := PackedVector2Array()
+			for i in range(25):
+				var a := TAU * float(i) / 24.0
+				wpts.append(origin + Vector2(cos(a) * wrx, sin(a) * wry))
+			draw_polyline(wpts, Color(accent.r, accent.g, accent.b, (1.0 - wp) * 0.85 * intensity), maxf(2.0, scale_h * 0.012), true)
+
+	# 3. Spinning runic aura crest behind torso (kept crisp, unobstructed face)
+	var crest_r := scale_h * (0.56 if is_ult else 0.44) * (0.88 + 0.14 * progress)
+	var spin := 0.0 if reduced else time_s * (2.6 if is_ult else 1.7)
+	draw_arc(torso, crest_r, 0.0, TAU, 36, Color(accent.r, accent.g, accent.b, 0.68 * intensity), maxf(2.4, scale_h * 0.014), true)
+	var hex_pts := PackedVector2Array()
+	for i in range(7):
+		var a := spin + TAU * float(i) / 6.0
+		hex_pts.append(torso + Vector2(cos(a) * crest_r * 0.88, sin(a) * crest_r * 0.88))
+	draw_polyline(hex_pts, Color(gold.r, gold.g, gold.b, 0.72 * intensity), maxf(1.8, scale_h * 0.010), true)
+
+	# 4. Anime radial speedlines converging around outer frame (leaving character clear!)
+	if not reduced:
+		var ray_count := 24 if is_ult else 14
+		var inner_clear := scale_h * 0.64
+		var outer_reach := maxf(view.x, view.y) * 1.15
+		for i in range(ray_count):
+			var fi := float(i)
+			var ang := TAU * fi / float(ray_count) + sin(time_s * 3.0 + fi) * 0.03
+			var d := Vector2.from_angle(ang)
+			var jitter := 0.78 + 0.22 * sin(time_s * 16.0 + fi * 2.1)
+			var p_in := torso + d * (inner_clear * jitter)
+			var p_out := torso + d * outer_reach
+			var r_col := Color(gold.r, gold.g, gold.b, 0.34 * intensity) if i % 3 == 0 else Color(accent.r, accent.g, accent.b, 0.28 * intensity)
+			draw_line(p_in, p_out, r_col, maxf(1.8, scale_h * (0.012 if i % 2 == 0 else 0.007)), true)
+
+	# 5. Rising vertical energy streaks & converging charge sparks
+	if not reduced:
+		var orb_count := 12 if is_ult else 7
+		for i in range(orb_count):
+			var fi := float(i)
+			var op := fposmod(progress * 2.2 + fi * (1.0 / float(orb_count)), 1.0)
+			var ang := fi * 2.399 + time_s * 2.4
+			var dist := scale_h * (0.85 * (1.0 - op) + 0.14)
+			var pos := torso + Vector2(cos(ang) * dist, sin(ang) * dist * 0.62 - op * scale_h * 0.18)
+			var orb_r := maxf(2.6, scale_h * 0.022 * (1.0 - op * 0.45))
+			draw_circle(pos, orb_r * 1.9, Color(accent.r, accent.g, accent.b, 0.30 * intensity))
+			draw_circle(pos, orb_r, Color(white.r, white.g, white.b, 0.92 * intensity))
+
+	# 6. Climax release flash burst right before the attack launches (progress 0.84..1.0)
+	if progress >= 0.84:
+		var bp := clampf((progress - 0.84) / 0.16, 0.0, 1.0)
+		var burst_a := sin(bp * PI) * (0.95 if is_ult else 0.65)
+		var burst_r := scale_h * (0.35 + 1.35 * bp)
+		draw_arc(torso, burst_r, 0.0, TAU, 32, Color(white.r, white.g, white.b, burst_a), maxf(4.0, scale_h * 0.032), true)
+		draw_circle(torso, burst_r * 0.42, Color(gold.r, gold.g, gold.b, burst_a * 0.35))

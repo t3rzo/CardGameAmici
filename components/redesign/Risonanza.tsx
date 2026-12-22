@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import './risonanza.css';
 import './banner-characters.css';
 import { Glyph, RollingNumber } from './RisonanzaUI';
@@ -8,15 +8,12 @@ import AudioQuickControl from './AudioQuickControl';
 import SummonReveal from './SummonReveal';
 import SummonCharge from './SummonCharge';
 import SummonBannerStage from './SummonBannerStage';
-import BannerCharacters from './BannerCharacters';
 import HubDestinations from './HubDestinations';
 import HubModes from './HubModes';
 import { sfxConfirm, sfxError, sfxHeal, sfxHover } from '@/lib/audio/global-sfx';
-import { getGlobalSummonSfx, highestPullRarity } from '@/lib/audio/summon-sfx';
-import { SUMMON_CHARGE_MS } from '@/lib/game-sounds';
+import { getGlobalSummonSfx, highestPullRarity, summonChargeDurationMs } from '@/lib/audio/summon-sfx';
 import { xpToReach } from '@/lib/game/battle';
 
-import { EPIC_PITY_THRESHOLD, MYTHIC_PITY_THRESHOLD } from '@/lib/game/pity-and-duplicates';
 import type { MilestoneView } from '@/lib/game/milestones';
 import type { PityCountersV1 } from '@/lib/save';
 
@@ -47,18 +44,6 @@ export interface RisonanzaProps {
   onSummon: (count: 1 | 10) => SummonResponse | Promise<SummonResponse>;
   onNavigate: (destination: 'collection' | 'battle' | 'gallery' | 'daily' | 'ghost' | 'backup' | 'multiplayer') => void;
   demo?: boolean;
-}
-
-function MagneticButton({ children, onClick, disabled, secondary, label }: { children: ReactNode; onClick: (button: HTMLButtonElement) => void; disabled?: boolean; secondary?: boolean; label?: string }) {
-  const ref = useRef<HTMLButtonElement>(null);
-  const reset = () => { ref.current?.style.setProperty('--mx', '0px'); ref.current?.style.setProperty('--my', '0px'); };
-  function move(event: PointerEvent<HTMLButtonElement>) {
-    if (disabled || event.pointerType !== 'mouse' || !window.matchMedia('(prefers-reduced-motion: no-preference) and (hover: hover)').matches) return;
-    const rect = event.currentTarget.getBoundingClientRect();
-    ref.current?.style.setProperty('--mx', `${Math.max(-4, Math.min(4, (event.clientX - rect.left - rect.width / 2) * .035))}px`);
-    ref.current?.style.setProperty('--my', `${Math.max(-3, Math.min(3, (event.clientY - rect.top - rect.height / 2) * .055))}px`);
-  }
-  return <button ref={ref} type="button" className={`rs-action ${secondary ? 'rs-action-secondary' : ''}`} onClick={event => onClick(event.currentTarget)} disabled={disabled} onPointerMove={move} onPointerLeave={reset} onBlur={reset} aria-label={label}><span>{children}</span></button>;
 }
 
 export default function Risonanza(props: RisonanzaProps) {
@@ -127,10 +112,11 @@ export default function Risonanza(props: RisonanzaProps) {
       setPeakRarity(peak);
       setPhase('charging');
       const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const chargeMs = summonChargeDurationMs(peak);
       if (!reducedMotion) {
         summonSfx?.playCharge(count, peak);
       }
-      timer.current = setTimeout(reveal, reducedMotion ? 0 : SUMMON_CHARGE_MS);
+      timer.current = setTimeout(reveal, reducedMotion ? 0 : chargeMs);
     } catch {
       if (mounted.current) { setMessage('Evocazione non riuscita. Controlla il saldo prima di riprovare.'); setPhase('idle'); lock.current = false; }
     }
@@ -244,69 +230,20 @@ export default function Risonanza(props: RisonanzaProps) {
           </div>
         ) : (
           <div className="rs-summon-surface">
-            <SummonBannerStage featured={featured} busy={busy} />
-
-            <section className="rs-summon-console" data-testid="summon-console" aria-label="Azioni di evocazione" aria-busy={phase === 'requesting' || phase === 'charging'}>
-              <div className="rs-guarantee">
-                <span className="rs-guarantee-symbol"><Glyph name="cards" size={28} /></span>
-                <div>
-                  <strong>Dieci incontri. Una certezza.</strong>
-                  <p>
-                    Con ×10, la 10ª carta è Rara o superiore (estrazione pesata).
-                    {typeof props.resonanceDust === 'number' && props.resonanceDust > 0 ? ` Polvere di Risonanza: ${props.resonanceDust}.` : ''}
-                  </p>
-                  {props.pity && (
-                    <div className="sb-pity-bars" aria-label="Avanzamento garanzie evocazione">
-                      <div className="sb-pity-meter">
-                        <div className="sb-pity-meter-top">
-                          <span>Garanzia Epico+</span>
-                          <strong>{props.pity.epicOrHigher}/{EPIC_PITY_THRESHOLD}</strong>
-                        </div>
-                        <div className="sb-pity-track">
-                          <span
-                            className="sb-pity-fill"
-                            style={{ '--pity-pct': `${Math.min(100, Math.round((props.pity.epicOrHigher / EPIC_PITY_THRESHOLD) * 100))}%` } as CSSProperties}
-                          />
-                        </div>
-                      </div>
-                      <div className="sb-pity-meter">
-                        <div className="sb-pity-meter-top">
-                          <span>Garanzia Mitico+</span>
-                          <strong>{props.pity.mythicOrHigher}/{MYTHIC_PITY_THRESHOLD}</strong>
-                        </div>
-                        <div className="sb-pity-track">
-                          <span
-                            className="sb-pity-fill is-mythic"
-                            style={{ '--pity-pct': `${Math.min(100, Math.round((props.pity.mythicOrHigher / MYTHIC_PITY_THRESHOLD) * 100))}%` } as CSSProperties}
-                          />
-                        </div>
-                      </div>
-                    </div>
-                  )}
-                </div>
-              </div>
-              <div className="rs-pull-buttons">
-                <MagneticButton secondary disabled={busy || !props.canSummon || fragments < props.singleCost} onClick={button => summon(1, button)}>
-                  <span>Evoca ×1<small><Glyph name="gem" size={14} /> {props.singleCost} Fragment</small></span>
-                </MagneticButton>
-                <MagneticButton disabled={busy || !props.canSummon || fragments < props.tenCost} onClick={button => summon(10, button)}>
-                  <Glyph name="star" size={24} />
-                  <span>Evoca ×10<small><Glyph name="gem" size={14} /> {props.tenCost} Fragment</small></span>
-                </MagneticButton>
-              </div>
-            </section>
-            <div className="rs-summon-foot">
-              <p>{!props.canSummon ? 'Il salvataggio non è disponibile. Ricarica per riprovare.' : fragments < props.singleCost ? 'Fragment insufficienti per un’evocazione.' : `Saldo disponibile: ${new Intl.NumberFormat('it-IT').format(fragments)} Fragment.`}</p>
-              <details>
-                <summary>Probabilità e garanzie</summary>
-                <div className="rs-rates">
-                  {props.rates.map((rate) => <div key={rate.name}><span>{rate.name.replace('-', ' ')}</span><strong>{rate.percentage.toLocaleString('it-IT', { maximumFractionDigits: 2 })}%{typeof rate.tenPullPercentage === 'number' ? ` · 10ª: ${rate.tenPullPercentage.toLocaleString('it-IT', { maximumFractionDigits: 2 })}%` : ''}</strong></div>)}
-                  <p>Pesi normalizzati per le singole pescate e le prime nove di x10. La 10ª carta del x10 è estratta con i pesi canonici limitati da Raro a Segreto (mai uniforme). Garanzia trasparente: almeno Epico+ ogni {EPIC_PITY_THRESHOLD} evocazioni e Mitico+ ogni {MYTHIC_PITY_THRESHOLD} evocazioni. I duplicati aumentano le copie e conferiscono Polvere di Risonanza.</p>
-                </div>
-              </details>
-            </div>
-            <BannerCharacters />
-            {message && <p className="rs-error" role="alert">{message}</p>}
+            <SummonBannerStage
+              featured={featured}
+              busy={busy}
+              fragments={fragments}
+              resonanceDust={props.resonanceDust}
+              pity={props.pity}
+              rates={props.rates}
+              singleCost={props.singleCost}
+              tenCost={props.tenCost}
+              canSummon={props.canSummon}
+              message={message}
+              onSummon={summon}
+              onOpenBackup={() => onNavigate('backup')}
+            />
           </div>
         )}
         <footer className="rs-footer">

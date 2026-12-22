@@ -4,6 +4,7 @@ import {
   createSummonSfx,
   highestPullRarity,
   rarityToSummonTier,
+  summonChargeDurationMs,
 } from '../lib/audio/summon-sfx';
 
 class MockAudioParam {
@@ -99,22 +100,29 @@ function installMockAudioContext() {
   };
 }
 
-test('summon-sfx: mappatura tier e highestPullRarity', () => {
+test('summon-sfx: mappatura 7 tier distinti, durate scalari e highestPullRarity', () => {
   assert.equal(rarityToSummonTier('comune'), 'standard');
   assert.equal(rarityToSummonTier('non-comune'), 'standard');
   assert.equal(rarityToSummonTier('raro'), 'rare');
   assert.equal(rarityToSummonTier('epico'), 'epic');
   assert.equal(rarityToSummonTier('leggendario'), 'legendary');
+  assert.equal(rarityToSummonTier('esotico'), 'exotic');
   assert.equal(rarityToSummonTier('mitico'), 'mythic');
-  assert.equal(rarityToSummonTier('esotico'), 'mythic');
-  assert.equal(rarityToSummonTier('segreto'), 'mythic');
+  assert.equal(rarityToSummonTier('segreto'), 'secret');
+
+  assert.ok(summonChargeDurationMs('comune') < summonChargeDurationMs('epico'));
+  assert.ok(summonChargeDurationMs('epico') < summonChargeDurationMs('leggendario'));
+  assert.ok(summonChargeDurationMs('leggendario') < summonChargeDurationMs('esotico'));
+  assert.ok(summonChargeDurationMs('esotico') < summonChargeDurationMs('mitico'));
+  assert.ok(summonChargeDurationMs('mitico') < summonChargeDurationMs('segreto'));
 
   assert.equal(highestPullRarity(['comune', 'raro', 'epico']), 'epico');
-  assert.equal(highestPullRarity(['comune', 'mitico', 'leggendario']), 'mitico');
+  assert.equal(highestPullRarity(['comune', 'leggendario', 'esotico']), 'esotico');
+  assert.equal(highestPullRarity(['comune', 'esotico', 'mitico']), 'mitico');
   assert.equal(highestPullRarity(['mitico', 'segreto']), 'segreto');
 });
 
-test('summon-sfx: charge, shatter, reveal per rarità e ducking musica', () => {
+test('summon-sfx: charge, shatter, reveal per tutte le rarità top e ducking musica', () => {
   const mock = installMockAudioContext();
   try {
     const ducks: Array<{ amount: number; holdMs: number }> = [];
@@ -128,16 +136,19 @@ test('summon-sfx: charge, shatter, reveal per rarità e ducking musica', () => {
     assert.ok(mock.oscCalls.length >= 2, 'playBannerSwitch deve suonare chime');
     assert.ok(mock.noiseCalls.length >= 1, 'playBannerSwitch deve suonare whoosh');
 
-    const beforeCharge = mock.oscCalls.length;
-    sfx.playCharge(10, 'mitico');
-    assert.ok(mock.oscCalls.length - beforeCharge >= 8, 'playCharge x10 mitico deve generare riser + meteore + surge');
-    assert.ok(ducks.length >= 1, 'playCharge deve fare ducking sulla musica');
+    for (const rarity of ['leggendario', 'esotico', 'mitico', 'segreto'] as const) {
+      const beforeCharge = mock.oscCalls.length;
+      sfx.playCharge(10, rarity);
+      assert.ok(mock.oscCalls.length - beforeCharge >= 10, `playCharge x10 ${rarity} deve generare sequenza multi-atto`);
 
-    const beforeReveal = mock.oscCalls.length;
-    sfx.playCardReveal('mitico');
-    assert.ok(mock.oscCalls.length - beforeReveal >= 8, 'playCardReveal mitico deve generare bass drop + shimmer');
+      const beforeReveal = mock.oscCalls.length;
+      sfx.playCardReveal(rarity);
+      assert.ok(mock.oscCalls.length - beforeReveal >= 7, `playCardReveal ${rarity} deve generare drop + arpeggio`);
+    }
 
-    sfx.playSummaryFanfare('leggendario');
+    assert.ok(ducks.length >= 4, 'playCharge/playCardReveal devono fare ducking sulla musica');
+
+    sfx.playSummaryFanfare('esotico');
     sfx.stopAll();
 
     // Silenziato: nessuna nota né ducking

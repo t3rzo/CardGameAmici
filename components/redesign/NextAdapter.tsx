@@ -15,11 +15,27 @@ const toPortrait = (card: Card): Portrait => {
   const {props}=getImageProps({src:image,width:1200,height:1600,alt:card.name,sizes:'(max-width: 580px) 100vw, 60vw'});
   return {name:card.name,description:card.desc,rarity:card.rarity,image,srcSet:props.srcSet,sizes:props.sizes};
 };
-const mythics = CARDS.filter((card) => card.rarity === 'mitico');
-const featured = [...mythics.filter((card) => card.name === 'Michele e Stepan'), ...mythics.filter((card) => card.name !== 'Michele e Stepan')].map((card) => {
-  const introduction=card.desc.match(/^.*?[.!?](?:\s|$)/)?.[0].trim();
-  return {...toPortrait(card),description:introduction ?? card.desc};
-});
+const bannerHeadliners = CARDS.filter((card) => card.rarity === 'mitico' || card.rarity === 'segreto' || card.rarity === 'esotico');
+const FEATURED_ORDER = [
+  'Michele e Stepan',
+  'Ugo e Cesarini',
+  'Umberto Cesarini',
+  'Antonio e Stepan',
+  'Bruno Silvati',
+  'Il Trio Tarallo',
+  'Michele e Cesarini',
+  'Bruno e Stepan',
+];
+const featured = [...bannerHeadliners]
+  .sort((a, b) => {
+    const ia = FEATURED_ORDER.indexOf(a.name);
+    const ib = FEATURED_ORDER.indexOf(b.name);
+    return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
+  })
+  .map((card) => {
+    const introduction = card.desc.match(/^.*?[.!?](?:\s|$)/)?.[0].trim();
+    return { ...toPortrait(card), description: introduction ?? card.desc };
+  });
 const rates = raritySummaryRates();
 
 export default function NextAdapter({screen}:{screen:'hub'|'summon'}) {

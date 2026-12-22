@@ -4,7 +4,7 @@
   display: flex;
   flex-direction: column;
   min-height: 100dvh;
-  background-color: #050812;
+  background-color: #110d09;
 }
 
 .rs-combat:has(.bmh-shell) .rs-layout {
@@ -35,8 +35,8 @@
   grid-template-columns: minmax(0, 1fr) clamp(290px, 28vw, 410px);
   border-radius: 24px;
   overflow: hidden;
-  border: 1.5px solid color-mix(in srgb, var(--bmh-accent) 42%, rgba(255, 255, 255, 0.14));
-  background: #070b17;
+  border: 1.5px solid color-mix(in srgb, var(--bmh-accent) 44%, rgba(243, 193, 91, 0.22));
+  background: #15100c;
   box-shadow:
     0 28px 68px rgba(0, 0, 0, 0.62),
     0 0 48px color-mix(in srgb, var(--bmh-accent) 14%, transparent);
@@ -92,8 +92,8 @@
   position: absolute;
   inset: 0;
   background:
-    linear-gradient(180deg, rgba(5, 8, 18, 0.72) 0%, rgba(5, 8, 18, 0.22) 38%, rgba(5, 8, 18, 0.88) 82%, rgba(5, 8, 18, 0.97) 100%),
-    linear-gradient(90deg, rgba(5, 8, 18, 0.68) 0%, transparent 45%, rgba(5, 8, 18, 0.76) 100%);
+    linear-gradient(180deg, rgba(17, 13, 9, 0.72) 0%, rgba(17, 13, 9, 0.24) 38%, rgba(17, 13, 9, 0.88) 82%, rgba(17, 13, 9, 0.97) 100%),
+    linear-gradient(90deg, rgba(17, 13, 9, 0.68) 0%, transparent 45%, rgba(17, 13, 9, 0.76) 100%);
 }
 
 .bmh-backdrop-glow {
@@ -204,7 +204,7 @@
   gap: 9px;
   padding: 7px 14px;
   border-radius: 999px;
-  background: rgba(8, 12, 26, 0.86);
+  background: rgba(21, 16, 12, 0.88);
   border: 1px solid color-mix(in srgb, var(--bmh-accent) 52%, transparent);
   color: var(--bmh-accent);
   font-size: clamp(0.84rem, 0.96vw, 0.98rem);
@@ -224,8 +224,8 @@
 .bmh-top-live {
   padding: 7px 14px;
   border-radius: 999px;
-  background: rgba(8, 12, 26, 0.72);
-  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(21, 16, 12, 0.78);
+  border: 1px solid rgba(243, 193, 91, 0.22);
   color: rgba(244, 239, 230, 0.9);
   font-size: clamp(0.84rem, 0.96vw, 0.96rem);
   font-weight: 600;
@@ -241,8 +241,9 @@
   min-height: 36px;
   padding: 6px 14px;
   border-radius: 999px;
-  border: 1px solid rgba(245, 206, 135, 0.36);
-  background: rgba(11, 17, 32, 0.84);
+  border: 1px solid rgba(243, 193, 91, 0.36);
+  background: rgba(28, 20, 14, 0.88);
+  box-shadow: inset 0 1px 0 rgba(255, 236, 190, 0.12);
   color: #fde8b4;
   font-size: 0.84rem;
   font-weight: 700;
@@ -363,7 +364,7 @@
   padding: 13px 34px;
   border-radius: 16px;
   background: linear-gradient(135deg, color-mix(in srgb, var(--bmh-accent) 82%, #ffffff), var(--bmh-accent));
-  color: #070c18;
+  color: #15100c;
   font: 900 clamp(1.1rem, 1.35vw, 1.35rem) / 1 var(--rs-display, inherit);
   letter-spacing: 0.08em;
   box-shadow:
@@ -392,7 +393,7 @@
   min-height: 50px;
   padding: 10px 24px;
   border-radius: 14px;
-  background: rgba(13, 18, 36, 0.84);
+  background: rgba(28, 20, 14, 0.88);
   border: 1px dashed color-mix(in srgb, var(--bmh-accent) 55%, rgba(255, 255, 255, 0.2));
   color: var(--bmh-accent);
   font-size: 0.96rem;
@@ -404,18 +405,18 @@
 .bmh-rail {
   display: flex;
   flex-direction: column;
-  background: linear-gradient(180deg, rgba(10, 15, 30, 0.97) 0%, rgba(6, 10, 22, 0.99) 100%);
-  border-left: 1.5px solid rgba(255, 255, 255, 0.14);
+  background: linear-gradient(180deg, rgba(35, 26, 18, 0.97) 0%, rgba(21, 16, 12, 0.99) 100%);
+  border-left: 1.5px solid rgba(243, 193, 91, 0.24);
 }
 
 .bmh-rail-head {
   padding: 16px 22px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  border-bottom: 1px solid rgba(243, 193, 91, 0.16);
   font-size: 0.82rem;
   font-weight: 800;
   letter-spacing: 0.16em;
   text-transform: uppercase;
-  color: rgba(244, 239, 230, 0.56);
+  color: rgba(203, 187, 161, 0.72);
 }
 
 .bmh-rail-list {
@@ -434,8 +435,8 @@
   padding: clamp(20px, 2.5dvh, 30px) clamp(18px, 1.8vw, 26px);
   text-align: left;
   background: transparent;
-  color: rgba(244, 239, 230, 0.72);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+  color: rgba(244, 239, 230, 0.74);
+  border-bottom: 1px solid rgba(243, 193, 91, 0.14);
   transition:
     background 200ms var(--bmh-ease),
     color 180ms ease,
@@ -446,8 +447,8 @@
 .rs .bmh-rail-item.is-active {
   background: linear-gradient(
     90deg,
-    color-mix(in srgb, var(--item-accent) 22%, rgba(14, 20, 40, 0.94)) 0%,
-    rgba(10, 15, 30, 0.75) 100%
+    color-mix(in srgb, var(--item-accent) 22%, rgba(42, 31, 21, 0.94)) 0%,
+    rgba(28, 20, 14, 0.82) 100%
   );
   color: #fffaf0;
   padding-left: clamp(24px, 2.3vw, 34px);
@@ -486,7 +487,7 @@
 
 .bmh-rail-sub {
   font-size: clamp(0.84rem, 0.92vw, 0.95rem);
-  color: rgba(206, 214, 236, 0.72);
+  color: rgba(203, 187, 161, 0.78);
 }
 
 .bmh-rail-item.is-active .bmh-rail-sub {
@@ -529,7 +530,7 @@
   .bmh-rail {
     order: -1;
     border-left: 0;
-    border-bottom: 1.5px solid rgba(255, 255, 255, 0.14);
+    border-bottom: 1.5px solid rgba(243, 193, 91, 0.24);
   }
 
   .bmh-rail-head {
@@ -543,7 +544,7 @@
 
   .rs .bmh-rail-item {
     padding: 13px 14px;
-    border-right: 1px solid rgba(255, 255, 255, 0.08);
+    border-right: 1px solid rgba(243, 193, 91, 0.14);
   }
 
   .rs .bmh-rail-item:hover,

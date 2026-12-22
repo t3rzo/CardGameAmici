@@ -227,7 +227,7 @@ export default function AudioQuickControl({ compact = false }: { compact?: boole
                   onClick={handleMusicMuteToggle}
                 >
                   <MusicNoteIcon />
-                  <span>Musica (Jazz / Battaglia)</span>
+                  <span>Musica</span>
                 </button>
                 <span className="cga-audio-pct">{musicEffectivelyMuted ? '0%' : `${musicPct}%`}</span>
               </div>
@@ -237,7 +237,7 @@ export default function AudioQuickControl({ compact = false }: { compact?: boole
                 min={0}
                 max={100}
                 step={1}
-                aria-label="Volume Musica (Jazz / Battaglia)"
+                aria-label="Volume Musica"
                 className="cga-audio-slider"
                 value={musicPct}
                 style={{

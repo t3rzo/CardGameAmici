@@ -45,8 +45,8 @@ const MODES: readonly BattleHubModeSpec[] = [
     title: 'SINGOLO',
     description:
       'Esplora le zone, affronta nemici e Boss, accumula XP, Fragment ed equipaggiamenti per potenziare la tua compagnia.',
-    accent: '#5cf2ff',
-    accentSoft: 'rgba(92, 242, 255, 0.22)',
+    accent: '#f4be54',
+    accentSoft: 'rgba(244, 190, 84, 0.24)',
     backdropArt: '/images/battle-maps/foresta-boss.png',
     topTag: 'Modalità Classica · Progressione',
     details: ['XP & Livelli', 'Zone & Boss', 'Auto-Farm AFK'],
@@ -81,8 +81,8 @@ const MODES: readonly BattleHubModeSpec[] = [
     title: 'STORIA',
     description:
       'Vivi la campagna originale del mondo Amici con il tuo nome combattente, dialoghi dedicati e scontri boss esclusivi.',
-    accent: '#b89cff',
-    accentSoft: 'rgba(184, 156, 255, 0.22)',
+    accent: '#5ee39a',
+    accentSoft: 'rgba(94, 227, 154, 0.22)',
     backdropArt: '/images/battle-maps/torre-boss.png',
     topTag: 'Campagna Narrativa · Prossimamente',
     details: ['Capitoli & Lore', 'Boss Dedicati', 'Premi Unici'],

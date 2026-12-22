@@ -5,6 +5,8 @@ const CYAN := Color("86e4eb")
 var frame: Dictionary = {}
 
 func present(value: Dictionary) -> void:
+	if value.is_empty() and frame.is_empty():
+		return
 	frame = value
 	queue_redraw()
 

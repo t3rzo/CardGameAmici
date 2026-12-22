@@ -6,6 +6,7 @@ import dynamic from 'next/dynamic';
 import GodotBattleView from './GodotBattleView';
 const TrainingSandboxPanel = dynamic(() => import('./TrainingSandboxPanel'), { ssr: false });
 import { GODOT_ACTION_MS, GODOT_TRAINING_DUMMY, godotAttackContact, godotResultDelay, hasGodotCharacterSprites, PauseReasons, recordGodotOutcome, selectGodotSnapshot, supportsGodotBattle, type LiveAttackPassive, type LiveCue, type LiveBattleInput } from '@/lib/godot-battle';
+import { resolveSpecialPresentation } from '@/lib/special-cutscenes';
 import { BattleTimeline } from '@/lib/battle-timeline';
 import { createUgoPassives, ugoStats, ugoCritChance, beginUgoTurn, rollUgoDie, recordUgoHit, recoverUgoDamage, useUltima, canAutoUltimaFinisher, markUgoAction, ugoPhase, ugoTurns, isUgoDomain, isUgoJackpot, isUgoRest } from '@/lib/game/ugo-cesarini-passives';
 import { createUgoAudio } from '@/lib/ugo-audio';
@@ -50,6 +51,9 @@ import {
   type TrainingSandboxConfig,
 } from '@/lib/game/training-sandbox';
 import { createCombatSfx, type CombatSfxEngine } from '@/lib/audio/combat-sfx';
+import { getAudioPrefs, setAudioPrefs, subscribeAudioPrefs } from '@/lib/audio/audio-prefs';
+import { duckGlobalMusic, setMusicSceneOverride } from '@/lib/audio/music-engine';
+import SpecialMoveCutIn, { type SpecialCutInState } from './combat/SpecialMoveCutIn';
 import { BOSS_CHANCE, BATTLE_ZONES, TRAINING_ZONE, type Zone } from '@/lib/data/zones';
 import { encounterRewards } from '@/lib/game/battle-rewards';
 import { createSceneAudio } from '@/lib/scene-audio';
@@ -231,9 +235,35 @@ export default function Battle({ cardName, zoneId, mode, ghostDeckId }: Props) {
   const squadHydrated = useRef(false);
   const squadNamesRef = useRef<string[]>([name]);
   squadNamesRef.current = squadNames;
-  const [transformationSound, setTransformationSound] = useState({ volume: .5, muted: false });
+  const [transformationSound, setTransformationSound] = useState(() => {
+    const prefs = getAudioPrefs();
+    return { volume: prefs.sfxVolume, muted: prefs.masterMuted };
+  });
   const key = `${name}|${zone.id}|${dailyMode ? `daily:${dailySpec?.day ?? 'pending'}` : ghostMode ? `ghost:${selectedGhostId}` : 'std'}|${round}`;
   const [picked, setPicked] = useState<{ key: string; enemy: Enemy; enemyReserves?: GhostFighterEnemy[] } | null>(null);
+
+  useEffect(() => {
+    const syncPrefs = () => {
+      const prefs = getAudioPrefs();
+      setTransformationSound((prev) =>
+        prev.volume === prefs.sfxVolume && prev.muted === prefs.masterMuted
+          ? prev
+          : { volume: prefs.sfxVolume, muted: prefs.masterMuted },
+      );
+    };
+    syncPrefs();
+    return subscribeAudioPrefs(syncPrefs);
+  }, []);
+
+  useEffect(() => {
+    if (scouting || !picked || picked.key !== key) {
+      setMusicSceneOverride('battle-tension', 0);
+    }
+  }, [scouting, picked, key]);
+
+  useEffect(() => () => {
+    setMusicSceneOverride(null);
+  }, []);
 
   useEffect(() => {
     const saved = readSkipScouting();
@@ -686,13 +716,7 @@ function Fight({
   } | null>>(reserves.map(() => null));
   const [switchPickerOpen, setSwitchPickerOpen] = useState(false);
   const [labOpen, setLabOpen] = useState(false);
-  const [ultimateCutIn, setUltimateCutIn] = useState<{
-    name: string;
-    moveName: string;
-    icon: string;
-    accentColor: string;
-    portraitUrl: string;
-  } | null>(null);
+  const [ultimateCutIn, setUltimateCutIn] = useState<SpecialCutInState | null>(null);
   const enemyReservesRef = useRef<GhostFighterEnemy[]>([...enemyReserves]);
   const b = useRef({
     godotLoading: false,
@@ -754,14 +778,39 @@ function Fight({
   const { volume: transformationVolume, muted: transformationMuted } = transformationSound;
 
   useEffect(() => {
-    const sfx = createCombatSfx({ initialVolume: transformationSound.volume, initialMuted: transformationSound.muted });
+    const prefs = getAudioPrefs();
+    const sfx = createCombatSfx({
+      onDuckMusic: duckGlobalMusic,
+      initialVolume: prefs.sfxVolume,
+      initialMuted: prefs.masterMuted,
+    });
     combatSfx.current = sfx;
-    return () => { sfx.dispose(); combatSfx.current = null; };
+    const unsub = subscribeAudioPrefs((nextPrefs) => {
+      sfx.setVolume(nextPrefs.sfxVolume);
+      sfx.setMuted(nextPrefs.masterMuted);
+      combatAudio.current?.setVolume(nextPrefs.sfxVolume);
+      combatAudio.current?.setMuted(nextPrefs.masterMuted);
+      transformationAudio.current?.setVolume(nextPrefs.sfxVolume);
+      transformationAudio.current?.setMuted(nextPrefs.masterMuted);
+      ugoAudio.current?.setVolume(nextPrefs.sfxVolume);
+      ugoAudio.current?.setMuted(nextPrefs.masterMuted);
+    });
+    return () => {
+      unsub();
+      sfx.dispose();
+      combatSfx.current = null;
+    };
   }, []);
 
   useEffect(() => {
     combatSfx.current?.setVolume(transformationVolume);
     combatSfx.current?.setMuted(transformationMuted);
+    combatAudio.current?.setVolume(transformationVolume);
+    combatAudio.current?.setMuted(transformationMuted);
+    transformationAudio.current?.setVolume(transformationVolume);
+    transformationAudio.current?.setMuted(transformationMuted);
+    ugoAudio.current?.setVolume(transformationVolume);
+    ugoAudio.current?.setMuted(transformationMuted);
   }, [transformationVolume, transformationMuted]);
 
   useEffect(() => {
@@ -957,7 +1006,7 @@ function Fight({
     side: 'player' | 'enemy',
     duration = 350,
     passive?: LiveAttackPassive,
-    extra?: { vfx?: SkillVfxKind; accentColor?: string; moveName?: string; hits?: number; amount?: number; critical?: boolean; callout?: string },
+    extra?: { introMs?: number; vfx?: SkillVfxKind; accentColor?: string; moveName?: string; hits?: number; amount?: number; critical?: boolean; callout?: string },
   ) {
     if (!ugoClock.current || b.current.over) return;
     const cue = {
@@ -1009,21 +1058,36 @@ function Fight({
   function liveImpactDelay() {
     if(!liveActiveRef.current)return 0;
     const snapshot=liveSnapshot();
-    const attack=snapshot.cues.findLast(c=>c.kind==='attack');
+    const attack=snapshot.cues.findLast(c=>c.kind==='attack'||c.kind==='skill'||c.kind==='ultimate');
     return attack?Math.max(0,godotAttackContact(attack,b.current.activeName,snapshot.playerForm,b.current.activeEnemy.nome,snapshot.enemyForm)-snapshot.nowMs):0;
   }
-  const playBattleSound = (cue: keyof typeof COMBAT_SOUNDS) => {
+  const playBattleSound = (cue: keyof typeof COMBAT_SOUNDS, opts?: { isCrit?: boolean; blocked?: boolean }) => {
     const play = () => {
-    if (cue === 'attack') combatSfx.current?.playAttack();
-    else if (cue === 'hit') combatSfx.current?.playHit(false);
-    else if (cue === 'victory') combatSfx.current?.playVictory();
-    else if (cue === 'defeat') combatSfx.current?.playDefeat();
-    if (b.current.ugo) {
-      if (cue==='hit') ugoAudio.current?.play('battle-hit');
-      if (cue==='skill') ugoAudio.current?.play('battle-skill');
-      if (cue==='victory') ugoAudio.current?.play('battle-victory');
-      if (cue==='defeat') ugoAudio.current?.play('battle-defeat');
-    } else combatAudio.current?.play(cue);
+      if (cue === 'attack') {
+        combatSfx.current?.playAttack();
+        return;
+      }
+      if (cue === 'hit') {
+        if (opts?.blocked) combatSfx.current?.playBlock(false);
+        else combatSfx.current?.playHit(Boolean(opts?.isCrit));
+        if (b.current.ugo) ugoAudio.current?.play('battle-hit');
+        return;
+      }
+      if (cue === 'victory') {
+        combatSfx.current?.playVictory();
+        if (b.current.ugo) ugoAudio.current?.play('battle-victory');
+        return;
+      }
+      if (cue === 'defeat') {
+        combatSfx.current?.playDefeat();
+        if (b.current.ugo) ugoAudio.current?.play('battle-defeat');
+        return;
+      }
+      if (b.current.ugo) {
+        if (cue === 'skill') ugoAudio.current?.play('battle-skill');
+      } else {
+        combatAudio.current?.play(cue);
+      }
     };
     const delay=cue==='hit'?liveImpactDelay():liveActiveRef.current&&(cue==='victory'||cue==='defeat')?godotResultDelay(liveSnapshot(),cue==='victory'&&enemy.nome==='Mario Postongino'?1500:GODOT_ACTION_MS):0;
     if(delay)later(play,delay);else play();
@@ -1959,13 +2023,16 @@ function Fight({
       b.current.enemyHp = Math.max(0, b.current.enemyHp - counterDmg);
       recordPassiveImpact('Contrattacco', { bonusDamage: counterDmg });
       emitLive('counter', 'player', 750);
-      combatSfx.current?.playHit(true);
+      const counterDelay = liveImpactDelay();
+      later(() => combatSfx.current?.playBlock(true), counterDelay + 140);
       popup('enemy', `-${counterDmg}`, 'crit');
       queuePassivePop('counter', `⚡ Contrattacco · ${counterDmg} danni!`);
       addLog(`⚡ Contrattacco! Infliggi ${counterDmg} danni a ${currentEnemy.nome}!`);
     }
-    const playerTaggedIn = b.current.playerHp <= 0 && tryRelayTagIn();
-    if (b.current.enemyHp <= 0) tryEnemyRelayTagIn();
+    const playerFell = b.current.playerHp <= 0;
+    const enemyFell = b.current.enemyHp <= 0;
+    const playerTaggedIn = playerFell && tryRelayTagIn();
+    if (enemyFell) tryEnemyRelayTagIn();
     const enemyOutcome = b.current.playerHp <= 0 ? 'defeat' : b.current.enemyHp <= 0 ? 'victory' : null;
     if (!playerTaggedIn) {
       b.current.duo = enemyOutcome
@@ -1977,7 +2044,13 @@ function Fight({
         if(regen.healed>0){recordPassiveImpact('REGEN', { healing: regen.healed });visual('regen',250,{heal:regen.healed});ugoAudio.current?.play('regen',70);addLog(`REGEN: +${regen.healed} HP, 90% della perdita effettiva.`);}
       }
     }
-    playBattleSound('hit');
+    combatSfx.current?.playAttack();
+    playBattleSound('hit', { isCrit: incoming.isCrit, blocked: playerWasGuarding });
+    if (playerFell || enemyFell) {
+      const koDelay = liveImpactDelay();
+      if (koDelay > 0) later(() => combatSfx.current?.playKo(), koDelay + 60);
+      else combatSfx.current?.playKo();
+    }
     hit('player');
     popup('player', `-${dmg}`, 'normal');
     addLog(`👾 ${currentEnemy.nome} ti infligge ${dmg} danni!`);
@@ -2847,18 +2920,21 @@ function Fight({
       queuePassivePop('counter', `${currentEnemy.nome} · ${refl.source} (−${refl.amount})`);
       addLog(`🪞 ${refl.source}: ${currentEnemy.nome} riflette ${refl.amount} danni!`);
     }
-    const playerTaggedIn = b.current.playerHp <= 0 && tryRelayTagIn();
-    if (b.current.enemyHp <= 0) tryEnemyRelayTagIn();
+    const playerFell = b.current.playerHp <= 0;
+    const enemyFell = b.current.enemyHp <= 0;
+    const playerTaggedIn = playerFell && tryRelayTagIn();
+    if (enemyFell) tryEnemyRelayTagIn();
 
     const { isCrit } = hitResult;
     b.current.guaranteedCrit = false;
-    if (!b.current.ugo) {
-      const delay=Math.max(0,liveImpactDelay()-120);
-      if(delay)later(()=>{combatAudio.current?.play('attack');combatSfx.current?.playAttack();combatSfx.current?.playHit(isCrit);},delay);
-      else {combatAudio.current?.play('attack');combatSfx.current?.playAttack();combatSfx.current?.playHit(isCrit);}
-    } else if (isCrit) {
-      combatSfx.current?.playHit(true);
-    }
+    combatSfx.current?.playAttack();
+    const hitDelay = liveActiveRef.current ? liveImpactDelay() : 120;
+    const playImpact = () => {
+      combatSfx.current?.playHit(isCrit);
+      if (enemyFell || playerFell) combatSfx.current?.playKo();
+    };
+    if (hitDelay > 0) later(playImpact, hitDelay);
+    else playImpact();
     if (!playerTaggedIn) settleUgoHit(isCrit);
     hit('enemy');
     popup('enemy', `-${dmg}${isCrit ? '!' : ''}`, isCrit ? 'crit' : 'normal');
@@ -2916,27 +2992,41 @@ function Fight({
       critChance: ugoCritChance(b.current.activePlayer.critChance, b.current.ugo),
     });
 
+    const isFast = speedRef.current === 2;
+    const pres = resolveSpecialPresentation(b.current.activeName, kind);
+    const introMs = isFast ? pres.fastIntroMs : pres.introMs;
+    const strikeMs = pres.strikeMs;
+
+    setUltimateCutIn({
+      kind,
+      side: 'player',
+      durationMs: introMs,
+      name: b.current.activeName,
+      moveName: move.name,
+      calloutHeadline: pres.calloutHeadline,
+      icon: move.icon,
+      accentColor: move.accentColor,
+      videoUrl: pres.videoUrl,
+      portraitUrl: b.current.antonio?.reinforcements === 'active'
+        ? ANTONIO_IMAGE
+        : b.current.passives?.form === 'ssj3'
+          ? SSJ3_IMAGE
+          : imageUrl(b.current.activeName),
+    });
     if (kind === 'ultimate') {
-      setUltimateCutIn({
-        name: b.current.activeName,
-        moveName: move.name,
-        icon: move.icon,
-        accentColor: move.accentColor,
-        portraitUrl: b.current.antonio?.reinforcements === 'active'
-          ? ANTONIO_IMAGE
-          : b.current.passives?.form === 'ssj3'
-            ? SSJ3_IMAGE
-            : imageUrl(b.current.activeName),
-      });
-      later(() => setUltimateCutIn(null), speedRef.current === 2 ? 520 : 900);
+      combatSfx.current?.playUltimate(res.vfx, 'cutin');
+    } else {
+      combatSfx.current?.playSpecial(res.vfx, 'cutin');
     }
+    later(() => setUltimateCutIn(null), introMs);
 
     emitLive(
       kind === 'ultimate' ? 'ultimate' : 'skill',
       'player',
-      kind === 'ultimate' ? 1900 : 1600,
+      introMs + strikeMs,
       undefined,
       {
+        introMs,
         vfx: res.vfx,
         accentColor: res.accentColor,
         moveName: move.name,
@@ -2949,6 +3039,8 @@ function Fight({
 
     const applyDamageAndSettle = () => {
       if (b.current.over) return;
+      const contactOffsetMs = liveActiveRef.current ? Math.round(strikeMs * 0.50) : 160;
+      const willEnemyKo = res.totalDamage > 0 && b.current.enemyHp - res.totalDamage <= 0;
       if (res.totalDamage > 0) {
         b.current.enemyHp = Math.max(0, b.current.enemyHp - res.totalDamage);
         emitLive('impact', 'enemy', 600, undefined, {
@@ -2958,17 +3050,31 @@ function Fight({
           critical: res.isCrit,
           hits: move.hits ?? 1,
         });
-        hit('enemy');
-        if (res.hitDamages.length > 1) {
-          res.hitDamages.forEach((hd, idx) => {
-            later(() => popup('enemy', `-${hd}${res.isCrit && idx === res.hitDamages.length - 1 ? '!' : ''}`, res.isCrit && idx === res.hitDamages.length - 1 ? 'crit' : 'normal'), idx * 110);
-          });
-        } else {
-          popup('enemy', `-${res.totalDamage}${res.isCrit ? '!' : ''}`, res.isCrit ? 'crit' : 'normal');
-        }
-        combatAudio.current?.play('skill');
-        combatSfx.current?.playAttack();
-        combatSfx.current?.playHit(res.isCrit || kind === 'ultimate');
+        later(() => {
+          hit('enemy');
+          if (kind === 'ultimate') {
+            combatSfx.current?.playUltimate(res.vfx, 'impact');
+          } else {
+            combatSfx.current?.playSpecial(res.vfx, 'impact');
+          }
+          if (res.hitDamages.length > 1) {
+            res.hitDamages.forEach((hd, idx) => {
+              const isLastHit = idx === res.hitDamages.length - 1;
+              later(() => {
+                popup('enemy', `-${hd}${res.isCrit && isLastHit ? '!' : ''}`, res.isCrit && isLastHit ? 'crit' : 'normal');
+                if (idx > 0) {
+                  combatSfx.current?.playHit(res.isCrit || (kind === 'ultimate' && isLastHit));
+                }
+                if (willEnemyKo && isLastHit) {
+                  combatSfx.current?.playKo();
+                }
+              }, idx * 110);
+            });
+          } else {
+            popup('enemy', `-${res.totalDamage}${res.isCrit ? '!' : ''}`, res.isCrit ? 'crit' : 'normal');
+            if (willEnemyKo) combatSfx.current?.playKo();
+          }
+        }, contactOffsetMs);
       } else {
         combatSfx.current?.playHeal();
       }
@@ -2995,12 +3101,8 @@ function Fight({
       afterPlayerAction(hpBefore);
     };
 
-    if (kind === 'ultimate') {
-      later(applyDamageAndSettle, speedRef.current === 2 ? 260 : 460);
-      render();
-    } else {
-      applyDamageAndSettle();
-    }
+    later(applyDamageAndSettle, introMs);
+    render();
   }
 
   function guard() {
@@ -3029,6 +3131,7 @@ function Fight({
     tickSkillCooldown(b.current.playerActive);
     closeAntonioTurn();
     recordPassiveImpact('Guardia', {});
+    combatSfx.current?.playBlock(false);
     emitLive('guard', 'player', 900);
     feedback('ward', 'Guardia · −50% danni + contrattacco');
     addLog(`🛡️ ${b.current.activeName} entra in Guardia (−50% danni + contrattacco)!`);
@@ -3335,10 +3438,31 @@ function Fight({
   const enemyIntentShort = effectiveEnemyTelegraph ? 'CARICA ×1.5' : nextEnemyIntent.label;
   const ugoPresentationPhase = b.current.ugo && !over ? ugoPhase(b.current.ugo) : 'normal';
   const showGodotStage = !ghostMode && !autoFarmActive && supportsGodotBattle(name, enemy.nome, zone.id);
+  const battleMusicIntensity: 1 | 2 =
+    pp < 35 ||
+    ep < 35 ||
+    suddenDeath.active ||
+    playerEnergy >= MAX_ENERGY ||
+    (reserves.length > 0 && reservesRef.current.length === 0) ||
+    (enemyReserves.length > 0 && enemyReservesRef.current.length === 0)
+      ? 2
+      : 1;
+
+  useEffect(() => {
+    if (over) {
+      setMusicSceneOverride('battle-tension', 0);
+      return;
+    }
+    if (ugoPresentationPhase === 'domain' || ugoPresentationPhase === 'jackpot') {
+      setMusicSceneOverride('none');
+      return;
+    }
+    setMusicSceneOverride('battle-tension', battleMusicIntensity);
+  }, [over, ugoPresentationPhase, battleMusicIntensity]);
 
   return (
     <section
-      className="rs-combat-immersive rs-combat-scene rs-combat-stage"
+      className={`rs-combat-immersive rs-combat-scene rs-combat-stage${ultimateCutIn ? ' is-special-active' : ''}`}
       aria-label="Arena di combattimento"
       data-zone={zone.id}
       data-boss={rewards.isBoss}
@@ -3485,9 +3609,11 @@ function Fight({
                 aria-pressed={transformationMuted}
                 onClick={() => {
                   const muted = !transformationMuted;
+                  setAudioPrefs({ masterMuted: muted });
                   onTransformationSound({ ...transformationSound, muted });
                   transformationAudio.current?.setMuted(muted);
                   combatAudio.current?.setMuted(muted);
+                  combatSfx.current?.setMuted(muted);
                   ugoAudio.current?.setMuted(muted);
                 }}
                 title={transformationMuted ? 'Riattiva audio' : 'Silenzia audio'}
@@ -3568,19 +3694,7 @@ function Fight({
             <div key={p.id} className={`rs-float-pop tone-${p.tone}`}>{p.text}</div>
           ))}
         </div>
-        {ultimateCutIn && (
-          <div className="rs-ult-cutin" style={{ ['--ult-accent' as string]: ultimateCutIn.accentColor }}>
-            <div className="rs-ult-cutin-strip">
-              <div className="rs-ult-cutin-portrait">
-                <SafeImg src={ultimateCutIn.portraitUrl} alt={ultimateCutIn.name} />
-              </div>
-              <div className="rs-ult-cutin-copy">
-                <span className="rs-ult-cutin-kicker">ULTIMA · {ultimateCutIn.name}</span>
-                <strong className="rs-ult-cutin-title">{ultimateCutIn.icon} {ultimateCutIn.moveName}</strong>
-              </div>
-            </div>
-          </div>
-        )}
+        <SpecialMoveCutIn cutIn={ultimateCutIn} muted={transformationMuted} />
       </div>
 
       {/* LAYER 3: Bottom Thumb-Zone 4-Move Arcade Action Deck (Inside Map!) */}

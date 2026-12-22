@@ -1,15 +1,16 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { createCombatSfx } from '../lib/audio/combat-sfx';
+import { createCombatSfx, type CombatAttackVariant } from '../lib/audio/combat-sfx';
 
 function createMockAudioContext() {
-  const oscCalls: Array<{ type: OscillatorType; startHz: number; started: boolean }> = [];
+  const oscCalls: Array<{ type: OscillatorType; startHz: number; endHz: number | null; started: boolean }> = [];
   const noiseCalls: number[] = [];
+  const shaperCurves: Float32Array[] = [];
   let compressorCreated = 0;
   let gainValue = 0;
   let closed = 0;
 
-  const makeParam = (onSet?: (v: number) => void) => ({
+  const makeParam = (onSet?: (v: number) => void, onRamp?: (v: number) => void) => ({
     value: 0,
     setValueAtTime(v: number) {
       this.value = v;
@@ -17,9 +18,11 @@ function createMockAudioContext() {
     },
     linearRampToValueAtTime(v: number) {
       this.value = v;
+      onRamp?.(v);
     },
     exponentialRampToValueAtTime(v: number) {
       this.value = v;
+      onRamp?.(v);
     },
     setTargetAtTime(v: number) {
       this.value = v;
@@ -57,7 +60,18 @@ function createMockAudioContext() {
       };
     },
     createWaveShaper() {
-      return { curve: null as Float32Array | null, connect() {}, disconnect() {} };
+      let curveRef: Float32Array | null = null;
+      return {
+        get curve() {
+          return curveRef;
+        },
+        set curve(c: Float32Array | null) {
+          curveRef = c;
+          if (c) shaperCurves.push(c);
+        },
+        connect() {},
+        disconnect() {},
+      };
     },
     createBiquadFilter() {
       return {
@@ -85,11 +99,16 @@ function createMockAudioContext() {
       };
     },
     createOscillator() {
-      const entry = { type: 'sine' as OscillatorType, startHz: 0, started: false };
+      const entry = { type: 'sine' as OscillatorType, startHz: 0, endHz: null as number | null, started: false };
       oscCalls.push(entry);
-      const freq = makeParam((v) => {
-        if (!entry.startHz) entry.startHz = v;
-      });
+      const freq = makeParam(
+        (v) => {
+          if (!entry.startHz) entry.startHz = v;
+        },
+        (v) => {
+          entry.endHz = v;
+        },
+      );
       return {
         get type() {
           return entry.type;
@@ -120,6 +139,7 @@ function createMockAudioContext() {
     ctx: ctx as unknown as AudioContext,
     oscCalls,
     noiseCalls,
+    shaperCurves,
     getCompressorCount: () => compressorCreated,
     getGainValue: () => gainValue,
     getClosed: () => closed,
@@ -176,6 +196,105 @@ test('combat-sfx: sintetizza layer con limiter master, variazione pitch e suppor
   assert.equal(mock.getClosed(), 1);
 });
 
+test('combat-sfx: Fire Force SFX dinamici (varianti attacco/hit, block, special, ultimate, ko e ducking)', () => {
+  const mock = createMockAudioContext();
+  const ducks: Array<{ db: number; holdMs: number }> = [];
+  const sfx = createCombatSfx({
+    createContext: () => mock.ctx,
+    hasUserActivation: () => true,
+    onDuckMusic: (db, holdMs) => ducks.push({ db, holdMs }),
+  });
+
+  sfx.unlock();
+
+  // Cycling dinamico automatico tra punch/kick/slash quando variant è omesso
+  const beforeCycle = mock.oscCalls.length;
+  sfx.playAttack();
+  sfx.playAttack();
+  sfx.playAttack();
+  assert.ok(mock.oscCalls.length - beforeCycle >= 6, 'Il ciclo automatico deve generare 3 varianti distinte');
+
+  // Varianti esplicite di attacco e impatto normale
+  const variants: CombatAttackVariant[] = ['punch', 'slash', 'kick', 'heavy'];
+  for (const variant of variants) {
+    const o0 = mock.oscCalls.length;
+    sfx.playAttack(variant);
+    assert.ok(mock.oscCalls.length > o0, `playAttack(${variant}) deve avviare oscillatori`);
+    const h0 = mock.oscCalls.length;
+    sfx.playHit(false, variant);
+    assert.ok(mock.oscCalls.length - h0 >= 3, `playHit(false, ${variant}) deve stratificare sub + crunch + accento`);
+  }
+
+  // Verifica saturazione asimmetrica Fire Force normalizzata entro [-1, 1]
+  assert.ok(mock.shaperCurves.length > 0, 'Deve applicare WaveShaper Fire Force');
+  for (const curve of mock.shaperCurves) {
+    let maxAbs = 0;
+    for (let i = 0; i < curve.length; i++) {
+      const a = Math.abs(curve[i]);
+      if (a > maxAbs) maxAbs = a;
+    }
+    assert.ok(maxAbs <= 1.001, 'La curva di saturazione non deve mai superare 0 dBFS');
+  }
+
+  // Critico Fire Force Bass Drop + ducking (-9 dB, 340 ms)
+  ducks.length = 0;
+  sfx.playHit(true, 'heavy');
+  assert.deepEqual(ducks, [{ db: -9, holdMs: 340 }]);
+
+  // Block normale e counter
+  const b0 = mock.oscCalls.length;
+  sfx.playBlock(false);
+  const blockOscs = mock.oscCalls.length - b0;
+  const b1 = mock.oscCalls.length;
+  sfx.playBlock(true);
+  const counterOscs = mock.oscCalls.length - b1;
+  assert.ok(blockOscs >= 3, 'Block deve avere sub-thud + risonanze metalliche');
+  assert.ok(counterOscs > blockOscs, 'Counter block deve aggiungere layer metallici extra');
+
+  // Special cutin + impact su tutti i VFX
+  ducks.length = 0;
+  sfx.playSpecial('fire', 'cutin');
+  assert.deepEqual(ducks, [{ db: -8, holdMs: 450 }]);
+
+  const vfxKinds = ['fire', 'lightning', 'slash', 'shatter', 'shield', 'drain', 'flurry', 'burst'];
+  for (const vfx of vfxKinds) {
+    ducks.length = 0;
+    const s0 = mock.oscCalls.length;
+    sfx.playSpecial(vfx, 'impact');
+    assert.ok(mock.oscCalls.length > s0, `playSpecial(${vfx}, impact) deve sintetizzare audio`);
+    assert.deepEqual(ducks, [{ db: -7, holdMs: 280 }]);
+  }
+
+  // Ultimate cutin + impact catastrophic bass drop
+  ducks.length = 0;
+  const u0 = mock.oscCalls.length;
+  sfx.playUltimate('fire', 'cutin');
+  assert.ok(mock.oscCalls.length - u0 >= 5, 'Ultimate cutin deve avere riser multi-stadio');
+  assert.deepEqual(ducks, [{ db: -12, holdMs: 700 }]);
+
+  ducks.length = 0;
+  const u1 = mock.oscCalls.length;
+  sfx.playUltimate('slash', 'impact');
+  assert.ok(mock.oscCalls.length - u1 >= 5, 'Ultimate impact deve stratificare bass drop + roar');
+  assert.deepEqual(ducks, [{ db: -13, holdMs: 520 }]);
+
+  // KO slow-motion sub drop
+  ducks.length = 0;
+  const k0 = mock.oscCalls.length;
+  sfx.playKo();
+  assert.ok(mock.oscCalls.length - k0 >= 3, 'playKo deve sintetizzare sub-drop e boato');
+  assert.deepEqual(ducks, [{ db: -14, holdMs: 700 }]);
+
+  // Da muto non deve chiamare onDuckMusic
+  ducks.length = 0;
+  sfx.setMuted(true);
+  sfx.playUltimate('burst', 'impact');
+  sfx.playKo();
+  assert.equal(ducks.length, 0, 'SFX silenziato non deve eseguire ducking sulla musica');
+
+  sfx.dispose();
+});
+
 test('combat-sfx: contesto assente o errore del browser non lancia eccezioni', () => {
   const sfx = createCombatSfx({
     createContext: () => {
@@ -184,8 +303,14 @@ test('combat-sfx: contesto assente o errore del browser non lancia eccezioni', (
   });
   assert.doesNotThrow(() => {
     sfx.unlock();
-    sfx.playAttack();
-    sfx.playHit(true);
+    sfx.playAttack('slash');
+    sfx.playHit(true, 'heavy');
+    sfx.playBlock(true);
+    sfx.playSpecial('fire', 'cutin');
+    sfx.playSpecial('lightning', 'impact');
+    sfx.playUltimate('burst', 'cutin');
+    sfx.playUltimate('shatter', 'impact');
+    sfx.playKo();
     sfx.playPassive('surge');
     sfx.playSwitch();
     sfx.playVsClash();

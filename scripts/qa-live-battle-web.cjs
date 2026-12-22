@@ -530,17 +530,65 @@ async function main() {
     await sleep(1200);
     await shot(cdpB, '09-next-battle-live.png');
 
-    // Click attack button and verify turn resolves cleanly
-    const initialTurnState = await cdpB.eval(`(() => ({
-      text: document.body.innerText.slice(0, 600),
-      canAttack: !!document.querySelector('.rs-command-attack:not(:disabled)')
-    }))()`);
-    await waitUntil(() => cdpB.eval('!!document.querySelector(".rs-command-attack:not(:disabled)")'), 20000, 'attack button enabled');
-    await cdpB.eval('document.querySelector(".rs-command-attack").click(); true');
-    await sleep(1200);
+    // Performance benchmark: measure live WebGL battle FPS + frame-time p95 over 1.2s
+    const perfBench = await cdpB.eval(`new Promise((resolve) => {
+      const deltas = [];
+      let prev = performance.now();
+      const start = prev;
+      function step(now) {
+        deltas.push(now - prev);
+        prev = now;
+        if (now - start < 1100) requestAnimationFrame(step);
+        else {
+          deltas.sort((a, b) => a - b);
+          const avgMs = deltas.reduce((s, v) => s + v, 0) / Math.max(1, deltas.length);
+          const p95Ms = deltas[Math.min(deltas.length - 1, Math.floor(deltas.length * 0.95))] || avgMs;
+          const dropped = deltas.filter((d) => d > 50).length;
+          const blurCount = Array.from(document.querySelectorAll('.rs-combat-immersive *')).filter((el) => {
+            const st = getComputedStyle(el);
+            return (st.backdropFilter && st.backdropFilter !== 'none') || (st.webkitBackdropFilter && st.webkitBackdropFilter !== 'none');
+          }).length;
+          resolve({
+            frames: deltas.length,
+            avgFps: Number((1000 / Math.max(1, avgMs)).toFixed(1)),
+            p95FrameMs: Number(p95Ms.toFixed(1)),
+            droppedFrames: dropped,
+            backdropBlurLayers: blurCount,
+          });
+        }
+      }
+      requestAnimationFrame(step);
+    })`);
+
+    // Click Signature Special Move to verify comic starburst + zoom highlight wait BEFORE attacking!
+    await waitUntil(() => cdpB.eval('!!document.querySelector("[data-testid=\\"rs-skill-btn\\"]:not(:disabled)")'), 20000, 'signature skill button enabled');
+    await cdpB.eval('document.querySelector("[data-testid=\\"rs-skill-btn\\"]").click(); true');
+    await sleep(420);
+    const specialHighlightVisible = await cdpB.eval('!!document.querySelector(".rs-ult-cutin[data-special-kind=\\"signature\\"] .rs-comic-burst")');
+    await shot(cdpB, '10-next-battle-special.png');
+    await waitUntil(() => cdpB.eval('!!document.querySelector(".rs-command-attack:not(:disabled)") || !!document.querySelector(".rs-outcome, .rs-result") || /Vittoria|Sconfitta/.test(document.body.innerText)'), 20000, 'special turn resolution');
     await shot(cdpB, '10-next-battle-turn.png');
-    await waitUntil(() => cdpB.eval('!!document.querySelector(".rs-command-attack:not(:disabled)") || !!document.querySelector(".rs-outcome, .rs-result") || /Vittoria|Sconfitta/.test(document.body.innerText)'), 20000, 'turn resolution');
     const overflowBattle = await cdpB.eval('document.documentElement.scrollWidth > innerWidth');
+
+    // Mobile landscape benchmark (844x390) on live battle
+    await cdpB.send('Emulation.setDeviceMetricsOverride', { width: 844, height: 390, deviceScaleFactor: 2, mobile: true, screenOrientation: { type: 'landscapePrimary', angle: 90 } });
+    await sleep(500);
+    await shot(cdpB, '13-mobile-landscape-battle.png');
+    const overflowMobileLandscape = await cdpB.eval('document.documentElement.scrollWidth > innerWidth');
+    await cdpB.send('Emulation.clearDeviceMetricsOverride');
+
+    // Capture Hub animated carousel stage screenshot + verify clicking Next switches active card!
+    await cdpB.send('Page.navigate', { url: `${origin}/hub` });
+    await waitUntil(() => cdpB.eval('!!document.querySelector(".hub-deck.hub-carousel")'), 15000, 'Hub carousel loaded');
+    await sleep(600);
+    const hubInitialSection = await cdpB.eval('document.querySelector(".hub-deck.hub-carousel")?.getAttribute("data-active-section") || ""');
+    await shot(cdpB, '14-hub-rpg-theme.png');
+    await cdpB.eval('document.querySelector(".hub-stage-nav.is-next")?.click(); true');
+    await sleep(650);
+    const hubSwitchedSection = await cdpB.eval('document.querySelector(".hub-deck.hub-carousel")?.getAttribute("data-active-section") || ""');
+    await shot(cdpB, '15-hub-carousel-switched.png');
+    const hubCarouselSwitched = Boolean(hubInitialSection && hubSwitchedSection && hubInitialSection !== hubSwitchedSection);
+    const overflowHub = await cdpB.eval('document.documentElement.scrollWidth > innerWidth');
 
     // Real Training Dojo page (/battle?zone=prova&card=Michele%20Castaldo)
     await cdpB.send('Page.navigate', { url: `${origin}/battle?zone=prova&card=Michele%20Castaldo` });
@@ -578,8 +626,12 @@ async function main() {
     const overflowDojo = await cdpB.eval('document.documentElement.scrollWidth > innerWidth');
 
     state.checks.suiteB = {
-      battleHadAttackButton: initialTurnState.canAttack,
+      specialHighlightVisible,
+      hubCarouselSwitched,
+      perfBench,
       overflowBattle,
+      overflowMobileLandscape,
+      overflowHub,
       overflowDojo,
     };
 
@@ -610,7 +662,12 @@ async function main() {
       state.exceptions.length > 0 ||
       state.failedRequests.length > 0 ||
       missingPacks.length > 0 ||
+      !specialHighlightVisible ||
+      !hubCarouselSwitched ||
+      perfBench.backdropBlurLayers > 0 ||
       overflowBattle ||
+      overflowMobileLandscape ||
+      overflowHub ||
       overflowDojo
     ) {
       throw new Error('QA checks failed — inspect QA SUMMARY above.');

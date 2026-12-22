@@ -453,6 +453,10 @@ export interface CombatEvent {
   vfx?: SkillVfxKind;
   accentColor?: string;
   hits?: number;
+  moveName?: string;
+  moveIcon?: string;
+  callout?: string;
+  hitDamages?: number[];
   winner?: Side | 'draw';
 }
 
@@ -1744,6 +1748,20 @@ export function stepCombatSkill(
     state.enemyTelegraph = false;
   }
 
+  const scaledHitDamages = (() => {
+    if (res.hitDamages.length === 0) return [];
+    if (!targetWasGuarding || res.totalDamage <= 0 || dmg === res.totalDamage) {
+      return [...res.hitDamages];
+    }
+    const ratio = dmg / res.totalDamage;
+    const scaled = res.hitDamages.map((h) => Math.max(1, Math.round(h * ratio)));
+    const diff = dmg - scaled.reduce((a, b) => a + b, 0);
+    if (scaled.length > 0 && diff !== 0) {
+      scaled[scaled.length - 1] = Math.max(0, scaled[scaled.length - 1] + diff);
+    }
+    return scaled;
+  })();
+
   pushEvent(state, events, {
     window: 'onAfterHit',
     type: kind === 'ultimate' ? 'ultimate' : 'skill',
@@ -1754,6 +1772,10 @@ export function stepCombatSkill(
     vfx: res.vfx,
     accentColor: res.accentColor,
     hits: move.hits ?? 1,
+    moveName: move.name,
+    moveIcon: move.icon,
+    callout: res.callouts.length > 0 ? res.callouts.join(' · ') : undefined,
+    hitDamages: scaledHitDamages.length > 0 ? scaledHitDamages : undefined,
     label: `${move.icon} ${move.name}${dmg > 0 ? ` · ${dmg} danni` : ''}${res.callouts.length ? ` · ${res.callouts.join(' · ')}` : ''}`,
   });
 
@@ -1785,6 +1807,9 @@ export function stepCombatSkill(
   state.turn += 1;
   return { state, events, executed: true };
 }
+
+/** Alias esplicito per esecuzione mossa attiva (Skill Firma / Ultima). */
+export const stepCombatActiveMove = stepCombatSkill;
 
 /**
  * Cambia volontariamente il combattente attivo con un Amico vivo in panchina durante il proprio turno.

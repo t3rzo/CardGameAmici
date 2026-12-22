@@ -17,6 +17,7 @@ func present(value: Dictionary) -> void:
 	queue_redraw()
 
 func clear_frame() -> void:
+	if frame.is_empty(): return
 	frame = {}
 	queue_redraw()
 
@@ -24,6 +25,10 @@ func _draw() -> void:
 	if frame.is_empty(): return
 	var reduced: bool = frame.get("reduced", false)
 	var time_s: float = float(frame.get("time_s", 0.0))
+
+	var highlights: Array = frame.get("highlights", [])
+	for hl in highlights:
+		_draw_special_highlight(hl, time_s, reduced)
 
 	var guards: Array = frame.get("guards", [])
 	for g in guards:
@@ -48,6 +53,14 @@ func _draw() -> void:
 	var glints: Array = frame.get("glints", [])
 	for gl in glints:
 		_draw_catch_glint(gl, reduced)
+
+	var attack_fx: Array = frame.get("attack_fx", [])
+	for afx in attack_fx:
+		_draw_normal_attack_fx(afx, reduced)
+
+	var hit_fx: Array = frame.get("hit_fx", [])
+	for hfx in hit_fx:
+		_draw_normal_hit_fx(hfx, reduced)
 
 	var skill_fx: Array = frame.get("skill_fx", [])
 	for fx in skill_fx:
@@ -384,3 +397,209 @@ func _draw_skill_fx(fx: Dictionary, time_s: float, reduced: bool) -> void:
 				var inner := center + Vector2.from_angle(ang) * (r_wave * 0.25)
 				var outer := center + Vector2.from_angle(ang) * (r_wave * 1.28)
 				draw_line(inner, outer, core if i % 2 == 0 else glow, maxf(2.2, scale_h * 0.022 * boost), true)
+
+	# Extra Ultimate-only Anime Finisher Layer: screen-wide diagonal impact slash + crater ring!
+	if is_ult:
+		var fin_a := (0.75 if reduced else sin(progress * PI))
+		var diag_len := scale_h * (1.25 + 0.85 * progress)
+		var dir_x := 1.0 if target.x >= caster.x else -1.0
+		var s_from := center + Vector2(-dir_x * diag_len * 0.65, -diag_len * 0.42)
+		var s_to := center + Vector2(dir_x * diag_len * 0.65, diag_len * 0.36)
+		draw_line(s_from, s_to, Color(0.06, 0.04, 0.02, fin_a * 0.82), maxf(14.0, scale_h * 0.095), true)
+		draw_line(s_from, s_to, Color(accent.r, accent.g, accent.b, fin_a * 0.96), maxf(9.0, scale_h * 0.062), true)
+		draw_line(s_from, s_to, Color(1.0, 0.99, 0.92, fin_a), maxf(3.8, scale_h * 0.026), true)
+		# Ground crater shockwave under target
+		var crx := scale_h * (0.38 + 0.92 * progress)
+		var cry := scale_h * (0.08 + 0.17 * progress)
+		var crater := PackedVector2Array()
+		for i in range(25):
+			var a := TAU * float(i) / 24.0
+			crater.append(target + Vector2(cos(a) * crx, sin(a) * cry))
+		draw_polyline(crater, Color(1.0, 0.88, 0.48, fin_a * 0.90), maxf(3.2, scale_h * 0.022), true)
+
+func _draw_normal_attack_fx(afx: Dictionary, reduced: bool) -> void:
+	var phase: String = str(afx.get("phase", "swing"))
+	var origin: Vector2 = afx.origin
+	var facing: float = float(afx.get("facing", 1.0))
+	var scale_h: float = maxf(60.0, float(afx.get("height", 240.0)))
+	var progress: float = clampf(float(afx.get("progress", 0.0)), 0.0, 1.0)
+	var alpha := 0.82 if reduced else sin(progress * PI)
+	if alpha <= 0.02:
+		return
+	var ink := Color(0.07, 0.05, 0.03, alpha * 0.85)
+	var gold := Color(1.0, 0.84, 0.38, alpha * 0.95)
+	var white := Color(1.0, 0.99, 0.94, alpha)
+
+	if phase == "windup":
+		# Crisp anime eye/weapon telegraph glint so the player immediately sees who is attacking
+		var major := scale_h * (0.14 + 0.08 * alpha)
+		var minor := major * 0.42
+		draw_circle(origin, major * 0.24, Color(1.0, 0.86, 0.42, alpha * 0.45))
+		draw_line(origin + Vector2(-major, 0.0), origin + Vector2(major, 0.0), ink, maxf(4.6, scale_h * 0.022), true)
+		draw_line(origin + Vector2(0.0, -major), origin + Vector2(0.0, major), ink, maxf(4.6, scale_h * 0.022), true)
+		draw_line(origin + Vector2(-major, 0.0), origin + Vector2(major, 0.0), white, maxf(2.2, scale_h * 0.011), true)
+		draw_line(origin + Vector2(0.0, -major), origin + Vector2(0.0, major), white, maxf(2.2, scale_h * 0.011), true)
+		draw_line(origin + Vector2(-minor, -minor), origin + Vector2(minor, minor), gold, maxf(1.6, scale_h * 0.008), true)
+		draw_line(origin + Vector2(-minor, minor), origin + Vector2(minor, -minor), gold, maxf(1.6, scale_h * 0.008), true)
+		return
+
+	# Crisp directional melee swing crescent arc at strike point
+	var r := scale_h * (0.28 + 0.14 * progress)
+	var center := origin + Vector2(-facing * r * 0.32, 0.0)
+	var start_a := (-PI * 0.44 if facing >= 0.0 else PI * 1.44)
+	var end_a := (PI * 0.36 if facing >= 0.0 else PI * 0.64)
+	var pts := PackedVector2Array()
+	for i in range(13):
+		var a := lerpf(start_a, end_a, float(i) / 12.0)
+		pts.append(center + Vector2(cos(a) * r, sin(a) * r * 0.88))
+	draw_polyline(pts, ink, maxf(7.5, scale_h * 0.044), true)
+	draw_polyline(pts, gold, maxf(4.4, scale_h * 0.026), true)
+	draw_polyline(pts, white, maxf(2.0, scale_h * 0.012), true)
+
+func _draw_normal_hit_fx(hfx: Dictionary, reduced: bool) -> void:
+	var target: Vector2 = hfx.target
+	var dir: float = float(hfx.get("dir", 1.0))
+	var scale_h: float = maxf(60.0, float(hfx.get("height", 240.0)))
+	var progress: float = clampf(float(hfx.get("progress", 0.0)), 0.0, 1.0)
+	var is_crit: bool = bool(hfx.get("critical", false))
+	var strength := 0.85 if reduced else (1.0 - progress) * sin(minf(progress * 5.0, 1.0) * PI * 0.5)
+	if strength <= 0.02:
+		return
+
+	var center := target + Vector2(0.0, -scale_h * 0.50)
+	var boost := 1.32 if is_crit else 1.0
+	var ink := Color(0.06, 0.04, 0.02, strength * 0.90)
+	var hot := Color(1.0, 0.52, 0.18, strength * 0.95) if is_crit else Color(1.0, 0.80, 0.30, strength * 0.92)
+	var core := Color(1.0, 0.99, 0.92, strength)
+
+	# 1. Hand-inked comic hit-spark starburst polygon
+	var outer_r := scale_h * (0.18 + 0.24 * progress) * boost
+	var inner_r := outer_r * 0.42
+	var star := PackedVector2Array()
+	for i in range(12):
+		var a := TAU * float(i) / 12.0 + 0.18
+		var rad := outer_r if i % 2 == 0 else inner_r
+		star.append(center + Vector2.from_angle(a) * rad)
+	draw_colored_polygon(star, Color(hot.r, hot.g, hot.b, strength * 0.68))
+	var star_closed := star.duplicate()
+	star_closed.append(star[0])
+	draw_polyline(star_closed, ink, maxf(2.4, scale_h * 0.014), true)
+	draw_circle(center, inner_r * 0.85, core)
+
+	# 2. Expanding crisp shock-ring
+	var ring_r := scale_h * (0.14 + 0.34 * progress) * boost
+	draw_arc(center, ring_r, 0.0, TAU, 22, hot, maxf(2.6, scale_h * 0.016 * boost), true)
+
+	# 3. Directional flying comic impact spark needles away from attacker
+	if not reduced:
+		var sparks := 7 if is_crit else 5
+		for i in range(sparks):
+			var spread := (float(i) / float(maxi(1, sparks - 1)) - 0.5) * 1.65
+			var ang := (0.0 if dir >= 0.0 else PI) + spread
+			var d := Vector2.from_angle(ang)
+			var p1 := center + d * (scale_h * (0.12 + 0.26 * progress) * boost)
+			var p2 := center + d * (scale_h * (0.28 + 0.46 * progress) * boost)
+			draw_line(p1, p2, ink, maxf(4.0, scale_h * 0.020), true)
+			draw_line(p1, p2, core if i % 2 == 0 else hot, maxf(2.0, scale_h * 0.010), true)
+
+func _draw_special_highlight(hl: Dictionary, time_s: float, reduced: bool) -> void:
+	var origin: Vector2 = hl.origin
+	var scale_h: float = maxf(80.0, float(hl.get("height", 280.0)))
+	var progress: float = clampf(float(hl.get("progress", 0.0)), 0.0, 1.0)
+	var is_ult: bool = bool(hl.get("ultimate", false))
+	var accent := Color(str(hl.get("color", "#f59e0b")))
+	var view: Vector2 = hl.get("view", Vector2(1280.0, 720.0))
+	var env := 0.9 if reduced else clampf(sin(minf(progress * 4.8, 1.0) * PI * 0.5) * (1.0 - maxf(0.0, (progress - 0.92) / 0.08)), 0.0, 1.0)
+	if env <= 0.01:
+		return
+
+	var torso := origin + Vector2(0.0, -scale_h * 0.50)
+	var gold := Color(1.0, 0.88, 0.46, 1.0)
+	var crimson := Color(0.95, 0.22, 0.24, 1.0)
+	var white := Color(1.0, 0.99, 0.94, 1.0)
+	var pulse := 0.85 if reduced else (0.76 + 0.24 * sin(time_s * (16.0 if is_ult else 11.0)))
+	var intensity := (1.0 if is_ult else 0.78) * env
+
+	# 1. Anime Radial Action Speedlines framing the zoomed caster (clear center around character!)
+	if not reduced:
+		var ray_count := 28 if is_ult else 16
+		var inner_clear := scale_h * (0.58 if is_ult else 0.66)
+		var outer_reach := maxf(view.x, view.y) * 1.25
+		for i in range(ray_count):
+			var fi := float(i)
+			var ang := TAU * fi / float(ray_count) + sin(time_s * 4.0 + fi) * 0.025
+			var d := Vector2.from_angle(ang)
+			var jitter := 0.76 + 0.24 * sin(time_s * 18.0 + fi * 2.3)
+			var p_in := torso + d * (inner_clear * jitter)
+			var p_out := torso + d * outer_reach
+			var r_col: Color
+			if is_ult:
+				r_col = Color(gold.r, gold.g, gold.b, 0.42 * intensity) if i % 3 == 0 else Color(crimson.r, crimson.g, crimson.b, 0.34 * intensity)
+			else:
+				r_col = Color(gold.r, gold.g, gold.b, 0.32 * intensity) if i % 2 == 0 else Color(accent.r, accent.g, accent.b, 0.28 * intensity)
+			draw_line(p_in, p_out, r_col, maxf(2.0, scale_h * (0.014 if i % 2 == 0 else 0.008)), true)
+
+	# 2. Ground Dust & Power Shockwave Rings under caster's feet (NO clunky magic hexagon!)
+	var rx := scale_h * (0.52 + 0.10 * pulse)
+	var ry := scale_h * (0.105 + 0.022 * pulse)
+	var ring_pts := PackedVector2Array()
+	for i in range(29):
+		var a := TAU * float(i) / 28.0
+		ring_pts.append(origin + Vector2(cos(a) * rx, sin(a) * ry))
+	draw_colored_polygon(ring_pts, Color(accent.r, accent.g, accent.b, 0.20 * intensity))
+	draw_polyline(ring_pts, Color(gold.r, gold.g, gold.b, 0.94 * intensity), maxf(2.6, scale_h * 0.016), true)
+
+	if not reduced:
+		var wave_count := 3 if is_ult else 1
+		for w_i in range(wave_count):
+			var wp := fposmod(progress * (3.0 if is_ult else 2.0) + float(w_i) / float(wave_count), 1.0)
+			var wrx := scale_h * (0.44 + 0.78 * wp)
+			var wry := scale_h * (0.09 + 0.15 * wp)
+			var wpts := PackedVector2Array()
+			for i in range(25):
+				var a := TAU * float(i) / 24.0
+				wpts.append(origin + Vector2(cos(a) * wrx, sin(a) * wry))
+			var wc := crimson if (is_ult and w_i % 2 == 1) else accent
+			draw_polyline(wpts, Color(wc.r, wc.g, wc.b, (1.0 - wp) * 0.88 * intensity), maxf(2.2, scale_h * 0.014), true)
+
+	# 3. Rising Anime Flame / Energy Pillars (grander twin blazing pillars on Ultimate vs crisp sparks on Special)
+	if not reduced:
+		var pillar_count := 10 if is_ult else 5
+		for i in range(pillar_count):
+			var fi := float(i)
+			var side_sign := -1.0 if i % 2 == 0 else 1.0
+			var spread_x := side_sign * scale_h * (0.18 + 0.085 * float(i / 2))
+			var rise := fposmod(progress * (2.8 if is_ult else 2.1) + fi * 0.19, 1.0)
+			var base_y := origin.y - rise * scale_h * (1.28 if is_ult else 0.92)
+			var seg_len := scale_h * (0.28 if is_ult else 0.18) * (1.0 - rise * 0.45)
+			var sway := sin(time_s * 12.0 + fi * 1.7) * scale_h * 0.04
+			var p_bot := Vector2(origin.x + spread_x + sway, base_y)
+			var p_top := Vector2(origin.x + spread_x * 0.85 - sway, base_y - seg_len)
+			var streak_a := sin(rise * PI) * intensity
+			var s_col := gold if i % 3 == 0 else (crimson if is_ult else accent)
+			draw_line(p_bot, p_top, Color(s_col.r, s_col.g, s_col.b, streak_a * 0.88), maxf(3.2, scale_h * (0.024 if is_ult else 0.015)), true)
+			draw_line(p_bot, p_top, Color(white.r, white.g, white.b, streak_a * 0.72), maxf(1.4, scale_h * 0.008), true)
+
+	# 4. Ultimate-ONLY crackling jagged anime lightning arcs around zoomed fighter!
+	if is_ult and not reduced:
+		for b in range(4):
+			var fb := float(b)
+			var ang0 := fb * PI * 0.5 + floorf(time_s * 14.0) * 0.45
+			var start_p := torso + Vector2.from_angle(ang0) * (scale_h * 0.34)
+			var end_p := torso + Vector2.from_angle(ang0 + 0.65) * (scale_h * 0.78)
+			var bolt := PackedVector2Array()
+			for s in range(5):
+				var f := float(s) / 4.0
+				var perp := (end_p - start_p).orthogonal().normalized()
+				var zig := (1.0 if s % 2 == 0 else -1.0) * scale_h * 0.065 * sin(f * PI)
+				bolt.append(start_p.lerp(end_p, f) + perp * zig)
+			draw_polyline(bolt, Color(gold.r, gold.g, gold.b, 0.90 * intensity), maxf(3.0, scale_h * 0.018), true)
+			draw_polyline(bolt, Color(white.r, white.g, white.b, 0.96 * intensity), maxf(1.4, scale_h * 0.008), true)
+
+	# 5. Climax release burst right before the attack launches (progress 0.84..1.0)
+	if progress >= 0.84:
+		var bp := clampf((progress - 0.84) / 0.16, 0.0, 1.0)
+		var burst_a := sin(bp * PI) * (1.0 if is_ult else 0.72)
+		var burst_r := scale_h * (0.36 + (1.65 if is_ult else 1.20) * bp)
+		draw_arc(torso, burst_r, 0.0, TAU, 32, Color(white.r, white.g, white.b, burst_a), maxf(4.8, scale_h * 0.036), true)
+		draw_circle(torso, burst_r * 0.44, Color(gold.r, gold.g, gold.b, burst_a * (0.48 if is_ult else 0.30)))

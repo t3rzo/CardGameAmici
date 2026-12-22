@@ -9,10 +9,11 @@ var samples: Array[Dictionary] = []
 var reduced_motion := false
 
 func sample_events(events: Array, now_ms: float, reduce_motion := false) -> void:
+	var had_samples := not samples.is_empty()
 	samples.clear()
 	reduced_motion = reduce_motion
 	if not is_finite(now_ms) or now_ms < 0.0:
-		queue_redraw()
+		if had_samples: queue_redraw()
 		return
 	var ids: Dictionary = {}
 	for event in events.slice(maxi(0, events.size() - 12)):
@@ -30,7 +31,8 @@ func sample_events(events: Array, now_ms: float, reduce_motion := false) -> void
 		if age < 0.0 or age >= float(duration): continue
 		ids[key] = true
 		samples.append({"id": key, "visual": event.visual, "passive_id": event.passive_id, "progress": age / float(duration)})
-	queue_redraw()
+	if had_samples or not samples.is_empty():
+		queue_redraw()
 
 func _draw() -> void:
 	for event in samples:

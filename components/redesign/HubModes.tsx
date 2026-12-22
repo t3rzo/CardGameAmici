@@ -1,5 +1,6 @@
 'use client';
 
+import type { CSSProperties } from 'react';
 import { sfxConfirm, sfxHover } from '@/lib/audio/global-sfx';
 import { Glyph } from './RisonanzaUI';
 
@@ -90,13 +91,14 @@ interface HubModesProps {
 export default function HubModes({ onNavigate }: HubModesProps) {
   return (
     <section className="rs-hub-modes" aria-label="Modalità rapide e salvataggio">
-      {HUB_MODES.map((mode) => {
+      {HUB_MODES.map((mode, index) => {
         const isComingSoon = Boolean(mode.comingSoon || !mode.destination);
         return (
           <button
             key={mode.id}
             type="button"
             className={`hub-mode-card hub-mode-${mode.id}${isComingSoon ? ' is-coming-soon' : ''}`}
+            style={{ '--mode-i': index } as CSSProperties}
             data-mode={mode.id}
             data-coming-soon={isComingSoon ? 'true' : undefined}
             disabled={isComingSoon}

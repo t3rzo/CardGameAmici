@@ -7,6 +7,7 @@ import { imageUrl } from '@/lib/assets';
 import { findCard } from '@/lib/data/cards';
 import { characterPassives } from '@/lib/data/passives';
 import { characterSkillKit } from '@/lib/data/character-skills';
+import { ENERGY_ON_SKILL, MAX_ENERGY } from '@/lib/game/active-combat';
 import { getCardLevel } from '@/lib/game/card-mastery';
 import type { Enemy } from '@/lib/data/enemies';
 import { TRAINING_ZONE, ZONES, type Zone } from '@/lib/data/zones';
@@ -18,14 +19,19 @@ import { canUseGuard, computeGuardCounterDamage } from '@/lib/game/tactical';
 import { FIGHTER_NAME_COOLDOWN_MS, FIGHTER_NAME_MAX_LEN, sanitizeFighterName } from '@/lib/save';
 import { ZONE_TERRAINS } from '@/lib/game/arena-rules';
 import {
+  godotAttackContact,
   selectGodotSnapshot,
   supportsGodotBattle,
   type LiveCue,
 } from '@/lib/godot-battle';
+import { BattleTimeline } from '@/lib/battle-timeline';
+import { resolveSpecialPresentation } from '@/lib/special-cutscenes';
 import { rarityPresentation } from '@/lib/rarity-presentation';
 import { passiveVisualMeta } from '@/lib/passive-format';
 import { createSceneAudio } from '@/lib/scene-audio';
 import { createCombatSfx, type CombatSfxEngine } from '@/lib/audio/combat-sfx';
+import { getAudioPrefs, setAudioPrefs, subscribeAudioPrefs } from '@/lib/audio/audio-prefs';
+import { duckGlobalMusic, setMusicSceneOverride } from '@/lib/audio/music-engine';
 import { COMBAT_SOUNDS } from '@/lib/game-sounds';
 import {
   clearRoomSession,
@@ -51,11 +57,12 @@ import {
 } from '@/lib/multiplayer/types';
 import BattleIntroOverlay from './BattleIntroOverlay';
 import { BattleScenery } from './BattleScenery';
+import SpecialMoveCutIn, { type SpecialCutInState } from './combat/SpecialMoveCutIn';
 import { useGame } from './GameProvider';
 import GodotBattleView from './GodotBattleView';
 import MicheleKiAura from './MicheleKiAura';
 import { CanineAura } from './AntonioReinforcements';
-import { UgoHakariAura, UgoJackpotAtmosphere, UgoJackpotBanner } from './UgoHakariPresentation';
+import { UgoHakariAura, UgoJackpotAtmosphere } from './UgoHakariPresentation';
 import MultiplayerSquadBuilder, { GUEST_STARTER_SQUAD } from './MultiplayerSquadBuilder';
 import PassiveCombatFeedback, { type PassiveFeedbackEvent, type PassiveFeedbackKind } from './PassiveCombatFeedback';
 import PassiveText from './PassiveText';
@@ -66,9 +73,12 @@ const RoomQrModal = dynamic(() => import('./RoomQrCode').then((m) => m.RoomQrMod
 const RoomQrSvg = dynamic(() => import('./RoomQrCode').then((m) => m.RoomQrSvg), { ssr: false });
 import SafeImg from './SafeImg';
 import './redesign/combat.css';
+import './redesign/combat-immersive.css';
 import './redesign/michele.css';
 import './redesign/antonio.css';
+import './redesign/passives.css';
 import './redesign/ugo.css';
+import './redesign/ugo-hud.css';
 import './redesign/ugo-hakari.css';
 import './redesign/battle-prep.css';
 import './redesign/multiplayer.css';
@@ -137,14 +147,6 @@ function fighterPortrait(fighter: PublicFighterView): string {
   return imageUrl(fighter.name);
 }
 
-function hpTone(hp: number, maxHp: number): 'high' | 'mid' | 'low' {
-  if (maxHp <= 0) return 'low';
-  const ratio = hp / maxHp;
-  if (ratio <= 0.3) return 'low';
-  if (ratio <= 0.6) return 'mid';
-  return 'high';
-}
-
 function buildDefaultSquad(collection: ReturnType<typeof useGame>['collection']): string[] {
   const owned = ownedCards(collection).map((o) => o.card);
   if (owned.length === 0) return [...GUEST_STARTER_SQUAD];
@@ -209,8 +211,12 @@ export default function MultiplayerArena({ initialRoomCode }: MultiplayerArenaPr
   const [logOpenMobile, setLogOpenMobile] = useState<boolean>(false);
   const [inspectedPassiveSeat, setInspectedPassiveSeat] = useState<Seat | null>(null);
   const [switchPickerOpen, setSwitchPickerOpen] = useState<boolean>(false);
-  const [taggedSeat, setTaggedSeat] = useState<Seat | null>(null);
-  const [stageShake, setStageShake] = useState<'none' | 'hit' | 'crit'>('none');
+  const [ultimateCutIn, setUltimateCutIn] = useState<SpecialCutInState | null>(null);
+  const [shaking, setShaking] = useState<'player' | 'enemy' | null>(null);
+  const [kick, setKick] = useState<'player' | 'enemy' | null>(null);
+  const [floatPopups, setFloatPopups] = useState<
+    Array<{ id: number; side: 'player' | 'enemy'; text: string; tone: 'normal' | 'crit' | 'heal' | 'bleed' }>
+  >([]);
   const [switchBanner, setSwitchBanner] = useState<{
     seat: Seat;
     incomingName: string;
@@ -219,13 +225,8 @@ export default function MultiplayerArena({ initialRoomCode }: MultiplayerArenaPr
 
   // Controlli locali di ritmo e audio (non alterano mai lo stato server)
   const [speed, setSpeed] = useState<1 | 2>(1);
-  const [muted, setMuted] = useState<boolean>(false);
+  const [muted, setMuted] = useState<boolean>(() => getAudioPrefs().masterMuted);
   const [animLockUntil, setAnimLockUntil] = useState<number>(0);
-  const [hitSeat, setHitSeat] = useState<Seat | null>(null);
-  const [attackSeat, setAttackSeat] = useState<Seat | null>(null);
-  const [callouts, setCallouts] = useState<
-    Partial<Record<Seat, { text: string; tone: 'damage' | 'crit' | 'heal' }>>
-  >({});
   const [announcement, setAnnouncement] = useState<string>('');
   const [nowTick, setNowTick] = useState<number>(0);
 
@@ -233,19 +234,24 @@ export default function MultiplayerArena({ initialRoomCode }: MultiplayerArenaPr
   roomRef.current = room;
   const seatRef = useRef<Seat | null>(null);
   seatRef.current = seat;
+  const speedRef = useRef<1 | 2>(speed);
+  speedRef.current = speed;
+  const godotActiveRef = useRef<boolean>(godotActive);
+  godotActiveRef.current = godotActive;
 
   const roomVersionRef = useRef<number>(0);
   const serverClockOffsetRef = useRef<number>(0);
   const lastSeenSeqRef = useRef<number>(0);
   const lastMatchNumberRef = useRef<number>(0);
   const introShownMatchRef = useRef<number>(0);
-  const matchStartClientMsRef = useRef<number>(0);
+  const battleClockRef = useRef<BattleTimeline | null>(null);
   const cueIdRef = useRef<number>(0);
+  const popupIdRef = useRef<number>(0);
   const liveCuesRef = useRef<LiveCue[]>([]);
   const attackInFlightRef = useRef<boolean>(false);
   const timeoutTickedTurnRef = useRef<string>('');
   const autoBootedCodeRef = useRef<string>('');
-  const animTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const scheduledTimersRef = useRef<Array<ReturnType<typeof setTimeout>>>([]);
   const passiveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const passiveQueueTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const switchTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -253,6 +259,46 @@ export default function MultiplayerArena({ initialRoomCode }: MultiplayerArenaPr
   const sfxRef = useRef<CombatSfxEngine | null>(null);
   const prevTurnOwnerRef = useRef<string>('');
   const lastTimerTickSecRef = useRef<number>(-1);
+
+  const clearScheduledTimers = useCallback(() => {
+    for (const id of scheduledTimersRef.current) clearTimeout(id);
+    scheduledTimersRef.current = [];
+  }, []);
+
+  const scheduleUi = useCallback((fn: () => void, ms: number) => {
+    if (ms <= 0) {
+      fn();
+      return;
+    }
+    const id = setTimeout(() => {
+      scheduledTimersRef.current = scheduledTimersRef.current.filter((t) => t !== id);
+      fn();
+    }, ms);
+    scheduledTimersRef.current.push(id);
+  }, []);
+
+  const pushFloatPopup = useCallback(
+    (side: 'player' | 'enemy', text: string, tone: 'normal' | 'crit' | 'heal' | 'bleed') => {
+      const id = ++popupIdRef.current;
+      setFloatPopups((prev) => [...prev.slice(-8), { id, side, text, tone }]);
+      scheduleUi(() => {
+        setFloatPopups((prev) => prev.filter((p) => p.id !== id));
+      }, 1150);
+    },
+    [scheduleUi],
+  );
+
+  const triggerHitShake = useCallback(
+    (tgtSide: 'player' | 'enemy', atkSide: 'player' | 'enemy', shakeMs: number) => {
+      setShaking(tgtSide);
+      setKick(atkSide);
+      scheduleUi(() => {
+        setShaking((cur) => (cur === tgtSide ? null : cur));
+        setKick((cur) => (cur === atkSide ? null : cur));
+      }, shakeMs);
+    },
+    [scheduleUi],
+  );
 
   useEffect(() => {
     const saved = game.fighterName || readStoredName();
@@ -283,14 +329,30 @@ export default function MultiplayerArena({ initialRoomCode }: MultiplayerArenaPr
     return () => window.removeEventListener('keydown', onKey);
   }, [logOpenMobile, inspectedPassiveSeat, switchPickerOpen]);
 
-  // Audio SFX (campioni + sintetizzatore polifonico procedurale) ripuliti allo smontaggio
+  // Audio SFX (Fire Force synth sincronizzato con preferenze globali + ducking musica)
   useEffect(() => {
+    const prefs = getAudioPrefs();
     const audio = createSceneAudio(COMBAT_SOUNDS);
-    const sfx = createCombatSfx({ initialVolume: 0.78 });
+    const sfx = createCombatSfx({
+      onDuckMusic: duckGlobalMusic,
+      initialVolume: prefs.sfxVolume,
+      initialMuted: prefs.masterMuted,
+    });
+    audio.setVolume(prefs.sfxVolume);
+    audio.setMuted(prefs.masterMuted);
     audio.preload();
     audioRef.current = audio;
     sfxRef.current = sfx;
+    setMuted(prefs.masterMuted);
+    const unsub = subscribeAudioPrefs((nextPrefs) => {
+      setMuted(nextPrefs.masterMuted);
+      audio.setVolume(nextPrefs.sfxVolume);
+      audio.setMuted(nextPrefs.masterMuted);
+      sfx.setVolume(nextPrefs.sfxVolume);
+      sfx.setMuted(nextPrefs.masterMuted);
+    });
     return () => {
+      unsub();
       audio.dispose();
       sfx.dispose();
       audioRef.current = null;
@@ -303,6 +365,24 @@ export default function MultiplayerArena({ initialRoomCode }: MultiplayerArenaPr
     sfxRef.current?.setMuted(muted);
   }, [muted]);
 
+  const toggleAudioMute = useCallback(() => {
+    const nextMuted = !muted;
+    setMuted(nextMuted);
+    setAudioPrefs({ masterMuted: nextMuted });
+    audioRef.current?.setMuted(nextMuted);
+    sfxRef.current?.setMuted(nextMuted);
+  }, [muted]);
+
+  useEffect(() => {
+    battleClockRef.current?.setSpeed(speed);
+  }, [speed]);
+
+  useEffect(() => () => {
+    setMusicSceneOverride(null);
+    battleClockRef.current?.dispose();
+    battleClockRef.current = null;
+  }, []);
+
   // Inizializza la squadra bozza dalle carte possedute appena lo store è pronto
   useEffect(() => {
     if (!game.ready) return;
@@ -310,8 +390,7 @@ export default function MultiplayerArena({ initialRoomCode }: MultiplayerArenaPr
   }, [game.ready, game.collection]);
 
   const getBattleNowMs = useCallback(() => {
-    if (matchStartClientMsRef.current === 0) return 0;
-    return Math.max(0, Date.now() - matchStartClientMsRef.current);
+    return battleClockRef.current ? battleClockRef.current.now() : 0;
   }, []);
 
   const applyRoomUpdate = useCallback(
@@ -321,6 +400,7 @@ export default function MultiplayerArena({ initialRoomCode }: MultiplayerArenaPr
       roomVersionRef.current = next.version;
 
       const viewerSeat: Seat = next.you ?? seatRef.current ?? 'p1';
+      const activeSpeed = speedRef.current;
 
       if (next.match) {
         if (next.match.matchNumber !== lastMatchNumberRef.current) {
@@ -328,13 +408,16 @@ export default function MultiplayerArena({ initialRoomCode }: MultiplayerArenaPr
           lastSeenSeqRef.current = 0;
           timeoutTickedTurnRef.current = '';
           liveCuesRef.current = [];
-          matchStartClientMsRef.current = Date.now();
+          clearScheduledTimers();
+          battleClockRef.current?.dispose();
+          const freshClock = new BattleTimeline();
+          freshClock.setSpeed(activeSpeed);
+          battleClockRef.current = freshClock;
           setConfirmForfeit(false);
-          setCallouts({});
-          setHitSeat(null);
-          setAttackSeat(null);
-          setTaggedSeat(null);
-          setStageShake('none');
+          setUltimateCutIn(null);
+          setShaking(null);
+          setKick(null);
+          setFloatPopups([]);
           setSwitchBanner(null);
           setSwitchPickerOpen(false);
           setInspectedPassiveSeat(null);
@@ -352,17 +435,27 @@ export default function MultiplayerArena({ initialRoomCode }: MultiplayerArenaPr
             setShowVsIntro(true);
             sfxRef.current?.playVsClash();
           }
+        } else if (!battleClockRef.current) {
+          const clock = new BattleTimeline();
+          clock.setSpeed(activeSpeed);
+          battleClockRef.current = clock;
         }
 
         const fresh = next.match.events.filter((ev) => ev.seq > lastSeenSeqRef.current);
         if (fresh.length > 0) {
           lastSeenSeqRef.current = fresh[fresh.length - 1].seq;
           const nowMs = getBattleNowMs();
+          const fighterNames: Record<Seat, string> = {
+            p1: next.match.fighters.p1.name,
+            p2: next.match.fighters.p2.name,
+          };
           const { cues, passiveFeedback: nextPassive, passiveEvents } = buildMultiplayerLiveCues(
             fresh,
             viewerSeat,
             nowMs,
             () => ++cueIdRef.current,
+            activeSpeed,
+            fighterNames,
           );
           if (cues.length > 0) {
             liveCuesRef.current = [...liveCuesRef.current.slice(-20), ...cues];
@@ -373,7 +466,7 @@ export default function MultiplayerArena({ initialRoomCode }: MultiplayerArenaPr
             if (passiveTimerRef.current) clearTimeout(passiveTimerRef.current);
             passiveTimerRef.current = setTimeout(
               () => setPassiveFeedback(null),
-              speed === 2 ? 850 : 1450,
+              activeSpeed === 2 ? 850 : 1450,
             );
           }
           if (passiveEvents.length > 0) {
@@ -381,74 +474,178 @@ export default function MultiplayerArena({ initialRoomCode }: MultiplayerArenaPr
             if (passiveQueueTimerRef.current) clearTimeout(passiveQueueTimerRef.current);
             passiveQueueTimerRef.current = setTimeout(
               () => setPassiveQueue([]),
-              speed === 2 ? 1300 : 2100,
+              activeSpeed === 2 ? 1300 : 2100,
             );
           }
 
           const reduced =
             typeof window !== 'undefined' &&
             window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-          const duration = reduced ? 0 : speed === 2 ? 170 : 340;
+          const shakeMs = reduced ? 0 : activeSpeed === 2 ? 220 : 380;
 
+          const lastSpecial = [...fresh].reverse().find((e) => e.type === 'skill' || e.type === 'ultimate');
           const lastAttack = [...fresh].reverse().find((e) => e.type === 'attack');
           const lastGuard = [...fresh].reverse().find((e) => e.type === 'guard');
           const lastCounter = [...fresh].reverse().find((e) => e.type === 'counter');
           const lastHeal = [...fresh]
             .reverse()
             .find((e) => e.type === 'heal' || (e.type === 'passive-trigger' && e.amount && e.label.includes('+')));
+          const hasKo = fresh.some((e) => e.type === 'ko');
           const lastOutcome = [...fresh].reverse().find((e) => e.type === 'outcome');
           const lastTagIn = [...fresh].reverse().find((e) => e.type === 'tag-in');
 
-          if (lastAttack && lastAttack.actor && lastAttack.target) {
-            const aSeat: Seat = lastAttack.actor === 'player' ? 'p1' : 'p2';
-            const tSeat: Seat = lastAttack.target === 'player' ? 'p1' : 'p2';
-            if (duration > 0) {
-              setAttackSeat(aSeat);
-              setHitSeat(tSeat);
-              setStageShake(lastAttack.critical ? 'crit' : 'hit');
-              setAnimLockUntil(Date.now() + duration);
-              if (animTimerRef.current) clearTimeout(animTimerRef.current);
-              animTimerRef.current = setTimeout(() => {
-                setAttackSeat(null);
-                setHitSeat(null);
-                setStageShake('none');
-                setCallouts({});
-              }, duration + 320);
+          const toViewSide = (evSide: 'player' | 'enemy' | undefined): 'player' | 'enemy' => {
+            const evSeat: Seat = evSide === 'enemy' ? 'p2' : 'p1';
+            return evSeat === viewerSeat ? 'player' : 'enemy';
+          };
+
+          if (lastSpecial && lastSpecial.actor) {
+            const actorSeat: Seat = lastSpecial.actor === 'enemy' ? 'p2' : 'p1';
+            const atkSide = toViewSide(lastSpecial.actor);
+            const tgtSide: 'player' | 'enemy' = lastSpecial.target
+              ? toViewSide(lastSpecial.target)
+              : atkSide === 'player'
+                ? 'enemy'
+                : 'player';
+            const actorFighter = next.match.fighters[actorSeat];
+            const kind: 'signature' | 'ultimate' = lastSpecial.type === 'ultimate' ? 'ultimate' : 'signature';
+            const pres = resolveSpecialPresentation(actorFighter.name, kind);
+            const kitMove = characterSkillKit(actorFighter.name)[kind];
+            const introMs = reduced ? 240 : activeSpeed === 2 ? pres.fastIntroMs : pres.introMs;
+            const strikeMs = pres.strikeMs;
+            const vfx = lastSpecial.vfx ?? kitMove.vfx;
+            const moveName = lastSpecial.moveName ?? kitMove.name;
+            const moveIcon = lastSpecial.moveIcon ?? kitMove.icon;
+            const accentColor = lastSpecial.accentColor ?? kitMove.accentColor;
+
+            setUltimateCutIn({
+              kind,
+              side: atkSide,
+              durationMs: introMs,
+              name: actorFighter.name,
+              moveName,
+              calloutHeadline: pres.calloutHeadline,
+              icon: moveIcon,
+              accentColor,
+              portraitUrl: fighterPortrait(actorFighter),
+              videoUrl: pres.videoUrl,
+            });
+            setAnimLockUntil(Date.now() + introMs + Math.round(strikeMs * 0.55));
+            if (kind === 'ultimate') sfxRef.current?.playUltimate(vfx, 'cutin');
+            else sfxRef.current?.playSpecial(vfx, 'cutin');
+
+            scheduleUi(() => setUltimateCutIn(null), introMs);
+
+            const contactOffsetMs = reduced ? 0 : godotActiveRef.current ? Math.round(strikeMs * 0.5) : 160;
+            const impactAtMs = introMs + contactOffsetMs;
+            const totalDmg = lastSpecial.amount ?? 0;
+            const hitsArr =
+              lastSpecial.hitDamages && lastSpecial.hitDamages.length > 0
+                ? lastSpecial.hitDamages
+                : totalDmg > 0
+                  ? [totalDmg]
+                  : [];
+
+            scheduleUi(() => {
+              if (totalDmg > 0) {
+                triggerHitShake(tgtSide, atkSide, shakeMs);
+                if (lastGuard) {
+                  sfxRef.current?.playBlock(false);
+                } else if (kind === 'ultimate') {
+                  sfxRef.current?.playUltimate(vfx, 'impact');
+                } else {
+                  sfxRef.current?.playSpecial(vfx, 'impact');
+                }
+                if (hitsArr.length > 1) {
+                  hitsArr.forEach((hd, idx) => {
+                    const isLast = idx === hitsArr.length - 1;
+                    scheduleUi(() => {
+                      pushFloatPopup(
+                        tgtSide,
+                        `-${hd}${lastSpecial.critical && isLast ? '!' : ''}`,
+                        lastSpecial.critical && isLast ? 'crit' : 'normal',
+                      );
+                      if (idx > 0) {
+                        sfxRef.current?.playHit(Boolean(lastSpecial.critical || (kind === 'ultimate' && isLast)));
+                      }
+                      if (hasKo && isLast) sfxRef.current?.playKo();
+                    }, idx * 110);
+                  });
+                } else {
+                  pushFloatPopup(
+                    tgtSide,
+                    `-${totalDmg}${lastSpecial.critical ? '!' : ''}`,
+                    lastSpecial.critical ? 'crit' : 'normal',
+                  );
+                  if (hasKo) sfxRef.current?.playKo();
+                }
+              } else {
+                sfxRef.current?.playHeal();
+              }
+
+              if (lastCounter && lastCounter.target) {
+                const ctrTgtSide = toViewSide(lastCounter.target);
+                scheduleUi(() => {
+                  sfxRef.current?.playBlock(true);
+                  pushFloatPopup(ctrTgtSide, `-${lastCounter.amount ?? 0}!`, 'crit');
+                }, 160);
+              }
+            }, impactAtMs);
+
+            if (lastHeal && lastHeal.actor && lastHeal.amount) {
+              const healSide = toViewSide(lastHeal.actor);
+              scheduleUi(() => {
+                pushFloatPopup(healSide, `+${lastHeal.amount}`, 'heal');
+              }, impactAtMs + 80);
             }
-            setCallouts((prev) => ({
-              ...prev,
-              [tSeat]: {
-                text: lastAttack.critical ? `CRIT! −${lastAttack.amount ?? 0}` : `−${lastAttack.amount ?? 0}`,
-                tone: lastAttack.critical ? 'crit' : 'damage',
-              },
-              ...(lastCounter && lastCounter.target
-                ? {
-                    [lastCounter.target === 'player' ? 'p1' : 'p2']: {
-                      text: `CTR −${lastCounter.amount ?? 0}`,
-                      tone: 'crit' as const,
-                    },
-                  }
-                : {}),
-            }));
+          } else if (lastAttack && lastAttack.actor && lastAttack.target) {
+            const atkSide = toViewSide(lastAttack.actor);
+            const tgtSide = toViewSide(lastAttack.target);
+            const leftF = next.match.fighters[viewerSeat];
+            const rightF = next.match.fighters[viewerSeat === 'p1' ? 'p2' : 'p1'];
+            const atkCue = cues.find((c) => c.kind === 'attack');
+            const rawContactMs =
+              godotActiveRef.current && atkCue
+                ? Math.max(0, godotAttackContact(atkCue, leftF.name, leftF.form, rightF.name, rightF.form) - nowMs)
+                : reduced
+                  ? 0
+                  : 180;
+            const contactMs = Math.round(rawContactMs / activeSpeed);
+
             sfxRef.current?.playAttack();
-            sfxRef.current?.playHit(Boolean(lastAttack.critical || lastCounter));
-            audioRef.current?.play(lastAttack.critical || lastCounter ? 'skill' : 'hit');
+            setAnimLockUntil(Date.now() + contactMs + shakeMs);
+            scheduleUi(() => {
+              triggerHitShake(tgtSide, atkSide, shakeMs);
+              if (lastGuard) sfxRef.current?.playBlock(false);
+              else sfxRef.current?.playHit(Boolean(lastAttack.critical));
+              pushFloatPopup(
+                tgtSide,
+                `-${lastAttack.amount ?? 0}${lastAttack.critical ? '!' : ''}`,
+                lastAttack.critical ? 'crit' : 'normal',
+              );
+              if (hasKo) sfxRef.current?.playKo();
+              if (lastCounter && lastCounter.target) {
+                const ctrTgtSide = toViewSide(lastCounter.target);
+                scheduleUi(() => {
+                  sfxRef.current?.playBlock(true);
+                  pushFloatPopup(ctrTgtSide, `-${lastCounter.amount ?? 0}!`, 'crit');
+                }, 160);
+              }
+            }, contactMs);
           } else if (lastGuard) {
-            sfxRef.current?.playPassive('ward');
+            sfxRef.current?.playBlock(false);
           } else if (lastHeal && lastHeal.actor && lastHeal.amount) {
-            const hSeat: Seat = lastHeal.actor === 'player' ? 'p1' : 'p2';
-            setCallouts((prev) => ({
-              ...prev,
-              [hSeat]: { text: `+${lastHeal.amount}`, tone: 'heal' },
-            }));
+            const healSide = toViewSide(lastHeal.actor);
+            pushFloatPopup(healSide, `+${lastHeal.amount}`, 'heal');
             sfxRef.current?.playHeal();
+          } else if (hasKo) {
+            sfxRef.current?.playKo();
           }
 
           if (lastTagIn && lastTagIn.actor) {
             const tagSeat: Seat = lastTagIn.actor === 'player' ? 'p1' : 'p2';
             const incomingName = next.match.fighters[tagSeat].name;
-            const tagMs = reduced ? 300 : speed === 2 ? 460 : 780;
-            setTaggedSeat(tagSeat);
+            const tagMs = reduced ? 300 : activeSpeed === 2 ? 460 : 780;
             setSwitchBanner({
               seat: tagSeat,
               incomingName,
@@ -456,10 +653,8 @@ export default function MultiplayerArena({ initialRoomCode }: MultiplayerArenaPr
             });
             setSwitchPickerOpen(false);
             sfxRef.current?.playSwitch();
-            audioRef.current?.play('skill');
             if (switchTimerRef.current) clearTimeout(switchTimerRef.current);
             switchTimerRef.current = setTimeout(() => {
-              setTaggedSeat(null);
               setSwitchBanner(null);
             }, tagMs);
           }
@@ -468,10 +663,10 @@ export default function MultiplayerArena({ initialRoomCode }: MultiplayerArenaPr
             const won = next.you && next.match.winnerSeat === next.you;
             if (won) sfxRef.current?.playVictory();
             else sfxRef.current?.playDefeat();
-            audioRef.current?.play(won ? 'victory' : 'defeat');
           }
 
           const summaryParts: string[] = [];
+          if (lastSpecial) summaryParts.push(lastSpecial.label);
           if (lastAttack) summaryParts.push(lastAttack.label);
           if (lastGuard) summaryParts.push(lastGuard.label);
           if (lastCounter) summaryParts.push(lastCounter.label);
@@ -489,22 +684,23 @@ export default function MultiplayerArena({ initialRoomCode }: MultiplayerArenaPr
       } else {
         setShowVsIntro(false);
         setGodotActive(false);
+        setUltimateCutIn(null);
       }
 
       setRoom(next);
       if (next.you) setSeat(next.you);
     },
-    [speed, getBattleNowMs],
+    [getBattleNowMs, clearScheduledTimers, scheduleUi, pushFloatPopup, triggerHitShake],
   );
 
   useEffect(
     () => () => {
-      if (animTimerRef.current) clearTimeout(animTimerRef.current);
+      clearScheduledTimers();
       if (passiveTimerRef.current) clearTimeout(passiveTimerRef.current);
       if (passiveQueueTimerRef.current) clearTimeout(passiveQueueTimerRef.current);
       if (switchTimerRef.current) clearTimeout(switchTimerRef.current);
     },
-    [],
+    [clearScheduledTimers],
   );
 
   // Auto-reconnect o auto-join quando si apre /multiplayer?room=CODE
@@ -647,14 +843,21 @@ export default function MultiplayerArena({ initialRoomCode }: MultiplayerArenaPr
     };
   }, [room?.code, playerToken, applyRoomUpdate]);
 
-  // Orologio locale 250ms per countdown turno
+  // Orologio locale 1s (o scatto al cambio secondo) per evitare re-render 4x/sec durante la battaglia
   useEffect(() => {
     if (!room || room.phase !== 'playing' || !room.match || room.match.over) return;
+    let lastSec = -1;
+    const deadline = room.match.turnDeadlineAt;
     const timer = setInterval(() => {
-      setNowTick(Date.now());
-    }, 250);
+      const now = Date.now();
+      const remSec = Math.ceil(Math.max(0, deadline - (now + serverClockOffsetRef.current)) / 1000);
+      if (remSec !== lastSec) {
+        lastSec = remSec;
+        setNowTick(now);
+      }
+    }, 500);
     return () => clearInterval(timer);
-  }, [room?.phase, room?.match?.over, room?.code]);
+  }, [room?.phase, room?.match?.over, room?.match?.turnDeadlineAt, room?.code]);
 
   const estimatedServerNow = nowTick > 0 ? nowTick + serverClockOffsetRef.current : (room?.serverNow ?? 0);
   const turnRemainingMs =
@@ -806,13 +1009,26 @@ export default function MultiplayerArena({ initialRoomCode }: MultiplayerArenaPr
     [room, playerToken, seat, applyRoomUpdate],
   );
 
-  // Modalità Auto per giocatore
+  // Modalità Auto tattica (identica a Battle.tsx: Ultima -> Guardia -> Skill Firma -> Attacca)
   useEffect(() => {
-    if (!isMyTurn || !myPlayer?.autoMode || !room?.match) return;
+    if (!isMyTurn || !myPlayer?.autoMode || !room?.match || !seat) return;
+    const myF = room.match.fighters[seat];
+    const oppF = room.match.fighters[seat === 'p1' ? 'p2' : 'p1'];
     const baseDelay = speed === 2 ? 220 : 520;
     const waitMs = Math.max(baseDelay, animLockUntil - Date.now());
     const timer = setTimeout(() => {
-      void triggerAttack();
+      if (myF.energy >= MAX_ENERGY) {
+        void triggerActiveMove('ultimate');
+      } else if (
+        (oppF.energy >= MAX_ENERGY || oppF.form === 'rage') &&
+        canUseGuard(myF.guardCooldown)
+      ) {
+        void triggerGuard();
+      } else if (myF.skillCooldown <= 0) {
+        void triggerActiveMove('signature_skill');
+      } else {
+        void triggerAttack();
+      }
     }, waitMs);
     return () => clearTimeout(timer);
   }, [
@@ -820,8 +1036,11 @@ export default function MultiplayerArena({ initialRoomCode }: MultiplayerArenaPr
     myPlayer?.autoMode,
     room?.match?.turn,
     room?.match?.actionsRemaining,
+    seat,
     speed,
     animLockUntil,
+    triggerActiveMove,
+    triggerGuard,
     triggerAttack,
   ]);
 
@@ -1004,17 +1223,16 @@ export default function MultiplayerArena({ initialRoomCode }: MultiplayerArenaPr
 
   function handleSkipAnimation() {
     setShowVsIntro(false);
-    if (animTimerRef.current) clearTimeout(animTimerRef.current);
+    clearScheduledTimers();
     if (passiveTimerRef.current) clearTimeout(passiveTimerRef.current);
     if (passiveQueueTimerRef.current) clearTimeout(passiveQueueTimerRef.current);
     if (switchTimerRef.current) clearTimeout(switchTimerRef.current);
     setAnimLockUntil(0);
-    setAttackSeat(null);
-    setHitSeat(null);
-    setTaggedSeat(null);
-    setStageShake('none');
+    setUltimateCutIn(null);
+    setShaking(null);
+    setKick(null);
+    setFloatPopups([]);
     setSwitchBanner(null);
-    setCallouts({});
     setPassiveFeedback(null);
     setPassiveQueue([]);
   }
@@ -1068,8 +1286,14 @@ export default function MultiplayerArena({ initialRoomCode }: MultiplayerArenaPr
     setInspectedPassiveSeat(null);
     setSwitchPickerOpen(false);
     setSwitchBanner(null);
-    setTaggedSeat(null);
-    setStageShake('none');
+    setUltimateCutIn(null);
+    setShaking(null);
+    setKick(null);
+    setFloatPopups([]);
+    clearScheduledTimers();
+    battleClockRef.current?.dispose();
+    battleClockRef.current = null;
+    setMusicSceneOverride(null);
     roomVersionRef.current = 0;
     lastSeenSeqRef.current = 0;
     lastMatchNumberRef.current = 0;
@@ -1182,8 +1406,47 @@ export default function MultiplayerArena({ initialRoomCode }: MultiplayerArenaPr
     return damageRange(leftFighter.attack, rightFighter.defense);
   }, [leftFighter, rightFighter]);
 
-  const latestEvent = room?.match?.events[room.match.events.length - 1] ?? null;
   const inBattleView = Boolean(room && (room.phase === 'playing' || room.phase === 'finished') && room.match);
+
+  // Blocca viewport a 100dvh in combattimento (identico a Battle.tsx)
+  useEffect(() => {
+    if (!inBattleView) return;
+    document.body.classList.add('rs-battle-fullscreen');
+    return () => {
+      document.body.classList.remove('rs-battle-fullscreen');
+    };
+  }, [inBattleView]);
+
+  // Musica adattiva di tensione: lobby = 0, scontro attivo = 1, low HP / sudden death / ultima pronta / ultimo amico = 2, fuori stanza = null (Hub Jazz)
+  useEffect(() => {
+    if (!room) {
+      setMusicSceneOverride(null);
+      return;
+    }
+    if (room.phase === 'lobby' || !room.match || room.phase === 'finished' || room.match.over) {
+      setMusicSceneOverride('battle-tension', 0);
+      return;
+    }
+    const leftF = room.match.fighters[leftSeat];
+    const rightF = room.match.fighters[rightSeat];
+    const leftLow = leftF.maxHp > 0 && leftF.hp / leftF.maxHp < 0.35;
+    const rightLow = rightF.maxHp > 0 && rightF.hp / rightF.maxHp < 0.35;
+    const leftFinal = leftF.benchDetails.length === 0 && (room.players[leftSeat]?.squadCount ?? 1) > 1;
+    const rightFinal = rightF.benchDetails.length === 0 && (room.players[rightSeat]?.squadCount ?? 1) > 1;
+    const intense =
+      leftLow ||
+      rightLow ||
+      room.match.suddenDeath.active ||
+      leftF.energy >= MAX_ENERGY ||
+      rightF.energy >= MAX_ENERGY ||
+      leftFinal ||
+      rightFinal;
+    setMusicSceneOverride('battle-tension', intense ? 2 : 1);
+  }, [
+    room,
+    leftSeat,
+    rightSeat,
+  ]);
 
   return (
     <div
@@ -1649,8 +1912,8 @@ export default function MultiplayerArena({ initialRoomCode }: MultiplayerArenaPr
         </div>
       )}
 
-      {/* 2. TOP COMMAND BAR MINIMAL CON QR CLICCABILE & SCANSIONABILE IN ALTO */}
-      {room && (
+      {/* 2. TOP COMMAND BAR MINIMAL CON QR CLICCABILE & SCANSIONABILE IN ALTO (solo in lobby) */}
+      {room && !inBattleView && (
         <header className="mp-room-bar" role="region" aria-label="Barra stanza multiplayer">
           <div className="mp-room-code-box">
             <Link href="/hub" className="mp-btn mp-btn-sm mp-hub-back" aria-label="Torna all'Hub">
@@ -1719,7 +1982,7 @@ export default function MultiplayerArena({ initialRoomCode }: MultiplayerArenaPr
             <button
               type="button"
               className="mp-btn mp-btn-sm"
-              onClick={() => setMuted((m) => !m)}
+              onClick={toggleAudioMute}
               aria-pressed={muted}
               aria-label={muted ? 'Attiva audio' : 'Disattiva audio'}
             >
@@ -1737,7 +2000,7 @@ export default function MultiplayerArena({ initialRoomCode }: MultiplayerArenaPr
         </header>
       )}
 
-      {room && errorBanner && (
+      {room && !inBattleView && errorBanner && (
         <div className="mp-alert" role="alert" data-testid="mp-error-banner">
           {errorBanner}
         </div>
@@ -1915,950 +2178,758 @@ export default function MultiplayerArena({ initialRoomCode }: MultiplayerArenaPr
         </section>
       )}
 
-      {/* 4. COMBATTIMENTO LIVE 2D + PORTRAIT THUMB-ZONE UX */}
-      {inBattleView && room?.match && leftFighter && rightFighter && (
-        <div className="mp-battle-screen" data-godot={godotActive}>
-          {/* TURN BANNER + COUNTDOWN TIMER */}
-          {room.phase === 'playing' && (
-            <div
-              className={`mp-turn-banner ${isMyTurn ? 'is-your-turn' : 'is-opp-turn'}`}
-              role="region"
-              aria-label="Stato del turno"
-              data-testid="mp-turn-banner"
-            >
-              <div className="mp-turn-copy">
-                <div className="mp-turn-label" data-testid="mp-turn-indicator">
-                  {isMyTurn ? 'Tocca a te' : 'Turno avversario'} · Turno {room.match.turn}
-                </div>
-                <div className="mp-turn-terrain">
-                  {room.match.activeTerrainLabel}
-                  {room.match.suddenDeath.active ? ` · ${room.match.suddenDeath.label}` : ''}
-                </div>
-              </div>
+      {/* 4. COMBATTIMENTO LIVE 2D — 100% PARITÀ CON BATTLE.TSX (4-LAYER 100DVH) */}
+      {inBattleView && room?.match && leftFighter && rightFighter && (() => {
+        const showGodotLive = canUseGodot && godotActive;
+        const stageUgoPhase: 'normal' | 'domain' | 'jackpot' =
+          leftFighter.form === 'jackpot' || rightFighter.form === 'jackpot'
+            ? 'jackpot'
+            : leftFighter.form === 'domain' || rightFighter.form === 'domain'
+              ? 'domain'
+              : 'normal';
+        const leftPct = leftFighter.maxHp > 0 ? Math.max(0, Math.min(100, (leftFighter.hp / leftFighter.maxHp) * 100)) : 0;
+        const rightPct = rightFighter.maxHp > 0 ? Math.max(0, Math.min(100, (rightFighter.hp / rightFighter.maxHp) * 100)) : 0;
+        const leftCard = findCard(leftFighter.name);
+        const rightCard = findCard(rightFighter.name);
+        const myGuardCooldown = leftFighter.guardCooldown ?? 0;
+        const mySkillCooldown = leftFighter.skillCooldown ?? 0;
+        const myEnergy = leftFighter.energy ?? 0;
+        const oppEnergy = rightFighter.energy ?? 0;
+        const mpKit = characterSkillKit(leftFighter.name);
+        const canGuardMp = isMyTurn && canUseGuard(myGuardCooldown);
+        const canSigMp = isMyTurn && mySkillCooldown <= 0;
+        const canUltMp = isMyTurn && myEnergy >= MAX_ENERGY;
+        const oppThreatening = oppEnergy >= MAX_ENERGY || rightFighter.form === 'rage';
+        const mpCounterEst = computeGuardCounterDamage(leftFighter.attack, rightFighter.defense);
+        const hasBench = leftFighter.benchDetails.length > 0;
+        const leftUgoPhase: 'normal' | 'domain' | 'jackpot' =
+          leftFighter.form === 'jackpot' ? 'jackpot' : leftFighter.form === 'domain' ? 'domain' : 'normal';
+        const rightUgoPhase: 'normal' | 'domain' | 'jackpot' =
+          rightFighter.form === 'jackpot' ? 'jackpot' : rightFighter.form === 'domain' ? 'domain' : 'normal';
 
-              <div className="mp-timer-wrap" aria-label={`Tempo rimanente: ${turnRemainingSec} secondi`}>
-                <div className="mp-timer-bar" aria-hidden="true">
+        return (
+          <section
+            className={`rs-combat-immersive rs-combat-scene rs-combat-stage${ultimateCutIn ? ' is-special-active' : ''}`}
+            aria-label="Arena di combattimento multiplayer"
+            data-zone={room.settings.zoneId}
+            data-boss={false}
+            data-godot={showGodotLive}
+            data-impact={shaking ?? 'none'}
+            data-kick={kick ?? 'none'}
+            data-ssj3={leftFighter.form === 'ssj3'}
+            data-canine={leftFighter.form === 'canine'}
+            data-player-guarding={leftFighter.guarding}
+            data-ugo-phase={stageUgoPhase !== 'normal' ? stageUgoPhase : undefined}
+          >
+            {/* LAYER 0: Full-Viewport Arena Map (Godot 2D o Fallback Card Stage) */}
+            <div className="rs-map-layer">
+              {!showGodotLive && stageUgoPhase !== 'normal' && (
+                <UgoJackpotAtmosphere
+                  phase={stageUgoPhase}
+                  over={room.phase === 'finished'}
+                  getTime={getBattleNowMs}
+                />
+              )}
+              {!showGodotLive && <BattleScenery zone={room.settings.zoneId} isBoss={false} />}
+              {canUseGodot && (
+                <div
+                  data-testid="mp-godot-stage"
+                  style={{ position: 'absolute', inset: 0 }}
+                >
+                  <GodotBattleView
+                    key={`${room.code}-m${room.match.matchNumber}`}
+                    immersive
+                    session={`${room.code}-m${room.match.matchNumber}`}
+                    cardName={leftFighter.name}
+                    enemyName={rightFighter.name}
+                    getSnapshot={getLiveSnapshot}
+                    getNow={getBattleNowMs}
+                    stateVersion={godotVersion}
+                    onPauseChange={noopPauseChange}
+                    onActiveChange={setGodotActive}
+                  />
+                </div>
+              )}
+              {!showGodotLive && (
+                <div className="rs-fallback-arena" data-testid="mp-card-duel">
                   <div
-                    className={`mp-timer-fill${turnRemainingSec <= 6 ? ' is-urgent' : ''}`}
-                    style={{
-                      width: `${Math.min(100, Math.max(0, (turnRemainingMs / room.settings.turnTimeoutMs) * 100))}%`,
-                    }}
-                  />
+                    className={`rs-fallback-fighter${shaking === 'player' ? ' is-hit' : ''}${kick === 'player' ? ' is-attacking' : ''}`}
+                    data-testid={`mp-fighter-${leftSeat}`}
+                  >
+                    {leftUgoPhase !== 'normal' && (
+                      <UgoHakariAura
+                        phase={leftUgoPhase}
+                        over={room.phase === 'finished'}
+                        getTime={getBattleNowMs}
+                      />
+                    )}
+                    {leftFighter.form === 'ssj3' && <MicheleKiAura />}
+                    {leftFighter.form === 'canine' && <CanineAura />}
+                    <SafeImg
+                      src={fighterPortrait(leftFighter)}
+                      alt={leftFighter.name}
+                      fetchPriority="high"
+                    />
+                    {leftCard && leftFighter.form !== 'canine' && <CardAura card={leftCard} />}
+                  </div>
+                  <span className="rs-fallback-vs" aria-hidden="true">VS</span>
+                  <div
+                    className={`rs-fallback-fighter is-enemy${shaking === 'enemy' ? ' is-hit' : ''}${kick === 'enemy' ? ' is-attacking' : ''}`}
+                    data-testid={`mp-fighter-${rightSeat}`}
+                  >
+                    {rightUgoPhase !== 'normal' && (
+                      <UgoHakariAura
+                        phase={rightUgoPhase}
+                        over={room.phase === 'finished'}
+                        getTime={getBattleNowMs}
+                      />
+                    )}
+                    {rightFighter.form === 'ssj3' && <MicheleKiAura />}
+                    {rightFighter.form === 'canine' && <CanineAura />}
+                    <SafeImg
+                      src={fighterPortrait(rightFighter)}
+                      alt={rightFighter.name}
+                      fetchPriority="high"
+                    />
+                    {rightCard && rightFighter.form !== 'canine' && <CardAura card={rightCard} />}
+                  </div>
                 </div>
-                <strong className="mp-timer-sec" data-testid="mp-turn-timer">
-                  {turnRemainingSec}s
-                </strong>
-              </div>
+              )}
             </div>
-          )}
 
-          {/* RESULT BANNER */}
-          {room.phase === 'finished' && (
-            <section
-              className="mp-result-banner"
-              role="region"
-              aria-label="Esito dello scontro"
-              data-testid="mp-result-banner"
-            >
-              <div className="mp-result-head">
-                <div>
-                  <h2 className="mp-result-title" data-testid="mp-result-outcome">
-                    {room.match.winnerSeat === 'draw'
-                      ? 'Pareggio!'
-                      : room.match.winnerSeat === seat
-                        ? 'Vittoria!'
-                        : 'Sconfitta'}
-                  </h2>
-                  <p className="mp-muted">
-                    Match #{room.match.matchNumber} · {room.match.turn} turni
-                    {room.match.timeoutTurns > 0 ? ` · ${room.match.timeoutTurns} auto-timeout` : ''}
-                    {room.match.forfeitReason === 'disconnect-timeout'
-                      ? ' · Disconnessione prolungata'
-                      : room.match.forfeitReason === 'forfeit'
-                        ? ' · Ritiro'
-                        : ''}
-                    {' '}· Seed <code data-testid="mp-match-seed">{room.match.seed}</code>
-                  </p>
-                </div>
-
-                <div className="mp-pill-row">
-                  <button
-                    type="button"
-                    className="mp-btn mp-btn-primary"
-                    disabled={Boolean(myPlayer?.rematchRequested)}
-                    onClick={() => void handleRematch()}
-                    data-testid="mp-rematch-btn"
-                  >
-                    {myPlayer?.rematchRequested
-                      ? 'Rivincita richiesta…'
-                      : oppPlayer?.rematchRequested
-                        ? 'Accetta Rivincita'
-                        : 'Rivincita Rapida'}
-                  </button>
-                  <button
-                    type="button"
-                    className="mp-btn"
-                    onClick={() => void handleSwapSquad()}
-                    data-testid="mp-swap-squad-btn"
-                  >
-                    Cambia Squadra
-                  </button>
-                </div>
-              </div>
-
-              <div className="mp-impact-grid">
-                {(['p1', 'p2'] as const).map((s) => {
-                  const entries = Object.values(room.match!.impact[s]);
-                  const pInfo = room.players[s];
-                  return (
-                    <div key={s} className="mp-impact-box">
-                      <strong style={{ color: '#f6dc9c' }}>
-                        Impatto passive · {pInfo?.name ?? s.toUpperCase()}
-                      </strong>
-                      {entries.length === 0 ? (
-                        <div className="mp-muted">Nessuna passiva attivata.</div>
-                      ) : (
-                        <ul>
-                          {entries.map((entry) => (
-                            <li key={entry.source}>
-                              {entry.source} ({entry.triggers}×
-                              {entry.bonusDamage > 0 ? ` · +${entry.bonusDamage} danni` : ''}
-                              {entry.healing > 0 ? ` · +${entry.healing} HP` : ''}
-                              {entry.mitigated > 0 ? ` · −${entry.mitigated} subiti` : ''})
-                            </li>
-                          ))}
-                        </ul>
-                      )}
+            {/* LAYER 1: Top Compact HUD Overlaid Inside Map (identico a Battle.tsx + Timer MP) */}
+            <header className="rs-hud-top">
+              <div className="rs-hud-bars-row">
+                {/* Player Compact Bar */}
+                <div
+                  className="rs-hud-fighter is-player is-interactive"
+                  role="button"
+                  tabIndex={0}
+                  onClick={() => setInspectedPassiveSeat(leftSeat)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      setInspectedPassiveSeat(leftSeat);
+                    }
+                  }}
+                  title={`Tocca per leggere le passive di ${leftFighter.name}`}
+                  data-testid={`mp-passive-btn-${leftSeat}`}
+                >
+                  <div className="rs-hud-fighter-head">
+                    <span className="rs-hud-name">{leftFighter.name}</span>
+                    <span className="rs-hud-lv">Lv. {leftFighter.level}</span>
+                  </div>
+                  <div className="rs-hud-hp-row">
+                    <div
+                      className="rs-hud-hp-track"
+                      role="progressbar"
+                      aria-label={`HP di ${leftFighter.name}`}
+                      aria-valuemin={0}
+                      aria-valuemax={leftFighter.maxHp}
+                      aria-valuenow={Math.max(0, leftFighter.hp)}
+                    >
+                      <span
+                        className={`rs-hud-hp-fill${leftPct < 30 ? ' is-low' : ''}`}
+                        style={{ width: `${leftPct}%` }}
+                      />
                     </div>
-                  );
-                })}
-              </div>
-            </section>
-          )}
-
-          {/* ARENA STAGE: GODOT 2D SPRITES (se disponibili) OPPURE COMBATTIMENTO CARTE IDENTICO AL NORMALE */}
-          {(() => {
-            const showGodotLive = canUseGodot && godotActive;
-            const stageUgoPhase: 'normal' | 'domain' | 'jackpot' =
-              leftFighter.form === 'jackpot' || rightFighter.form === 'jackpot'
-                ? 'jackpot'
-                : leftFighter.form === 'domain' || rightFighter.form === 'domain'
-                  ? 'domain'
-                  : 'normal';
-
-            return (
-              <div
-                className={`rs-combat-stage mp-combat-stage${stageShake === 'crit' ? ' is-shake-crit' : stageShake === 'hit' ? ' is-shake-hit' : ''}`}
-                data-godot={showGodotLive}
-                data-ugo-phase={stageUgoPhase !== 'normal' ? stageUgoPhase : undefined}
-              >
-                <BattleScenery zone={room.settings.zoneId} isBoss={false} />
-                {!showGodotLive && stageUgoPhase !== 'normal' && (
-                  <UgoJackpotAtmosphere
-                    phase={stageUgoPhase}
-                    over={room.phase === 'finished'}
-                    getTime={getBattleNowMs}
-                  />
-                )}
-                <PassiveCombatFeedback event={passiveFeedback} />
-
-                {/* CODA ATTIVAZIONI PASSIVE IDENTICA AL COMBATTIMENTO NORMALE */}
-                {passiveQueue.length > 0 && (
-                  <div className="rs-passive-queue mp-passive-queue" aria-live="polite" data-testid="mp-passive-queue">
-                    {passiveQueue.map((item) => (
-                      <span key={item.id} className="rs-passive-pop" data-kind={item.kind}>
-                        {item.label}
+                    <span className="rs-hud-hp-num" data-testid={`mp-hp-${leftSeat}`}>
+                      {Math.max(0, leftFighter.hp)}/{leftFighter.maxHp}
+                    </span>
+                  </div>
+                  <div
+                    className="rs-hud-energy-row rs-hud-bar-energy"
+                    aria-label={`Energia ${myEnergy} su ${MAX_ENERGY}`}
+                  >
+                    <div className="rs-hud-energy-track">
+                      <span
+                        className={`rs-hud-energy-fill${myEnergy >= MAX_ENERGY ? ' is-full' : ''}`}
+                        style={{ width: `${Math.min(100, myEnergy)}%` }}
+                      />
+                    </div>
+                    <span className="rs-hud-energy-num">{myEnergy}⚡</span>
+                  </div>
+                  <div className="rs-hud-icons-row">
+                    {leftFighter.guarding && (
+                      <span className="rs-hud-icon-chip" data-tone="shield" title="Guardia">🛡️</span>
+                    )}
+                    {leftFighter.statusIcons.map((st) => (
+                      <span key={st.id} className="rs-hud-icon-chip" data-tone={st.tone}>
+                        {st.icon}{st.value ? st.value : ''}
                       </span>
+                    ))}
+                    <span className="rs-hud-pip-dots" aria-hidden="true">
+                      {leftFighter.pips.slice(0, 3).map((pip, idx) => (
+                        <i key={idx} className="rs-hud-pip-dot" data-state={pip.state} />
+                      ))}
+                    </span>
+                  </div>
+                </div>
+
+                {/* Center Turn Pill + Compact MP Countdown + Quick Utils */}
+                <div className="rs-hud-center-col">
+                  <div
+                    className="rs-hud-turn-pill"
+                    role="status"
+                    data-ready={isMyTurn}
+                    data-testid="mp-turn-banner"
+                  >
+                    <span data-testid="mp-turn-indicator">
+                      T.{room.match.turn} · {room.phase === 'finished' ? 'FINE' : isMyTurn ? 'A TE' : 'NEMICO'}
+                    </span>
+                    {room.phase === 'playing' && (
+                      <span
+                        className={`rs-hud-mp-timer${turnRemainingSec <= 6 ? ' is-urgent' : ''}`}
+                        data-testid="mp-turn-timer"
+                        aria-label={`Tempo rimanente: ${turnRemainingSec} secondi`}
+                      >
+                        {turnRemainingSec}s
+                      </span>
+                    )}
+                    {room.match.suddenDeath.active ? ' · 🔥' : ''}
+                  </div>
+                  <div className="rs-hud-utils">
+                    <button
+                      type="button"
+                      className="rs-hud-icon-btn"
+                      aria-pressed={speed === 2}
+                      onClick={() => setSpeed((s) => (s === 1 ? 2 : 1))}
+                      data-testid="mp-speed-btn"
+                      title="Velocità"
+                    >
+                      ×{speed}
+                    </button>
+                    <button
+                      type="button"
+                      className="rs-hud-icon-btn"
+                      aria-pressed={Boolean(myPlayer?.autoMode)}
+                      onClick={() => void handleToggleAuto()}
+                      data-testid="mp-auto-btn"
+                      title="Auto-Battaglia"
+                    >
+                      AUTO
+                    </button>
+                    <button
+                      type="button"
+                      className="rs-hud-icon-btn"
+                      aria-pressed={muted}
+                      onClick={toggleAudioMute}
+                      aria-label={muted ? 'Riattiva audio' : 'Silenzia audio'}
+                      title={muted ? 'Riattiva audio' : 'Silenzia audio'}
+                    >
+                      {muted ? '🔇' : '🔊'}
+                    </button>
+                    <button
+                      type="button"
+                      className="rs-hud-icon-btn"
+                      aria-pressed={logOpenMobile}
+                      aria-expanded={logOpenMobile}
+                      onClick={() => setLogOpenMobile((v) => !v)}
+                      title="Registro scontro"
+                    >
+                      LOG
+                    </button>
+                    {room.phase === 'playing' ? (
+                      !confirmForfeit ? (
+                        <button
+                          type="button"
+                          className="rs-hud-icon-btn is-danger"
+                          onClick={() => setConfirmForfeit(true)}
+                          title="Ritirati dallo scontro"
+                        >
+                          ✕
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          className="rs-hud-icon-btn is-danger"
+                          onClick={() => void handleForfeit()}
+                          data-testid="mp-confirm-forfeit-btn"
+                          title="Conferma ritiro"
+                        >
+                          ✓?
+                        </button>
+                      )
+                    ) : (
+                      <button
+                        type="button"
+                        className="rs-hud-icon-btn is-danger"
+                        onClick={() => void handleLeaveRoom()}
+                        data-testid="mp-leave-room-btn"
+                        title="Esci dalla stanza"
+                      >
+                        ✕
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                {/* Opponent Compact Bar (with Energy Bar!) */}
+                <div
+                  className="rs-hud-fighter is-enemy is-interactive"
+                  role="button"
+                  tabIndex={0}
+                  onClick={() => setInspectedPassiveSeat(rightSeat)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      setInspectedPassiveSeat(rightSeat);
+                    }
+                  }}
+                  title={`Tocca per leggere le passive di ${rightFighter.name}`}
+                  data-testid={`mp-passive-btn-${rightSeat}`}
+                >
+                  <div className="rs-hud-fighter-head">
+                    <span className="rs-hud-name">{rightFighter.name}</span>
+                    <span className="rs-hud-lv">Lv. {rightFighter.level}</span>
+                  </div>
+                  <div className="rs-hud-hp-row">
+                    <div
+                      className="rs-hud-hp-track"
+                      role="progressbar"
+                      aria-label={`HP di ${rightFighter.name}`}
+                      aria-valuemin={0}
+                      aria-valuemax={rightFighter.maxHp}
+                      aria-valuenow={Math.max(0, rightFighter.hp)}
+                    >
+                      <span
+                        className={`rs-hud-hp-fill${rightPct < 30 ? ' is-low' : ''}`}
+                        style={{ width: `${rightPct}%` }}
+                      />
+                    </div>
+                    <span className="rs-hud-hp-num" data-testid={`mp-hp-${rightSeat}`}>
+                      {Math.max(0, rightFighter.hp)}/{rightFighter.maxHp}
+                    </span>
+                  </div>
+                  <div
+                    className="rs-hud-energy-row rs-hud-bar-energy"
+                    aria-label={`Energia avversario ${oppEnergy} su ${MAX_ENERGY}`}
+                  >
+                    <div className="rs-hud-energy-track">
+                      <span
+                        className={`rs-hud-energy-fill${oppEnergy >= MAX_ENERGY ? ' is-full' : ''}`}
+                        style={{ width: `${Math.min(100, oppEnergy)}%` }}
+                      />
+                    </div>
+                    <span className="rs-hud-energy-num">{oppEnergy}⚡</span>
+                  </div>
+                  <div className="rs-hud-icons-row">
+                    {rightFighter.guarding && (
+                      <span className="rs-hud-icon-chip" data-tone="shield" title="Guardia">🛡️</span>
+                    )}
+                    {rightFighter.statusIcons.map((st) => (
+                      <span key={st.id} className="rs-hud-icon-chip" data-tone={st.tone}>
+                        {st.icon}{st.value ? st.value : ''}
+                      </span>
+                    ))}
+                    <span className="rs-hud-pip-dots" aria-hidden="true">
+                      {rightFighter.pips.slice(0, 3).map((pip, idx) => (
+                        <i key={idx} className="rs-hud-pip-dot" data-state={pip.state} />
+                      ))}
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              {errorBanner && (
+                <div className="rs-mp-error-toast" role="alert" data-testid="mp-error-banner">
+                  {errorBanner}
+                </div>
+              )}
+            </header>
+
+            {/* LAYER 2: Center Action Callouts, Floating Arcade Numbers & Special/Final Cut-In */}
+            <div className="rs-hud-center-fx" aria-hidden="true">
+              <PassiveCombatFeedback event={passiveFeedback} />
+              {passiveQueue.length > 0 && (
+                <div className="rs-callout-stack" data-testid="mp-passive-queue">
+                  {passiveQueue.slice(-2).map((item) => (
+                    <span key={item.id} className="rs-callout-pill">{item.label}</span>
+                  ))}
+                </div>
+              )}
+              <div className="rs-float-lane is-player">
+                {floatPopups.filter((p) => p.side === 'player').map((p) => (
+                  <div key={p.id} className={`rs-float-pop tone-${p.tone}`}>{p.text}</div>
+                ))}
+              </div>
+              <div className="rs-float-lane is-enemy">
+                {floatPopups.filter((p) => p.side === 'enemy').map((p) => (
+                  <div key={p.id} className={`rs-float-pop tone-${p.tone}`}>{p.text}</div>
+                ))}
+              </div>
+              <SpecialMoveCutIn cutIn={ultimateCutIn} muted={muted} />
+              {switchBanner && (
+                <div
+                  className="mp-switch-banner"
+                  role="status"
+                  aria-live="assertive"
+                  data-testid="mp-switch-banner"
+                >
+                  <div className="mp-switch-banner-avatar">
+                    <SafeImg src={imageUrl(switchBanner.incomingName)} alt="" draggable={false} />
+                  </div>
+                  <div className="mp-switch-banner-copy">
+                    <span className="mp-switch-banner-kicker">⇄ Cambio Amico</span>
+                    <strong>Entra {switchBanner.incomingName}!</strong>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* LAYER 3: Bottom Thumb-Zone 4-Move Arcade Action Deck (identico a Battle.tsx!) */}
+            {room.phase === 'playing' && (
+              <div className="rs-hud-bottom">
+                {switchPickerOpen && hasBench && (
+                  <div
+                    className="rs-floating-switch-tray"
+                    role="region"
+                    aria-label="Cambia Amico"
+                    data-testid="mp-switch-picker"
+                  >
+                    {leftFighter.benchDetails.map((b) => (
+                      <button
+                        key={`${b.name}-${b.benchIndex}`}
+                        type="button"
+                        className="rs-floating-switch-item"
+                        disabled={!isMyTurn}
+                        onClick={() => void triggerSwitchFighter(b.benchIndex)}
+                        data-testid={`mp-switch-option-${b.benchIndex}`}
+                      >
+                        <SafeImg src={imageUrl(b.name)} alt={b.name} />
+                        <span>
+                          <strong>{b.name}</strong>
+                          <small>{b.hp}/{b.maxHp} HP</small>
+                        </span>
+                      </button>
                     ))}
                   </div>
                 )}
 
-                {!showGodotLive && stageUgoPhase === 'jackpot' && <UgoJackpotBanner turns={3} />}
-
-                {/* ANIMAZIONE CAMBIO AMICO IN CAMPO */}
-                {switchBanner && (
-                  <div
-                    className="mp-switch-banner"
-                    role="status"
-                    aria-live="assertive"
-                    data-testid="mp-switch-banner"
-                  >
-                    <div className="mp-switch-banner-avatar">
-                      <SafeImg src={imageUrl(switchBanner.incomingName)} alt="" draggable={false} />
-                    </div>
-                    <div className="mp-switch-banner-copy">
-                      <span className="mp-switch-banner-kicker">⇄ Cambio Amico</span>
-                      <strong>Entra {switchBanner.incomingName}!</strong>
-                    </div>
-                  </div>
-                )}
-
-                {/* SPRITE 2D GODOT IN-GAME QUANDO ENTRAMBI I COMBATTENTI HANNO GLI SPRITE */}
-                {canUseGodot && (
-                  <div
-                    className={`mp-godot-wrap${showGodotLive ? '' : ' is-booting'}`}
-                    data-testid="mp-godot-stage"
-                  >
-                    <GodotBattleView
-                      key={`${room.code}-m${room.match.matchNumber}`}
-                      session={`${room.code}-m${room.match.matchNumber}`}
-                      cardName={leftFighter.name}
-                      enemyName={rightFighter.name}
-                      ghostMode
-                      eyebrowLabel="ARENA MULTIPLAYER · 1V1"
-                      getSnapshot={getLiveSnapshot}
-                      getNow={getBattleNowMs}
-                      stateVersion={godotVersion}
-                      onPauseChange={noopPauseChange}
-                      onActiveChange={setGodotActive}
-                    />
-                  </div>
-                )}
-
-                {/* MODALITÀ CARTE: IDENTICA AL COMBATTIMENTO NORMALE (rs-duel + rs-fighter-card + CardAura + spark + popups + passive) */}
-                {!showGodotLive ? (
-                  <div className="rs-duel mp-card-duel" data-testid="mp-card-duel">
-                    {([
-                      { seatId: leftSeat, fighter: leftFighter, label: 'Tu', sideClass: 'rs-fighter-player', role: 'ally' },
-                      { seatId: rightSeat, fighter: rightFighter, label: 'Avversario', sideClass: 'rs-fighter-enemy', role: 'enemy' },
-                    ] as const).flatMap(({ seatId, fighter, label, sideClass, role }, colIdx) => {
-                      const pInfo = room.players[seatId];
-                      const fighterCard = findCard(fighter.name);
-                      const fighterPassives = characterPassives(fighter.name);
-                      const pres = fighterCard ? rarityPresentation(fighterCard) : null;
-                      const isActive = room.phase === 'playing' && room.match!.activeSeat === seatId;
-                      const isAllyCard = seatId === leftSeat;
-                      const canSwitchNow = isAllyCard && isMyTurn && room.phase === 'playing';
-                      const pct =
-                        fighter.maxHp > 0 ? Math.max(0, Math.min(100, (fighter.hp / fighter.maxHp) * 100)) : 0;
-                      const callout = callouts[seatId];
-                      const primaryPassive = fighterPassives[0];
-                      const ugoPhaseForCard: 'normal' | 'domain' | 'jackpot' =
-                        fighter.form === 'jackpot' ? 'jackpot' : fighter.form === 'domain' ? 'domain' : 'normal';
-
-                      const articleEl = (
-                        <article
-                          key={seatId}
-                          className={`rs-fighter ${sideClass} mp-normal-fighter${isActive ? ' is-active-turn' : ''}${fighter.guarding ? ' is-guarding' : ''}${hitSeat === seatId ? ' is-hit' : ''}${attackSeat === seatId ? ' is-attacking' : ''}${taggedSeat === seatId ? ' is-tag-in' : ''}`}
-                          style={pres ? ({ '--card-rarity': pres.color } as CSSProperties) : undefined}
-                          data-healing={callout?.tone === 'heal'}
-                          data-testid={`mp-fighter-${seatId}`}
-                          aria-label={`${label}: ${fighter.name}, ${fighter.hp} su ${fighter.maxHp} HP`}
-                        >
-                          {ugoPhaseForCard !== 'normal' && (
-                            <UgoHakariAura
-                              phase={ugoPhaseForCard}
-                              over={room.phase === 'finished'}
-                              getTime={getBattleNowMs}
-                            />
-                          )}
-
-                          {/* INTESTAZIONE GIOCATORE + PASSIVE (N) */}
-                          <div className="mp-normal-owner-bar">
-                            <span className="mp-seat-name">
-                              <span className={`mp-dot ${pInfo?.connected ? 'is-online' : 'is-offline'}`} aria-hidden="true" />
-                              <span>{pInfo?.name ?? label}</span>
-                            </span>
-                            <div className="mp-pill-row">
-                              {fighterPassives.length > 0 && (
-                                <button
-                                  type="button"
-                                  className="mp-passive-info-btn"
-                                  onClick={() => setInspectedPassiveSeat(seatId)}
-                                  data-testid={`mp-passive-btn-${seatId}`}
-                                  aria-label={`Leggi le passive di ${fighter.name}`}
-                                >
-                                  Passive ({fighterPassives.length}) ⓘ
-                                </button>
-                              )}
-                              {fighter.guarding && <span className="mp-pill is-guard">🛡️ Guardia</span>}
-                              {pInfo?.autoMode && <span className="mp-pill">Auto</span>}
-                              {isActive && <span className="mp-pill is-live">Turno</span>}
-                            </div>
-                          </div>
-
-                          {/* CARTA COMBATTENTE IDENTICA A BATTLE.TSX */}
-                          <div className="rs-michele-card-envelope mp-normal-card-envelope">
-                            {fighter.form === 'ssj3' && <MicheleKiAura />}
-                            {fighter.form === 'canine' && <CanineAura />}
-                            <div className="rs-fighter-card mp-normal-card">
-                              <div className="rs-fighter-portrait">
-                                <SafeImg
-                                  src={fighterPortrait(fighter)}
-                                  alt={fighter.name}
-                                  draggable={false}
-                                />
-                              </div>
-                              {fighterCard && fighter.form !== 'canine' && <CardAura card={fighterCard} />}
-                              <div className="rs-fighter-edition">
-                                <Glyph name={role === 'ally' ? 'star' : 'sword'} size={14} />
-                                <span>{pres ? pres.label : label}</span>
-                              </div>
-                              <div className="rs-fighter-copy">
-                                <h2 className="mp-fighter-name">
-                                  {fighter.name}
-                                  {fighter.form === 'canine' && <small className="rs-canine-form">Rinforzi canini</small>}
-                                  {fighter.form === 'ssj3' && <small className="rs-ssj3-form">Risveglio</small>}
-                                  {fighter.form === 'domain' && <small className="rs-ssj3-form">Dominio</small>}
-                                  {fighter.form === 'jackpot' && <small className="rs-ssj3-form">Jackpot</small>}
-                                </h2>
-                                <div className={`rs-combat-health${pct < 30 ? ' is-low' : ''}`}>
-                                  <div>
-                                    <span>HP</span>
-                                    <span data-testid={`mp-hp-${seatId}`}>
-                                      {fighter.hp} <small>/ {fighter.maxHp}</small>
-                                    </span>
-                                  </div>
-                                  <div
-                                    className="rs-combat-health-track"
-                                    role="progressbar"
-                                    aria-label={`Salute di ${fighter.name}`}
-                                    aria-valuemin={0}
-                                    aria-valuemax={fighter.maxHp}
-                                    aria-valuenow={Math.max(0, fighter.hp)}
-                                  >
-                                    <span className="rs-hp-trail" style={{ width: `${pct}%` }} />
-                                    <span className="rs-hp-current" style={{ width: `${pct}%` }} />
-                                  </div>
-                                </div>
-                                {fighter.pips.length > 0 && (
-                                  <div className="rs-passive-pips mp-card-pips" aria-label={`Stato passive di ${fighter.name}`}>
-                                    {fighter.pips.map((pip, idx) => {
-                                      const matched = fighterPassives[idx] ?? primaryPassive;
-                                      return (
-                                        <button
-                                          key={pip.label}
-                                          type="button"
-                                          className="rs-passive-pip mp-card-pip-btn"
-                                          data-state={pip.state}
-                                          title={matched ? `${matched.name}: ${matched.effect}` : pip.label}
-                                          onClick={() => setInspectedPassiveSeat(seatId)}
-                                        >
-                                          <i aria-hidden="true" />
-                                          {pip.label}
-                                        </button>
-                                      );
-                                    })}
-                                  </div>
-                                )}
-                              </div>
-                              <span className="rs-hit-spark" aria-hidden="true" />
-                            </div>
-                          </div>
-
-                          {/* POPUP DANNO / CRITICO / CURA IDENTICO AL COMBATTIMENTO NORMALE */}
-                          {callout && (
-                            <div
-                              className={`rs-damage tone-${callout.tone === 'crit' ? 'crit' : callout.tone === 'heal' ? 'heal' : 'damage'}`}
-                              aria-hidden="true"
-                            >
-                              <small>
-                                {callout.tone === 'heal'
-                                  ? 'Cura'
-                                  : callout.tone === 'crit'
-                                    ? 'Colpo potente'
-                                    : 'Danno'}
-                              </small>
-                              {callout.text}
-                            </div>
-                          )}
-
-                          {/* STATISTICHE + PASSIVA LIVE + AMICI IN PANCHINA */}
-                          <dl className="rs-combat-stats mp-normal-stats" aria-label={`Statistiche di ${fighter.name}`}>
-                            <div><dt>ATK</dt><dd>{fighter.attack}</dd></div>
-                            <div><dt>DEF</dt><dd>{fighter.defense}</dd></div>
-                            <div><dt>SPD</dt><dd>{fighter.speed}</dd></div>
-                            <div><dt>CRIT</dt><dd>{Math.round(fighter.critChance * 100)}%</dd></div>
-                          </dl>
-
-                          {primaryPassive && (
-                            <button
-                              type="button"
-                              className="mp-passive-spotlight mp-normal-spotlight"
-                              onClick={() => setInspectedPassiveSeat(seatId)}
-                              title="Tocca per leggere tutte le passive"
-                            >
-                              <strong>{primaryPassive.name}:</strong>{' '}
-                              <span>
-                                <PassiveText text={primaryPassive.effect} />
-                              </span>
-                            </button>
-                          )}
-
-                          <div className="mp-bench-row mp-normal-bench">
-                            <span className="mp-bench-title">Amici:</span>
-                            {(fighter.benchDetails ?? []).length > 0 ? (
-                              fighter.benchDetails.map((b, idx) => {
-                                const amicoLabel = `Amico ${idx + 2}`;
-                                return canSwitchNow ? (
-                                  <button
-                                    key={`${b.name}-${b.benchIndex}`}
-                                    type="button"
-                                    className="mp-bench-chip is-switchable"
-                                    onClick={() => void triggerSwitchFighter(b.benchIndex)}
-                                    data-testid={`mp-switch-btn-${b.benchIndex}`}
-                                    aria-label={`Cambia con ${amicoLabel}: ${b.name} (${b.hp}/${b.maxHp} HP)`}
-                                  >
-                                    <SafeImg src={imageUrl(b.name)} alt="" draggable={false} />
-                                    <span className="mp-bench-chip-name">
-                                      <b>{amicoLabel}</b> {b.name}
-                                    </span>
-                                    <span className="mp-bench-chip-hp">{b.hp} HP</span>
-                                    <span className="mp-bench-switch-tag">⇄</span>
-                                  </button>
-                                ) : (
-                                  <span key={`${b.name}-${b.benchIndex}`} className="mp-bench-chip">
-                                    <SafeImg src={imageUrl(b.name)} alt="" draggable={false} />
-                                    <span className="mp-bench-chip-name">
-                                      <b>{amicoLabel}</b> {b.name}
-                                    </span>
-                                    <span className="mp-bench-chip-hp">{b.hp} HP</span>
-                                  </span>
-                                );
-                              })
-                            ) : (
-                              <span className="mp-muted">Nessun altro Amico</span>
-                            )}
-                          </div>
-                        </article>
-                      );
-
-                      if (colIdx === 0) {
-                        return [
-                          articleEl,
-                          <div key="duel-center" className="rs-duel-center mp-duel-center" aria-hidden="true">
-                            <span className="rs-duel-orbit" />
-                            <span className="rs-duel-seal">
-                              <Glyph name="sword" size={36} />
-                            </span>
-                          </div>,
-                        ];
-                      }
-                      return [articleEl];
-                    })}
-                  </div>
-                ) : (
-                  /* MODALITÀ SPRITE 2D GODOT ATTIVA: HUD COMPATTO E LEGGIBILE SOTTO L'ARENA */
-                  <div className="mp-arena-grid is-compact-hud">
-                    {([
-                      { seatId: leftSeat, fighter: leftFighter, label: 'Tu', role: 'ally' },
-                      { seatId: rightSeat, fighter: rightFighter, label: 'Avversario', role: 'enemy' },
-                    ] as const).map(({ seatId, fighter, label, role }) => {
-                      const pInfo = room.players[seatId];
-                      const fighterCard = findCard(fighter.name);
-                      const fighterPassives = characterPassives(fighter.name);
-                      const pres = fighterCard ? rarityPresentation(fighterCard) : null;
-                      const isActive = room.phase === 'playing' && room.match!.activeSeat === seatId;
-                      const isAllyCard = seatId === leftSeat;
-                      const canSwitchNow = isAllyCard && isMyTurn && room.phase === 'playing';
-                      const tone = hpTone(fighter.hp, fighter.maxHp);
-                      const pct =
-                        fighter.maxHp > 0 ? Math.max(0, Math.min(100, (fighter.hp / fighter.maxHp) * 100)) : 0;
-                      const callout = callouts[seatId];
-                      const primaryPassive = fighterPassives[0];
-
-                      return (
-                        <article
-                          key={seatId}
-                          className={`mp-fighter-card is-${role}${isActive ? ' is-active-turn' : ''}${fighter.guarding ? ' is-guarding' : ''}${hitSeat === seatId ? ' is-hit' : ''}${attackSeat === seatId ? ' is-attacking' : ''}${taggedSeat === seatId ? ' is-tag-in' : ''}`}
-                          style={pres ? ({ '--card-rarity': pres.color } as CSSProperties) : undefined}
-                          data-testid={`mp-fighter-${seatId}`}
-                          aria-label={`${label}: ${fighter.name}, ${fighter.hp} su ${fighter.maxHp} HP`}
-                        >
-                          {fighter.form === 'ssj3' && <MicheleKiAura />}
-                          {fighter.form === 'canine' && <CanineAura />}
-                          {callout && (
-                            <span
-                              className={`mp-callout-pop${callout.tone === 'heal' ? ' is-heal' : ''}${callout.tone === 'crit' ? ' is-crit' : ''}`}
-                            >
-                              {callout.text}
-                            </span>
-                          )}
-
-                          <div className="mp-seat-head">
-                            <span className="mp-seat-name">
-                              <span className={`mp-dot ${pInfo?.connected ? 'is-online' : 'is-offline'}`} aria-hidden="true" />
-                              <span>{pInfo?.name ?? label}</span>
-                            </span>
-                            <div className="mp-pill-row">
-                              {fighterPassives.length > 0 && (
-                                <button
-                                  type="button"
-                                  className="mp-passive-info-btn"
-                                  onClick={() => setInspectedPassiveSeat(seatId)}
-                                  data-testid={`mp-passive-btn-${seatId}`}
-                                  aria-label={`Leggi le passive di ${fighter.name}`}
-                                >
-                                  Passive ({fighterPassives.length}) ⓘ
-                                </button>
-                              )}
-                              {fighter.guarding && <span className="mp-pill is-guard">🛡️ Guardia</span>}
-                              {pInfo?.autoMode && <span className="mp-pill">Auto</span>}
-                              {isActive && <span className="mp-pill is-live">Turno</span>}
-                            </div>
-                          </div>
-
-                          <div className="mp-fighter-body">
-                            <div className="mp-fighter-head">
-                              <h3 className="mp-fighter-name">{fighter.name}</h3>
-                              <div className="mp-hp-meta">
-                                <span>HP</span>
-                                <span data-testid={`mp-hp-${seatId}`}>
-                                  {fighter.hp} / {fighter.maxHp}
-                                </span>
-                              </div>
-                              <div
-                                className="mp-hp-bar"
-                                role="progressbar"
-                                aria-valuenow={fighter.hp}
-                                aria-valuemin={0}
-                                aria-valuemax={fighter.maxHp}
-                                aria-label={`Salute di ${fighter.name}`}
-                              >
-                                <div className="mp-hp-trail" style={{ width: `${pct}%` }} />
-                                <div className={`mp-hp-fill is-${tone}`} style={{ width: `${pct}%` }} />
-                              </div>
-                              <div className="mp-stat-row">
-                                <span>ATK <b>{fighter.attack}</b></span>
-                                <span>DEF <b>{fighter.defense}</b></span>
-                                <span>SPD <b>{fighter.speed}</b></span>
-                                <span>CRIT <b>{Math.round(fighter.critChance * 100)}%</b></span>
-                              </div>
-                            </div>
-                          </div>
-
-                          {fighter.pips.length > 0 && (
-                            <div className="mp-pips" aria-label={`Stato passive di ${fighter.name}`}>
-                              {fighter.pips.map((pip, idx) => {
-                                const matched = fighterPassives[idx] ?? primaryPassive;
-                                return (
-                                  <button
-                                    key={pip.label}
-                                    type="button"
-                                    className={`mp-pip is-${pip.state}`}
-                                    title={matched ? `${matched.name}: ${matched.effect}` : pip.label}
-                                    onClick={() => setInspectedPassiveSeat(seatId)}
-                                  >
-                                    {pip.label}
-                                  </button>
-                                );
-                              })}
-                            </div>
-                          )}
-
-                          {primaryPassive && (
-                            <button
-                              type="button"
-                              className="mp-passive-spotlight"
-                              onClick={() => setInspectedPassiveSeat(seatId)}
-                              title="Tocca per leggere tutte le passive"
-                            >
-                              <strong>{primaryPassive.name}:</strong>{' '}
-                              <span>
-                                <PassiveText text={primaryPassive.effect} />
-                              </span>
-                            </button>
-                          )}
-
-                          <div className="mp-bench-row">
-                            <span className="mp-bench-title">Amici pronti:</span>
-                            {(fighter.benchDetails ?? []).length > 0 ? (
-                              fighter.benchDetails.map((b, idx) => {
-                                const amicoLabel = `Amico ${idx + 2}`;
-                                return canSwitchNow ? (
-                                  <button
-                                    key={`${b.name}-${b.benchIndex}`}
-                                    type="button"
-                                    className="mp-bench-chip is-switchable"
-                                    onClick={() => void triggerSwitchFighter(b.benchIndex)}
-                                    data-testid={`mp-switch-btn-${b.benchIndex}`}
-                                    aria-label={`Cambia con ${amicoLabel}: ${b.name} (${b.hp}/${b.maxHp} HP)`}
-                                  >
-                                    <SafeImg src={imageUrl(b.name)} alt="" draggable={false} />
-                                    <span className="mp-bench-chip-name">
-                                      <b>{amicoLabel}</b> {b.name}
-                                    </span>
-                                    <span className="mp-bench-chip-hp">{b.hp} HP</span>
-                                    <span className="mp-bench-switch-tag">⇄</span>
-                                  </button>
-                                ) : (
-                                  <span key={`${b.name}-${b.benchIndex}`} className="mp-bench-chip">
-                                    <SafeImg src={imageUrl(b.name)} alt="" draggable={false} />
-                                    <span className="mp-bench-chip-name">
-                                      <b>{amicoLabel}</b> {b.name}
-                                    </span>
-                                    <span className="mp-bench-chip-hp">{b.hp} HP</span>
-                                  </span>
-                                );
-                              })
-                            ) : (
-                              <span className="mp-muted">Nessun altro Amico</span>
-                            )}
-                          </div>
-                        </article>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
-            );
-          })()}
-
-          {/* POPOVER RAPIDO CAMBIA AMICO (comodo col pollice su telefono verticale e desktop) */}
-          {switchPickerOpen && room.phase === 'playing' && leftFighter.benchDetails.length > 0 && (
-            <div
-              className="mp-switch-picker"
-              role="region"
-              aria-label="Scegli l'Amico da mandare in campo"
-              data-testid="mp-switch-picker"
-            >
-              <div className="mp-switch-picker-head">
-                <strong>Scegli chi mandare in campo (consuma il turno)</strong>
-                <button
-                  type="button"
-                  className="mp-btn mp-btn-sm"
-                  onClick={() => setSwitchPickerOpen(false)}
-                >
-                  Chiudi
-                </button>
-              </div>
-              <div className="mp-switch-picker-grid">
-                {leftFighter.benchDetails.map((b, idx) => {
-                  const bPassives = characterPassives(b.name);
-                  const bPct = b.maxHp > 0 ? Math.round((b.hp / b.maxHp) * 100) : 0;
-                  return (
+                <div className="rs-arcade-row">
+                  <div className="rs-arcade-deck" role="group" aria-label="Mosse di combattimento">
                     <button
-                      key={`${b.name}-${b.benchIndex}`}
                       type="button"
-                      className="mp-switch-option"
+                      className="rs-arcade-btn rs-command-attack"
                       disabled={!isMyTurn}
-                      onClick={() => void triggerSwitchFighter(b.benchIndex)}
-                      data-testid={`mp-switch-option-${b.benchIndex}`}
+                      onClick={() => void triggerAttack()}
+                      data-testid="mp-attack-btn"
                     >
-                      <SafeImg src={imageUrl(b.name)} alt={b.name} draggable={false} />
-                      <div className="mp-switch-option-info">
-                        <span className="mp-switch-option-role">Amico {idx + 2}</span>
-                        <strong>{b.name}</strong>
-                        <span className="mp-switch-option-hp">
-                          HP {b.hp}/{b.maxHp} ({bPct}%)
-                        </span>
-                        {bPassives[0] && (
-                          <span className="mp-switch-option-passive">{bPassives[0].name}</span>
-                        )}
-                      </div>
-                      <span className="mp-switch-option-go">⇄ Entra</span>
+                      <span className="rs-arcade-btn-icon" aria-hidden="true">⚔️</span>
+                      <span className="rs-arcade-btn-title">Attacca</span>
+                      <span className="rs-arcade-btn-meta">
+                        {attackEstimate ? `${attackEstimate.min}–${attackEstimate.max} · +25⚡` : '+25⚡'}
+                      </span>
                     </button>
-                  );
-                })}
-              </div>
-            </div>
-          )}
 
-          {/* LATEST EVENT TICKER (1 riga compatta visibile anche su telefono verticale) */}
-          {latestEvent && room.phase === 'playing' && (
-            <div className="mp-latest-ticker" role="status" aria-live="polite">
-              <span className="mp-ticker-turn">T{latestEvent.turn}</span>
-              <span className="mp-ticker-text">{latestEvent.label}</span>
-            </div>
-          )}
+                    <button
+                      type="button"
+                      className={`rs-arcade-btn rs-command-guard${oppThreatening && canGuardMp ? ' is-recommended' : ''}`}
+                      disabled={!canGuardMp}
+                      onClick={() => void triggerGuard()}
+                      data-testid="mp-guard-btn"
+                    >
+                      {myGuardCooldown > 0 && <span className="rs-cd-pill">{myGuardCooldown}</span>}
+                      <span className="rs-arcade-btn-icon" aria-hidden="true">🛡️</span>
+                      <span className="rs-arcade-btn-title">Guardia</span>
+                      <span className="rs-arcade-btn-meta">
+                        {myGuardCooldown > 0 ? `CD ${myGuardCooldown}` : `−50% · +${mpCounterEst}`}
+                      </span>
+                    </button>
 
-          {/* STICKY THUMB-ZONE ACTION DOCK (4-MOSSE: ATTACCA + GUARDIA + SKILL FIRMA + ULTIMA + CAMBIA) */}
-          {room.phase === 'playing' && (() => {
-            const myGuardCooldown = leftFighter.guardCooldown ?? 0;
-            const mySkillCooldown = leftFighter.skillCooldown ?? 0;
-            const myEnergy = leftFighter.energy ?? 0;
-            const mpKit = characterSkillKit(leftFighter.name);
-            const canGuardMp = isMyTurn && canUseGuard(myGuardCooldown);
-            const canSigMp = isMyTurn && mySkillCooldown <= 0;
-            const canUltMp = isMyTurn && myEnergy >= 100;
-            const mpCounterEst = computeGuardCounterDamage(leftFighter.attack, rightFighter.defense);
-            const hasBench = leftFighter.benchDetails.length > 0;
-            return (
-            <div
-              className={`mp-thumb-dock${isMyTurn ? ' is-my-turn' : ''}`}
-              role="region"
-              aria-label="Comandi combattimento"
-            >
-              <div className="mp-dock-primary-row">
-                <button
-                  type="button"
-                  className={`mp-attack-cta${isMyTurn ? ' is-ready' : ''}`}
-                  disabled={!isMyTurn}
-                  onClick={() => void triggerAttack()}
-                  data-testid="mp-attack-btn"
-                >
-                  <span className="mp-attack-cta-main">
-                    <Glyph name="sword" size={20} />
-                    <span>{isMyTurn ? 'ATTACCA' : 'ATTENDI'}</span>
-                  </span>
-                  <span className="mp-attack-cta-meta">
-                    {isMyTurn && attackEstimate
-                      ? `${attackEstimate.min}–${attackEstimate.max} · +25⚡`
-                      : `${turnRemainingSec}s`}
-                  </span>
-                </button>
+                    <button
+                      type="button"
+                      className="rs-arcade-btn rs-command-sig"
+                      style={{ ['--move-accent' as string]: mpKit.signature.accentColor }}
+                      disabled={!canSigMp}
+                      onClick={() => void triggerActiveMove('signature_skill')}
+                      data-testid="mp-skill-btn"
+                    >
+                      {mySkillCooldown > 0 && <span className="rs-cd-pill">{mySkillCooldown}</span>}
+                      <span className="rs-arcade-btn-icon" aria-hidden="true">{mpKit.signature.icon}</span>
+                      <span className="rs-arcade-btn-title">{mpKit.signature.shortLabel}</span>
+                      <span className="rs-arcade-btn-meta">
+                        {mySkillCooldown > 0
+                          ? `CD ${mySkillCooldown}`
+                          : `+${mpKit.signature.energyGain ?? ENERGY_ON_SKILL}⚡`}
+                      </span>
+                    </button>
 
-                <button
-                  type="button"
-                  className={`mp-guard-cta${canGuardMp ? ' is-ready' : ''}${myGuardCooldown > 0 ? ' is-cooldown' : ''}`}
-                  disabled={!canGuardMp}
-                  onClick={() => void triggerGuard()}
-                  data-testid="mp-guard-btn"
-                >
-                  <span className="mp-guard-cta-main">
-                    <span aria-hidden="true">🛡️</span>
-                    <span>GUARDIA</span>
-                    {myGuardCooldown > 0 && (
-                      <span className="mp-guard-cd-badge" aria-hidden="true">{myGuardCooldown}</span>
-                    )}
-                  </span>
-                  <span className="mp-guard-cta-meta">
-                    {myGuardCooldown > 0 ? `CD ${myGuardCooldown}` : `−50% · +${mpCounterEst}`}
-                  </span>
-                </button>
-
-                <button
-                  type="button"
-                  className={`mp-guard-cta${canSigMp ? ' is-ready' : ''}${mySkillCooldown > 0 ? ' is-cooldown' : ''}`}
-                  disabled={!canSigMp}
-                  onClick={() => void triggerActiveMove('signature_skill')}
-                  data-testid="mp-skill-btn"
-                  style={{ borderColor: mpKit.signature.accentColor }}
-                >
-                  <span className="mp-guard-cta-main">
-                    <span aria-hidden="true">{mpKit.signature.icon}</span>
-                    <span>{mpKit.signature.shortLabel}</span>
-                    {mySkillCooldown > 0 && (
-                      <span className="mp-guard-cd-badge" aria-hidden="true">{mySkillCooldown}</span>
-                    )}
-                  </span>
-                  <span className="mp-guard-cta-meta">
-                    {mySkillCooldown > 0 ? `CD ${mySkillCooldown}` : '+15⚡'}
-                  </span>
-                </button>
-
-                <button
-                  type="button"
-                  className={`mp-attack-cta${canUltMp ? ' is-ready' : ''}`}
-                  disabled={!canUltMp}
-                  onClick={() => void triggerActiveMove('ultimate')}
-                  data-testid="mp-ult-btn"
-                  style={{ borderColor: mpKit.ultimate.accentColor }}
-                >
-                  <span className="mp-attack-cta-main">
-                    <span aria-hidden="true">{mpKit.ultimate.icon}</span>
-                    <span>{mpKit.ultimate.shortLabel}</span>
-                  </span>
-                  <span className="mp-attack-cta-meta">
-                    {canUltMp ? 'ULTIMA!' : `${myEnergy}%⚡`}
-                  </span>
-                </button>
-
-                {hasBench && (
-                  <button
-                    type="button"
-                    className={`mp-switch-cta${isMyTurn ? ' is-ready' : ''}${switchPickerOpen ? ' is-open' : ''}`}
-                    disabled={!isMyTurn}
-                    onClick={() => setSwitchPickerOpen((v) => !v)}
-                    aria-expanded={switchPickerOpen}
-                    data-testid="mp-open-switch-btn"
-                  >
-                    <span className="mp-switch-cta-main">⇄</span>
-                    <span className="mp-switch-cta-meta">{leftFighter.benchDetails.length}</span>
-                  </button>
-                )}
-              </div>
-
-              <div className="mp-dock-tools">
-                <button
-                  type="button"
-                  className={`mp-btn mp-btn-sm mp-btn-toggle${myPlayer?.autoMode ? ' is-on' : ''}`}
-                  aria-pressed={Boolean(myPlayer?.autoMode)}
-                  onClick={() => void handleToggleAuto()}
-                  data-testid="mp-auto-btn"
-                >
-                  Auto {myPlayer?.autoMode ? 'ON' : 'OFF'}
-                </button>
-                <button
-                  type="button"
-                  className={`mp-btn mp-btn-sm mp-btn-toggle${speed === 2 ? ' is-on' : ''}`}
-                  aria-pressed={speed === 2}
-                  onClick={() => setSpeed((s) => (s === 1 ? 2 : 1))}
-                  data-testid="mp-speed-btn"
-                >
-                  ×{speed}
-                </button>
-                <button
-                  type="button"
-                  className="mp-btn mp-btn-sm"
-                  onClick={handleSkipAnimation}
-                  data-testid="mp-skip-anim-btn"
-                >
-                  Salta
-                </button>
-                <button
-                  type="button"
-                  className={`mp-btn mp-btn-sm mp-log-toggle-btn${logOpenMobile ? ' is-on' : ''}`}
-                  aria-expanded={logOpenMobile}
-                  onClick={() => setLogOpenMobile((v) => !v)}
-                >
-                  Log ({room.match.events.length})
-                </button>
-                {!confirmForfeit ? (
-                  <button
-                    type="button"
-                    className="mp-btn mp-btn-sm mp-btn-danger"
-                    onClick={() => setConfirmForfeit(true)}
-                  >
-                    Ritirati
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    className="mp-btn mp-btn-sm mp-btn-danger"
-                    onClick={() => void handleForfeit()}
-                    data-testid="mp-confirm-forfeit-btn"
-                  >
-                    Conferma
-                  </button>
-                )}
-              </div>
-            </div>
-            );
-          })()}
-
-          {/* REGISTRO EVENTI (drawer pulito durante lo scontro su desktop e mobile; sempre aperto a fine scontro) */}
-          {logOpenMobile && room.phase === 'playing' && (
-            <div
-              className="mp-log-backdrop"
-              aria-hidden="true"
-              onClick={() => setLogOpenMobile(false)}
-            />
-          )}
-          <section
-            className={`mp-log-card${logOpenMobile ? ' is-open-drawer' : ''}${room.phase === 'finished' ? ' is-finished-inline' : ''}`}
-            aria-label="Registro eventi dello scontro"
-          >
-            <div className="mp-log-head">
-              <strong>Registro scontro ({room.match.events.length} eventi)</strong>
-              <div className="mp-pill-row">
-                <span className="mp-muted">Deterministico · Seed {room.match.seed}</span>
-                {room.phase === 'playing' && (
-                  <button
-                    type="button"
-                    className="mp-btn mp-btn-sm"
-                    onClick={() => setLogOpenMobile(false)}
-                    aria-label="Chiudi registro scontro"
-                  >
-                    Chiudi
-                  </button>
-                )}
-              </div>
-            </div>
-            <ol className="mp-log-list" data-testid="mp-event-log">
-              {[...room.match.events].reverse().slice(0, 40).map((ev) => (
-                <li
-                  key={ev.seq}
-                  className={`mp-log-item${ev.type === 'passive-trigger' ? ' is-passive' : ''}${ev.type === 'ko' || ev.type === 'outcome' ? ' is-ko' : ''}`}
-                >
-                  <span className="mp-log-turn">T{ev.turn}</span>
-                  {ev.label}
-                </li>
-              ))}
-            </ol>
-          </section>
-
-          {/* SCHEDA PASSIVE LIVE IN COMBATTIMENTO (per leggere in qualsiasi momento le passive tue o avversarie!) */}
-          {inspectedPassiveSeat && (() => {
-            const targetFighter = room.match!.fighters[inspectedPassiveSeat];
-            const targetPlayer = room.players[inspectedPassiveSeat];
-            const targetCard = findCard(targetFighter.name);
-            const targetPassives = characterPassives(targetFighter.name);
-            const targetPres = targetCard ? rarityPresentation(targetCard) : null;
-            return (
-              <div
-                className="mp-qr-backdrop"
-                role="dialog"
-                aria-modal="true"
-                aria-labelledby="mp-passive-sheet-title"
-                onClick={(e) => {
-                  if (e.target === e.currentTarget) setInspectedPassiveSeat(null);
-                }}
-                data-testid="mp-passive-sheet"
-              >
-                <div className="mp-passive-sheet">
-                  <div className="mp-passive-sheet-head">
-                    <div className="mp-passive-sheet-identity">
-                      <SafeImg
-                        src={fighterPortrait(targetFighter)}
-                        alt={targetFighter.name}
-                        className="mp-passive-sheet-avatar"
-                        draggable={false}
+                    <button
+                      type="button"
+                      className={`rs-arcade-btn rs-command-ult${canUltMp ? ' is-ready' : ''}`}
+                      style={{ ['--move-accent' as string]: mpKit.ultimate.accentColor }}
+                      disabled={!canUltMp}
+                      onClick={() => void triggerActiveMove('ultimate')}
+                      data-testid="mp-ult-btn"
+                    >
+                      <span
+                        className="rs-ult-fill-bg"
+                        style={{ height: `${Math.min(100, myEnergy)}%` }}
+                        aria-hidden="true"
                       />
-                      <div>
-                        <span className="mp-passive-sheet-owner">
-                          {targetPlayer?.name ?? (inspectedPassiveSeat === leftSeat ? 'Tu' : 'Avversario')}
-                          {targetPres ? ` · ${targetPres.label}` : ''}
-                        </span>
-                        <h2 id="mp-passive-sheet-title">{targetFighter.name}</h2>
-                        <div className="mp-stat-row">
-                          <span>HP <b>{targetFighter.hp}/{targetFighter.maxHp}</b></span>
-                          <span>ATK <b>{targetFighter.attack}</b></span>
-                          <span>DEF <b>{targetFighter.defense}</b></span>
-                          <span>SPD <b>{targetFighter.speed}</b></span>
-                        </div>
-                      </div>
-                    </div>
+                      <span className="rs-arcade-btn-icon" aria-hidden="true">{mpKit.ultimate.icon}</span>
+                      <span className="rs-arcade-btn-title">{mpKit.ultimate.shortLabel}</span>
+                      <span className="rs-arcade-btn-meta">{canUltMp ? 'ULTIMA!' : `${myEnergy}%`}</span>
+                    </button>
+                  </div>
+
+                  {hasBench && (
+                    <button
+                      type="button"
+                      className="rs-arcade-switch-btn"
+                      disabled={!isMyTurn}
+                      aria-expanded={switchPickerOpen}
+                      onClick={() => setSwitchPickerOpen((v) => !v)}
+                      data-testid="mp-open-switch-btn"
+                      title="Cambia Amico"
+                    >
+                      <strong>⇄</strong>
+                      <small>{leftFighter.benchDetails.length}</small>
+                    </button>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {/* DRAWER REGISTRO EVENTI IN-MAP (zero backdrop-filter!) */}
+            {logOpenMobile && room.phase === 'playing' && (
+              <section
+                className="rs-mp-log-drawer"
+                aria-label="Registro eventi dello scontro"
+              >
+                <div className="mp-log-head">
+                  <strong>Registro scontro ({room.match.events.length})</strong>
+                  <div className="mp-pill-row">
                     <button
                       type="button"
                       className="mp-btn mp-btn-sm"
-                      onClick={() => setInspectedPassiveSeat(null)}
-                      data-testid="mp-passive-sheet-close"
-                      aria-label="Chiudi scheda passive"
+                      onClick={handleSkipAnimation}
+                      data-testid="mp-skip-anim-btn"
+                    >
+                      Salta
+                    </button>
+                    <button
+                      type="button"
+                      className="mp-btn mp-btn-sm"
+                      onClick={() => setLogOpenMobile(false)}
+                      aria-label="Chiudi registro scontro"
                     >
                       ✕
                     </button>
                   </div>
-
-                  {targetFighter.pips.length > 0 && (
-                    <div className="mp-passive-sheet-status">
-                      <span className="mp-muted">Stato live:</span>
-                      <div className="mp-pips">
-                        {targetFighter.pips.map((pip) => (
-                          <span key={pip.label} className={`mp-pip is-${pip.state}`}>
-                            {pip.label}
-                          </span>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-
-                  <ul className="mp-passive-sheet-list">
-                    {targetPassives.length === 0 ? (
-                      <li className="mp-muted">Nessuna passiva registrata per questo personaggio.</li>
-                    ) : (
-                      targetPassives.map((p) => {
-                        const meta = passiveVisualMeta(p);
-                        return (
-                          <li key={p.id} className="mp-passive-sheet-item" data-tone={meta.tone}>
-                            <div className="mp-passive-sheet-item-head">
-                              <strong>{p.name}</strong>
-                              <span className="bp-inspector-passive-cat">{meta.category}</span>
-                            </div>
-                            <p className="mp-passive-sheet-item-effect">
-                              <PassiveText text={p.effect} />
-                            </p>
-                          </li>
-                        );
-                      })
-                    )}
-                  </ul>
                 </div>
+                <ol className="mp-log-list" data-testid="mp-event-log">
+                  {[...room.match.events].reverse().slice(0, 40).map((ev) => (
+                    <li
+                      key={ev.seq}
+                      className={`mp-log-item${ev.type === 'passive-trigger' ? ' is-passive' : ''}${ev.type === 'ko' || ev.type === 'outcome' ? ' is-ko' : ''}`}
+                    >
+                      <span className="mp-log-turn">T{ev.turn}</span>
+                      {ev.label}
+                    </li>
+                  ))}
+                </ol>
+              </section>
+            )}
+
+            {/* OVERLAY RISULTATO FINE SCONTRO (zero backdrop-filter!) */}
+            {room.phase === 'finished' && (
+              <div className="rs-mp-result-overlay">
+                <section
+                  className="mp-result-banner"
+                  role="region"
+                  aria-label="Esito dello scontro"
+                  data-testid="mp-result-banner"
+                >
+                  <div className="mp-result-head">
+                    <div>
+                      <h2 className="mp-result-title" data-testid="mp-result-outcome">
+                        {room.match.winnerSeat === 'draw'
+                          ? 'Pareggio!'
+                          : room.match.winnerSeat === seat
+                            ? 'Vittoria!'
+                            : 'Sconfitta'}
+                      </h2>
+                      <p className="mp-muted">
+                        Match #{room.match.matchNumber} · {room.match.turn} turni
+                        {room.match.timeoutTurns > 0 ? ` · ${room.match.timeoutTurns} auto-timeout` : ''}
+                        {room.match.forfeitReason === 'disconnect-timeout'
+                          ? ' · Disconnessione prolungata'
+                          : room.match.forfeitReason === 'forfeit'
+                            ? ' · Ritiro'
+                            : ''}
+                        {' '}· Seed <code data-testid="mp-match-seed">{room.match.seed}</code>
+                      </p>
+                    </div>
+
+                    <div className="mp-pill-row">
+                      <button
+                        type="button"
+                        className="mp-btn mp-btn-primary"
+                        disabled={Boolean(myPlayer?.rematchRequested)}
+                        onClick={() => void handleRematch()}
+                        data-testid="mp-rematch-btn"
+                      >
+                        {myPlayer?.rematchRequested
+                          ? 'Rivincita richiesta…'
+                          : oppPlayer?.rematchRequested
+                            ? 'Accetta Rivincita'
+                            : 'Rivincita Rapida'}
+                      </button>
+                      <button
+                        type="button"
+                        className="mp-btn"
+                        onClick={() => void handleSwapSquad()}
+                        data-testid="mp-swap-squad-btn"
+                      >
+                        Cambia Squadra
+                      </button>
+                      <button
+                        type="button"
+                        className="mp-btn mp-btn-danger"
+                        onClick={() => void handleLeaveRoom()}
+                      >
+                        Esci
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="mp-impact-grid">
+                    {(['p1', 'p2'] as const).map((s) => {
+                      const entries = Object.values(room.match!.impact[s]);
+                      const pInfo = room.players[s];
+                      return (
+                        <div key={s} className="mp-impact-box">
+                          <strong style={{ color: '#f6dc9c' }}>
+                            Impatto passive · {pInfo?.name ?? s.toUpperCase()}
+                          </strong>
+                          {entries.length === 0 ? (
+                            <div className="mp-muted">Nessuna passiva attivata.</div>
+                          ) : (
+                            <ul>
+                              {entries.map((entry) => (
+                                <li key={entry.source}>
+                                  {entry.source} ({entry.triggers}×
+                                  {entry.bonusDamage > 0 ? ` · +${entry.bonusDamage} danni` : ''}
+                                  {entry.healing > 0 ? ` · +${entry.healing} HP` : ''}
+                                  {entry.mitigated > 0 ? ` · −${entry.mitigated} subiti` : ''})
+                                </li>
+                              ))}
+                            </ul>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+
+                  <ol className="mp-log-list" data-testid="mp-event-log" style={{ marginTop: 12, maxHeight: 160 }}>
+                    {[...room.match.events].reverse().slice(0, 20).map((ev) => (
+                      <li
+                        key={ev.seq}
+                        className={`mp-log-item${ev.type === 'passive-trigger' ? ' is-passive' : ''}${ev.type === 'ko' || ev.type === 'outcome' ? ' is-ko' : ''}`}
+                      >
+                        <span className="mp-log-turn">T{ev.turn}</span>
+                        {ev.label}
+                      </li>
+                    ))}
+                  </ol>
+                </section>
               </div>
-            );
-          })()}
-        </div>
-      )}
+            )}
+
+            {/* SCHEDA PASSIVE LIVE IN COMBATTIMENTO (zero backdrop-filter!) */}
+            {inspectedPassiveSeat && (() => {
+              const targetFighter = room.match!.fighters[inspectedPassiveSeat];
+              const targetPlayer = room.players[inspectedPassiveSeat];
+              const targetCard = findCard(targetFighter.name);
+              const targetPassives = characterPassives(targetFighter.name);
+              const targetPres = targetCard ? rarityPresentation(targetCard) : null;
+              return (
+                <div
+                  className="rs-mp-passive-overlay"
+                  role="dialog"
+                  aria-modal="true"
+                  aria-labelledby="mp-passive-sheet-title"
+                  onClick={(e) => {
+                    if (e.target === e.currentTarget) setInspectedPassiveSeat(null);
+                  }}
+                  data-testid="mp-passive-sheet"
+                >
+                  <div className="mp-passive-sheet">
+                    <div className="mp-passive-sheet-head">
+                      <div className="mp-passive-sheet-identity">
+                        <SafeImg
+                          src={fighterPortrait(targetFighter)}
+                          alt={targetFighter.name}
+                          className="mp-passive-sheet-avatar"
+                          draggable={false}
+                        />
+                        <div>
+                          <span className="mp-passive-sheet-owner">
+                            {targetPlayer?.name ?? (inspectedPassiveSeat === leftSeat ? 'Tu' : 'Avversario')}
+                            {targetPres ? ` · ${targetPres.label}` : ''}
+                          </span>
+                          <h2 id="mp-passive-sheet-title">{targetFighter.name}</h2>
+                          <div className="mp-stat-row">
+                            <span>HP <b>{targetFighter.hp}/{targetFighter.maxHp}</b></span>
+                            <span>ATK <b>{targetFighter.attack}</b></span>
+                            <span>DEF <b>{targetFighter.defense}</b></span>
+                            <span>SPD <b>{targetFighter.speed}</b></span>
+                          </div>
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        className="mp-btn mp-btn-sm"
+                        onClick={() => setInspectedPassiveSeat(null)}
+                        data-testid="mp-passive-sheet-close"
+                        aria-label="Chiudi scheda passive"
+                      >
+                        ✕
+                      </button>
+                    </div>
+
+                    {targetFighter.pips.length > 0 && (
+                      <div className="mp-passive-sheet-status">
+                        <span className="mp-muted">Stato live:</span>
+                        <div className="mp-pips">
+                          {targetFighter.pips.map((pip) => (
+                            <span key={pip.label} className={`mp-pip is-${pip.state}`}>
+                              {pip.label}
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    <ul className="mp-passive-sheet-list">
+                      {targetPassives.length === 0 ? (
+                        <li className="mp-muted">Nessuna passiva registrata per questo personaggio.</li>
+                      ) : (
+                        targetPassives.map((p) => {
+                          const meta = passiveVisualMeta(p);
+                          return (
+                            <li key={p.id} className="mp-passive-sheet-item" data-tone={meta.tone}>
+                              <div className="mp-passive-sheet-item-head">
+                                <strong>{p.name}</strong>
+                                <span className="bp-inspector-passive-cat">{meta.category}</span>
+                              </div>
+                              <p className="mp-passive-sheet-item-effect">
+                                <PassiveText text={p.effect} />
+                              </p>
+                            </li>
+                          );
+                        })
+                      )}
+                    </ul>
+                  </div>
+                </div>
+              );
+            })()}
+          </section>
+        );
+      })()}
     </div>
   );
 }

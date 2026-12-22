@@ -4,6 +4,7 @@ const Live = preload("res://live/main.gd")
 const Browser = preload("res://platform/browser.gd")
 var battle: Control
 var bridge: Node
+var _last_aria := ""
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -27,5 +28,7 @@ func _resize() -> void:
 	battle.layout_for_size(Vector2(css_size))
 
 func _announce(text: String) -> void:
+	if text == _last_aria: return
+	_last_aria = text
 	if OS.has_feature("web"):
 		JavaScriptBridge.eval("document.getElementById('canvas').setAttribute('aria-label',"+JSON.stringify(text)+");")

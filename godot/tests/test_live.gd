@@ -383,6 +383,7 @@ func run(tree: SceneTree) -> Array[String]:
 	await _test_modular_composer(tree, script, failures)
 	await _test_multi_pack_queue(tree, script, failures)
 	await _test_tactical_stance_and_fx(tree, script, failures)
+	await _test_special_highlight_and_scale(tree, script, failures)
 	await _test_vram_lazy_loading_and_eviction(tree, script, failures)
 	scene.queue_free()
 	await tree.process_frame
@@ -719,3 +720,74 @@ func _test_vram_lazy_loading_and_eviction(tree: SceneTree, script, failures: Arr
 		if mem._arena._textures.size() != 1:
 			failures.append("Arena must keep only 1 active backdrop texture, got: " + str(mem._arena._textures.keys()))
 	mem.queue_free()
+
+func _test_special_highlight_and_scale(tree: SceneTree, script, failures: Array[String]) -> void:
+	var hl = script.new()
+	tree.root.add_child(hl)
+	await tree.process_frame
+	hl.session = "special-hl"
+	var snap := {
+		"player":{"name":"Michele Castaldo","hp":220,"maxHp":220,"attack":60,"defense":24,"speed":34},
+		"enemy":{"name":"Mario Postongino","hp":240,"maxHp":240,"attack":40,"defense":20,"speed":24},
+		"scene":{"zoneId":"foresta","isBoss":false},
+		"playerForm":"base","phase":"normal","turn":2,"luck":0,"skill":{"name":"","cooldown":0},
+		"nowMs":0,"paused":false,"outcome":"","cues":[]
+	}
+	var pkt := {"protocol":1,"type":"snapshot","session":"special-hl","revision":1,"snapshot":snap}
+	hl.accept_packet(pkt)
+	hl.layout_for_size(Vector2(1280, 720))
+	var displayed_h: float = hl.fighters.player._base_height * absf(hl.fighters.player.scale.y)
+	if displayed_h < 360.0:
+		failures.append("Desktop 720p characters must be visibly enlarged (>=360px), got: " + str(displayed_h))
+	var atmo: Node2D = hl._arena.get_node_or_null("Atmosphere")
+	if atmo == null or atmo.zone_id != "foresta":
+		failures.append("Arena must instantiate animated Atmosphere synced to zone_id")
+	# Phase 1: Ultimate highlight charge (elapsed 800ms < introMs 2300ms) -> planted, spotlight, zoom, dim Tint
+	pkt.revision += 1
+	snap.nowMs = 800
+	snap.cues = [{"id":50,"kind":"ultimate","side":"player","at":0,"duration":4200,"introMs":2300,"vfx":"burst","accentColor":"#f59e0b","moveName":"Furia Suprema"}]
+	if not hl.accept_packet(pkt):
+		failures.append("Ultimate cue with introMs must be accepted")
+	else:
+		if hl.fighters.player.position.distance_to(hl._homes.player) > 0.5:
+			failures.append("Caster must remain planted at home during special highlight phase before attacking")
+		if hl._tactical_fx.frame.get("highlights", []).size() != 1:
+			failures.append("Special highlight phase must emit procedural spotlight highlight FX")
+		if hl._arena.get_node("Tint").color.a <= 0.2:
+			failures.append("Special highlight phase must dim background via Arena Tint")
+		if hl.scale.x <= 1.05:
+			failures.append("Special highlight phase must zoom camera onto highlighted caster")
+		if hl._title.text != "FURIA SUPREMA":
+			failures.append("Special highlight phase must display uppercase moveName title")
+	# Phase 2: Post-highlight execution (elapsed 2750ms -> 450ms into 1900ms strike -> airborne meteor leap!)
+	hl._now = 2750
+	hl._draw_cues()
+	if not hl._tactical_fx.frame.get("highlights", []).is_empty():
+		failures.append("Special highlight FX must clear once attack execution begins")
+	if hl.fighters.player.position.x <= hl._homes.player.x + 10.0:
+		failures.append("Caster must advance into attack after special highlight wait completes")
+	if hl.fighters.player.position.y >= hl._homes.player.y - 15.0:
+		failures.append("Ultimate attack must perform distinct airborne meteor leap (y lifted above ground)")
+	# Normal attack & normal non-crit impact must emit crisp attack_fx and hit_fx!
+	pkt.revision += 1
+	snap.nowMs = 5900
+	snap.cues = [
+		{"id":54,"kind":"attack","side":"player","at":5000,"duration":1600},
+		{"id":55,"kind":"impact","side":"enemy","at":5880,"duration":600},
+	]
+	hl.accept_packet(pkt)
+	if hl._tactical_fx.frame.get("attack_fx", []).is_empty():
+		failures.append("Normal attack must emit visible attack_fx (windup glint / swing crescent)")
+	if hl._tactical_fx.frame.get("hit_fx", []).is_empty():
+		failures.append("Normal non-crit impact must emit visible hit_fx starburst")
+	# Malformed introMs must be rejected
+	for bad_cue in [
+		{"id":51,"kind":"attack","side":"player","at":0,"duration":1600,"introMs":500},
+		{"id":52,"kind":"ultimate","side":"player","at":0,"duration":1900,"introMs":-10},
+		{"id":53,"kind":"ultimate","side":"player","at":0,"duration":1900,"introMs":1900},
+	]:
+		pkt.revision += 1
+		snap.cues = [bad_cue]
+		if hl.accept_packet(pkt):
+			failures.append("Malformed introMs cue must be rejected: " + str(bad_cue))
+	hl.queue_free()

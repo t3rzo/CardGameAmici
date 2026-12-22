@@ -357,3 +357,22 @@ test('enemy Michele Risveglio form is forwarded only for enemy Michele Castaldo 
   const baseMichele=selectGodotSnapshot({...source,enemyForm:'base'},100);
   assert.equal('enemyForm' in baseMichele,false);
 });
+test('special move introMs waits before strike and aligns deferred impact to post-highlight contact',()=>{
+  const source:LiveBattleInput={
+    ...input,
+    player:{...input.player,name:'Michele Castaldo'},
+    enemy:{...input.enemy,name:'Mario Postongino'},
+    cues:[
+      {id:120,kind:'ultimate',side:'player',at:1000,duration:4200,introMs:2300,vfx:'burst',accentColor:'#f59e0b',moveName:'Furia Suprema'},
+      {id:121,kind:'impact',side:'enemy',at:3300,duration:600,vfx:'burst',accentColor:'#f59e0b',amount:140,critical:true},
+    ],
+  };
+  const snapHighlight=selectGodotSnapshot(source,1500);
+  const ultCue=snapHighlight.cues.find(c=>c.id===120);
+  assert.equal(ultCue?.introMs,2300);
+  assert.equal(ultCue?.duration,4200);
+  assert.equal(godotAttackContact(ultCue!,'Michele Castaldo','base','Mario Postongino','base'),1000+2300+Math.round(1900*0.55));
+  const snapStrike=selectGodotSnapshot(source,3300);
+  const impCue=snapStrike.cues.find(c=>c.id===121);
+  assert.equal(impCue?.at,1000+2300+Math.round(1900*0.55),'impact emitted at introMs end must align to exact strike contact');
+});

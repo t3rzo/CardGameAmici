@@ -10,11 +10,11 @@ const rates = bannerRates();
 const tenPullByName = new Map(bannerTenPullRates().map(({ card, percentage: rate }) => [card.name, rate]));
 const percentage = new Intl.NumberFormat('it-IT', { maximumFractionDigits: 3 });
 
-export default function BannerCharacters() {
+export default function BannerCharacters({ defaultOpen = false }: { defaultOpen?: boolean } = {}) {
   const search = useId();
   const [query, setQuery] = useState('');
   const filtered = rates.filter(({ card }) => card.name.toLocaleLowerCase('it-IT').includes(query.trim().toLocaleLowerCase('it-IT')));
-  return <details className="rs-banner-characters">
+  return <details className="rs-banner-characters" open={defaultOpen}>
     <summary>Controlla rate personaggi<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg></summary>
     <div className="rs-banner-catalog">
       <h2>I personaggi del banner</h2>

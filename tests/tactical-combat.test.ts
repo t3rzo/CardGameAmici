@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
   createCombatEngine,
+  stepCombatActiveMove,
   stepCombatGuard,
   stepCombatSwitch,
   stepCombatTurn,
@@ -551,4 +552,98 @@ test('Scaling: localStorage hygiene (pruning daily >90 giorni e pulizia vecchi c
   const beforeImportKeys = [...map.keys()].filter((k) => k.startsWith('cardGame.beforeImport.'));
   assert.equal(beforeImportKeys.length, 1, 'deve restare solo l ultimo snapshot beforeImport');
   assert.equal(map.get(IMPORT_RECOVERY_KEY), beforeImportKeys[0]);
+});
+
+test('Special & Final Move parity: stepCombatActiveMove popola moveName/hitDamages e buildMultiplayerLiveCues emette cue + impact su entrambi i lati', () => {
+  const created = createCombatEngine({
+    seed: 'special-parity-seed',
+    zoneId: 'foresta',
+    player: makeFighter('Antonio Marino', { speed: 40, health: 400 }),
+    enemy: makeFighter('Michele Castaldo', { speed: 20, health: 400 }),
+  });
+
+  // 1) Giocatore (p1) usa Signature multi-hit ("Morso di Casoria", 2 colpi)
+  const sigStep = stepCombatActiveMove(created.state, 'signature');
+  assert.equal(sigStep.executed, true);
+  const sigEvent = sigStep.events.find((e) => e.type === 'skill');
+  assert.ok(sigEvent, 'deve essere emesso un evento skill');
+  assert.equal(sigEvent!.moveName, 'Morso di Casoria');
+  assert.equal(sigEvent!.moveIcon, '🩸');
+  assert.ok(Array.isArray(sigEvent!.hitDamages) && sigEvent!.hitDamages.length === 2, 'hitDamages deve avere 2 colpi per Morso di Casoria');
+  assert.equal(
+    sigEvent!.hitDamages!.reduce((acc, v) => acc + v, 0),
+    sigEvent!.amount,
+    'la somma di hitDamages deve combaciare col danno totale',
+  );
+
+  // Cue dal punto di vista del viewer p1 (lato 'player') a velocità 1×
+  let cid = 0;
+  const p1View = buildMultiplayerLiveCues(sigStep.events, 'p1', 1000, () => ++cid, 1, {
+    p1: 'Antonio Marino',
+    p2: 'Michele Castaldo',
+  });
+  const sigCueP1 = p1View.cues.find((c) => c.kind === 'skill');
+  const impactCueP1 = p1View.cues.find((c) => c.kind === 'impact');
+  assert.ok(sigCueP1 && sigCueP1.kind === 'skill');
+  assert.equal(sigCueP1!.side, 'player');
+  assert.equal(sigCueP1!.introMs, 1350);
+  assert.equal(sigCueP1!.duration, 1350 + 1650);
+  assert.equal(sigCueP1!.moveName, 'Morso di Casoria');
+  assert.equal(sigCueP1!.vfx, 'flurry');
+  assert.ok(impactCueP1 && impactCueP1.kind === 'impact');
+  assert.equal(impactCueP1!.side, 'enemy');
+  assert.equal(impactCueP1!.at, 1000 + 1350);
+
+  // Stesso evento visto dal viewer p2 -> lato 'enemy', velocità 2× (fastIntroMs)
+  const p2View = buildMultiplayerLiveCues(sigStep.events, 'p2', 2000, () => ++cid, 2, {
+    p1: 'Antonio Marino',
+    p2: 'Michele Castaldo',
+  });
+  const sigCueP2 = p2View.cues.find((c) => c.kind === 'skill');
+  const impactCueP2 = p2View.cues.find((c) => c.kind === 'impact');
+  assert.ok(sigCueP2 && sigCueP2.kind === 'skill');
+  assert.equal(sigCueP2!.side, 'enemy');
+  assert.equal(sigCueP2!.introMs, 750);
+  assert.equal(sigCueP2!.duration, 750 + 1650);
+  assert.ok(impactCueP2 && impactCueP2.kind === 'impact');
+  assert.equal(impactCueP2!.side, 'player');
+  assert.equal(impactCueP2!.at, 2000 + 750);
+
+  // 2) Avversario (p2 = Michele Castaldo) carica Energia a 100 e scatena l'Ultima (3 colpi)
+  const primedState = structuredClone(sigStep.state);
+  primedState.enemy.active!.energy = 100;
+  const ultStep = stepCombatActiveMove(primedState, 'ultimate');
+  assert.equal(ultStep.executed, true);
+  const ultEvent = ultStep.events.find((e) => e.type === 'ultimate');
+  assert.ok(ultEvent, 'deve essere emesso un evento ultimate');
+  assert.equal(ultEvent!.moveName, 'Furia Super Saiyan 3');
+  assert.ok(Array.isArray(ultEvent!.hitDamages) && ultEvent!.hitDamages.length === 3, 'Furia Super Saiyan 3 deve avere 3 colpi in hitDamages');
+
+  // Viewer p1 vede l'Ultima nemica sul lato 'enemy' con impact sul lato 'player'
+  const ultForP1 = buildMultiplayerLiveCues(ultStep.events, 'p1', 3000, () => ++cid, 1, {
+    p1: 'Antonio Marino',
+    p2: 'Michele Castaldo',
+  });
+  const ultCueEnemy = ultForP1.cues.find((c) => c.kind === 'ultimate');
+  const ultImpactPlayer = ultForP1.cues.find((c) => c.kind === 'impact');
+  assert.ok(ultCueEnemy && ultCueEnemy.kind === 'ultimate');
+  assert.equal(ultCueEnemy!.side, 'enemy');
+  assert.equal(ultCueEnemy!.introMs, 2200);
+  assert.equal(ultCueEnemy!.duration, 2200 + 2050);
+  assert.equal(ultCueEnemy!.moveName, 'Furia Super Saiyan 3');
+  assert.ok(ultImpactPlayer && ultImpactPlayer.kind === 'impact');
+  assert.equal(ultImpactPlayer!.side, 'player');
+  assert.equal(ultImpactPlayer!.at, 3000 + 2200);
+
+  // Viewer p2 vede la propria Ultima sul lato 'player' con impact sul lato 'enemy'
+  const ultForP2 = buildMultiplayerLiveCues(ultStep.events, 'p2', 4000, () => ++cid, 1, {
+    p1: 'Antonio Marino',
+    p2: 'Michele Castaldo',
+  });
+  const ultCuePlayer = ultForP2.cues.find((c) => c.kind === 'ultimate');
+  const ultImpactEnemy = ultForP2.cues.find((c) => c.kind === 'impact');
+  assert.ok(ultCuePlayer && ultCuePlayer.kind === 'ultimate');
+  assert.equal(ultCuePlayer!.side, 'player');
+  assert.ok(ultImpactEnemy && ultImpactEnemy.kind === 'impact');
+  assert.equal(ultImpactEnemy!.side, 'enemy');
 });

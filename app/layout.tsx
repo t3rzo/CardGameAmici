@@ -6,6 +6,7 @@ import PresentationGate from '@/components/redesign/PresentationGate';
 import './styles/main.css';
 import './styles/gacha.css';
 import './styles/game.css';
+import './styles/rpg-adventure.css';
 
 export const metadata: Metadata = { title: 'CardGameAmici' };
 export const viewport: Viewport = {

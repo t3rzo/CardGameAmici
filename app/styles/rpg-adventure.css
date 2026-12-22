@@ -1,0 +1,619 @@
+/* ============================================================================
+   AMICI — 2D Hand-Inked Fantasy RPG Adventure Design System & Landscape Layout
+   Unifies all screens with the sunlit Mediterranean stone, warm ink, burnished
+   gold, and emerald adventure art style of the 2D battle maps & sprites.
+   Zero GPU-heavy backdrop-filter over live WebGL combat.
+   ============================================================================ */
+
+:root {
+  --rpg-ink-deep: #110d09;
+  --rpg-ink-bg: #18120c;
+  --rpg-wood-dark: #231a11;
+  --rpg-wood-mid: #2f2317;
+  --rpg-stone-dark: #251f19;
+  --rpg-parchment: #faf1dc;
+  --rpg-sand: #d4c09e;
+  --rpg-muted: #a69172;
+  --rpg-gold: #f2be54;
+  --rpg-gold-bright: #ffe39b;
+  --rpg-amber: #df7d28;
+  --rpg-ember: #e24e32;
+  --rpg-jade: #33c176;
+  --rpg-line-gold: rgba(242, 190, 84, 0.34);
+  --rpg-line-ink: #0c0805;
+  --rpg-shadow-ink: 0 4px 0 rgba(10, 7, 4, 0.85);
+}
+
+/* Global warm adventure ground (eliminates cold navy/blue SSR canvas) */
+html,
+body.rs-premium-body {
+  background: var(--rpg-ink-bg) !important;
+  color: var(--rpg-parchment);
+}
+
+/* ============================================================================
+   1. MASTER .rs SHELL — WARM ADVENTURE PALETTE & ANIMATED AMBIANCE
+   ============================================================================ */
+.rs {
+  --rs-abyss: #16110c;
+  --rs-glass: #251c13;
+  --rs-ivory: #faf1dc;
+  --rs-silver: #d2be9c;
+  --rs-amethyst: #e88934;
+  --rs-gold: #f3c15b;
+  --rs-line: rgba(243, 193, 91, 0.24);
+  background-color: #16110c;
+  background-image:
+    radial-gradient(ellipse 68% 48% at 78% 10%, rgba(232, 137, 52, 0.16) 0%, transparent 56%),
+    radial-gradient(ellipse 56% 42% at 14% 88%, rgba(51, 193, 118, 0.1) 0%, transparent 58%),
+    linear-gradient(180deg, #1a130d 0%, #140f0a 52%, #110c08 100%);
+}
+
+.rs-demo {
+  background: #0f0b07;
+  color: var(--rpg-sand);
+  border-bottom: 1px solid var(--rpg-line-gold);
+}
+
+.rs-header,
+.rs[data-screen='hub'] .rs-header {
+  background: linear-gradient(180deg, rgba(38, 28, 18, 0.97), rgba(22, 16, 11, 0.98));
+  border-bottom: 2px solid rgba(243, 193, 91, 0.3);
+  box-shadow: 0 4px 20px rgba(8, 5, 3, 0.56);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+.rs-brand > svg,
+.rs-brand-crest > svg {
+  color: var(--rpg-gold);
+  filter: drop-shadow(0 2px 0 #0c0805);
+}
+
+.rs-brand-dot {
+  color: var(--rpg-ember);
+}
+
+.rs-top-nav button[aria-current]::after,
+.rs-top-nav a[aria-current]::after {
+  background: linear-gradient(90deg, var(--rpg-amber), var(--rpg-gold-bright));
+  box-shadow: 0 0 12px rgba(243, 193, 91, 0.55);
+}
+
+.rs-energy {
+  color: var(--rpg-jade);
+}
+
+.rs-avatar {
+  border: 2px solid var(--rpg-gold);
+  background: linear-gradient(160deg, #3b2a19, #1f160e);
+  color: var(--rpg-gold-bright);
+  font-weight: 800;
+  box-shadow: 0 2px 0 #0c0805;
+}
+
+.rs-rail,
+.rs[data-screen='hub'] .rs-rail {
+  background: linear-gradient(180deg, rgba(31, 23, 15, 0.96), rgba(18, 13, 9, 0.98));
+  border-right: 2px solid rgba(243, 193, 91, 0.24);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+.rs-rail button,
+.rs-rail a {
+  border: 1.5px solid transparent;
+}
+
+.rs-rail button[aria-current],
+.rs-rail a[aria-current] {
+  color: var(--rpg-gold-bright);
+  background: linear-gradient(155deg, rgba(243, 193, 91, 0.24), rgba(223, 125, 40, 0.1));
+  border-color: rgba(243, 193, 91, 0.54);
+  box-shadow: inset 0 1px 0 rgba(255, 232, 178, 0.28), 0 3px 0 rgba(10, 7, 4, 0.76);
+}
+
+.rs-rail button:hover,
+.rs-rail a:hover {
+  background: rgba(243, 193, 91, 0.1);
+  color: var(--rpg-parchment);
+}
+
+.rs-rail-bottom {
+  color: var(--rpg-gold);
+}
+
+/* Warm Adventure Stage, Hub & Summon Panels */
+.rs-stage {
+  border: 2px solid rgba(243, 193, 91, 0.42);
+  background: linear-gradient(120deg, #251a11 6%, #392718 52%, #231910 100%);
+  box-shadow: 0 22px 54px rgba(8, 5, 3, 0.65), inset 0 1px 0 rgba(255, 236, 190, 0.22);
+}
+
+.rs-stage::after {
+  box-shadow: inset 0 0 80px rgba(14, 9, 5, 0.6);
+}
+
+.rs-stage-grid {
+  background-image: radial-gradient(rgba(255, 224, 158, 0.28) 1px, transparent 1px);
+  opacity: 0.36;
+}
+
+.rs-portal {
+  background: radial-gradient(ellipse, rgba(243, 193, 91, 0.22) 8%, rgba(223, 125, 40, 0.18) 35%, transparent 66%);
+  animation: rpg-portal-breathe 9s ease-in-out infinite;
+}
+
+.rs-portal span {
+  border-color: rgba(243, 193, 91, 0.45);
+  box-shadow: 0 0 28px rgba(232, 137, 52, 0.22);
+}
+
+.rs-photo-veil {
+  background:
+    linear-gradient(90deg, rgba(31, 21, 13, 0.86), transparent 46%),
+    linear-gradient(0deg, rgba(20, 14, 9, 0.92) 0%, transparent 52%);
+}
+
+.rs-photo::after {
+  background: linear-gradient(145deg, rgba(232, 137, 52, 0.16), transparent 42%, rgba(243, 193, 91, 0.18));
+}
+
+.rs-description {
+  color: #e9d9bc;
+}
+
+.rs-action {
+  border: 2px solid #0e0a06 !important;
+  background: linear-gradient(135deg, #ffe7a8 0%, #f1be52 58%, #d68a27 100%);
+  color: #1c1209 !important;
+  box-shadow: 0 4px 0 #0c0805, inset 0 1.5px 0 rgba(255, 252, 232, 0.85);
+}
+
+.rs-action:not(:disabled):active {
+  transform: translateY(2px);
+  box-shadow: 0 2px 0 #0c0805, inset 0 1px 0 rgba(255, 252, 232, 0.7);
+}
+
+.rs-action-secondary {
+  background: linear-gradient(180deg, #322417, #21180f);
+  color: var(--rpg-parchment) !important;
+  border-color: rgba(243, 193, 91, 0.42) !important;
+  box-shadow: 0 3px 0 #0c0805, inset 0 1px 0 rgba(255, 232, 178, 0.14);
+}
+
+.rs-featured button {
+  background: #1b140d;
+  border: 2px solid rgba(243, 193, 91, 0.3);
+}
+
+.rs-adventure,
+.rs-collection-preview,
+.rs-summon-console,
+.rs-rates {
+  background: linear-gradient(160deg, rgba(42, 31, 21, 0.94), rgba(25, 19, 13, 0.96));
+  border: 2px solid rgba(243, 193, 91, 0.28) !important;
+  box-shadow: 0 5px 0 rgba(10, 7, 4, 0.72), inset 0 1px 0 rgba(255, 232, 178, 0.14);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+.rs-adventure:hover {
+  border-color: rgba(243, 193, 91, 0.75) !important;
+}
+
+.rs-adventure-symbol,
+.rs-adventure > svg:last-child,
+.rs-guarantee-symbol {
+  color: var(--rpg-gold);
+}
+
+.rs-guarantee-symbol {
+  background: rgba(243, 193, 91, 0.12);
+  border-color: rgba(243, 193, 91, 0.42);
+}
+
+.rs-mini-portraits img {
+  border-color: #251c13;
+}
+
+.rs-progress {
+  background: rgba(243, 193, 91, 0.14);
+}
+
+.rs-progress > span {
+  background: linear-gradient(90deg, var(--rpg-amber), var(--rpg-gold-bright));
+  box-shadow: 0 0 10px rgba(243, 193, 91, 0.5);
+}
+
+.rs-featured-loading,
+.rs .rs-rotation-toggle {
+  background: rgba(24, 18, 12, 0.9);
+  border-color: rgba(243, 193, 91, 0.34);
+}
+
+/* ============================================================================
+   2. START PANEL & HUB DESTINATIONS — SUNLIT 2D ADVENTURE WORLD
+   ============================================================================ */
+.sp-root {
+  --sp-bg: #140f0a;
+  --sp-surface: rgba(34, 24, 16, 0.9);
+  --sp-surface-strong: rgba(44, 32, 21, 0.96);
+  --sp-ink: #faf1dc;
+  --sp-muted: #d2be9c;
+  --sp-gold: #f4be54;
+  --sp-gold-bright: #ffe5a3;
+  --sp-ember: #e25a34;
+  --sp-line: rgba(244, 190, 84, 0.38);
+  --sp-line-soft: rgba(210, 190, 156, 0.28);
+}
+
+.sp-backdrop-vignette {
+  background:
+    radial-gradient(ellipse 68% 58% at 50% 44%, rgba(232, 137, 52, 0.2) 0%, rgba(20, 15, 10, 0.56) 56%, rgba(16, 11, 7, 0.95) 100%),
+    linear-gradient(180deg, rgba(16, 11, 7, 0.84) 0%, rgba(20, 15, 10, 0.24) 38%, rgba(16, 11, 7, 0.92) 100%);
+}
+
+.hub-stat-pill {
+  background: linear-gradient(180deg, rgba(40, 29, 19, 0.95), rgba(26, 19, 13, 0.96));
+  border: 2px solid rgba(243, 193, 91, 0.38);
+  box-shadow: 0 3px 0 rgba(10, 7, 4, 0.72);
+}
+
+/* ============================================================================
+   3. BATTLE MODE HUB, EXPEDITION SCOUTING & COLLECTION/CATALOG — WARM RPG
+   ============================================================================ */
+.rs-combat:has(.bmh-shell) {
+  background-color: #140f0a;
+}
+
+.bmh-shell {
+  background: #1b140d;
+  border: 2px solid color-mix(in srgb, var(--bmh-accent, #f2be54) 55%, #0e0a06);
+  box-shadow: 0 8px 0 rgba(10, 7, 4, 0.82), 0 24px 56px rgba(8, 5, 3, 0.65);
+}
+
+.bmh-backdrop-scrim {
+  background:
+    linear-gradient(180deg, rgba(18, 13, 8, 0.68) 0%, rgba(18, 13, 8, 0.18) 38%, rgba(16, 11, 7, 0.86) 82%, rgba(14, 10, 6, 0.96) 100%),
+    linear-gradient(90deg, rgba(18, 13, 8, 0.66) 0%, transparent 45%, rgba(16, 11, 7, 0.78) 100%);
+}
+
+.bmh-rail {
+  background: linear-gradient(180deg, #211810, #16100a) !important;
+  border-left: 2px solid rgba(243, 193, 91, 0.22) !important;
+}
+
+.bmh-mode-card {
+  background: linear-gradient(155deg, rgba(40, 29, 19, 0.92), rgba(24, 17, 11, 0.96)) !important;
+  border: 2px solid rgba(243, 193, 91, 0.22) !important;
+}
+
+.bmh-mode-card.is-active,
+.bmh-mode-card:hover {
+  border-color: var(--bmh-accent, #f2be54) !important;
+  background: linear-gradient(155deg, rgba(58, 42, 26, 0.96), rgba(30, 22, 14, 0.98)) !important;
+}
+
+.bp-warroom {
+  --bp-bg: #16110c;
+  --bp-panel: rgba(34, 25, 17, 0.95);
+  --bp-card: rgba(46, 34, 23, 0.94);
+  --bp-border: rgba(243, 193, 91, 0.34);
+  --bp-gold: #f3c15b;
+  --bp-cyan: #5ee39a;
+  --bp-crimson: #ef5350;
+  --bp-emerald: #4ade80;
+  color: #faf1dc;
+}
+
+.bp-header,
+.bp-panel {
+  border: 2px solid rgba(243, 193, 91, 0.3);
+  box-shadow: 0 5px 0 rgba(10, 7, 4, 0.76), inset 0 1px 0 rgba(255, 236, 190, 0.16);
+}
+
+.bp-terrain-pill {
+  background: rgba(51, 193, 118, 0.16);
+  border: 1.5px solid rgba(74, 222, 128, 0.52);
+  color: #dcfce7;
+}
+
+.rs-company-card,
+.rs-catalog-card,
+.rs-detail-card,
+.rs-detail-panel,
+.rs-panel,
+.rs-modal-card,
+.rs-kit-card {
+  background: linear-gradient(160deg, rgba(40, 29, 20, 0.95), rgba(24, 18, 12, 0.97)) !important;
+  border-color: rgba(243, 193, 91, 0.28) !important;
+}
+
+.rs-multiplayer {
+  --mp-surface: rgba(34, 25, 17, 0.94);
+  background-color: #15100b !important;
+  background-attachment: scroll !important;
+}
+
+.rs-multiplayer .mp-card,
+.rs-multiplayer .mp-room-bar,
+.rs-multiplayer .mp-fighter-card,
+.rs-multiplayer .mp-mobile-ready-dock,
+.rs-multiplayer .mp-name-banner {
+  background: linear-gradient(165deg, rgba(38, 28, 19, 0.95), rgba(22, 16, 11, 0.97)) !important;
+  border-color: rgba(243, 193, 91, 0.32) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+/* Subtle animated ambient glow */
+@keyframes rpg-portal-breathe {
+  0%, 100% { transform: rotate(-18deg) scale(1); opacity: 0.85; }
+  50% { transform: rotate(-14deg) scale(1.05); opacity: 1; }
+}
+
+/* ============================================================================
+   4. LANDSCAPE-FIRST REARRANGEMENT ACROSS ALL SCREENS (MOBILE + PC)
+   ============================================================================ */
+
+/* Desktop & landscape StartPanel: side-by-side 2-column heroic title screen */
+@media (orientation: landscape) and (min-width: 640px) {
+  .sp-stage {
+    display: grid !important;
+    grid-template-columns: minmax(260px, 1.05fr) minmax(280px, 0.95fr) !important;
+    align-items: center !important;
+    justify-items: center !important;
+    gap: clamp(16px, 3vw, 44px) !important;
+    width: min(1220px, 100%) !important;
+    margin-inline: auto !important;
+  }
+  .sp-hero-column {
+    align-items: flex-start !important;
+    text-align: left !important;
+  }
+}
+
+/* Mobile & Compact Landscape (phones like 844x390, 915x412, 740x360, 667x375) */
+@media (orientation: landscape) and (max-height: 540px) {
+  .rs-header,
+  .rs[data-screen='hub'] .rs-header {
+    min-height: 54px !important;
+    padding: 5px max(12px, env(safe-area-inset-right)) 5px max(12px, env(safe-area-inset-left)) !important;
+    gap: 10px !important;
+    flex-wrap: nowrap !important;
+  }
+  .rs-brand-crest {
+    width: 30px !important;
+    height: 30px !important;
+    border-radius: 9px !important;
+  }
+  .rs-brand > span:last-child {
+    font-size: 20px !important;
+    letter-spacing: -1px !important;
+  }
+  .rs-brand small {
+    display: none !important;
+  }
+  .rs-top-nav {
+    display: flex !important;
+    gap: 12px !important;
+  }
+  .rs[data-screen='hub'] .rs-top-nav {
+    display: none !important;
+  }
+  .rs-top-nav button,
+  .rs-top-nav a {
+    font-size: 12px !important;
+    padding: 4px 0 !important;
+  }
+  .rs-top-nav button[aria-current]::after,
+  .rs-top-nav a[aria-current]::after {
+    bottom: -9px !important;
+  }
+  .rs-layout {
+    grid-template-columns: 66px minmax(0, 1fr) !important;
+  }
+  .rs-rail,
+  .rs[data-screen='hub'] .rs-rail {
+    position: static !important;
+    order: 0 !important;
+    bottom: auto !important;
+    left: auto !important;
+    right: auto !important;
+    flex-direction: column !important;
+    justify-content: flex-start !important;
+    width: 66px !important;
+    padding: 8px 5px !important;
+    gap: 5px !important;
+    border-top: 0 !important;
+    border-right: 2px solid rgba(243, 193, 91, 0.24) !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+  .rs-rail button,
+  .rs-rail a {
+    width: 56px !important;
+    min-height: 46px !important;
+    font-size: 9.5px !important;
+    gap: 3px !important;
+    padding: 4px 2px !important;
+    border-radius: 10px !important;
+  }
+  .rs-rail-bottom {
+    display: none !important;
+  }
+  .rs-main {
+    order: 0 !important;
+    padding: 8px 14px 10px !important;
+  }
+
+  /* Summon Screen: compact landscape split */
+  .rs[data-screen='summon'] .rs-stage {
+    min-height: 220px !important;
+    border-radius: 16px !important;
+  }
+  .rs[data-screen='summon'] .rs-stage-copy {
+    width: 56% !important;
+    padding: 16px 0 48px 20px !important;
+  }
+  .rs[data-screen='summon'] .rs-stage h2 {
+    font-size: 24px !important;
+    margin: 6px 0 !important;
+  }
+  .rs[data-screen='summon'] .rs-description {
+    font-size: 12px !important;
+    margin-bottom: 10px !important;
+  }
+  .rs-summon-console {
+    padding: 10px 16px !important;
+    margin-top: 10px !important;
+    flex-direction: row !important;
+    align-items: center !important;
+  }
+
+  /* Battle Mode Hub: NEVER collapse to portrait stack in landscape! */
+  .bmh-shell {
+    min-height: calc(100dvh - 68px) !important;
+    grid-template-columns: minmax(0, 1.35fr) minmax(240px, 0.9fr) !important;
+    border-radius: 16px !important;
+  }
+  .bmh-rail {
+    order: 0 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 6px !important;
+    padding: 8px !important;
+    overflow-y: auto !important;
+  }
+  .bmh-stage {
+    padding: 12px 16px !important;
+  }
+
+  /* Battle Scouting / War-Room: stay 3-column tactical landscape */
+  .bp-grid {
+    grid-template-columns: minmax(195px, 0.88fr) minmax(280px, 1.45fr) minmax(195px, 0.92fr) !important;
+    gap: 8px !important;
+  }
+  .bp-panel {
+    padding: 10px !important;
+    gap: 8px !important;
+  }
+  .bp-header {
+    padding: 6px 12px !important;
+  }
+
+  /* Collection & Gallery & Card Detail: side-by-side landscape */
+  .rs-company-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 10px !important;
+  }
+  .rs-catalog-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    gap: 10px !important;
+  }
+  .rs-detail {
+    grid-template-columns: minmax(190px, 0.72fr) minmax(0, 1.28fr) !important;
+    gap: 14px !important;
+    align-items: start !important;
+  }
+
+  /* Multiplayer: keep active play locked 100dvh in landscape */
+  .mp-shell[data-phase='playing'] {
+    height: 100dvh !important;
+    min-height: 100dvh !important;
+    overflow: hidden !important;
+  }
+  .mp-lightning-split {
+    flex-direction: row !important;
+  }
+  .mp-lobby-layout {
+    grid-template-columns: clamp(230px, 34vw, 310px) minmax(0, 1fr) !important;
+    gap: 10px !important;
+  }
+}
+
+/* ============================================================================
+   5. LANDSCAPE ORIENTATION GUIDE (TOUCH PORTRAIT ONLY — DISMISSIBLE)
+   ============================================================================ */
+.rs-landscape-guard {
+  display: none;
+}
+
+@media (orientation: portrait) and (max-width: 760px) and (pointer: coarse) {
+  .rs-landscape-guard {
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    background: radial-gradient(circle at 50% 35%, rgba(44, 31, 19, 0.96), rgba(16, 11, 7, 0.98));
+    color: var(--rpg-parchment);
+    text-align: center;
+  }
+}
+
+.rs-landscape-guard-card {
+  max-width: 340px;
+  padding: 26px 22px;
+  border-radius: 20px;
+  background: linear-gradient(170deg, #2b2015, #19120c);
+  border: 2px solid var(--rpg-gold);
+  box-shadow: 0 8px 0 #0c0805, 0 20px 44px rgba(0, 0, 0, 0.65);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+
+.rs-landscape-guard-icon {
+  width: 68px;
+  height: 46px;
+  border: 3px solid var(--rpg-gold-bright);
+  border-radius: 10px;
+  position: relative;
+  display: grid;
+  place-items: center;
+  color: var(--rpg-gold);
+  font-size: 20px;
+  animation: rpg-rotate-phone 2.2s ease-in-out infinite;
+}
+
+@keyframes rpg-rotate-phone {
+  0%, 15% { transform: rotate(-90deg); }
+  45%, 80% { transform: rotate(0deg); }
+  100% { transform: rotate(-90deg); }
+}
+
+.rs-landscape-guard-card h2 {
+  margin: 0;
+  font: 700 20px/1.2 'Unbounded', sans-serif;
+  color: var(--rpg-gold-bright);
+}
+
+.rs-landscape-guard-card p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--rpg-sand);
+}
+
+.rs-landscape-guard-dismiss {
+  margin-top: 4px;
+  padding: 10px 18px;
+  border-radius: 10px;
+  border: 2px solid rgba(243, 193, 91, 0.45);
+  background: rgba(243, 193, 91, 0.14);
+  color: var(--rpg-parchment);
+  font: 600 13px/1 'Figtree', sans-serif;
+  cursor: pointer;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rs-portal,
+  .rs-landscape-guard-icon {
+    animation: none !important;
+  }
+}

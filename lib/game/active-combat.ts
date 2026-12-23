@@ -21,6 +21,9 @@ export interface ActiveStatusState {
   burn: { dmg: number; turns: number } | null;
   armorBreak: { ratio: number; turns: number } | null;
   atkBuff: { ratio: number; turns: number } | null;
+  defBuff?: { ratio: number; turns: number } | null;
+  counter?: { ratio: number; turns: number } | null;
+  taunt?: { turns: number; reduction: number } | null;
   stunned: boolean;
 }
 
@@ -50,7 +53,7 @@ export function createActiveSkillRuntime(): ActiveSkillRuntime {
 }
 
 export function cloneActiveStatus(status: ActiveStatusState): ActiveStatusState {
-  return {
+  const cloned: ActiveStatusState = {
     shield: status.shield,
     bleed: status.bleed ? { ...status.bleed } : null,
     burn: status.burn ? { ...status.burn } : null,
@@ -58,6 +61,10 @@ export function cloneActiveStatus(status: ActiveStatusState): ActiveStatusState 
     atkBuff: status.atkBuff ? { ...status.atkBuff } : null,
     stunned: status.stunned,
   };
+  if (status.defBuff !== undefined) cloned.defBuff = status.defBuff ? { ...status.defBuff } : null;
+  if (status.counter !== undefined) cloned.counter = status.counter ? { ...status.counter } : null;
+  if (status.taunt !== undefined) cloned.taunt = status.taunt ? { ...status.taunt } : null;
+  return cloned;
 }
 
 export function cloneActiveRuntime(rt: ActiveSkillRuntime): ActiveSkillRuntime {
@@ -86,14 +93,15 @@ export function tickSkillCooldown(rt: ActiveSkillRuntime): void {
   if (rt.skillCooldown > 0) rt.skillCooldown = Math.max(0, rt.skillCooldown - 1);
 }
 
-/** Applica Buff ATT e Rottura Difesa alle statistiche effettive di combattimento. */
+/** Applica Buff ATT/DIF e Rottura Difesa alle statistiche effettive di combattimento. */
 export function effectiveActiveStats<T extends Stats>(base: T, status: ActiveStatusState): T {
   const atkMult = status.atkBuff ? 1 + status.atkBuff.ratio : 1;
-  const defMult = status.armorBreak ? Math.max(0.25, 1 - status.armorBreak.ratio) : 1;
+  const defBreakMult = status.armorBreak ? Math.max(0.25, 1 - status.armorBreak.ratio) : 1;
+  const defBuffMult = status.defBuff ? 1 + status.defBuff.ratio : 1;
   return {
     ...base,
     attack: Math.max(1, Math.round(base.attack * atkMult * 10) / 10),
-    defense: Math.max(0, Math.round(base.defense * defMult * 10) / 10),
+    defense: Math.max(0, Math.round(base.defense * defBreakMult * defBuffMult * 10) / 10),
   };
 }
 
@@ -152,6 +160,18 @@ export function resolveTurnStartStatus(
   if (status.atkBuff) {
     status.atkBuff.turns -= 1;
     if (status.atkBuff.turns <= 0) status.atkBuff = null;
+  }
+  if (status.defBuff) {
+    status.defBuff.turns -= 1;
+    if (status.defBuff.turns <= 0) status.defBuff = null;
+  }
+  if (status.counter) {
+    status.counter.turns -= 1;
+    if (status.counter.turns <= 0) status.counter = null;
+  }
+  if (status.taunt) {
+    status.taunt.turns -= 1;
+    if (status.taunt.turns <= 0) status.taunt = null;
   }
 
   const stunned = status.stunned;
@@ -316,7 +336,7 @@ export interface CompactStatusIcon {
   id: string;
   icon: string;
   value?: string;
-  tone: 'shield' | 'bleed' | 'burn' | 'break' | 'buff' | 'stun';
+  tone: 'shield' | 'bleed' | 'burn' | 'break' | 'buff' | 'stun' | 'def' | 'counter' | 'taunt';
 }
 
 /** Icone compatte non discorsive per l'HUD dentro la mappa. */
@@ -324,6 +344,9 @@ export function compactStatusIcons(status: ActiveStatusState): CompactStatusIcon
   const out: CompactStatusIcon[] = [];
   if (status.shield > 0) out.push({ id: 'shield', icon: '🛡️', value: `${status.shield}`, tone: 'shield' });
   if (status.atkBuff) out.push({ id: 'buff', icon: '⬆️', value: `${status.atkBuff.turns}`, tone: 'buff' });
+  if (status.defBuff) out.push({ id: 'def', icon: '🔷', value: `${status.defBuff.turns}`, tone: 'def' });
+  if (status.counter) out.push({ id: 'counter', icon: '⚔️', value: `${status.counter.turns}`, tone: 'counter' });
+  if (status.taunt) out.push({ id: 'taunt', icon: '🎯', value: `${status.taunt.turns}`, tone: 'taunt' });
   if (status.armorBreak) out.push({ id: 'break', icon: '💔', value: `${status.armorBreak.turns}`, tone: 'break' });
   if (status.bleed) out.push({ id: 'bleed', icon: '🩸', value: `${status.bleed.turns}`, tone: 'bleed' });
   if (status.burn) out.push({ id: 'burn', icon: '🔥', value: `${status.burn.turns}`, tone: 'burn' });

@@ -560,13 +560,20 @@ async function main() {
       requestAnimationFrame(step);
     })`);
 
-    // Click Signature Special Move to verify comic starburst + zoom highlight wait BEFORE attacking!
-    await waitUntil(() => cdpB.eval('!!document.querySelector("[data-testid=\\"rs-skill-btn\\"]:not(:disabled)")'), 20000, 'signature skill button enabled');
-    await cdpB.eval('document.querySelector("[data-testid=\\"rs-skill-btn\\"]").click(); true');
-    await sleep(420);
-    const specialHighlightVisible = await cdpB.eval('!!document.querySelector(".rs-ult-cutin[data-special-kind=\\"signature\\"] .rs-comic-burst")');
+    // Queue a skill card & execute to verify tactical card-call ribbon or half-screen cut-in + turn resolution!
+    await waitUntil(() => cdpB.eval('!!document.querySelector("[data-testid^=\\"rs-hand-card-\\"]:not(:disabled)")'), 20000, 'card tray hand card enabled');
+    await cdpB.eval(`(() => {
+      const cards = Array.from(document.querySelectorAll('[data-testid^="rs-hand-card-"]:not(:disabled)'));
+      if (cards[0]) cards[0].click();
+      if (cards[1]) cards[1].click();
+      return cards.length;
+    })()`);
+    await waitUntil(() => cdpB.eval('!!document.querySelector("[data-testid=\\"rs-execute-btn\\"]:not(:disabled)")'), 5000, 'execute combo button enabled');
+    await cdpB.eval('document.querySelector("[data-testid=\\"rs-execute-btn\\"]:not(:disabled)")?.click(); true');
+    await sleep(320);
+    const specialHighlightVisible = await cdpB.eval('!!document.querySelector("[data-testid=\\"tactical-card-ribbon\\"], [data-testid=\\"halfscreen-comic-cutin\\"]")');
     await shot(cdpB, '10-next-battle-special.png');
-    await waitUntil(() => cdpB.eval('!!document.querySelector(".rs-command-attack:not(:disabled)") || !!document.querySelector(".rs-outcome, .rs-result") || /Vittoria|Sconfitta/.test(document.body.innerText)'), 20000, 'special turn resolution');
+    await waitUntil(() => cdpB.eval('!!document.querySelector("[data-testid=\\"rs-card-tray\\"][data-my-turn=\\"true\\"] [data-testid^=\\"rs-hand-card-\\"]:not(:disabled)") || !!document.querySelector(".rs-outcome, .rs-result, dialog.rs-battle-result[open]") || /Vittoria|Sconfitta/.test(document.body.innerText)'), 20000, 'card combo turn resolution');
     await shot(cdpB, '10-next-battle-turn.png');
     const overflowBattle = await cdpB.eval('document.documentElement.scrollWidth > innerWidth');
 

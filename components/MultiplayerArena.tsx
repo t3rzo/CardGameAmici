@@ -6,8 +6,17 @@ import dynamic from 'next/dynamic';
 import { imageUrl } from '@/lib/assets';
 import { findCard } from '@/lib/data/cards';
 import { characterPassives } from '@/lib/data/passives';
-import { characterSkillKit } from '@/lib/data/character-skills';
+import { characterSkillKit, type SkillCardCategory } from '@/lib/data/character-skills';
+import { ELEMENT_META, getCardElement } from '@/lib/data/elements';
 import { ENERGY_ON_SKILL, MAX_ENERGY } from '@/lib/game/active-combat';
+import {
+  evaluateCatenaStep,
+  MAX_ULT_ORBS,
+  type ComboQueueStepPreview,
+  type PublicCardCombatView,
+  type QueuedCardAction,
+  type TurnChainTracker,
+} from '@/lib/game/card-combat';
 import { getCardLevel } from '@/lib/game/card-mastery';
 import type { Enemy } from '@/lib/data/enemies';
 import { TRAINING_ZONE, ZONES, type Zone } from '@/lib/data/zones';
@@ -44,6 +53,7 @@ import {
   sendMultiplayerAction,
 } from '@/lib/multiplayer/client';
 import {
+  buildMultiplayerCardCues,
   buildMultiplayerLiveCues,
   buildMultiplayerLiveInput,
 } from '@/lib/multiplayer/godot-adapter';
@@ -56,8 +66,10 @@ import {
   type Seat,
 } from '@/lib/multiplayer/types';
 import BattleIntroOverlay from './BattleIntroOverlay';
+import BattleCardTray from './BattleCardTray';
 import { BattleScenery } from './BattleScenery';
 import SpecialMoveCutIn, { type SpecialCutInState } from './combat/SpecialMoveCutIn';
+import { ElementSigil } from './redesign/ElementSigil';
 import { useGame } from './GameProvider';
 import GodotBattleView from './GodotBattleView';
 import MicheleKiAura from './MicheleKiAura';
@@ -212,6 +224,8 @@ export default function MultiplayerArena({ initialRoomCode }: MultiplayerArenaPr
   const [inspectedPassiveSeat, setInspectedPassiveSeat] = useState<Seat | null>(null);
   const [switchPickerOpen, setSwitchPickerOpen] = useState<boolean>(false);
   const [ultimateCutIn, setUltimateCutIn] = useState<SpecialCutInState | null>(null);
+  const [localCardQueue, setLocalCardQueue] = useState<QueuedCardAction[]>([]);
+  const [recentlyMergedIds, setRecentlyMergedIds] = useState<Set<string>>(() => new Set());
   const [shaking, setShaking] = useState<'player' | 'enemy' | null>(null);
   const [kick, setKick] = useState<'player' | 'enemy' | null>(null);
   const [floatPopups, setFloatPopups] = useState<
@@ -242,6 +256,7 @@ export default function MultiplayerArena({ initialRoomCode }: MultiplayerArenaPr
   const roomVersionRef = useRef<number>(0);
   const serverClockOffsetRef = useRef<number>(0);
   const lastSeenSeqRef = useRef<number>(0);
+  const lastSeenCardSeqRef = useRef<number>(0);
   const lastMatchNumberRef = useRef<number>(0);
   const introShownMatchRef = useRef<number>(0);
   const battleClockRef = useRef<BattleTimeline | null>(null);
@@ -406,8 +421,11 @@ export default function MultiplayerArena({ initialRoomCode }: MultiplayerArenaPr
         if (next.match.matchNumber !== lastMatchNumberRef.current) {
           lastMatchNumberRef.current = next.match.matchNumber;
           lastSeenSeqRef.current = 0;
+          lastSeenCardSeqRef.current = 0;
           timeoutTickedTurnRef.current = '';
           liveCuesRef.current = [];
+          setLocalCardQueue([]);
+          setRecentlyMergedIds(new Set());
           clearScheduledTimers();
           battleClockRef.current?.dispose();
           const freshClock = new BattleTimeline();
@@ -441,8 +459,168 @@ export default function MultiplayerArena({ initialRoomCode }: MultiplayerArenaPr
           battleClockRef.current = clock;
         }
 
+        const freshCardEvents = (next.match.cardEvents ?? []).filter((ev) => ev.seq > lastSeenCardSeqRef.current);
+        if (freshCardEvents.length > 0) {
+          lastSeenCardSeqRef.current = freshCardEvents[freshCardEvents.length - 1].seq;
+        }
+        const hasFreshCardAction = freshCardEvents.some(
+          (ev) =>
+            ev.type === 'card_play' ||
+            ev.type === 'card_merge' ||
+            ev.type === 'tag_assist' ||
+            ev.type === 'posture_break' ||
+            ev.type === 'slide_card',
+        );
+
         const fresh = next.match.events.filter((ev) => ev.seq > lastSeenSeqRef.current);
-        if (fresh.length > 0) {
+        if (freshCardEvents.length > 0 && hasFreshCardAction) {
+          const nowMs = getBattleNowMs();
+          const cardCues = buildMultiplayerCardCues(
+            freshCardEvents,
+            viewerSeat,
+            nowMs,
+            () => ++cueIdRef.current,
+            activeSpeed,
+          );
+          if (cardCues.length > 0) {
+            liveCuesRef.current = [...liveCuesRef.current.slice(-20), ...cardCues];
+          }
+          const mergedIds = freshCardEvents
+            .filter((ev) => ev.type === 'card_merge' && ev.cardId)
+            .map((ev) => ev.cardId!);
+          if (mergedIds.length > 0) {
+            setRecentlyMergedIds(new Set(mergedIds));
+            scheduleUi(() => setRecentlyMergedIds(new Set()), 980);
+            sfxRef.current?.playCardRankMerge(
+              freshCardEvents.some((ev) => ev.type === 'card_merge' && ev.toRank === 3) ? 3 : 2,
+            );
+            const mergeEv = freshCardEvents.find((ev) => ev.type === 'card_merge');
+            if (mergeEv) {
+              setPassiveQueue((prev) => [
+                ...prev.slice(-3),
+                { id: ++popupIdRef.current, kind: 'growth', label: mergeEv.callout ?? `FUSIONE ★${mergeEv.toRank ?? 2}!` },
+              ]);
+            }
+          }
+
+          const toViewSide = (evSide: 'player' | 'enemy' | undefined): 'player' | 'enemy' => {
+            const evSeat: Seat = evSide === 'enemy' ? 'p2' : 'p1';
+            return evSeat === viewerSeat ? 'player' : 'enemy';
+          };
+
+          const reduced =
+            typeof window !== 'undefined' &&
+            window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+          const shakeMs = reduced ? 0 : activeSpeed === 2 ? 220 : 360;
+
+          let delayCursor = 0;
+          for (const cev of freshCardEvents) {
+            if (cev.type === 'catena_trigger') {
+              const d = delayCursor;
+              scheduleUi(() => {
+                sfxRef.current?.playComboChainStep(cev.comboChainStep ?? 2);
+                setPassiveQueue((prev) => [...prev.slice(-3), { id: ++popupIdRef.current, kind: 'surge', label: cev.callout ?? 'CATENA AMICI!' }]);
+              }, d);
+            } else if (cev.type === 'tag_assist' && cev.actor) {
+              const atkSide = toViewSide(cev.actor);
+              const tgtSide: 'player' | 'enemy' = atkSide === 'player' ? 'enemy' : 'player';
+              const d = delayCursor;
+              scheduleUi(() => {
+                sfxRef.current?.playTagAssist(Boolean(cev.bonded));
+                if (cev.damage && cev.damage > 0) {
+                  triggerHitShake(tgtSide, atkSide, shakeMs);
+                  pushFloatPopup(tgtSide, `-${cev.damage}${cev.isCrit ? '!' : ''}`, cev.isCrit ? 'crit' : 'normal');
+                }
+                setPassiveQueue((prev) => [...prev.slice(-3), { id: ++popupIdRef.current, kind: 'surge', label: cev.callout ?? 'ATTACCO LEGATO!' }]);
+              }, d);
+              delayCursor += activeSpeed === 2 ? 320 : 520;
+            } else if (cev.type === 'posture_break') {
+              const d = delayCursor;
+              scheduleUi(() => {
+                sfxRef.current?.playPostureBreak();
+                setPassiveQueue((prev) => [...prev.slice(-3), { id: ++popupIdRef.current, kind: 'surge', label: '💥 ROTTO! +50% DMG' }]);
+              }, d + 120);
+            } else if (cev.type === 'card_play' && cev.actor) {
+              const actorSeat: Seat = cev.actor === 'enemy' ? 'p2' : 'p1';
+              const atkSide = toViewSide(cev.actor);
+              const tgtSide: 'player' | 'enemy' = cev.target
+                ? toViewSide(cev.target)
+                : atkSide === 'player'
+                  ? 'enemy'
+                  : 'player';
+              const actorFighter = next.match.fighters[actorSeat];
+              const isUlt = cev.slot === 'ultimate';
+              const isRank3 = cev.rank === 3;
+              const isDramatic = isUlt || isRank3;
+              const pres = resolveSpecialPresentation(actorFighter.name, isUlt ? 'ultimate' : 'signature');
+              const introMs = reduced
+                ? 220
+                : isDramatic
+                  ? activeSpeed === 2 ? (isUlt ? 900 : 720) : (isUlt ? 1450 : 1150)
+                  : activeSpeed === 2 ? 520 : 820;
+              const elemId = cev.element ?? getCardElement(actorFighter.name);
+              const elemMeta = ELEMENT_META[elemId];
+              const catMap: Record<SkillCardCategory, string> = {
+                attack: 'ATTACCO',
+                stance: 'STANCE',
+                defense: 'DIFESA',
+                support: 'SUPPORTO',
+                signature: 'FIRMA',
+                ultimate: 'ULTIMA',
+              };
+              const d = delayCursor;
+              scheduleUi(() => {
+                setUltimateCutIn({
+                  kind: isUlt ? 'ultimate' : isRank3 ? 'overdrive' : 'card-call',
+                  side: atkSide,
+                  durationMs: introMs,
+                  name: actorFighter.name,
+                  moveName: cev.cardName ?? 'Abilità',
+                  calloutHeadline: isUlt ? pres.calloutHeadline : 'OVERDRIVE\n★★★',
+                  icon: isUlt ? '⚡' : cev.category === 'defense' ? '🛡️' : cev.category === 'stance' ? '🌀' : cev.category === 'support' ? '✨' : '⚔️',
+                  accentColor: cev.accentColor ?? elemMeta.color,
+                  portraitUrl: fighterPortrait(actorFighter),
+                  videoUrl: isUlt ? pres.videoUrl : undefined,
+                  rank: cev.rank ?? 1,
+                  categoryLabel: cev.category ? catMap[cev.category] : 'ABILITÀ',
+                  elementColor: elemMeta.color,
+                  elementLabel: elemMeta.label,
+                  elementSigil: <ElementSigil element={elemId} size="sm" />,
+                  comboChain: cev.comboChainStep,
+                });
+                if (isUlt) sfxRef.current?.playUltimate(cev.vfx ?? 'burst', 'cutin');
+                else if (isRank3) sfxRef.current?.playSpecial(cev.vfx ?? 'slash', 'cutin');
+                else if (cev.category === 'stance' || cev.category === 'defense') sfxRef.current?.playStanceLock(cev.category === 'stance');
+                else if (cev.category === 'support') sfxRef.current?.playHeal();
+                else sfxRef.current?.playCardStrike(cev.rank ?? 1);
+                scheduleUi(() => setUltimateCutIn(null), introMs);
+
+                if (cev.damage && cev.damage > 0) {
+                  scheduleUi(() => {
+                    triggerHitShake(tgtSide, atkSide, shakeMs);
+                    if (isUlt) sfxRef.current?.playUltimate(cev.vfx ?? 'burst', 'impact');
+                    else sfxRef.current?.playHit(Boolean(cev.isCrit), undefined, cev.rank ?? 1);
+                    pushFloatPopup(tgtSide, `-${cev.damage}${cev.isCrit ? '!' : ''}`, cev.isCrit ? 'crit' : 'normal');
+                  }, isDramatic ? Math.round(introMs * 0.72) : 160);
+                }
+                if (cev.healAmount && cev.healAmount > 0) {
+                  scheduleUi(() => pushFloatPopup(atkSide, `+${cev.healAmount}`, 'heal'), 160);
+                }
+              }, d);
+              delayCursor += isDramatic ? introMs + (activeSpeed === 2 ? 560 : 960) : (activeSpeed === 2 ? 560 : 980);
+            }
+          }
+          setAnimLockUntil(Date.now() + delayCursor);
+          if (fresh.length > 0) {
+            lastSeenSeqRef.current = fresh[fresh.length - 1].seq;
+            const lastOutcome = [...fresh].reverse().find((e) => e.type === 'outcome');
+            if (lastOutcome) {
+              const won = next.you && next.match.winnerSeat === next.you;
+              if (won) sfxRef.current?.playVictory();
+              else sfxRef.current?.playDefeat();
+            }
+          }
+        } else if (fresh.length > 0) {
           lastSeenSeqRef.current = fresh[fresh.length - 1].seq;
           const nowMs = getBattleNowMs();
           const fighterNames: Record<Seat, string> = {
@@ -1009,26 +1187,137 @@ export default function MultiplayerArena({ initialRoomCode }: MultiplayerArenaPr
     [room, playerToken, seat, applyRoomUpdate],
   );
 
-  // Modalità Auto tattica (identica a Battle.tsx: Ultima -> Guardia -> Skill Firma -> Attacca)
+  // Pulisce la coda locale carte al cambio turno o match
+  useEffect(() => {
+    setLocalCardQueue([]);
+  }, [room?.match?.matchNumber, room?.match?.turn, room?.match?.activeSeat]);
+
+  const triggerCardTurn = useCallback(
+    async (actionsOverride?: QueuedCardAction[]) => {
+      if (!room || !playerToken || !room.match || room.phase !== 'playing' || room.match.over) return;
+      if (!seat || room.match.activeSeat !== seat) return;
+      const toSend = actionsOverride ?? localCardQueue;
+      if (toSend.length === 0) return;
+      if (attackInFlightRef.current) return;
+
+      audioRef.current?.unlock();
+      sfxRef.current?.unlock();
+      setShowVsIntro(false);
+      setSwitchPickerOpen(false);
+      attackInFlightRef.current = true;
+      setErrorBanner(null);
+      const res = await sendMultiplayerAction(room.code, playerToken, {
+        type: 'card_turn',
+        actions: toSend,
+        expectedTurn: room.match.turn,
+        actionId: createActionId(`ct-${seat}-t${room.match.turn}`),
+      });
+      attackInFlightRef.current = false;
+      if (res.ok) {
+        setLocalCardQueue([]);
+        applyRoomUpdate(res.room);
+      } else if (res.code !== 'stale-turn' && res.code !== 'not-your-turn') {
+        setErrorBanner(res.error);
+      }
+    },
+    [room, playerToken, seat, localCardQueue, applyRoomUpdate],
+  );
+
+  const triggerCardMerge = useCallback(
+    async (sourceCardId: string, targetCardId: string) => {
+      if (!room || !playerToken || !room.match || room.phase !== 'playing' || room.match.over) return;
+      if (!seat || room.match.activeSeat !== seat) return;
+      if (attackInFlightRef.current) return;
+
+      audioRef.current?.unlock();
+      sfxRef.current?.unlock();
+      setShowVsIntro(false);
+      setSwitchPickerOpen(false);
+      attackInFlightRef.current = true;
+      setErrorBanner(null);
+      const res = await sendMultiplayerAction(room.code, playerToken, {
+        type: 'card_merge',
+        sourceCardId,
+        targetCardId,
+        expectedTurn: room.match.turn,
+        actionId: createActionId(`cm-${seat}-t${room.match.turn}`),
+      });
+      attackInFlightRef.current = false;
+      if (res.ok) {
+        setLocalCardQueue((prev) =>
+          prev.filter((a) => a.type !== 'play_card' || (a.cardId !== sourceCardId && a.cardId !== targetCardId)),
+        );
+        applyRoomUpdate(res.room);
+      } else if (res.code !== 'stale-turn' && res.code !== 'not-your-turn') {
+        setErrorBanner(res.error);
+      }
+    },
+    [room, playerToken, seat, applyRoomUpdate],
+  );
+
+  const triggerMpTagAssist = useCallback(
+    async (benchIndex?: number) => {
+      if (!room || !playerToken || !room.match || room.phase !== 'playing' || room.match.over) return;
+      if (!seat || room.match.activeSeat !== seat) return;
+      if (attackInFlightRef.current) return;
+
+      audioRef.current?.unlock();
+      sfxRef.current?.unlock();
+      setShowVsIntro(false);
+      attackInFlightRef.current = true;
+      setErrorBanner(null);
+      const res = await sendMultiplayerAction(room.code, playerToken, {
+        type: 'tag_assist',
+        benchIndex,
+        expectedTurn: room.match.turn,
+        actionId: createActionId(`ta-${seat}-t${room.match.turn}`),
+      });
+      attackInFlightRef.current = false;
+      if (res.ok) {
+        applyRoomUpdate(res.room);
+      } else if (res.code !== 'stale-turn' && res.code !== 'not-your-turn') {
+        setErrorBanner(res.error);
+      }
+    },
+    [room, playerToken, seat, applyRoomUpdate],
+  );
+
+  // Modalità Auto tattica PvP: usa la mano a 6 carte + Catena Amici + Tag-Assist + Ultima!
   useEffect(() => {
     if (!isMyTurn || !myPlayer?.autoMode || !room?.match || !seat) return;
-    const myF = room.match.fighters[seat];
-    const oppF = room.match.fighters[seat === 'p1' ? 'p2' : 'p1'];
+    const ccView = room.match.cardCombat;
     const baseDelay = speed === 2 ? 220 : 520;
     const waitMs = Math.max(baseDelay, animLockUntil - Date.now());
     const timer = setTimeout(() => {
-      if (myF.energy >= MAX_ENERGY) {
-        void triggerActiveMove('ultimate');
-      } else if (
-        (oppF.energy >= MAX_ENERGY || oppF.form === 'rage') &&
-        canUseGuard(myF.guardCooldown)
-      ) {
-        void triggerGuard();
-      } else if (myF.skillCooldown <= 0) {
-        void triggerActiveMove('signature_skill');
-      } else {
-        void triggerAttack();
+      if (ccView && ccView.isMyTurn && ccView.hand.length > 0) {
+        if (ccView.mySide.canTagAssist) {
+          void triggerMpTagAssist();
+          return;
+        }
+        const playable = ccView.hand.filter(
+          (c) => !c.instance.isUltimate || ccView.mySide.ultOrbs >= MAX_ULT_ORBS,
+        );
+        const sorted = [...playable].sort((a, b) => {
+          if (a.instance.isUltimate !== b.instance.isUltimate) return a.instance.isUltimate ? -1 : 1;
+          if (b.instance.rank !== a.instance.rank) return b.instance.rank - a.instance.rank;
+          return (b.rankSpec.damageMult + b.rankSpec.postureBreak / 100) - (a.rankSpec.damageMult + a.rankSpec.postureBreak / 100);
+        });
+        const chosen: QueuedCardAction[] = [];
+        const usedSlots = new Set<string>();
+        for (const c of sorted) {
+          if (chosen.length >= ccView.actionsRemaining) break;
+          if (chosen.length > 0 && usedSlots.has(c.instance.slot) && sorted.some((o) => !usedSlots.has(o.instance.slot))) {
+            continue;
+          }
+          chosen.push({ type: 'play_card', cardId: c.instance.id });
+          usedSlots.add(c.instance.slot);
+        }
+        if (chosen.length > 0) {
+          void triggerCardTurn(chosen);
+          return;
+        }
       }
+      void triggerAttack();
     }, waitMs);
     return () => clearTimeout(timer);
   }, [
@@ -1036,11 +1325,12 @@ export default function MultiplayerArena({ initialRoomCode }: MultiplayerArenaPr
     myPlayer?.autoMode,
     room?.match?.turn,
     room?.match?.actionsRemaining,
+    room?.match?.cardCombat,
     seat,
     speed,
     animLockUntil,
-    triggerActiveMove,
-    triggerGuard,
+    triggerCardTurn,
+    triggerMpTagAssist,
     triggerAttack,
   ]);
 
@@ -2207,9 +2497,134 @@ export default function MultiplayerArena({ initialRoomCode }: MultiplayerArenaPr
         const rightUgoPhase: 'normal' | 'domain' | 'jackpot' =
           rightFighter.form === 'jackpot' ? 'jackpot' : rightFighter.form === 'domain' ? 'domain' : 'normal';
 
+        // Costruisce la vista live Card-Combo con coda locale interattiva + anteprima Catena Amici
+        const serverCardView = room.match.cardCombat ?? null;
+        const effectiveCardView: PublicCardCombatView | null = serverCardView
+          ? (() => {
+              const queuedMap = new Map<string, number>();
+              localCardQueue.forEach((a, idx) => {
+                if (a.type === 'play_card') queuedMap.set(a.cardId, idx);
+              });
+              const chain: TurnChainTracker = {
+                playedSlots: [],
+                playedCategories: [],
+                cardsPlayedCount: 0,
+                staggerPunished: false,
+              };
+              let highestCatena: 'none' | 'catena_x2' | 'catena_x3' = 'none';
+              let catenaLabel: string | null = null;
+              const steps: ComboQueueStepPreview[] = localCardQueue.map((act, idx) => {
+                if (act.type !== 'play_card') {
+                  return {
+                    stepIndex: idx,
+                    action: act,
+                    valid: true,
+                    catenaTier: 'none',
+                    catenaLabel: null,
+                    powerMult: 1,
+                    postureMult: 1,
+                    projectedDamage: 0,
+                    projectedPostureBreak: 0,
+                    projectedShield: 0,
+                    projectedHeal: 0,
+                    projectedOrbGain: 1,
+                    willBreakPosture: false,
+                    elementTier: 'neutral',
+                    willMergeCount: 0,
+                    connectorActive: false,
+                  };
+                }
+                const found = serverCardView.hand.find((h) => h.instance.id === act.cardId);
+                if (!found) {
+                  return {
+                    stepIndex: idx,
+                    action: act,
+                    valid: false,
+                    catenaTier: 'none',
+                    catenaLabel: null,
+                    powerMult: 1,
+                    postureMult: 1,
+                    projectedDamage: 0,
+                    projectedPostureBreak: 0,
+                    projectedShield: 0,
+                    projectedHeal: 0,
+                    projectedOrbGain: 0,
+                    willBreakPosture: false,
+                    elementTier: 'neutral',
+                    willMergeCount: 0,
+                    connectorActive: false,
+                  };
+                }
+                const cat = evaluateCatenaStep(
+                  chain,
+                  found.instance.slot,
+                  found.definition.category,
+                  serverCardView.opponentSide.staggeredTurns > 0,
+                  found.rankSpec.damageMult > 0,
+                );
+                chain.playedSlots.push(found.instance.slot);
+                chain.playedCategories.push(found.definition.category);
+                chain.cardsPlayedCount += 1;
+                if (cat.tier === 'catena_x3' || (cat.tier === 'catena_x2' && highestCatena === 'none')) {
+                  highestCatena = cat.tier;
+                  catenaLabel = cat.label;
+                }
+                return {
+                  stepIndex: idx,
+                  action: act,
+                  valid: true,
+                  card: found.instance,
+                  definition: found.definition,
+                  effectiveRank: found.instance.rank,
+                  catenaTier: cat.tier,
+                  catenaLabel: cat.label,
+                  powerMult: cat.powerMult,
+                  postureMult: cat.postureMult,
+                  projectedDamage: 0,
+                  projectedPostureBreak: found.rankSpec.postureBreak,
+                  projectedShield: 0,
+                  projectedHeal: 0,
+                  projectedOrbGain: found.instance.rank === 3 ? 2 : 1,
+                  willBreakPosture: false,
+                  elementTier: 'neutral',
+                  willMergeCount: 0,
+                  connectorActive: cat.tier !== 'none',
+                };
+              });
+              return {
+                ...serverCardView,
+                queue: localCardQueue,
+                hand: serverCardView.hand.map((c) => ({
+                  ...c,
+                  queuedIndex: queuedMap.get(c.instance.id) ?? null,
+                })),
+                comboPreview: {
+                  ...serverCardView.comboPreview,
+                  steps,
+                  highestCatenaTier: highestCatena,
+                  catenaLabel,
+                },
+              };
+            })()
+          : null;
+
+        const leftElement = effectiveCardView?.mySide.element ?? getCardElement(leftFighter.name);
+        const rightElement = effectiveCardView?.opponentSide.element ?? getCardElement(rightFighter.name);
+        const leftPosture = effectiveCardView?.mySide.posture ?? 100;
+        const leftMaxPosture = Math.max(1, effectiveCardView?.mySide.maxPosture ?? 100);
+        const leftPosturePct = Math.round((leftPosture / leftMaxPosture) * 100);
+        const leftBroken = Boolean(effectiveCardView && effectiveCardView.mySide.staggeredTurns > 0);
+        const rightPosture = effectiveCardView?.opponentSide.posture ?? 100;
+        const rightMaxPosture = Math.max(1, effectiveCardView?.opponentSide.maxPosture ?? 100);
+        const rightPosturePct = Math.round((rightPosture / rightMaxPosture) * 100);
+        const rightBroken = Boolean(effectiveCardView && effectiveCardView.opponentSide.staggeredTurns > 0);
+        const isDramaticCutIn = Boolean(
+          ultimateCutIn && (ultimateCutIn.kind === 'ultimate' || ultimateCutIn.kind === 'overdrive' || ultimateCutIn.rank === 3),
+        );
+
         return (
           <section
-            className={`rs-combat-immersive rs-combat-scene rs-combat-stage${ultimateCutIn ? ' is-special-active' : ''}`}
+            className={`rs-combat-immersive rs-combat-scene rs-combat-stage${isDramaticCutIn ? ' is-special-active' : ''}`}
             aria-label="Arena di combattimento multiplayer"
             data-zone={room.settings.zoneId}
             data-boss={false}
@@ -2316,7 +2731,10 @@ export default function MultiplayerArena({ initialRoomCode }: MultiplayerArenaPr
                   data-testid={`mp-passive-btn-${leftSeat}`}
                 >
                   <div className="rs-hud-fighter-head">
-                    <span className="rs-hud-name">{leftFighter.name}</span>
+                    <div className="cc-hud-identity">
+                      <ElementSigil element={leftElement} size="xs" />
+                      <span className="rs-hud-name">{leftFighter.name}</span>
+                    </div>
                     <span className="rs-hud-lv">Lv. {leftFighter.level}</span>
                   </div>
                   <div className="rs-hud-hp-row">
@@ -2337,17 +2755,18 @@ export default function MultiplayerArena({ initialRoomCode }: MultiplayerArenaPr
                       {Math.max(0, leftFighter.hp)}/{leftFighter.maxHp}
                     </span>
                   </div>
-                  <div
-                    className="rs-hud-energy-row rs-hud-bar-energy"
-                    aria-label={`Energia ${myEnergy} su ${MAX_ENERGY}`}
-                  >
-                    <div className="rs-hud-energy-track">
+                  <div className="cc-posture-row" data-testid={`mp-posture-${leftSeat}`} aria-label={`Equilibrio ${leftPosture} su ${leftMaxPosture}`}>
+                    <div className="cc-posture-track">
                       <span
-                        className={`rs-hud-energy-fill${myEnergy >= MAX_ENERGY ? ' is-full' : ''}`}
-                        style={{ width: `${Math.min(100, myEnergy)}%` }}
+                        className={`cc-posture-fill${leftBroken ? ' is-broken' : leftPosturePct <= 35 ? ' is-low' : ''}`}
+                        style={{ width: `${leftBroken ? 100 : leftPosturePct}%` }}
                       />
                     </div>
-                    <span className="rs-hud-energy-num">{myEnergy}⚡</span>
+                    {leftBroken ? (
+                      <span className="cc-posture-broken-badge">ROTTO! +50% DMG</span>
+                    ) : (
+                      <span className="cc-posture-label">EQ {leftPosture}/{leftMaxPosture}</span>
+                    )}
                   </div>
                   <div className="rs-hud-icons-row">
                     {leftFighter.guarding && (
@@ -2462,9 +2881,23 @@ export default function MultiplayerArena({ initialRoomCode }: MultiplayerArenaPr
                       </button>
                     )}
                   </div>
+                  {effectiveCardView && (effectiveCardView.mySide.synergy.leaderAura || effectiveCardView.mySide.synergy.activeBonds.length > 0) && (
+                    <div className="cc-hud-aura-strip" data-testid="mp-hud-aura-strip">
+                      {effectiveCardView.mySide.synergy.leaderAura && (
+                        <span className="cc-aura-chip" title={effectiveCardView.mySide.synergy.leaderAura.summary}>
+                          {effectiveCardView.mySide.synergy.leaderAura.name}
+                        </span>
+                      )}
+                      {effectiveCardView.mySide.synergy.activeBonds[0] && (
+                        <span className="cc-aura-chip is-bond" title={effectiveCardView.mySide.synergy.activeBonds[0].summary}>
+                          {effectiveCardView.mySide.synergy.activeBonds[0].name}
+                        </span>
+                      )}
+                    </div>
+                  )}
                 </div>
 
-                {/* Opponent Compact Bar (with Energy Bar!) */}
+                {/* Opponent Compact Bar (with ElementSigil + Posture Bar!) */}
                 <div
                   className="rs-hud-fighter is-enemy is-interactive"
                   role="button"
@@ -2480,7 +2913,10 @@ export default function MultiplayerArena({ initialRoomCode }: MultiplayerArenaPr
                   data-testid={`mp-passive-btn-${rightSeat}`}
                 >
                   <div className="rs-hud-fighter-head">
-                    <span className="rs-hud-name">{rightFighter.name}</span>
+                    <div className="cc-hud-identity">
+                      <ElementSigil element={rightElement} size="xs" />
+                      <span className="rs-hud-name">{rightFighter.name}</span>
+                    </div>
                     <span className="rs-hud-lv">Lv. {rightFighter.level}</span>
                   </div>
                   <div className="rs-hud-hp-row">
@@ -2501,17 +2937,18 @@ export default function MultiplayerArena({ initialRoomCode }: MultiplayerArenaPr
                       {Math.max(0, rightFighter.hp)}/{rightFighter.maxHp}
                     </span>
                   </div>
-                  <div
-                    className="rs-hud-energy-row rs-hud-bar-energy"
-                    aria-label={`Energia avversario ${oppEnergy} su ${MAX_ENERGY}`}
-                  >
-                    <div className="rs-hud-energy-track">
+                  <div className="cc-posture-row" data-testid={`mp-posture-${rightSeat}`} aria-label={`Equilibrio avversario ${rightPosture} su ${rightMaxPosture}`}>
+                    <div className="cc-posture-track">
                       <span
-                        className={`rs-hud-energy-fill${oppEnergy >= MAX_ENERGY ? ' is-full' : ''}`}
-                        style={{ width: `${Math.min(100, oppEnergy)}%` }}
+                        className={`cc-posture-fill${rightBroken ? ' is-broken' : rightPosturePct <= 35 ? ' is-low' : ''}`}
+                        style={{ width: `${rightBroken ? 100 : rightPosturePct}%` }}
                       />
                     </div>
-                    <span className="rs-hud-energy-num">{oppEnergy}⚡</span>
+                    {rightBroken ? (
+                      <span className="cc-posture-broken-badge">ROTTO! +50% DMG</span>
+                    ) : (
+                      <span className="cc-posture-label">EQ {rightPosture}/{rightMaxPosture}</span>
+                    )}
                   </div>
                   <div className="rs-hud-icons-row">
                     {rightFighter.guarding && (
@@ -2606,89 +3043,51 @@ export default function MultiplayerArena({ initialRoomCode }: MultiplayerArenaPr
                   </div>
                 )}
 
-                <div className="rs-arcade-row">
-                  <div className="rs-arcade-deck" role="group" aria-label="Mosse di combattimento">
-                    <button
-                      type="button"
-                      className="rs-arcade-btn rs-command-attack"
-                      disabled={!isMyTurn}
-                      onClick={() => void triggerAttack()}
-                      data-testid="mp-attack-btn"
-                    >
-                      <span className="rs-arcade-btn-icon" aria-hidden="true">⚔️</span>
-                      <span className="rs-arcade-btn-title">Attacca</span>
-                      <span className="rs-arcade-btn-meta">
-                        {attackEstimate ? `${attackEstimate.min}–${attackEstimate.max} · +25⚡` : '+25⚡'}
-                      </span>
-                    </button>
-
-                    <button
-                      type="button"
-                      className={`rs-arcade-btn rs-command-guard${oppThreatening && canGuardMp ? ' is-recommended' : ''}`}
-                      disabled={!canGuardMp}
-                      onClick={() => void triggerGuard()}
-                      data-testid="mp-guard-btn"
-                    >
-                      {myGuardCooldown > 0 && <span className="rs-cd-pill">{myGuardCooldown}</span>}
-                      <span className="rs-arcade-btn-icon" aria-hidden="true">🛡️</span>
-                      <span className="rs-arcade-btn-title">Guardia</span>
-                      <span className="rs-arcade-btn-meta">
-                        {myGuardCooldown > 0 ? `CD ${myGuardCooldown}` : `−50% · +${mpCounterEst}`}
-                      </span>
-                    </button>
-
-                    <button
-                      type="button"
-                      className="rs-arcade-btn rs-command-sig"
-                      style={{ ['--move-accent' as string]: mpKit.signature.accentColor }}
-                      disabled={!canSigMp}
-                      onClick={() => void triggerActiveMove('signature_skill')}
-                      data-testid="mp-skill-btn"
-                    >
-                      {mySkillCooldown > 0 && <span className="rs-cd-pill">{mySkillCooldown}</span>}
-                      <span className="rs-arcade-btn-icon" aria-hidden="true">{mpKit.signature.icon}</span>
-                      <span className="rs-arcade-btn-title">{mpKit.signature.shortLabel}</span>
-                      <span className="rs-arcade-btn-meta">
-                        {mySkillCooldown > 0
-                          ? `CD ${mySkillCooldown}`
-                          : `+${mpKit.signature.energyGain ?? ENERGY_ON_SKILL}⚡`}
-                      </span>
-                    </button>
-
-                    <button
-                      type="button"
-                      className={`rs-arcade-btn rs-command-ult${canUltMp ? ' is-ready' : ''}`}
-                      style={{ ['--move-accent' as string]: mpKit.ultimate.accentColor }}
-                      disabled={!canUltMp}
-                      onClick={() => void triggerActiveMove('ultimate')}
-                      data-testid="mp-ult-btn"
-                    >
-                      <span
-                        className="rs-ult-fill-bg"
-                        style={{ height: `${Math.min(100, myEnergy)}%` }}
-                        aria-hidden="true"
-                      />
-                      <span className="rs-arcade-btn-icon" aria-hidden="true">{mpKit.ultimate.icon}</span>
-                      <span className="rs-arcade-btn-title">{mpKit.ultimate.shortLabel}</span>
-                      <span className="rs-arcade-btn-meta">{canUltMp ? 'ULTIMA!' : `${myEnergy}%`}</span>
-                    </button>
+                {effectiveCardView ? (
+                  <BattleCardTray
+                    view={effectiveCardView}
+                    disabled={!isMyTurn}
+                    recentlyMergedIds={recentlyMergedIds}
+                    onQueueCard={(cardId) => {
+                      if (!isMyTurn || localCardQueue.length >= effectiveCardView.actionsRemaining) return;
+                      sfxRef.current?.playUiHover();
+                      setLocalCardQueue((prev) => [...prev, { type: 'play_card', cardId }]);
+                    }}
+                    onUnqueueAt={(queueIdx) => {
+                      sfxRef.current?.playUiHover();
+                      setLocalCardQueue((prev) => prev.slice(0, queueIdx));
+                    }}
+                    onMergeCards={(sourceCardId, targetCardId) => {
+                      if (!isMyTurn || localCardQueue.length >= effectiveCardView.actionsRemaining) return;
+                      void triggerCardMerge(sourceCardId, targetCardId);
+                    }}
+                    onExecute={() => void triggerCardTurn()}
+                    onTagAssist={(bIdx) => void triggerMpTagAssist(bIdx)}
+                    hasBench={hasBench}
+                    benchCount={leftFighter.benchDetails.length}
+                    switchPickerOpen={switchPickerOpen}
+                    onToggleSwitchPicker={() => setSwitchPickerOpen((v) => !v)}
+                    testIdPrefix="mp"
+                  />
+                ) : (
+                  <div className="rs-arcade-row">
+                    <div className="rs-arcade-deck" role="group" aria-label="Mosse di combattimento">
+                      <button
+                        type="button"
+                        className="rs-arcade-btn rs-command-attack"
+                        disabled={!isMyTurn}
+                        onClick={() => void triggerAttack()}
+                        data-testid="mp-attack-btn"
+                      >
+                        <span className="rs-arcade-btn-icon" aria-hidden="true">⚔️</span>
+                        <span className="rs-arcade-btn-title">Attacca</span>
+                        <span className="rs-arcade-btn-meta">
+                          {attackEstimate ? `${attackEstimate.min}–${attackEstimate.max} · +25⚡` : '+25⚡'}
+                        </span>
+                      </button>
+                    </div>
                   </div>
-
-                  {hasBench && (
-                    <button
-                      type="button"
-                      className="rs-arcade-switch-btn"
-                      disabled={!isMyTurn}
-                      aria-expanded={switchPickerOpen}
-                      onClick={() => setSwitchPickerOpen((v) => !v)}
-                      data-testid="mp-open-switch-btn"
-                      title="Cambia Amico"
-                    >
-                      <strong>⇄</strong>
-                      <small>{leftFighter.benchDetails.length}</small>
-                    </button>
-                  )}
-                </div>
+                )}
               </div>
             )}
 

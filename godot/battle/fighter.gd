@@ -5,6 +5,14 @@ var playback_speed := 1.0
 var suspended := false
 var facing := 1.0
 const MAX_NON_IDLE_CACHED_ACTIONS := 2
+const MOVE_SLOT_FALLBACKS := {
+	"attack_1": ["attack_1", "attack"],
+	"attack_2": ["attack_2", "attack"],
+	"stance": ["stance", "idle"],
+	"support": ["support", "idle"],
+	"ultimate": ["ultimate", "attack_2", "attack"],
+}
+const STRIKE_SLOTS := ["attack", "attack_1", "attack_2", "ultimate"]
 var _animations: Dictionary = {}
 var _textures: Dictionary = {}
 var _action_lru: Array[String] = []
@@ -318,9 +326,25 @@ func set_display_height(height: float) -> void:
 	var s := height / _base_height
 	scale = Vector2(s * facing, s)
 
+func has_action_slot(slot_name: String) -> bool:
+	return _animations.has(slot_name)
+
+func resolve_action_slot(preferred: String, fallback: String = "") -> String:
+	if _animations.has(preferred):
+		return preferred
+	if MOVE_SLOT_FALLBACKS.has(preferred):
+		for candidate in MOVE_SLOT_FALLBACKS[preferred]:
+			if _animations.has(candidate):
+				return candidate
+	if not fallback.is_empty() and _animations.has(fallback):
+		return fallback
+	if _animations.has("attack") and preferred in STRIKE_SLOTS:
+		return "attack"
+	return _rest_action if _animations.has(_rest_action) else "idle"
+
 func play_action(kind: String, _payload: Dictionary) -> void:
 	if companion != null: companion.play_action(kind, _payload)
-	if not _animations.has(kind): kind = _rest_action if _animations.has(_rest_action) else "idle"
+	if not _animations.has(kind): kind = resolve_action_slot(kind)
 	_host_sampled = false
 	_kind = kind
 	_elapsed = 0
@@ -344,22 +368,29 @@ func play_action_at(kind: String, elapsed_ms: float) -> void:
 
 # Pose and travel are sampled by the same presentation clock. No second timer.
 func sample_action(kind: String, elapsed_ms: float, duration_ms: float, first_frame: int = 0) -> void:
+	var is_strike := kind in STRIKE_SLOTS
 	if companion != null:
-		if kind != "attack" or _active_member == 1:
+		if not is_strike or _active_member == 1:
 			var lag := 0.04 if kind == "domain" else 0.0
 			var partner_elapsed := maxf(0,elapsed_ms-duration_ms*lag)/(1.0-lag)
 			companion.sample_action(kind,partner_elapsed,duration_ms,first_frame)
-		if kind == "attack" and _active_member == 1: return
-	if not _animations.has(kind): return
+		if is_strike and _active_member == 1: return
+	var resolved := kind
+	if not _animations.has(resolved):
+		if MOVE_SLOT_FALLBACKS.has(resolved):
+			resolved = resolve_action_slot(resolved)
+		else:
+			return
+	if not _animations.has(resolved): return
 	if elapsed_ms >= duration_ms or duration_ms <= 0:
-		if _host_sampled and _kind == kind: play_action(_rest_action, {})
+		if _host_sampled and _kind == resolved: play_action(_rest_action, {})
 		return
 	_host_sampled = true
-	_kind = kind
+	_kind = resolved
 	_finished = false
-	var animation: Dictionary = _animations[kind]
+	var animation: Dictionary = _animations[resolved]
 	var progress := clampf(elapsed_ms / duration_ms, 0, 1)
-	if kind == "attack" and animation.has("contact_frame"):
+	if resolved in STRIKE_SLOTS and animation.has("contact_frame"):
 		var contact: float = (float(animation.contact_frame)+0.1)/animation.frames.size()
 		progress = lerpf(0,contact,progress*2) if progress <= 0.5 else lerpf(contact,0.999,(progress-0.5)*2)
 	var start := clampi(first_frame,0,animation.frames.size()-1)

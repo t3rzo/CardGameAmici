@@ -315,6 +315,87 @@ test('combat-sfx: contesto assente o errore del browser non lancia eccezioni', (
     sfx.playSwitch();
     sfx.playVsClash();
     sfx.playUiConfirm();
+    sfx.playCardRankMerge(3);
+    sfx.playComboChainStep(2);
+    sfx.playStanceLock(true);
+    sfx.playPostureBreak();
+    sfx.playTagAssist(true);
+    sfx.playCardStrike(3, 'heavy');
     sfx.dispose();
   });
+});
+
+test('combat-sfx: Milestone 2 Fire Force SFX (rank merge, combo chain, stance lock, posture break, tag assist, rank escalation)', () => {
+  const mock = createMockAudioContext();
+  const ducks: Array<{ db: number; holdMs: number }> = [];
+  const sfx = createCombatSfx({
+    createContext: () => mock.ctx,
+    hasUserActivation: () => true,
+    onDuckMusic: (db, holdMs) => ducks.push({ db, holdMs }),
+  });
+
+  sfx.unlock();
+
+  // Rank Merge ★2 vs ★3
+  const m2Start = mock.oscCalls.length;
+  sfx.playCardRankMerge(2);
+  const m2Oscs = mock.oscCalls.length - m2Start;
+  const m3Start = mock.oscCalls.length;
+  sfx.playCardRankMerge(3);
+  const m3Oscs = mock.oscCalls.length - m3Start;
+  assert.ok(m2Oscs >= 4, 'Rank 2 merge deve sintetizzare sub-lock + arpeggio metallico');
+  assert.ok(m3Oscs > m2Oscs, 'Rank 3 merge deve aggiungere armonica dorata extra');
+
+  // Combo Chain ascending harmonic punch
+  ducks.length = 0;
+  const c1Start = mock.oscCalls.length;
+  sfx.playComboChainStep(1);
+  sfx.playComboChainStep(2);
+  sfx.playComboChainStep(3);
+  assert.ok(mock.oscCalls.length - c1Start >= 9, 'Catena Amici x1/x2/x3 deve stratificare punch ascendenti');
+  assert.deepEqual(ducks, [{ db: -6, holdMs: 220 }]);
+
+  // Stance Lock (base vs counter)
+  const s0 = mock.oscCalls.length;
+  sfx.playStanceLock(false);
+  const baseStanceOscs = mock.oscCalls.length - s0;
+  const s1 = mock.oscCalls.length;
+  sfx.playStanceLock(true);
+  assert.ok(mock.oscCalls.length - s1 > baseStanceOscs, 'Stance counter lock deve aggiungere armonica brillante');
+
+  // Posture Break (ROTTO!) glass/armor shatter + Fire Force bass drop + ducking
+  ducks.length = 0;
+  const pb0 = mock.oscCalls.length;
+  sfx.playPostureBreak();
+  assert.ok(mock.oscCalls.length - pb0 >= 7, 'Posture Break deve sintetizzare sub-drop + cascata schegge vetro');
+  assert.deepEqual(ducks, [{ db: -10, holdMs: 420 }]);
+
+  // Tag-Assist (ATTACCO LEGATO! bonded vs standard)
+  ducks.length = 0;
+  const ta0 = mock.oscCalls.length;
+  sfx.playTagAssist(false);
+  const standardAssist = mock.oscCalls.length - ta0;
+  const ta1 = mock.oscCalls.length;
+  sfx.playTagAssist(true);
+  assert.ok(mock.oscCalls.length - ta1 > standardAssist, 'ATTACCO LEGATO deve stratificare accordo armonico');
+  assert.deepEqual(ducks, [{ db: -8, holdMs: 300 }]);
+
+  // Rank ★1 / ★2 / ★3 escalated strike & hit bass
+  ducks.length = 0;
+  const r1 = mock.oscCalls.length;
+  sfx.playCardStrike(1, 'slash');
+  const r1Oscs = mock.oscCalls.length - r1;
+  const r3 = mock.oscCalls.length;
+  sfx.playCardStrike(3, 'slash');
+  const r3Oscs = mock.oscCalls.length - r3;
+  assert.ok(r3Oscs > r1Oscs, 'Rank 3 strike deve aggiungere sub-bass overdrive + shimmer');
+  assert.deepEqual(ducks, [{ db: -7, holdMs: 260 }]);
+
+  ducks.length = 0;
+  const h3 = mock.oscCalls.length;
+  sfx.playHit(false, 'heavy', 3);
+  assert.ok(mock.oscCalls.length - h3 >= 5, 'Rank 3 hit deve aggiungere bass drop overdrive');
+  assert.deepEqual(ducks, [{ db: -8, holdMs: 300 }]);
+
+  sfx.dispose();
 });

@@ -1,0 +1,1234 @@
+/* ============================================================================
+   BATTLE PREPARATION V2 & MULTIPLAYER SQUAD BUILDER V2
+   - Zero dead voids across 100dvh landscape (Desktop 1280x800, Mobile 844x390 & 667x375)
+   - Tall Vertical Collectible Cards (2:3) with clean top/bottom bands (no badges over faces)
+   - Full Bidirectional Drag & Drop (Collection <-> Slots & Slot <-> Slot) with visual guides
+   - Big, readable inline Enemy & Ally Passives + 4-Card Kit + Tonics dossier
+   - STRICT: ZERO backdrop-filter, ZERO outer page scroll!
+   ============================================================================ */
+
+/* 3-Column Balanced Grid: Enemy Dossier | Squad + Vertical Collection | Ally Dossier + Launch */
+.bp-warroom.bp-v2 .bp-v2-grid {
+  grid-template-columns: minmax(236px, 0.86fr) minmax(0, 1.48fr) minmax(276px, 1.02fr) !important;
+  gap: clamp(8px, 1vw, 13px) !important;
+}
+
+.bp-warroom.bp-v2 .bp-panel {
+  background: linear-gradient(175deg, rgba(31, 22, 15, 0.96) 0%, rgba(17, 12, 8, 0.98) 100%) !important;
+  border: 1.5px solid rgba(243, 193, 91, 0.28) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 236, 190, 0.14), 0 10px 26px rgba(0, 0, 0, 0.45) !important;
+}
+
+/* ---------- LEFT COLUMN: ENEMY TACTICAL DOSSIER ---------- */
+.bp-v2-enemy {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 8px !important;
+}
+
+.bp-v2-enemy-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.bp-v2-enemy-title-group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.bp-v2-kicker {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgba(243, 193, 91, 0.72);
+}
+
+.bp-v2-enemy-name {
+  margin: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 15px;
+  font-weight: 800;
+  color: #fff6e0;
+  min-width: 0;
+}
+
+.bp-v2-enemy-name > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bp-v2-lvl-pill {
+  flex-shrink: 0;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(12, 8, 5, 0.85);
+  border: 1px solid rgba(243, 193, 91, 0.5);
+  color: #fde68a;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.bp-v2-ghost-select {
+  display: grid;
+  gap: 4px;
+  font-size: 11px;
+  color: #e2d5bd;
+  flex-shrink: 0;
+}
+
+.bp-v2-enemy-portrait {
+  flex: 0 0 auto !important;
+  height: clamp(132px, 24dvh, 212px) !important;
+  max-height: none !important;
+  border-radius: 12px !important;
+  border: 1.5px solid rgba(243, 193, 91, 0.35) !important;
+  overflow: hidden !important;
+  position: relative;
+}
+
+.bp-v2-matchup-chip {
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  background: rgba(12, 8, 5, 0.9);
+  border: 1.5px solid #fde047;
+  color: #fef08a;
+}
+
+.bp-v2-matchup-chip.is-disadv {
+  border-color: #f87171;
+  color: #fecaca;
+}
+
+.bp-v2-stat-row {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 5px;
+  flex-shrink: 0;
+}
+
+.bp-v2-stat-row .bp-stat-cell {
+  padding: 6px 4px !important;
+  border-radius: 9px !important;
+  background: rgba(12, 8, 5, 0.72) !important;
+  border: 1px solid rgba(243, 193, 91, 0.2) !important;
+  text-align: center;
+}
+
+.bp-v2-stat-row .bp-stat-cell.is-posture {
+  border-color: rgba(245, 158, 11, 0.45) !important;
+}
+
+.bp-v2-stat-row .bp-stat-cell small {
+  font-size: 9px !important;
+  font-weight: 800;
+  color: rgba(243, 193, 91, 0.75);
+}
+
+.bp-v2-stat-row .bp-stat-cell strong {
+  font-size: 14px !important;
+  color: #fffaf0;
+}
+
+.bp-v2-intent {
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 10px !important;
+  border-radius: 10px !important;
+  background: linear-gradient(180deg, rgba(127, 29, 29, 0.36), rgba(38, 13, 11, 0.78)) !important;
+  border: 1px solid rgba(248, 113, 113, 0.42) !important;
+}
+
+.bp-v2-intent-label {
+  font-size: 9.5px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: #fca5a5;
+}
+
+.bp-v2-intent strong {
+  font-size: 13px;
+  color: #fff6e5;
+}
+
+.bp-v2-intent p {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.35;
+  color: #f3d6cf;
+}
+
+.bp-v2-enemy-passives-wrap {
+  flex: 1 1 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.bp-v2-subhead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: rgba(243, 193, 91, 0.82);
+  flex-shrink: 0;
+}
+
+.bp-v2-count-pill {
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: rgba(243, 193, 91, 0.16);
+  border: 1px solid rgba(243, 193, 91, 0.38);
+  color: #fde68a;
+  font-size: 10px;
+}
+
+.bp-v2-enemy-passives {
+  flex: 1 1 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding-right: 3px;
+}
+
+/* Shared BIG, SUPER-READABLE Passive Cards (Enemy & Ally) */
+.bp-v2-passive-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 9px 11px;
+  border-radius: 10px;
+  background: rgba(15, 11, 8, 0.88);
+  border: 1px solid rgba(243, 193, 91, 0.24);
+  border-left: 3.5px solid #f3c15b;
+  color: #f4ebd8;
+}
+
+.bp-v2-passive-card.is-enemy {
+  border-left-color: #f87171;
+  background: rgba(28, 14, 12, 0.78);
+}
+
+.bp-v2-passive-card[data-tone='defense'] { border-left-color: #38bdf8; }
+.bp-v2-passive-card[data-tone='offense'] { border-left-color: #f97316; }
+.bp-v2-passive-card[data-tone='support'] { border-left-color: #34d399; }
+.bp-v2-passive-card[data-tone='unique'] { border-left-color: #fde047; }
+
+.bp-v2-passive-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.bp-v2-passive-card strong {
+  font-size: 13.5px;
+  font-weight: 800;
+  color: #fff5dc;
+  line-height: 1.2;
+}
+
+.bp-v2-passive-cat {
+  flex-shrink: 0;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: rgba(243, 193, 91, 0.14);
+  border: 1px solid rgba(243, 193, 91, 0.35);
+  color: #fde68a;
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.bp-v2-passive-card p {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: #e6dac2;
+}
+
+.bp-v2-empty-note {
+  margin: 0;
+  padding: 10px;
+  border-radius: 9px;
+  background: rgba(12, 8, 5, 0.55);
+  border: 1px dashed rgba(243, 193, 91, 0.22);
+  font-size: 12px;
+  color: #baa98c;
+}
+
+/* ---------- CENTER COLUMN: 3 VERTICAL SQUAD SLOTS + VERTICAL COLLECTION GRID ---------- */
+.bp-v2-center,
+.bp-v2-mp-builder {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 8px !important;
+}
+
+.bp-v2-budget-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.bp-v2-budget-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.bp-v2-cost-readout {
+  font-size: 13px;
+  font-weight: 900;
+  color: #fff6e0;
+  font-variant-numeric: tabular-nums;
+}
+
+.bp-v2-budget-chip {
+  font-size: 11px;
+  font-weight: 800;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(16, 185, 129, 0.16);
+  border: 1px solid rgba(52, 211, 153, 0.45);
+  color: #a7f3d0;
+}
+
+.bp-v2-budget-chip.is-over {
+  background: rgba(239, 68, 68, 0.2);
+  border-color: rgba(248, 113, 113, 0.6);
+  color: #fecaca;
+}
+
+.bp-v2-cap-pill {
+  padding: 3px 9px !important;
+  font-size: 11px !important;
+}
+
+/* 3 BIG Vertical Trading-Card Squad Slots */
+.bp-v2-squad-slots {
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: 10px !important;
+  flex: 0 0 auto !important;
+}
+
+.bp-v2-slot {
+  position: relative;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  justify-content: flex-start !important;
+  height: clamp(166px, 25.5dvh, 214px) !important;
+  padding: 6px !important;
+  gap: 5px !important;
+  border-radius: 14px !important;
+  background: linear-gradient(175deg, #2b1f14 0%, #150e09 100%) !important;
+  border: 2px solid rgba(243, 193, 91, 0.28) !important;
+  cursor: grab;
+  user-select: none;
+  touch-action: none;
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), border-color 160ms ease, box-shadow 180ms ease, opacity 150ms ease;
+}
+
+.bp-v2-slot.is-leader {
+  border-color: rgba(250, 204, 21, 0.62) !important;
+  box-shadow: inset 0 1px 0 rgba(254, 240, 138, 0.35), 0 6px 18px rgba(0, 0, 0, 0.45) !important;
+}
+
+.bp-v2-slot.is-inspected {
+  border-color: #fde047 !important;
+  box-shadow: 0 0 0 1.5px rgba(253, 224, 71, 0.45), 0 8px 20px rgba(245, 158, 11, 0.22) !important;
+}
+
+.bp-v2-slot.is-empty {
+  cursor: default;
+  border-style: dashed !important;
+  background: rgba(18, 13, 9, 0.6) !important;
+}
+
+.bp-v2-slot.is-dragging-source {
+  opacity: 0.4;
+  transform: scale(0.96);
+}
+
+.bp-v2-slot.is-drop-guided {
+  border-style: dashed !important;
+  border-color: rgba(250, 204, 21, 0.68) !important;
+}
+
+.bp-v2-slot.is-drop-valid {
+  transform: translateY(-4px) scale(1.03);
+  border-color: #34d399 !important;
+  box-shadow: 0 0 22px rgba(52, 211, 153, 0.55) !important;
+}
+
+.bp-v2-slot.is-drop-invalid {
+  border-color: #f87171 !important;
+  box-shadow: 0 0 20px rgba(248, 113, 113, 0.55) !important;
+}
+
+.bp-v2-slot.is-snapped {
+  animation: bp-v2-snap 280ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes bp-v2-snap {
+  0% { transform: scale(0.93); }
+  55% { transform: translateY(-5px) scale(1.04); }
+  100% { transform: scale(1); }
+}
+
+.bp-v2-slot-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.bp-v2-slot .bp-slot-role {
+  font-size: 10px !important;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #fde68a;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.bp-v2-slot-top-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.bp-v2-cost-dot {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 19px;
+  height: 19px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: #140d08;
+  border: 1.5px solid #f3c15b;
+  color: #fff6dc;
+  font-size: 10px;
+  font-weight: 900;
+  line-height: 1;
+}
+
+.bp-v2-cost-dot.is-over {
+  border-color: #f87171;
+  color: #fecaca;
+  background: #3b0d0d;
+}
+
+.bp-v2-slot-x {
+  width: 20px;
+  height: 20px;
+  border-radius: 999px;
+  border: 1px solid rgba(248, 113, 113, 0.65);
+  background: rgba(127, 29, 29, 0.85);
+  color: #ffe4e6;
+  font-size: 13px;
+  font-weight: 900;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0;
+}
+
+.bp-v2-slot-x:hover {
+  background: #dc2626;
+}
+
+.bp-v2-slot-art {
+  position: relative;
+  flex: 1 1 0;
+  min-height: 0;
+  border-radius: 9px;
+  overflow: hidden;
+  border: 1.5px solid var(--card-rarity, rgba(243, 193, 91, 0.45));
+  background: #120c07;
+}
+
+.bp-v2-slot-art img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 16%;
+  display: block;
+}
+
+.bp-v2-rarity-strip {
+  position: absolute;
+  bottom: 4px;
+  right: 4px;
+  z-index: 3;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(12, 8, 5, 0.88);
+  border: 1px solid currentColor;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+}
+
+.bp-v2-slot-foot {
+  flex-shrink: 0;
+  text-align: center;
+}
+
+.bp-v2-slot .bp-slot-name {
+  display: block;
+  font-size: 12px !important;
+  font-weight: 800;
+  color: #fff6e0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.bp-v2-slot-empty-body {
+  flex: 1 1 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  color: rgba(243, 193, 91, 0.55);
+}
+
+.bp-v2-slot-plus {
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  border: 1.5px dashed rgba(243, 193, 91, 0.45);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.bp-v2-slot-hint {
+  font-size: 11px;
+  font-weight: 600;
+  text-align: center;
+  color: #b7a486;
+}
+
+.bp-v2-drop-pill {
+  position: absolute;
+  bottom: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 8;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 900;
+  white-space: nowrap;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.7);
+}
+
+.bp-v2-drop-pill.is-ok {
+  background: #059669;
+  border: 1.5px solid #a7f3d0;
+  color: #ffffff;
+}
+
+.bp-v2-drop-pill.is-bad {
+  background: #b91c1c;
+  border: 1.5px solid #fecaca;
+  color: #ffffff;
+}
+
+/* ---------- VERTICAL COLLECTIBLE CARD GRID (ZERO DEAD VOID, BIG 2:3 CARDS!) ---------- */
+.bp-v2-collection {
+  flex: 1 1 0 !important;
+  min-height: 0 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 7px !important;
+  padding: 8px !important;
+  border-radius: 13px;
+  background: rgba(12, 8, 5, 0.56);
+  border: 1.5px solid rgba(243, 193, 91, 0.2);
+  position: relative;
+  transition: border-color 160ms ease, background 160ms ease, box-shadow 160ms ease;
+}
+
+.bp-v2-collection.is-remove-zone {
+  border-style: dashed;
+  border-color: rgba(251, 146, 60, 0.75);
+  background: rgba(67, 20, 7, 0.32);
+}
+
+.bp-v2-collection.is-remove-hover {
+  border-color: #f87171;
+  background: rgba(127, 29, 29, 0.45);
+  box-shadow: inset 0 0 28px rgba(239, 68, 68, 0.35);
+}
+
+.bp-v2-collection-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-shrink: 0;
+  font-size: 12px;
+  font-weight: 800;
+  color: #f3d79e;
+}
+
+.bp-v2-drag-guide {
+  font-size: 11px;
+  font-weight: 600;
+  color: #c2b093;
+}
+
+.bp-v2-remove-banner {
+  flex-shrink: 0;
+  padding: 6px 10px;
+  border-radius: 9px;
+  background: rgba(154, 52, 18, 0.45);
+  border: 1.5px dashed #fb923c;
+  color: #ffedd5;
+  font-size: 12px;
+  font-weight: 700;
+  text-align: center;
+}
+
+.bp-v2-remove-banner.is-hot {
+  background: #b91c1c;
+  border-style: solid;
+  border-color: #fecaca;
+  color: #ffffff;
+}
+
+.bp-v2-card-grid {
+  flex: 1 1 0;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+  grid-auto-rows: max-content;
+  gap: 9px;
+  padding: 3px 4px 6px 2px;
+  align-content: start;
+}
+
+.bp-v2-vcard {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 5px;
+  border-radius: 12px;
+  background: linear-gradient(175deg, #2c2015 0%, #160f0a 100%);
+  border: 2px solid rgba(243, 193, 91, 0.24);
+  color: #fff6e0;
+  font-family: inherit;
+  text-align: left;
+  cursor: grab;
+  user-select: none;
+  touch-action: pan-y;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.36);
+  transition: transform 170ms cubic-bezier(0.22, 1, 0.36, 1), border-color 150ms ease, box-shadow 170ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .bp-v2-vcard:hover:not(:disabled) {
+    transform: translateY(-4px);
+    border-color: var(--card-rarity, #f3c15b);
+    box-shadow: 0 8px 18px rgba(0, 0, 0, 0.55);
+  }
+}
+
+.bp-v2-vcard.is-inspected {
+  border-color: #fde047;
+  box-shadow: 0 0 0 1.5px rgba(253, 224, 71, 0.55), 0 8px 18px rgba(245, 158, 11, 0.25);
+}
+
+.bp-v2-vcard.is-in-squad {
+  border-color: #34d399;
+}
+
+.bp-v2-vcard.is-over-budget {
+  opacity: 0.62;
+}
+
+.bp-v2-vcard-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 3px;
+}
+
+.bp-v2-vcard-lvl {
+  font-size: 9.5px;
+  font-weight: 800;
+  color: #d6c5a7;
+}
+
+.bp-v2-vcard-art {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 3 / 3.85;
+  border-radius: 8px;
+  overflow: hidden;
+  border: 1.5px solid var(--card-rarity, rgba(243, 193, 91, 0.38));
+  background: #120c07;
+}
+
+.bp-v2-vcard-art img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 16%;
+  display: block;
+}
+
+.bp-v2-squad-ribbon {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 4;
+  padding: 2px 4px;
+  background: linear-gradient(90deg, #047857, #10b981);
+  color: #ffffff;
+  font-size: 8.5px;
+  font-weight: 900;
+  letter-spacing: 0.05em;
+  text-align: center;
+}
+
+.bp-v2-vcard-foot {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 0 2px;
+}
+
+.bp-v2-vcard-name {
+  font-size: 11.5px;
+  font-weight: 800;
+  color: #fff8e6;
+  line-height: 1.15;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.bp-v2-vcard-rarity {
+  font-size: 9.5px;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+/* ---------- RIGHT COLUMN: ALLY TACTICAL DOSSIER (PASSIVES + 4 CARDS + EQUIP + ELISIR) ---------- */
+.bp-v2-dossier {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 8px !important;
+}
+
+.bp-v2-ally-head {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.bp-v2-ally-id {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.bp-v2-ally-thumb {
+  width: 40px;
+  height: 50px;
+  border-radius: 9px;
+  border: 2px solid #f3c15b;
+  overflow: hidden;
+  flex-shrink: 0;
+  background: #120c07;
+}
+
+.bp-v2-ally-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 16%;
+  display: block;
+}
+
+.bp-v2-ally-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1 1 0;
+}
+
+.bp-v2-ally-name-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+}
+
+.bp-v2-ally-name-row strong {
+  font-size: 14px;
+  font-weight: 800;
+  color: #fff6e0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.bp-v2-ally-meta {
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.bp-v2-ally-btns {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.bp-v2-ally-btns > button {
+  flex: 1 1 0;
+  padding: 4px 8px !important;
+  font-size: 11px !important;
+  text-align: center;
+}
+
+/* Compact 3-Slot Equipment Bar inside Ally Dossier */
+.bp-v2-equip-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 5px;
+  flex-shrink: 0;
+  position: relative;
+}
+
+.bp-v2-equip-chip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 7px;
+  border-radius: 9px;
+  background: rgba(14, 10, 7, 0.82);
+  border: 1px solid rgba(243, 193, 91, 0.25);
+  color: #fff6e0;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  min-width: 0;
+  transition: border-color 140ms ease, background 140ms ease;
+}
+
+.bp-v2-equip-chip:hover {
+  border-color: #f3c15b;
+  background: rgba(38, 27, 17, 0.9);
+}
+
+.bp-v2-equip-chip.is-equipped {
+  border-color: rgba(94, 227, 154, 0.5);
+}
+
+.bp-v2-equip-copy {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.bp-v2-equip-copy small {
+  font-size: 9px;
+  color: #baa98c;
+  line-height: 1.1;
+}
+
+.bp-v2-equip-copy strong {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #fff6e0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.bp-v2-syn-badge {
+  position: absolute;
+  top: -6px;
+  right: -4px;
+  padding: 1px 5px;
+  border-radius: 999px;
+  background: #059669;
+  color: #ffffff;
+  font-size: 9px;
+  font-weight: 900;
+}
+
+/* 3-Tab Tactical Dossier Bar */
+.bp-v2-tabs {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+  padding: 3px;
+  border-radius: 10px;
+  background: rgba(10, 7, 5, 0.78);
+  border: 1px solid rgba(243, 193, 91, 0.22);
+}
+
+.bp-v2-tab {
+  flex: 1 1 0;
+  padding: 6px 6px;
+  border-radius: 7px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: #cbbba0;
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 140ms ease, color 140ms ease, border-color 140ms ease;
+}
+
+.bp-v2-tab.is-active {
+  background: linear-gradient(180deg, rgba(243, 193, 91, 0.24), rgba(180, 120, 35, 0.16));
+  border-color: rgba(243, 193, 91, 0.55);
+  color: #fff7e0;
+}
+
+.bp-v2-tab-expand {
+  flex: 0 0 auto;
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  border: 1px solid rgba(243, 193, 91, 0.35);
+  background: rgba(243, 193, 91, 0.12);
+  color: #fde68a;
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.bp-v2-tab-body {
+  flex: 1 1 0;
+  min-height: 0;
+  padding-right: 3px;
+}
+
+.bp-v2-passives-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* Inline 4-Card + Ultimate Kit inside Dossier Tab */
+.bp-v2-mini-kit-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.bp-v2-mini-skill {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 7px 9px;
+  border-radius: 10px;
+  background: rgba(15, 11, 8, 0.88);
+  border: 1px solid rgba(243, 193, 91, 0.24);
+}
+
+.bp-v2-mini-skill.is-ultimate {
+  background: linear-gradient(100deg, rgba(127, 29, 29, 0.45), rgba(146, 64, 14, 0.35));
+  border-color: rgba(253, 224, 71, 0.55);
+}
+
+.bp-v2-mini-skill-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 9px;
+  background: #140e09;
+  border: 1px solid rgba(243, 193, 91, 0.35);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.bp-v2-mini-skill-icon .cc-skill-emblem-svg {
+  width: 34px;
+  height: 34px;
+}
+
+.bp-v2-mini-skill-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.bp-v2-mini-skill-copy small {
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  color: #fde68a;
+}
+
+.bp-v2-mini-skill-copy strong {
+  font-size: 12.5px;
+  font-weight: 800;
+  color: #fff8e6;
+}
+
+.bp-v2-mini-skill-copy span {
+  font-size: 11px;
+  color: #dcd0b8;
+  line-height: 1.3;
+}
+
+.rs-kit-icon-svg {
+  width: 38px;
+  height: 38px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.rs-kit-icon-svg .cc-skill-emblem-svg {
+  width: 36px;
+  height: 36px;
+}
+
+/* Launch Dock */
+.bp-v2-launch-dock {
+  flex: 0 0 auto !important;
+  margin-top: 0 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 6px !important;
+}
+
+.bp-v2-start-cta {
+  width: 100%;
+  min-height: 44px !important;
+}
+
+.bp-v2-secondary-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.bp-v2-secondary-actions > button {
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 5px 8px !important;
+  font-size: 11px !important;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Floating Vertical Drag Ghost */
+.bp-v2-drag-ghost {
+  width: 96px !important;
+  padding: 5px !important;
+  border-radius: 12px !important;
+  background: #1d140c !important;
+  border: 2px solid var(--card-rarity, #fde047) !important;
+  box-shadow: 0 18px 34px rgba(0, 0, 0, 0.78) !important;
+  transform: translate(-50%, -62%) rotate(-3deg) scale(1.06) !important;
+}
+
+.bp-v2-drag-ghost.is-removing {
+  border-color: #f87171 !important;
+  background: #450a0a !important;
+}
+
+.bp-v2-drag-art {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 3 / 3.8;
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.bp-v2-drag-art img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 16%;
+  display: block;
+}
+
+.bp-v2-drag-art .bp-v2-cost-dot {
+  position: absolute;
+  top: 4px;
+  left: 4px;
+}
+
+.bp-v2-drag-ghost strong {
+  display: block;
+  margin-top: 4px;
+  font-size: 10.5px;
+  text-align: center;
+  color: #fff6e0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ============================================================================
+   MOBILE LANDSCAPE TUNING (844x390 & 667x375 — ZERO OVERFLOW, VERTICAL CARDS!)
+   ============================================================================ */
+@media (orientation: landscape) and (max-height: 540px) {
+  .bp-warroom.bp-v2 .bp-v2-grid {
+    grid-template-columns: minmax(156px, 0.76fr) minmax(0, 1.54fr) minmax(196px, 0.92fr) !important;
+    gap: 6px !important;
+  }
+
+  .bp-v2-enemy,
+  .bp-v2-center,
+  .bp-v2-dossier {
+    gap: 4px !important;
+  }
+
+  .bp-v2-kicker { display: none; }
+  .bp-v2-enemy-name { font-size: 11.5px; }
+  .bp-v2-lvl-pill { font-size: 9.5px; padding: 1px 6px; }
+  .bp-v2-enemy-portrait { height: 74px !important; border-radius: 9px !important; }
+  .bp-v2-stat-row { gap: 3px; }
+  .bp-v2-stat-row .bp-stat-cell { padding: 2px 2px !important; border-radius: 6px !important; }
+  .bp-v2-stat-row .bp-stat-cell small { font-size: 7.5px !important; }
+  .bp-v2-stat-row .bp-stat-cell strong { font-size: 10.5px !important; }
+  .bp-v2-intent { padding: 4px 6px !important; }
+  .bp-v2-intent-label { font-size: 8px; }
+  .bp-v2-intent strong { font-size: 10px; }
+  .bp-v2-intent p { font-size: 9.5px; line-height: 1.2; }
+  .bp-v2-subhead { font-size: 9.5px; }
+  .bp-v2-passive-card { padding: 5px 7px; gap: 2px; border-radius: 7px; }
+  .bp-v2-passive-card strong { font-size: 10.5px; }
+  .bp-v2-passive-cat { font-size: 8px; padding: 0 5px; }
+  .bp-v2-passive-card p { font-size: 10px; line-height: 1.25; }
+
+  /* Squad Slots: vertical cards on mobile landscape (override app-shell.css .bp-warroom .bp-slot!) */
+  .bp-warroom.bp-v2 .bp-v2-squad-slots { gap: 5px !important; }
+  .bp-warroom.bp-v2 .bp-slot.bp-v2-slot {
+    height: 92px !important;
+    min-height: 92px !important;
+    padding: 4px !important;
+    gap: 2px !important;
+    border-radius: 9px !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    justify-content: flex-start !important;
+    overflow: hidden !important;
+  }
+  .bp-warroom.bp-v2 .bp-slot.bp-v2-slot .bp-slot-role {
+    display: block !important;
+    font-size: 8px !important;
+    line-height: 1.1 !important;
+  }
+  .bp-warroom.bp-v2 .bp-slot.bp-v2-slot .bp-slot-name {
+    font-size: 9px !important;
+    text-align: center !important;
+  }
+  .bp-warroom.bp-v2 .bp-v2-cost-dot { min-width: 14px; height: 14px; font-size: 8px; }
+  .bp-warroom.bp-v2 .bp-v2-slot-x { width: 15px; height: 15px; font-size: 10px; }
+  .bp-warroom.bp-v2 .bp-v2-rarity-strip { display: none; }
+  .bp-warroom.bp-v2 .bp-v2-slot-plus { width: 20px; height: 20px; font-size: 13px; }
+  .bp-warroom.bp-v2 .bp-v2-slot-hint { font-size: 8.5px; line-height: 1.1; }
+
+  /* Vertical Card Grid on Mobile Landscape */
+  .bp-v2-collection { padding: 4px 5px !important; gap: 3px !important; }
+  .bp-v2-collection-head { font-size: 10px; }
+  .bp-v2-drag-guide { display: none; }
+  .bp-v2-card-grid {
+    grid-template-columns: repeat(auto-fill, minmax(72px, 1fr));
+    gap: 5px;
+  }
+  .bp-v2-vcard { padding: 3px; gap: 2px; border-radius: 8px; }
+  .bp-v2-vcard-lvl { font-size: 8px; }
+  .bp-v2-vcard-art { aspect-ratio: 3 / 3.4; border-radius: 6px; }
+  .bp-v2-squad-ribbon { font-size: 7px; padding: 1px 2px; }
+  .bp-v2-vcard-name { font-size: 9.5px; }
+  .bp-v2-vcard-rarity { display: none; }
+
+  /* Right Ally Dossier on Mobile Landscape */
+  .bp-v2-ally-head { gap: 3px; }
+  .bp-v2-ally-thumb { width: 26px; height: 32px; border-radius: 6px; }
+  .bp-v2-ally-name-row strong { font-size: 10.5px; }
+  .bp-v2-ally-meta { font-size: 8.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .bp-v2-ally-btns { gap: 4px; }
+  .bp-v2-ally-btns > button { padding: 2px 5px !important; font-size: 9px !important; }
+  .bp-v2-equip-chip { padding: 3px 4px; gap: 3px; border-radius: 7px; }
+  .bp-v2-equip-chip svg { width: 16px !important; height: 16px !important; }
+  .bp-v2-equip-copy small { font-size: 7.5px; }
+  .bp-v2-equip-copy strong { font-size: 8.5px; }
+  .bp-v2-tabs { padding: 2px; gap: 2px; overflow: hidden; }
+  .bp-v2-tab { padding: 3px 2px; font-size: 9px; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .bp-v2-tab-expand { width: 20px; height: 20px; font-size: 10px; }
+  .bp-v2-mini-skill { padding: 4px 6px; gap: 6px; }
+  .bp-v2-mini-skill-icon { width: 28px; height: 28px; }
+  .bp-v2-mini-skill-icon .cc-skill-emblem-svg { width: 24px; height: 24px; }
+  .bp-v2-mini-skill-copy strong { font-size: 10px; }
+  .bp-v2-mini-skill-copy span { font-size: 9px; }
+  .bp-v2-start-cta { min-height: 30px !important; padding: 4px 10px !important; font-size: 11px !important; }
+  .bp-v2-secondary-actions > button { padding: 2px 5px !important; font-size: 8.5px !important; }
+}
+
+@media (orientation: landscape) and (max-width: 740px) and (max-height: 440px) {
+  .bp-warroom.bp-v2 .bp-v2-grid {
+    grid-template-columns: minmax(134px, 0.72fr) minmax(0, 1.52fr) minmax(176px, 0.94fr) !important;
+    gap: 5px !important;
+  }
+  .bp-v2-enemy-portrait { height: 56px !important; }
+  .bp-warroom.bp-v2 .bp-slot.bp-v2-slot { height: 82px !important; min-height: 82px !important; }
+  .bp-v2-card-grid { grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); }
+  .bp-v2-equip-row { display: none; }
+  .bp-v2-tab { font-size: 8.5px; }
+}

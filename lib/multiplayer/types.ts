@@ -1,4 +1,10 @@
 import type { ZoneTerrain, SuddenDeathModifiers } from '../game/arena-rules';
+import type {
+  CardCombatEvent,
+  CardCombatState,
+  PublicCardCombatView,
+  QueuedCardAction,
+} from '../game/card-combat';
 import type { CombatEngineState, CombatEvent, PassiveImpactEntry, Side } from '../game/engine';
 import type { PvpMatchSetup } from '../game/pvp-rules';
 
@@ -55,6 +61,8 @@ export interface MultiplayerMatchRecord {
   startedAt: number;
   turnDeadlineAt: number;
   engine: CombatEngineState;
+  cardCombat?: CardCombatState;
+  cardEvents?: CardCombatEvent[];
   events: CombatEvent[];
   processedActionIds: string[];
   timeoutTurns: number;
@@ -152,6 +160,8 @@ export interface PublicMatchView {
     p1: PublicFighterView;
     p2: PublicFighterView;
   };
+  cardCombat?: PublicCardCombatView | null;
+  cardEvents?: CardCombatEvent[];
   events: CombatEvent[];
   impact: {
     p1: Record<string, PassiveImpactEntry>;
@@ -182,6 +192,9 @@ export type MultiplayerActionPayload =
   | { type: 'guard'; expectedTurn?: number; actionId?: string }
   | { type: 'signature_skill'; expectedTurn?: number; actionId?: string }
   | { type: 'ultimate'; expectedTurn?: number; actionId?: string }
+  | { type: 'card_turn'; actions: QueuedCardAction[]; expectedTurn?: number; actionId?: string }
+  | { type: 'card_merge'; sourceCardId: string; targetCardId: string; expectedTurn?: number; actionId?: string }
+  | { type: 'tag_assist'; benchIndex?: number; expectedTurn?: number; actionId?: string }
   | { type: 'switch_fighter'; benchIndex: number; expectedTurn?: number; actionId?: string }
   | { type: 'set_auto'; enabled: boolean }
   | { type: 'ping' }

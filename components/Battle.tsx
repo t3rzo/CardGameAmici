@@ -5,7 +5,7 @@ import Link from 'next/link';
 import dynamic from 'next/dynamic';
 import GodotBattleView from './GodotBattleView';
 const TrainingSandboxPanel = dynamic(() => import('./TrainingSandboxPanel'), { ssr: false });
-import { GODOT_ACTION_MS, GODOT_TRAINING_DUMMY, godotAttackContact, godotResultDelay, hasGodotCharacterSprites, PauseReasons, recordGodotOutcome, selectGodotSnapshot, supportsGodotBattle, type LiveAttackPassive, type LiveCue, type LiveBattleInput } from '@/lib/godot-battle';
+import { GODOT_ACTION_MS, GODOT_TRAINING_DUMMY, godotAttackContact, godotResultDelay, hasGodotCharacterSprites, PauseReasons, recordGodotOutcome, selectGodotSnapshot, supportsGodotBattle, type GodotAnimationArchetype, type GodotCardRank, type GodotCombatElement, type GodotMoveSlot, type LiveAttackPassive, type LiveCue, type LiveBattleInput } from '@/lib/godot-battle';
 import { resolveSpecialPresentation } from '@/lib/special-cutscenes';
 import { BattleTimeline } from '@/lib/battle-timeline';
 import { createUgoPassives, ugoStats, ugoCritChance, beginUgoTurn, rollUgoDie, recordUgoHit, recoverUgoDamage, useUltima, canAutoUltimaFinisher, markUgoAction, ugoPhase, ugoTurns, isUgoDomain, isUgoJackpot, isUgoRest } from '@/lib/game/ugo-cesarini-passives';
@@ -22,6 +22,8 @@ import { useEffect, useId, useMemo, useReducer, useRef, useState } from 'react';
 import { useGame } from './GameProvider';
 import BattleRewards from './BattleRewards';
 import BattleCommands from './BattleCommands';
+import BattleCardTray from './BattleCardTray';
+import { ElementSigil } from './redesign/ElementSigil';
 import PassiveCombatFeedback, {type PassiveFeedbackEvent, type PassiveFeedbackKind} from './PassiveCombatFeedback';
 import { BattleScenery } from './BattleScenery';
 import SafeImg from './SafeImg';
@@ -82,7 +84,24 @@ import {
   type VictoryResult,
 } from '@/lib/game/battle';
 import { getCardLevel } from '@/lib/game/card-mastery';
-import { characterSkillKit, type SkillVfxKind } from '@/lib/data/character-skills';
+import { characterSkillKit, type SkillCardCategory, type SkillVfxKind } from '@/lib/data/character-skills';
+import { ELEMENT_META, getCardElement, getEnemyElement } from '@/lib/data/elements';
+import {
+  buildPublicCardHandView,
+  chooseAutoTurnActions,
+  createCardCombatState,
+  endActiveTurn,
+  executeQueuedActionStep,
+  mergeCardsNow,
+  queueCardAction,
+  switchActiveFighter,
+  syncCardCombatFromExternal,
+  triggerTagAssist,
+  unqueueActionAt,
+  type CardCombatEvent,
+  type CardCombatState,
+  type CardFighterInit,
+} from '@/lib/game/card-combat';
 import {
   absorbWithShield,
   addEnergy,
@@ -717,7 +736,55 @@ function Fight({
   const [switchPickerOpen, setSwitchPickerOpen] = useState(false);
   const [labOpen, setLabOpen] = useState(false);
   const [ultimateCutIn, setUltimateCutIn] = useState<SpecialCutInState | null>(null);
+  const [recentlyMergedIds, setRecentlyMergedIds] = useState<Set<string>>(() => new Set());
+  const cardExecutingRef = useRef(false);
   const enemyReservesRef = useRef<GhostFighterEnemy[]>([...enemyReserves]);
+
+  function buildInitialCardState(): CardCombatState {
+    const pSquad: CardFighterInit[] = [
+      {
+        name: initialName,
+        level: getCardLevel(game.collection, initialName),
+        stats: { ...initialPlayer },
+        hp: initialPlayer.health,
+      },
+      ...reserves.map((rName) => {
+        const rCard = findCard(rName);
+        const rLv = getCardLevel(game.collection, rName);
+        const rStats = rCard
+          ? ghostMode
+            ? normalizePvpStats(rCard, rLv)
+            : playerBattleStats(rCard, game.equipmentOwnership, rLv)
+          : { ...initialPlayer };
+        return { name: rName, level: rLv, stats: rStats, hp: rStats.health };
+      }),
+    ];
+    const eSquad: CardFighterInit[] = [
+      {
+        name: initialEnemy.nome,
+        level: initialEnemy.lvl,
+        stats: { ...initialEnemy.stats, critChance: 0.1 },
+        hp: initialEnemy.stats.health,
+        isBoss: rewards.isBoss,
+      },
+      ...enemyReserves.map((er) => ({
+        name: er.nome,
+        level: er.lvl,
+        stats: { ...er.stats, critChance: er.critChance ?? 0.1 },
+        hp: er.stats.health,
+      })),
+    ];
+    return createCardCombatState({
+      seed: `pve-${initialName}-${initialEnemy.nome}-${zone.id}-${Math.floor(Math.random() * 1_000_000)}`,
+      playerSquad: pSquad,
+      enemySquad: eSquad,
+      zoneId: zone.id,
+      firstSide: 'player',
+      mode: 'pve',
+      isBoss: rewards.isBoss,
+    }).state;
+  }
+
   const b = useRef({
     godotLoading: false,
     liveOutcome: '' as LiveBattleInput['outcome'],
@@ -735,6 +802,7 @@ function Fight({
     playerGuardCooldown: 0,
     playerActive: createActiveSkillRuntime(),
     enemyActive: createActiveSkillRuntime(),
+    cardState: buildInitialCardState(),
     enemyTelegraph: false,
     bossThresholdTelegraphUsed: false,
     tonic: createTonicState(tonicId),
@@ -1002,11 +1070,45 @@ function Fight({
     else if (!hudModalOpen && dialog?.open) dialog.close();
   }, [hudModalOpen]);
   function emitLive(
-    kind: 'attack' | 'skill' | 'ultimate' | 'impact' | 'transformation' | 'founder' | 'canine-entry' | 'marco-ira' | 'guard' | 'counter' | 'telegraph' | 'status-pop',
+    kind:
+      | 'attack'
+      | 'skill'
+      | 'ultimate'
+      | 'impact'
+      | 'transformation'
+      | 'founder'
+      | 'canine-entry'
+      | 'marco-ira'
+      | 'guard'
+      | 'counter'
+      | 'telegraph'
+      | 'status-pop'
+      | 'posture-break'
+      | 'tag-assist',
     side: 'player' | 'enemy',
     duration = 350,
     passive?: LiveAttackPassive,
-    extra?: { introMs?: number; vfx?: SkillVfxKind; accentColor?: string; moveName?: string; hits?: number; amount?: number; critical?: boolean; callout?: string },
+    extra?: {
+      introMs?: number;
+      vfx?: SkillVfxKind;
+      accentColor?: string;
+      moveName?: string;
+      hits?: number;
+      amount?: number;
+      critical?: boolean;
+      callout?: string;
+      cardCast?: boolean;
+      rank?: GodotCardRank;
+      animationArchetype?: GodotAnimationArchetype;
+      godotMoveSlot?: GodotMoveSlot;
+      element?: GodotCombatElement;
+      comboChainStep?: number;
+      postureBroken?: boolean;
+      tagAssist?: boolean;
+      allyName?: string;
+      bonded?: boolean;
+      ultimateOverdrive?: boolean;
+    },
   ) {
     if (!ugoClock.current || b.current.over) return;
     const cue = {
@@ -1033,13 +1135,18 @@ function Fight({
     const current=skillKeys.length?SKILLS[skillKeys[state.skillIdx%skillKeys.length]]:null;
     const enemyTelegraph = !ghostMode && !state.over && (state.enemyTelegraph || (training && Boolean(trainingConfigRef.current.dummyTelegraph)));
     const enemyDormant = !ghostMode && !state.over && training && curEnemy.nome === GODOT_TRAINING_DUMMY && trainingConfigRef.current.dummyMode === 'stand';
+    const cState = state.cardState;
     return selectGodotSnapshot({
       scene:{zoneId:zone.id,isBoss:rewards.isBoss},
       playerForm:state.activeName==='Marco Manna'?(state.marcoIraCharging?'charging':isMarcoRageActive(state.roster)?'rage':'base'):(state.passives?.form??'base'),
       enemyForm:ghostMode?(curEnemy.nome==='Marco Manna'?(isMarcoRageActive(state.enemyChar.roster)?'rage':'base'):(state.enemyChar.passives?.form??'base')):'base',
       canineActive:state.antonio?.reinforcements==='active',
-      playerGuarding:state.playerGuarding,
+      playerGuarding:state.playerGuarding || Boolean(cState.player.active.status.taunt),
       enemyGuarding:false,
+      playerPostureBroken:cState.player.active.staggeredTurns > 0,
+      enemyPostureBroken:cState.enemy.active.staggeredTurns > 0,
+      playerStanceActive:Boolean(cState.player.active.status.counter || cState.player.active.status.taunt),
+      enemyStanceActive:Boolean(cState.enemy.active.status.counter || cState.enemy.active.status.taunt),
       enemyTelegraph,
       enemyDormant,
       player:{name:state.activeName,hp:state.playerHp,maxHp:state.activePlayer.health,attack:stats.attack,defense:shieldDefense(stats.defense,state.shield),speed:stats.speed},
@@ -1667,6 +1774,25 @@ function Fight({
     b.current.actionsRemaining = rapidity ? 2 : 1;
     b.current.rapidity = rapidity ? 'active' : null;
     b.current.playerTurn = true;
+    cardExecutingRef.current = false;
+    // Riallinea il motore Card-Combo sul turno del giocatore (ricarica mano a 6 carte e fusioni automatiche)
+    let cs = syncCardCombatState();
+    if (cs.activeSide !== 'player' && !cs.over) {
+      const adv = endActiveTurn(cs);
+      cs = adv.state;
+      announceCardMerges(adv.events);
+    }
+    if (cs.activeSide === 'player' && cs.actionsRemaining <= 0 && !cs.over) {
+      // Se il giocatore era ROTTO!/Stordito, recupera Equilibrio e passa il turno
+      const skipEv = endActiveTurn(cs);
+      cs = skipEv.state;
+      b.current.cardState = cs;
+      b.current.playerTurn = false;
+      queuePassivePop('bleed', '💥 EQUILIBRIO ROTTO! Turno saltato, Equilibrio ripristinato.');
+      scheduleEnemyReply(600);
+      return;
+    }
+    b.current.cardState = cs;
   }
 
   function armBossTelegraphIfNeeded() {
@@ -2028,6 +2154,30 @@ function Fight({
       popup('enemy', `-${counterDmg}`, 'crit');
       queuePassivePop('counter', `⚡ Contrattacco · ${counterDmg} danni!`);
       addLog(`⚡ Contrattacco! Infliggi ${counterDmg} danni a ${currentEnemy.nome}!`);
+    }
+    // Stance / Contrattacco da Carte Abilità + consumo Equilibrio giocatore sui colpi subiti
+    const activeCardStatus = b.current.cardState.player.active.status;
+    if (!playerWasGuarding && activeCardStatus.counter && b.current.playerHp > 0 && b.current.enemyHp > 0) {
+      const stanceCounterDmg = Math.max(4, Math.round(computeGuardCounterDamage(myStats.attack, curEnemyStats.defense) * Math.max(0.7, activeCardStatus.counter.ratio)));
+      b.current.enemyHp = Math.max(0, b.current.enemyHp - stanceCounterDmg);
+      activeCardStatus.counter = null;
+      recordPassiveImpact('Contrattacco Stance', { bonusDamage: stanceCounterDmg });
+      emitLive('counter', 'player', 750);
+      later(() => combatSfx.current?.playStanceLock(true), liveImpactDelay() + 140);
+      popup('enemy', `-${stanceCounterDmg}!`, 'crit');
+      queuePassivePop('counter', `🌀 Contrattacco Stance · ${stanceCounterDmg} danni!`);
+      addLog(`🌀 Contrattacco Stance! Infliggi ${stanceCounterDmg} danni!`);
+    }
+    if (actualTaken > 0 && b.current.playerHp > 0 && b.current.cardState.player.active.staggeredTurns <= 0) {
+      const postureLoss = telegraphedStrike ? 32 : 18;
+      const nextPosture = Math.max(0, b.current.cardState.player.active.posture - postureLoss);
+      b.current.cardState.player.active.posture = nextPosture;
+      if (nextPosture === 0) {
+        b.current.cardState.player.active.staggeredTurns = 1;
+        emitLive('posture-break', 'player', 1000, undefined, { postureBroken: true, callout: 'ROTTO! +50% DMG' });
+        combatSfx.current?.playPostureBreak();
+        queuePassivePop('bleed', `💥 EQUILIBRIO ROTTO su ${b.current.activeName}!`);
+      }
     }
     const playerFell = b.current.playerHp <= 0;
     const enemyFell = b.current.enemyHp <= 0;
@@ -3210,6 +3360,11 @@ function Fight({
     b.current.turnCount += 1;
     b.current.actionsRemaining = 0;
     b.current.rapidity = null;
+    // Aggiorna la mano del motore Card-Combo per il nuovo combattente entrato in campo
+    const swCard = switchActiveFighter(syncCardCombatState(), benchIndex);
+    if (swCard.switched) {
+      b.current.cardState = swCard.state;
+    }
     setActiveFighter({ name: incomingCard.name, stats: nextStats });
     combatSfx.current?.playSwitch();
     queuePassivePop('growth', `Cambio Amico · entra ${incomingCard.name}!`);
@@ -3348,20 +3503,458 @@ function Fight({
     ? { label: 'Attacco normale', detail: 'Combattimento PvP normalizzato: solo attacchi normali e passive.', tone: 'normal' as const }
     : enemyIntentForTurn(enemy.nome, b.current.enemyAttacks + 1, enemyHp, enemy.stats.health);
 
-  // Auto-Battle tattico: usa Ultima quando piena, Guardia su carica telegrafata, Skill Firma se pronta, altrimenti Attacca.
+  function syncCardCombatState(): CardCombatState {
+    const curStats = combatStats(true);
+    const curEnemyStats = enemyCombatStats();
+    const synced = syncCardCombatFromExternal(b.current.cardState, {
+      playerHp: b.current.playerHp,
+      playerMaxHp: b.current.activePlayer.health,
+      playerStats: { ...curStats, critChance: ugoCritChance(b.current.activePlayer.critChance, b.current.ugo) },
+      enemyHp: b.current.enemyHp,
+      enemyMaxHp: b.current.activeEnemy.stats.health,
+      enemyStats: { ...curEnemyStats, critChance: 0.1 },
+      enemyTelegraph: b.current.enemyTelegraph,
+    });
+    b.current.cardState = synced;
+    return synced;
+  }
+
+  function announceCardMerges(events: readonly CardCombatEvent[]) {
+    const mergedIds: string[] = [];
+    for (const ev of events) {
+      if (ev.type === 'card_merge' && ev.cardId) {
+        mergedIds.push(ev.cardId);
+        combatSfx.current?.playCardRankMerge(ev.toRank === 3 ? 3 : 2);
+        queuePassivePop('growth', ev.callout ?? `FUSIONE ★${ev.toRank ?? 2}!`);
+      } else if (ev.type === 'ult_card_spawn') {
+        queuePassivePop('surge', '⚡ ULTIMA PRONTA IN MANO!');
+      }
+    }
+    if (mergedIds.length > 0) {
+      setRecentlyMergedIds(new Set(mergedIds));
+      later(() => setRecentlyMergedIds(new Set()), 980);
+    }
+  }
+
+  function currentPlayerPortraitUrl(): string {
+    if (b.current.antonio?.reinforcements === 'active') return ANTONIO_IMAGE;
+    if (b.current.passives?.form === 'ssj3') return SSJ3_IMAGE;
+    return imageUrl(b.current.activeName);
+  }
+
+  function cardCategoryLabel(cat?: SkillCardCategory): string {
+    switch (cat) {
+      case 'attack': return 'ATTACCO';
+      case 'stance': return 'STANCE';
+      case 'defense': return 'DIFESA';
+      case 'support': return 'SUPPORTO';
+      case 'signature': return 'FIRMA';
+      case 'ultimate': return 'ULTIMA';
+      default: return 'ABILITÀ';
+    }
+  }
+
+  function handleQueueCard(cardId: string) {
+    if (b.current.godotLoading || b.current.transforming || cardExecutingRef.current || !actionReady(b.current.playerTurn, b.current.over, b.current.playerHp, b.current.enemyHp)) return;
+    transformationAudio.current?.unlock();
+    combatAudio.current?.unlock();
+    combatSfx.current?.unlock();
+    const res = queueCardAction(syncCardCombatState(), { type: 'play_card', cardId });
+    if (!res.queued) return;
+    b.current.cardState = res.state;
+    combatSfx.current?.playUiHover();
+    render();
+  }
+
+  function handleUnqueueAt(queueIndex: number) {
+    if (cardExecutingRef.current) return;
+    b.current.cardState = unqueueActionAt(b.current.cardState, queueIndex);
+    combatSfx.current?.playUiHover();
+    render();
+  }
+
+  function handleMergeCards(sourceCardId: string, targetCardId: string) {
+    if (b.current.godotLoading || b.current.transforming || cardExecutingRef.current || !actionReady(b.current.playerTurn, b.current.over, b.current.playerHp, b.current.enemyHp)) return;
+    transformationAudio.current?.unlock();
+    combatAudio.current?.unlock();
+    combatSfx.current?.unlock();
+
+    const res = mergeCardsNow(syncCardCombatState(), sourceCardId, targetCardId);
+    if (!res.merged) return;
+
+    b.current.cardState = res.state;
+    b.current.playerActive.energy = Math.min(MAX_ENERGY, res.state.player.active.ultOrbs * 20);
+    announceCardMerges(res.events);
+    const mergeEv = res.events.find((e) => e.type === 'card_merge');
+    if (mergeEv) addLog(`✨ ${mergeEv.label}`);
+    render();
+
+    // Se ha consumato tutti e 3 gli slot azione del turno con fusioni (nessuna carta accodata), conclude il turno dopo l'animazione di fusione
+    if (res.turnExhausted) {
+      const hpBefore = b.current.playerHp;
+      cardExecutingRef.current = true;
+      b.current.playerTurn = false;
+      later(() => finishCardTurnAndHandOff(hpBefore), speedRef.current === 2 ? 480 : 840);
+    }
+  }
+
+  function handleTagAssist(benchIndex?: number) {
+    if (b.current.godotLoading || b.current.transforming || cardExecutingRef.current || !actionReady(b.current.playerTurn, b.current.over, b.current.playerHp, b.current.enemyHp)) return;
+    transformationAudio.current?.unlock();
+    combatAudio.current?.unlock();
+    combatSfx.current?.unlock();
+    const res = triggerTagAssist(syncCardCombatState(), benchIndex);
+    if (!res.triggered) return;
+    b.current.cardState = res.state;
+    b.current.enemyHp = Math.max(0, res.state.enemy.active.hp);
+    b.current.playerActive.energy = Math.min(MAX_ENERGY, res.state.player.active.ultOrbs * 20);
+    announceCardMerges(res.events);
+
+    const assistEv = res.events.find((e) => e.type === 'tag_assist');
+    const breakEv = res.events.find((e) => e.type === 'posture_break');
+    if (assistEv) {
+      combatSfx.current?.playTagAssist(Boolean(assistEv.bonded));
+      emitLive('tag-assist', 'player', 1200, undefined, {
+        tagAssist: true,
+        allyName: assistEv.allyName,
+        bonded: assistEv.bonded,
+        element: assistEv.element,
+        accentColor: assistEv.accentColor,
+        amount: assistEv.damage,
+        critical: assistEv.isCrit,
+        callout: assistEv.callout,
+      });
+      if (assistEv.damage && assistEv.damage > 0) {
+        emitLive('impact', 'enemy', 600, undefined, {
+          amount: assistEv.damage,
+          critical: assistEv.isCrit,
+          element: assistEv.element,
+        });
+        later(() => {
+          hit('enemy');
+          popup('enemy', `-${assistEv.damage}${assistEv.isCrit ? '!' : ''}`, assistEv.isCrit ? 'crit' : 'normal');
+        }, liveActiveRef.current ? 420 : 120);
+      }
+      queuePassivePop(assistEv.bonded ? 'surge' : 'growth', assistEv.callout ?? 'ATTACCO LEGATO!');
+      addLog(`🤝 ${assistEv.label}`);
+    }
+    if (breakEv) {
+      b.current.enemyTelegraph = false;
+      emitLive('posture-break', 'enemy', 1100, undefined, {
+        postureBroken: true,
+        element: breakEv.element,
+        callout: 'ROTTO! +50% DMG',
+      });
+      later(() => combatSfx.current?.playPostureBreak(), 180);
+      queuePassivePop('surge', '💥 ROTTO! +50% DMG!');
+      addLog(`💥 ${breakEv.label}`);
+    }
+    if (b.current.enemyHp <= 0) {
+      if (!tryEnemyRelayTagIn()) {
+        b.current.playerTurn = false;
+        later(() => finish(true), 450);
+      }
+    }
+    render();
+  }
+
+  function finishCardTurnAndHandOff(hpBeforeTurn: number) {
+    cardExecutingRef.current = false;
+    if (b.current.over) return;
+    if (b.current.enemyHp <= 0) {
+      if (!tryEnemyRelayTagIn()) {
+        b.current.playerTurn = false;
+        later(() => finish(true), 420);
+        render();
+        return;
+      }
+    }
+    const stepanOut = settleStepanAction(Math.max(0, hpBeforeTurn - b.current.playerHp));
+    if (stepanOut === 'defeat') {
+      b.current.playerTurn = false;
+      later(() => finish(false), 600);
+      render();
+      return;
+    }
+    if (startCanineSequence(Math.max(0, hpBeforeTurn - b.current.playerHp), () => finishCardTurnAndHandOff(b.current.playerHp))) {
+      render();
+      return;
+    }
+    b.current.playerGuardCooldown = tickGuardCooldown(b.current.playerGuardCooldown);
+    if (startMarcoIraSequence()) return;
+    closeAntonioTurn();
+
+    // Passa il turno nel motore Card-Combo
+    const turnEnd = endActiveTurn(syncCardCombatState());
+    b.current.cardState = turnEnd.state;
+    const enemyStaggerSkipped = turnEnd.events.some((e) => e.type === 'stagger_skip' || e.type === 'stun_skip');
+    if (enemyStaggerSkipped) {
+      b.current.enemyTelegraph = false;
+      const skipEv = turnEnd.events.find((e) => e.type === 'stagger_skip' || e.type === 'stun_skip');
+      queuePassivePop('surge', skipEv?.callout ?? '💥 ROTTO! TURNO NEMICO SALTATO!');
+      addLog(`💥 ${skipEv?.label ?? `${b.current.activeEnemy.nome} perde il turno!`}`);
+      later(() => {
+        if (b.current.over) return;
+        beginPlayerTurn();
+        render();
+      }, speedRef.current === 2 ? 420 : 720);
+      render();
+      return;
+    }
+
+    scheduleEnemyReply(liveActiveRef.current ? 750 : 520);
+    render();
+  }
+
+  function handleExecuteCardQueue() {
+    if (b.current.godotLoading || b.current.transforming || cardExecutingRef.current) return;
+    if (!actionReady(b.current.playerTurn, b.current.over, b.current.playerHp, b.current.enemyHp)) return;
+    if (b.current.cardState.queue.length === 0) return;
+
+    transformationAudio.current?.unlock();
+    combatAudio.current?.unlock();
+    combatSfx.current?.unlock();
+    setSwitchPickerOpen(false);
+    resetPassiveChain();
+
+    if (b.current.ugo && ultimaPuntata(handleExecuteCardQueue)) return;
+    if (prepareUgoAttack(runCardQueueSteps)) return;
+    runCardQueueSteps();
+  }
+
+  function runCardQueueSteps() {
+    cardExecutingRef.current = true;
+    b.current.playerTurn = false;
+    const hpBeforeTurn = b.current.playerHp;
+
+    const runNextStep = () => {
+      if (b.current.over) {
+        cardExecutingRef.current = false;
+        return;
+      }
+      const synced = syncCardCombatState();
+      if (synced.queue.length === 0 || synced.actionsRemaining <= 0) {
+        finishCardTurnAndHandOff(hpBeforeTurn);
+        return;
+      }
+
+      const stepRes = executeQueuedActionStep(synced, { autoEndTurnWhenEmpty: false });
+      b.current.cardState = stepRes.state;
+      if (!stepRes.executed) {
+        finishCardTurnAndHandOff(hpBeforeTurn);
+        return;
+      }
+
+      b.current.turnCount += 1;
+      b.current.playerHp = Math.max(0, Math.min(b.current.activePlayer.health, stepRes.state.player.active.hp));
+      b.current.enemyHp = Math.max(0, Math.min(b.current.activeEnemy.stats.health, stepRes.state.enemy.active.hp));
+      b.current.playerActive.energy = Math.min(MAX_ENERGY, stepRes.state.player.active.ultOrbs * 20);
+      b.current.playerActive.status = stepRes.state.player.active.status;
+      b.current.enemyActive.status = stepRes.state.enemy.active.status;
+      b.current.enemyTelegraph = stepRes.state.enemyTelegraph;
+
+      announceCardMerges(stepRes.events);
+
+      let stepDelayMs = speedRef.current === 2 ? 420 : 720;
+
+      for (const ev of stepRes.events) {
+        if (ev.type === 'catena_trigger') {
+          combatSfx.current?.playComboChainStep(ev.comboChainStep ?? 2);
+          queuePassivePop('surge', ev.callout ?? 'CATENA AMICI!');
+          addLog(`⚡ ${ev.label}`);
+        } else if (ev.type === 'slide_card') {
+          queuePassivePop('growth', ev.callout ?? 'SPOSTA · +1 SFERA');
+          addLog(`🔄 ${ev.label}`);
+          stepDelayMs = speedRef.current === 2 ? 320 : 520;
+        } else if (ev.type === 'card_merge') {
+          addLog(`✨ ${ev.label}`);
+          stepDelayMs = speedRef.current === 2 ? 380 : 660;
+        } else if (ev.type === 'card_play') {
+          const isUlt = ev.slot === 'ultimate';
+          const isRank3 = ev.rank === 3;
+          const isDramatic = isUlt || isRank3;
+          const isFast = speedRef.current === 2;
+          const pres = resolveSpecialPresentation(b.current.activeName, isUlt ? 'ultimate' : 'signature');
+          const introMs = isDramatic
+            ? (isFast ? (isUlt ? 950 : 750) : (isUlt ? 1550 : 1200))
+            : (isFast ? 520 : 880);
+          const strikeMs = isUlt ? 1650 : 1150;
+          const elemId = ev.element ?? getCardElement(b.current.activeName);
+          const elemMeta = ELEMENT_META[elemId];
+
+          // Cut-in: TRUE Half-Screen Comic Cut-In ONLY for Ultimate & Rank ★3; crisp non-blocking Ribbon for ★1/★2!
+          setUltimateCutIn({
+            kind: isUlt ? 'ultimate' : isRank3 ? 'overdrive' : 'card-call',
+            side: 'player',
+            durationMs: introMs,
+            name: b.current.activeName,
+            moveName: ev.cardName ?? 'Abilità',
+            calloutHeadline: isUlt ? pres.calloutHeadline : 'OVERDRIVE\n★★★',
+            icon: isUlt ? '⚡' : ev.category === 'defense' ? '🛡️' : ev.category === 'stance' ? '🌀' : ev.category === 'support' ? '✨' : '⚔️',
+            accentColor: ev.accentColor ?? elemMeta.color,
+            portraitUrl: currentPlayerPortraitUrl(),
+            videoUrl: isUlt ? pres.videoUrl : undefined,
+            rank: ev.rank ?? 1,
+            categoryLabel: cardCategoryLabel(ev.category),
+            elementColor: elemMeta.color,
+            elementLabel: elemMeta.label,
+            elementSigil: <ElementSigil element={elemId} size="sm" />,
+            comboChain: ev.comboChainStep,
+          });
+          later(() => setUltimateCutIn(null), introMs);
+
+          const hasDamage = Boolean(ev.damage && ev.damage > 0);
+          if (hasDamage) {
+            b.current.playerAttacks += 1;
+            if (b.current.ugo) b.current.ugo = markUgoAction(b.current.ugo);
+            if (b.current.antonio) {
+              b.current.antonio = consumePopolano(b.current.antonio);
+              b.current.antonio = applyCanineBleed(b.current.antonio, b.current.playerHp, b.current.enemyHp);
+            }
+            if (b.current.passives) {
+              const mRes = resolveMicheleAttack(b.current.passives, ev.damage ?? 0);
+              b.current.passives = mRes.state;
+            }
+            recordTasks('attack');
+            settleUgoHit(Boolean(ev.isCrit));
+          } else {
+            recordTasks('skill');
+          }
+
+          if (isUlt) {
+            combatSfx.current?.playUltimate(ev.vfx ?? 'burst', 'cutin');
+          } else if (isRank3) {
+            combatSfx.current?.playSpecial(ev.vfx ?? 'slash', 'cutin');
+          } else if (ev.category === 'stance' || ev.category === 'defense') {
+            combatSfx.current?.playStanceLock(ev.category === 'stance');
+          } else if (ev.category === 'support') {
+            combatSfx.current?.playHeal();
+          } else {
+            combatSfx.current?.playCardStrike(ev.rank ?? 1);
+          }
+
+          const cueKind: 'ultimate' | 'skill' | 'guard' | 'attack' = isUlt
+            ? 'ultimate'
+            : ev.category === 'defense' || ev.category === 'stance'
+              ? 'guard'
+              : hasDamage && (ev.rank ?? 1) === 1
+                ? 'attack'
+                : 'skill';
+
+          emitLive(cueKind, 'player', (isDramatic ? introMs : 0) + strikeMs, undefined, {
+            introMs: isDramatic ? introMs : 0,
+            cardCast: true,
+            rank: ev.rank ?? 1,
+            animationArchetype: ev.animationArchetype as GodotAnimationArchetype | undefined,
+            godotMoveSlot: ev.godotMoveSlot as GodotMoveSlot | undefined,
+            element: elemId as GodotCombatElement,
+            comboChainStep: ev.comboChainStep,
+            postureBroken: ev.postureBroken,
+            ultimateOverdrive: isUlt || isRank3,
+            vfx: ev.vfx,
+            accentColor: ev.accentColor ?? elemMeta.color,
+            moveName: ev.cardName,
+            hits: ev.hits ?? 1,
+            amount: ev.damage,
+            critical: ev.isCrit,
+            callout: ev.callout,
+          });
+
+          const impactOffset = isDramatic ? introMs + (liveActiveRef.current ? 380 : 140) : (liveActiveRef.current ? 340 : 140);
+          if (hasDamage) {
+            emitLive('impact', 'enemy', 600, undefined, {
+              vfx: ev.vfx,
+              accentColor: ev.accentColor ?? elemMeta.color,
+              element: elemId as GodotCombatElement,
+              rank: ev.rank ?? 1,
+              amount: ev.damage,
+              critical: ev.isCrit,
+              hits: ev.hits ?? 1,
+            });
+            const hitsArr = ev.hitDamages && ev.hitDamages.length > 0 ? ev.hitDamages : [ev.damage!];
+            later(() => {
+              hit('enemy');
+              if (isUlt) combatSfx.current?.playUltimate(ev.vfx ?? 'burst', 'impact');
+              else combatSfx.current?.playHit(Boolean(ev.isCrit), undefined, ev.rank ?? 1);
+              hitsArr.forEach((hd, idx) => {
+                const isLast = idx === hitsArr.length - 1;
+                later(() => {
+                  popup('enemy', `-${hd}${ev.isCrit && isLast ? '!' : ''}`, ev.isCrit && isLast ? 'crit' : 'normal');
+                  if (b.current.enemyHp <= 0 && isLast) combatSfx.current?.playKo();
+                }, idx * 95);
+              });
+            }, impactOffset);
+          }
+
+          if (ev.healAmount && ev.healAmount > 0) {
+            later(() => popup('player', `+${ev.healAmount}`, 'heal'), 160);
+          }
+          if (ev.shieldGained && ev.shieldGained > 0) {
+            queuePassivePop('ward', `🛡️ Scudo +${ev.shieldGained}`);
+          }
+          addLog(`${ev.label}`);
+          stepDelayMs = isDramatic
+            ? introMs + (isFast ? 560 : 960)
+            : (isFast ? 560 : 980);
+        } else if (ev.type === 'posture_break') {
+          b.current.enemyTelegraph = false;
+          emitLive('posture-break', 'enemy', 1100, undefined, {
+            postureBroken: true,
+            element: ev.element,
+            callout: 'ROTTO! +50% DMG',
+          });
+          later(() => combatSfx.current?.playPostureBreak(), 220);
+          queuePassivePop('surge', '💥 ROTTO! +50% DMG!');
+          addLog(`💥 ${ev.label}`);
+        }
+      }
+
+      render();
+
+      if (b.current.enemyHp <= 0) {
+        if (tryEnemyRelayTagIn()) {
+          later(runNextStep, stepDelayMs);
+        } else {
+          cardExecutingRef.current = false;
+          b.current.playerTurn = false;
+          later(() => finish(true), Math.min(stepDelayMs, 550));
+        }
+        return;
+      }
+
+      if (stepRes.queueRemaining > 0 && stepRes.state.actionsRemaining > 0) {
+        later(runNextStep, stepDelayMs);
+      } else {
+        later(() => finishCardTurnAndHandOff(hpBeforeTurn), stepDelayMs);
+      }
+    };
+
+    runNextStep();
+  }
+
+  // Auto-Battle tattico con Card-Combo AI (chooseAutoTurnActions): fonde ★2/★3, costruisce Catena Amici, rompe Equilibrio, usa Attacco Legato e Ultima!
   useEffect(() => {
-    if (!autoBattle || !ready || over || transforming) return;
+    if (!autoBattle || !ready || over || transforming || cardExecutingRef.current) return;
     const handle = window.setTimeout(() => {
-      if (canUseUltimate(b.current.playerActive)) {
-        castActiveMove('ultimate');
-      } else if (effectiveEnemyTelegraph && canUseGuard(b.current.playerGuardCooldown)) {
-        guard();
-      } else if (canUseSignatureSkill(b.current.playerActive)) {
-        castActiveMove('signature');
+      if (cardExecutingRef.current || !actionReady(b.current.playerTurn, b.current.over, b.current.playerHp, b.current.enemyHp)) return;
+      const cs = syncCardCombatState();
+      const plan = chooseAutoTurnActions(cs, 'player');
+      if (plan.triggerTagAssist && plan.tagAssistBenchIndex !== null) {
+        handleTagAssist(plan.tagAssistBenchIndex);
+        if (b.current.over || b.current.enemyHp <= 0) return;
+      }
+      let nextCs = syncCardCombatState();
+      for (const act of plan.actions) {
+        const q = queueCardAction(nextCs, act);
+        if (q.queued) nextCs = q.state;
+      }
+      b.current.cardState = nextCs;
+      if (nextCs.queue.length > 0) {
+        handleExecuteCardQueue();
       } else {
         attack();
       }
-    }, speed === 2 ? 180 : 360);
+    }, speed === 2 ? 190 : 380);
     return () => window.clearTimeout(handle);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [autoBattle, ready, over, transforming, speed, renderVersion]);
@@ -3460,9 +4053,24 @@ function Fight({
     setMusicSceneOverride('battle-tension', battleMusicIntensity);
   }, [over, ugoPresentationPhase, battleMusicIntensity]);
 
+  const cardView = buildPublicCardHandView(b.current.cardState, 'player');
+  const playerPosture = cardView.mySide.posture;
+  const playerMaxPosture = Math.max(1, cardView.mySide.maxPosture);
+  const playerPosturePct = Math.round((playerPosture / playerMaxPosture) * 100);
+  const playerBroken = cardView.mySide.staggeredTurns > 0;
+  const enemyPosture = cardView.opponentSide.posture;
+  const enemyMaxPosture = Math.max(1, cardView.opponentSide.maxPosture);
+  const enemyPosturePct = Math.round((enemyPosture / enemyMaxPosture) * 100);
+  const enemyBroken = cardView.opponentSide.staggeredTurns > 0;
+  const playerElement = getCardElement(name);
+  const enemyElement = getEnemyElement(enemy.nome);
+  const isDramaticCutIn = Boolean(
+    ultimateCutIn && (ultimateCutIn.kind === 'ultimate' || ultimateCutIn.kind === 'overdrive' || ultimateCutIn.rank === 3),
+  );
+
   return (
     <section
-      className={`rs-combat-immersive rs-combat-scene rs-combat-stage${ultimateCutIn ? ' is-special-active' : ''}`}
+      className={`rs-combat-immersive rs-combat-scene rs-combat-stage${isDramaticCutIn ? ' is-special-active' : ''}`}
       aria-label="Arena di combattimento"
       data-zone={zone.id}
       data-boss={rewards.isBoss}
@@ -3549,7 +4157,10 @@ function Fight({
           {/* Player Compact Bar */}
           <div className="rs-hud-fighter is-player">
             <div className="rs-hud-fighter-head">
-              <span className="rs-hud-name">{name}</span>
+              <div className="cc-hud-identity">
+                <ElementSigil element={playerElement} size="xs" />
+                <span className="rs-hud-name">{name}</span>
+              </div>
               <span className="rs-hud-lv" data-testid="rs-player-level">Lv. {playerLevel}</span>
             </div>
             <div className="rs-hud-hp-row">
@@ -3558,15 +4169,23 @@ function Fight({
               </div>
               <span className="rs-hud-hp-num">{Math.max(0, playerHp)}/{player.health}</span>
             </div>
-            <div className="rs-hud-energy-row" aria-label={`Energia ${playerEnergy} su ${MAX_ENERGY}`}>
-              <div className="rs-hud-energy-track">
-                <span className={`rs-hud-energy-fill${playerEnergy >= MAX_ENERGY ? ' is-full' : ''}`} style={{ width: `${Math.min(100, playerEnergy)}%` }} />
+            {/* Posture / Stagger Break Bar (EQUILIBRIO / ROTTO!) */}
+            <div className="cc-posture-row" data-testid="rs-player-posture" aria-label={`Equilibrio ${playerPosture} su ${playerMaxPosture}`}>
+              <div className="cc-posture-track">
+                <span
+                  className={`cc-posture-fill${playerBroken ? ' is-broken' : playerPosturePct <= 35 ? ' is-low' : ''}`}
+                  style={{ width: `${playerBroken ? 100 : playerPosturePct}%` }}
+                />
               </div>
-              <span className="rs-hud-energy-num">{playerEnergy}⚡</span>
+              {playerBroken ? (
+                <span className="cc-posture-broken-badge">ROTTO! +50% DMG</span>
+              ) : (
+                <span className="cc-posture-label">EQ {playerPosture}/{playerMaxPosture}</span>
+              )}
             </div>
             <div className="rs-hud-icons-row">
               {b.current.playerGuarding && <span className="rs-hud-icon-chip" data-tone="shield" title="Guardia">🛡️</span>}
-              {playerStatusIcons.map((st) => (
+              {cardView.mySide.statusIcons.map((st) => (
                 <span key={st.id} className="rs-hud-icon-chip" data-tone={st.tone}>
                   {st.icon}{st.value ? st.value : ''}
                 </span>
@@ -3579,10 +4198,10 @@ function Fight({
             </div>
           </div>
 
-          {/* Center Turn Pill + Tiny Corner Icons */}
+          {/* Center Turn Pill + Tiny Corner Icons + Leader Aura */}
           <div className="rs-hud-center-col">
             <div className="rs-hud-turn-pill" role="status" data-ready={ready}>
-              T.{b.current.turnCount} · {transforming ? 'AZIONE' : over ? 'FINE' : ready ? 'A TE' : 'NEMICO'}
+              T.{b.current.turnCount} · {transforming || cardExecutingRef.current ? 'AZIONE' : over ? 'FINE' : ready ? 'A TE' : 'NEMICO'}
               {suddenDeath.active ? ' · 🔥' : ''}
             </div>
             <div className="rs-hud-utils">
@@ -3646,12 +4265,29 @@ function Fight({
                 </button>
               )}
             </div>
+            {(cardView.mySide.synergy.leaderAura || cardView.mySide.synergy.activeBonds.length > 0) && (
+              <div className="cc-hud-aura-strip" data-testid="rs-hud-aura-strip">
+                {cardView.mySide.synergy.leaderAura && (
+                  <span className="cc-aura-chip" title={cardView.mySide.synergy.leaderAura.summary}>
+                    {cardView.mySide.synergy.leaderAura.name}
+                  </span>
+                )}
+                {cardView.mySide.synergy.activeBonds[0] && (
+                  <span className="cc-aura-chip is-bond" title={cardView.mySide.synergy.activeBonds[0].summary}>
+                    {cardView.mySide.synergy.activeBonds[0].name}
+                  </span>
+                )}
+              </div>
+            )}
           </div>
 
-          {/* Enemy Compact Bar + Intent */}
+          {/* Enemy Compact Bar + Posture + Intent */}
           <div className="rs-hud-fighter is-enemy">
             <div className="rs-hud-fighter-head">
-              <span className="rs-hud-name">{enemy.nome}</span>
+              <div className="cc-hud-identity">
+                <ElementSigil element={enemyElement} size="xs" />
+                <span className="rs-hud-name">{enemy.nome}</span>
+              </div>
               <span className="rs-hud-lv">{rewards.isBoss ? 'BOSS ' : ''}Lv. {enemy.lvl}</span>
             </div>
             <div className="rs-hud-hp-row">
@@ -3660,11 +4296,25 @@ function Fight({
               </div>
               <span className="rs-hud-hp-num">{Math.max(0, enemyHp)}/{enemy.stats.health}</span>
             </div>
+            {/* Enemy Posture / Stagger Break Bar */}
+            <div className="cc-posture-row" data-testid="rs-enemy-posture" aria-label={`Equilibrio nemico ${enemyPosture} su ${enemyMaxPosture}`}>
+              <div className="cc-posture-track">
+                <span
+                  className={`cc-posture-fill${enemyBroken ? ' is-broken' : enemyPosturePct <= 35 ? ' is-low' : ''}`}
+                  style={{ width: `${enemyBroken ? 100 : enemyPosturePct}%` }}
+                />
+              </div>
+              {enemyBroken ? (
+                <span className="cc-posture-broken-badge" data-testid="rs-enemy-broken-badge">ROTTO! +50% DMG</span>
+              ) : (
+                <span className="cc-posture-label">EQ {enemyPosture}/{enemyMaxPosture}</span>
+              )}
+            </div>
             <div className="rs-hud-icons-row">
-              <span className="rs-enemy-intent-pill" data-tone={enemyIntentTone} data-testid="rs-enemy-intent">
-                {enemyIntentIcon} {enemyIntentShort}
+              <span className="rs-enemy-intent-pill" data-tone={enemyBroken ? 'guard' : enemyIntentTone} data-testid="rs-enemy-intent">
+                {enemyBroken ? '💥 STORDITO' : `${enemyIntentIcon} ${enemyIntentShort}`}
               </span>
-              {enemyStatusIcons.map((st) => (
+              {cardView.opponentSide.statusIcons.map((st) => (
                 <span key={st.id} className="rs-hud-icon-chip" data-tone={st.tone}>
                   {st.icon}{st.value ? st.value : ''}
                 </span>
@@ -3725,77 +4375,21 @@ function Fight({
             ))}
           </div>
         )}
-        <div className="rs-arcade-row">
-          <div className="rs-arcade-deck" role="group" aria-label="Mosse di combattimento">
-            <button
-              type="button"
-              className="rs-arcade-btn rs-command-attack"
-              disabled={!ready}
-              onClick={attack}
-              data-testid="rs-attack-btn"
-            >
-              <span className="rs-arcade-btn-icon" aria-hidden="true">⚔️</span>
-              <span className="rs-arcade-btn-title">Attacca</span>
-              <span className="rs-arcade-btn-meta">{estimate.min}–{estimate.max} · +25⚡</span>
-            </button>
-
-            <button
-              type="button"
-              className={`rs-arcade-btn rs-command-guard${effectiveEnemyTelegraph && canGuardNow ? ' is-recommended' : ''}`}
-              disabled={!canGuardNow}
-              onClick={guard}
-              data-testid="rs-guard-btn"
-            >
-              {playerGuardCooldown > 0 && <span className="rs-cd-pill">{playerGuardCooldown}</span>}
-              <span className="rs-arcade-btn-icon" aria-hidden="true">🛡️</span>
-              <span className="rs-arcade-btn-title">Guardia</span>
-              <span className="rs-arcade-btn-meta">{playerGuardCooldown > 0 ? `CD ${playerGuardCooldown}` : `−50% · +${counterEstimate}`}</span>
-            </button>
-
-            <button
-              type="button"
-              className="rs-arcade-btn rs-command-sig"
-              style={{ ['--move-accent' as string]: activeKit.signature.accentColor }}
-              disabled={!canSigNow}
-              onClick={() => castActiveMove('signature')}
-              data-testid="rs-skill-btn"
-            >
-              {sigCooldown > 0 && <span className="rs-cd-pill">{sigCooldown}</span>}
-              <span className="rs-arcade-btn-icon" aria-hidden="true">{activeKit.signature.icon}</span>
-              <span className="rs-arcade-btn-title">{activeKit.signature.shortLabel}</span>
-              <span className="rs-arcade-btn-meta">{sigCooldown > 0 ? `CD ${sigCooldown}` : `+${activeKit.signature.energyGain ?? ENERGY_ON_SKILL}⚡`}</span>
-            </button>
-
-            <button
-              type="button"
-              className={`rs-arcade-btn rs-command-ult${canUltNow ? ' is-ready' : ''}`}
-              style={{ ['--move-accent' as string]: activeKit.ultimate.accentColor }}
-              disabled={!canUltNow}
-              onClick={() => castActiveMove('ultimate')}
-              data-testid="rs-ult-btn"
-            >
-              <span className="rs-ult-fill-bg" style={{ height: `${Math.min(100, playerEnergy)}%` }} aria-hidden="true" />
-              <span className="rs-arcade-btn-icon" aria-hidden="true">{activeKit.ultimate.icon}</span>
-              <span className="rs-arcade-btn-title">{activeKit.ultimate.shortLabel}</span>
-              <span className="rs-arcade-btn-meta">{canUltNow ? 'ULTIMA!' : `${playerEnergy}%`}</span>
-            </button>
-          </div>
-
-          {reserveSlots.length > 0 && (
-            <button
-              type="button"
-              className="rs-arcade-switch-btn"
-              disabled={!ready}
-              aria-expanded={switchPickerOpen}
-              onClick={() => setSwitchPickerOpen((v) => !v)}
-              data-testid="rs-switch-btn"
-              title="Cambia Amico"
-            >
-              <strong>⇄</strong>
-              <small>{reserveSlots.length}</small>
-            </button>
-          )}
-        </div>
+        <BattleCardTray
+          view={cardView}
+          disabled={!ready || cardExecutingRef.current}
+          recentlyMergedIds={recentlyMergedIds}
+          onQueueCard={handleQueueCard}
+          onUnqueueAt={handleUnqueueAt}
+          onMergeCards={handleMergeCards}
+          onExecute={handleExecuteCardQueue}
+          onTagAssist={handleTagAssist}
+          hasBench={reserveSlots.length > 0}
+          benchCount={reserveSlots.length}
+          switchPickerOpen={switchPickerOpen}
+          onToggleSwitchPicker={() => setSwitchPickerOpen((v) => !v)}
+          testIdPrefix="rs"
+        />
       </div>
 
       {/* Collapsible Training Lab Drawer (Prova mode only, zero page scroll) */}
@@ -3868,6 +4462,8 @@ function Fight({
             onResetBattle={() => {
               b.current.playerActive = createActiveSkillRuntime();
               b.current.enemyActive = createActiveSkillRuntime();
+              b.current.cardState = buildInitialCardState();
+              cardExecutingRef.current = false;
               resetTrainingBattle();
             }}
             onTestPlayerKo={() => triggerTrainingDummyHit('lethal', true)}

@@ -52,6 +52,33 @@ const FIGHTER_PACKS := {
 	"matteo": {"id": "matteo", "probe": "res://assets/illustrated-cast/matteo-idle.png"},
 	"dummy": {"id": "dummy", "probe": "res://assets/illustrated-cast/dummy/dummy-idle.png"},
 }
+const ELEMENT_ACCENTS := {
+	"caos": Color("dc2626"),
+	"brezza": Color("10b981"),
+	"estro": Color("f59e0b"),
+	"assoluto": Color("fbbf24"),
+}
+const VALID_ARCHETYPES := [
+	"strike_light",
+	"strike_heavy",
+	"multi_slash",
+	"ranged_burst",
+	"stance_aura",
+	"guard_barrier",
+	"support_pulse",
+	"debuff_hex",
+	"ultimate_overdrive",
+]
+const STATIONARY_ARCHETYPES := [
+	"ranged_burst",
+	"stance_aura",
+	"guard_barrier",
+	"support_pulse",
+	"debuff_hex",
+]
+const VALID_MOVE_SLOTS := ["attack_1", "attack_2", "stance", "support", "ultimate"]
+const CAM_TRAUMA_DECAY := 2.4
+const CAM_MAX_OFFSET := Vector2(18.0, 11.0)
 var safe_insets := Vector4.ZERO
 var session := ""
 var snapshot: Dictionary = {}
@@ -65,6 +92,12 @@ var _revision := -1
 var _now := 0.0
 var _hidden := false
 var _host_paused := false
+var _hit_stop_id := 0
+var _hit_stop_active := false
+var _hit_stop_seen: Dictionary = {}
+var _cam_trauma := 0.0
+var _cam_shake_t := 0.0
+var _trauma_seen: Dictionary = {}
 var _attack: Dictionary = {}
 var _ranged_shots: Array = []
 var _pose_cues: Dictionary = {}
@@ -517,6 +550,10 @@ func accept_packet(packet: Dictionary) -> bool:
 	if s.has("playerGuarding") and not s.playerGuarding is bool: return false
 	if s.has("enemyGuarding") and not s.enemyGuarding is bool: return false
 	if s.has("enemyTelegraph") and not s.enemyTelegraph is bool: return false
+	if s.has("playerPostureBroken") and not s.playerPostureBroken is bool: return false
+	if s.has("enemyPostureBroken") and not s.enemyPostureBroken is bool: return false
+	if s.has("playerStanceActive") and not s.playerStanceActive is bool: return false
+	if s.has("enemyStanceActive") and not s.enemyStanceActive is bool: return false
 	if s.has("enemyDormant") and (enemy_name != "Avversario di prova" or not s.enemyDormant is bool): return false
 	for side in ["player","enemy"]:
 		for key in ["hp","maxHp","attack","defense","speed"]:
@@ -536,8 +573,8 @@ func accept_packet(packet: Dictionary) -> bool:
 		for key in ["id","at","duration"]:
 			var number = cue.get(key)
 			if not (number is int or number is float) or not is_finite(float(number)) or number < 0: return false
-		if not cue.get("kind") in ["attack","skill","ultimate","impact","transformation","founder","canine-entry","marco-ira","guard","counter","telegraph","status-pop","dice","hit","crit","regen","domain","slot","jackpot","coin","death","pulse"]: return false
-		if cue.kind in ["attack","skill","ultimate","impact","transformation","founder","marco-ira","guard","counter","telegraph","status-pop"] and not cue.get("side") in ["player","enemy"]: return false
+		if not cue.get("kind") in ["attack","skill","ultimate","impact","transformation","founder","canine-entry","marco-ira","guard","counter","telegraph","status-pop","posture-break","tag-assist","dice","hit","crit","regen","domain","slot","jackpot","coin","death","pulse"]: return false
+		if cue.kind in ["attack","skill","ultimate","impact","transformation","founder","marco-ira","guard","counter","telegraph","status-pop","posture-break","tag-assist"] and not cue.get("side") in ["player","enemy"]: return false
 		if cue.kind in ["transformation","founder"] and (not is_michele or cue.side != "player"): return false
 		if cue.kind == "canine-entry" and (not is_antonio or cue.get("side") != "player"): return false
 		if cue.kind == "marco-ira" and not ((cue.side == "player" and is_marco) or (cue.side == "enemy" and enemy_is_marco)): return false
@@ -548,6 +585,21 @@ func accept_packet(packet: Dictionary) -> bool:
 		if cue.has("introMs"):
 			var ims = cue.get("introMs")
 			if not cue.kind in ["skill","ultimate"] or not (ims is int or ims is float) or not is_finite(float(ims)) or float(ims) < 0.0 or float(ims) >= float(cue.duration): return false
+		if cue.has("cardCast") and not cue.cardCast is bool: return false
+		if cue.has("rank"):
+			var rk = cue.get("rank")
+			if not (rk is int or rk is float) or not (int(rk) in [1, 2, 3]) or float(rk) != floorf(float(rk)): return false
+		if cue.has("animationArchetype") and (not cue.animationArchetype is String or not (cue.animationArchetype in VALID_ARCHETYPES)): return false
+		if cue.has("godotMoveSlot") and (not cue.godotMoveSlot is String or not (cue.godotMoveSlot in VALID_MOVE_SLOTS)): return false
+		if cue.has("element") and (not cue.element is String or not ELEMENT_ACCENTS.has(cue.element)): return false
+		if cue.has("comboChainStep"):
+			var cs = cue.get("comboChainStep")
+			if not (cs is int or cs is float) or not is_finite(float(cs)) or float(cs) < 1.0: return false
+		if cue.has("postureBroken") and not cue.postureBroken is bool: return false
+		if cue.has("tagAssist") and not cue.tagAssist is bool: return false
+		if cue.has("allyName") and not cue.allyName is String: return false
+		if cue.has("bonded") and not cue.bonded is bool: return false
+		if cue.has("ultimateOverdrive") and not cue.ultimateOverdrive is bool: return false
 		if cue.has("heads") and not cue.heads is bool: return false
 		if cue.has("result") and (cue.kind != "slot" or is_michele or not cue.result in ["miss","pair","jackpot"]): return false
 		if cue.kind == "slot":
@@ -641,6 +693,51 @@ func accept_packet(packet: Dictionary) -> bool:
 	summary_changed.emit("%s %d/%d HP; %s %d/%d HP; %s; %s" % [s.player.name,s.player.hp,s.player.maxHp,s.enemy.name,s.enemy.hp,s.enemy.maxHp,s.phase,s.outcome])
 	return true
 
+func _resolve_cue_accent(cue: Dictionary) -> Color:
+	var elem := str(cue.get("element", ""))
+	if ELEMENT_ACCENTS.has(elem):
+		return ELEMENT_ACCENTS[elem]
+	if cue.has("accentColor") and not str(cue.accentColor).is_empty():
+		return Color(str(cue.accentColor))
+	return Color("f5b841")
+
+func _resolve_move_slot(cue: Dictionary) -> String:
+	var explicit := str(cue.get("godotMoveSlot", ""))
+	if not explicit.is_empty():
+		return explicit
+	var arch := str(cue.get("animationArchetype", ""))
+	match arch:
+		"ultimate_overdrive":
+			return "ultimate"
+		"strike_heavy":
+			return "attack_2"
+		"strike_light", "multi_slash", "ranged_burst":
+			return "attack_1"
+		"stance_aura", "guard_barrier":
+			return "stance"
+		"support_pulse", "debuff_hex":
+			return "support"
+	if str(cue.get("kind", "")) == "ultimate" or bool(cue.get("ultimateOverdrive", false)):
+		return "ultimate"
+	return "attack"
+
+func add_camera_trauma(amount: float) -> void:
+	if snapshot.get("reducedEffects", false):
+		return
+	_cam_trauma = clampf(_cam_trauma + amount, 0.0, 1.0)
+
+func trigger_hit_stop(duration: float = 0.045, slow: float = 0.05) -> void:
+	if snapshot.get("reducedEffects", false) or duration <= 0.0 or not is_inside_tree():
+		return
+	_hit_stop_id += 1
+	var my_id := _hit_stop_id
+	_hit_stop_active = true
+	Engine.time_scale = clampf(slow, 0.02, 1.0)
+	await get_tree().create_timer(duration, true, false, true).timeout
+	if is_inside_tree() and my_id == _hit_stop_id:
+		Engine.time_scale = 1.0
+		_hit_stop_active = false
+
 func _start_cues() -> void:
 	if snapshot.is_empty(): return
 	var form: String = snapshot.get("playerForm","base")
@@ -654,10 +751,14 @@ func _start_cues() -> void:
 		if cue.kind in ["attack","skill","ultimate","transformation","canine-entry","marco-ira"]:
 			if cue.kind == "transformation" and form != "charging": continue
 			_pose_cues[side] = cue.duplicate()
-			if cue.kind == "attack" or cue.kind == "ultimate" or (cue.kind == "skill" and cue.has("vfx")):
-				fighters[side].begin_attack()
+			var has_active_skill: bool = cue.kind == "skill" and (cue.has("vfx") or cue.has("animationArchetype") or bool(cue.get("cardCast", false)))
+			if cue.kind == "attack" or cue.kind == "ultimate" or has_active_skill:
+				var arch := str(cue.get("animationArchetype", ""))
+				if not (arch in ["stance_aura", "guard_barrier", "support_pulse", "debuff_hex"]):
+					fighters[side].begin_attack()
 				_attack = cue.duplicate()
 		elif cue.kind == "impact" and not (side == "player" and form == "charging"): _pose_cues[side] = cue.duplicate()
+		elif cue.kind == "posture-break": _pose_cues[side] = {"id": cue.id, "kind": "impact", "side": side, "at": cue.at, "duration": minf(600.0, float(cue.duration))}
 		elif cue.kind == "founder": _founder_cue = cue.duplicate()
 		elif cue.kind == "death":
 			_pose_cues.erase("player")
@@ -758,6 +859,10 @@ func set_hidden(value: bool) -> void:
 		_arena.set_atmosphere_state(bool(snapshot.get("reducedEffects", false)), _hidden or _host_paused)
 
 func _process(delta: float) -> void:
+	if _cam_trauma > 0.0:
+		var real_dt := minf(delta / maxf(Engine.time_scale, 0.0001), 0.1)
+		_cam_trauma = maxf(_cam_trauma - CAM_TRAUMA_DECAY * real_dt, 0.0)
+		_cam_shake_t += real_dt * 34.0
 	if snapshot.is_empty() or _hidden or _host_paused: return
 	_now += minf(delta,0.1)*1000
 	_draw_cues()
@@ -799,19 +904,46 @@ func _draw_cues() -> void:
 				continue
 			elapsed -= intro_ms
 			pose_duration = maxf(1.0, pose_duration - intro_ms)
-		var is_active_strike: bool = pose.kind == "attack" or pose.kind == "ultimate" or (pose.kind == "skill" and pose.has("vfx"))
-		var action: String = "kamehameha" if pose.get("passive") == "michele-il-terzo" else "hit" if pose.kind == "impact" else "attack" if pose.kind == "ultimate" or (pose.kind == "skill" and pose.has("vfx")) else pose.kind
+		var pose_arch := str(pose.get("animationArchetype", ""))
+		var is_stationary_cast := pose_arch in STATIONARY_ARCHETYPES
+		var has_active_skill: bool = pose.kind == "skill" and (pose.has("vfx") or not pose_arch.is_empty() or bool(pose.get("cardCast", false)))
+		var is_active_strike: bool = pose.kind == "attack" or pose.kind == "ultimate" or has_active_skill
+		var preferred_slot := _resolve_move_slot(pose)
+		var action: String = "kamehameha" if pose.get("passive") == "michele-il-terzo" else "hit" if pose.kind == "impact" else preferred_slot if is_active_strike else pose.kind
 		if pose.kind == "canine-entry": action = "rinforzi"
 		if pose.get("passive") == "rinforzi-canini": action = "reinforced"
 		var side_ranged: bool = (side=="player" and _player_key=="michele_ss3") or (side=="enemy" and _enemy_key=="michele_ss3")
-		var actor_stationary: bool = fighters[side].active_actor().is_stationary()
-		if is_active_strike and not pose.has("passive") and not side_ranged and not actor_stationary:
+		var actor_node: Node2D = fighters[side].active_actor()
+		var actor_stationary: bool = actor_node.is_stationary()
+		if is_active_strike:
+			action = actor_node.resolve_action_slot(action, "idle" if pose_arch in ["stance_aura", "guard_barrier", "support_pulse", "debuff_hex"] else "attack")
+		if is_active_strike and not pose.has("passive") and not side_ranged and not actor_stationary and not is_stationary_cast:
 			var t := elapsed/maxf(1,pose_duration)
-			var actor_node: Node2D = fighters[side].active_actor()
 			var actor_anims: Dictionary = actor_node._animations
-			if actor_node.uses_dash_glide():
-				# Reusable anime dash-glide for fighters without advance sheets (Marco Manna + future pipeline fighters):
-				# crouch anticipation (0..0.07) -> burst dash-in (0.07..0.36) -> plant + strike (0.36..0.72) -> backstep glide (0.72..0.96).
+			var uses_fast_card_curve: bool = (not pose_arch.is_empty()) or pose.kind == "skill" or pose.kind == "ultimate" or bool(pose.get("ultimateOverdrive", false))
+			if uses_fast_card_curve:
+				# Crisp grounded 2D fighter timing: flash-step -> planted strike -> snappy backstep
+				var strike_start := 0.34 if pose_arch == "strike_heavy" else 0.26
+				var strike_end := 0.72 if pose_arch == "strike_heavy" else 0.70
+				if t < strike_start:
+					if actor_node.uses_dash_glide():
+						actor_node.sample_dash_frame(false)
+					else:
+						actor_node.sample_idle_guard()
+					continue
+				if t >= strike_end:
+					if actor_node.uses_dash_glide():
+						actor_node.sample_dash_frame(true)
+					else:
+						actor_node.sample_idle_guard()
+					continue
+				var strike_span := maxf(0.01, strike_end - strike_start)
+				var st := clampf((t - strike_start) / strike_span, 0.0, 1.0)
+				# Windup -> contact peak at st=0.45 -> crisp hold -> follow-through
+				var progress := 0.5 * clampf(st / 0.44, 0.0, 1.0) if st < 0.44 else (0.5 if st < 0.54 else 0.5 + 0.499 * clampf((st - 0.54) / 0.46, 0.0, 1.0))
+				elapsed = progress * pose_duration
+			elif actor_node.uses_dash_glide():
+				# Reusable grounded dash-glide for fighters without advance sheets
 				if t < 0.36:
 					actor_node.sample_dash_frame(false)
 					continue
@@ -828,7 +960,7 @@ func _draw_cues() -> void:
 					continue
 				# Run into a planted wind-up, strike, contact hold, then recover.
 				var progress := 0.5*clampf((t-0.4)/0.15,0,1) if t<0.55 else 0.5 if t<0.585 else 0.5+0.499*clampf((t-0.585)/0.115,0,1)
-				var animation: Dictionary = actor_anims.get("attack",{})
+				var animation: Dictionary = actor_anims.get(action, actor_anims.get("attack", {}))
 				if animation.get("rhythm","") == "three-pats":
 					progress = clampf((t-0.40)/0.30,0,0.999)
 				elapsed = progress*pose_duration
@@ -887,139 +1019,212 @@ func _draw_cues() -> void:
 				var actor: Node2D = fighters[side].active_actor()
 				var reduced: bool = snapshot.get("reducedEffects", false)
 				var atk_kind: String = str(_attack.kind)
-				var atk_accent := Color(str(_attack.get("accentColor", "#f59e0b")))
+				var atk_arch: String = str(_attack.get("animationArchetype", ""))
+				var atk_rank: int = clampi(int(_attack.get("rank", 1)), 1, 3)
+				var atk_accent := _resolve_cue_accent(_attack)
 				var reach: float = fighters[side].strike_reach()*absf(fighters[side].scale.x)
 				var padding: float = actor._animations.get("attack",{}).get("target_padding",0.0)*absf(fighters[target].scale.x)*(fighters[target]._base_height/128.0)
 				var offset := (reach+padding)*(-1.0 if target=="enemy" else 1.0)
 				var end: Vector2 = _homes[target]+fighters[target].contact_offset()+Vector2(offset,0)-fighters[side].contact_offset()
-				var unit_scale := absf(fighters[side].scale.y)
-				if atk_kind == "ultimate":
-					# Tier 3 — Final Move: Explosive Airborne Meteor Leap & Multi-Strike Anime Finisher!
-					var lift := 0.0
+				var dir_to_target := signf(end.x - _homes[side].x)
+				var is_ult_drive: bool = atk_kind == "ultimate" or atk_arch == "ultimate_overdrive" or bool(_attack.get("ultimateOverdrive", false))
+				if atk_arch in ["stance_aura", "guard_barrier", "support_pulse", "debuff_hex"]:
+					# Grounded planted cast — ZERO goofy jump! Crisp squash-and-stretch boot plant.
+					fighters[side].position = _homes[side]
+					fighters[side].apply_travel(_homes[side], 0.0)
+					if not reduced:
+						if t < 0.18:
+							var sq := sin(clampf(t / 0.18, 0.0, 1.0) * PI)
+							var is_stance := atk_arch in ["stance_aura", "guard_barrier"]
+							actor.set_dash_pose(0.0, Vector2(1.0 + (0.14 if is_stance else 0.09) * sq, 1.0 - (0.16 if is_stance else 0.10) * sq))
+						elif t < 0.34:
+							var rec := sin(clampf((t - 0.18) / 0.16, 0.0, 1.0) * PI)
+							actor.set_dash_pose(0.0, Vector2(1.0 - 0.04 * rec, 1.0 + 0.05 * rec))
+				elif atk_arch == "ranged_burst":
+					# Grounded firing/casting stance recoil — ZERO jump!
+					var recoil_px := 0.0
+					if not reduced:
+						if t < 0.12:
+							var coil := sin(clampf(t / 0.12, 0.0, 1.0) * PI * 0.5)
+							actor.set_dash_pose(-0.08 * coil, Vector2(1.0 + 0.10 * coil, 1.0 - 0.11 * coil))
+						elif t < 0.34:
+							var rp := clampf((t - 0.12) / 0.22, 0.0, 1.0)
+							var kick := sin(rp * PI)
+							recoil_px = -dir_to_target * 16.0 * kick
+							actor.set_dash_pose(-0.16 * kick, Vector2(1.0 - 0.07 * kick, 1.0 + 0.08 * kick))
+					fighters[side].position = _homes[side] + Vector2(recoil_px, 0.0)
+					fighters[side].apply_travel(_homes[side], 0.0)
+				elif is_ult_drive:
+					# Ultimate Overdrive: 100% GROUNDED supersonic flash-step blitz + rapid multi-impact finisher! (ZERO goofy float!)
 					var amount := 0.0
+					var jab_px := 0.0
 					var fx_dir := 0.0
 					var fx_prog := -1.0
-					if t < 0.12:
-						var coil := sin(clampf(t / 0.12, 0.0, 1.0) * PI * 0.5)
+					if t < 0.08:
+						var coil := sin(clampf(t / 0.08, 0.0, 1.0) * PI * 0.5)
 						if not reduced:
-							actor.set_dash_pose(-0.12 * coil, Vector2(1.0 + 0.14 * coil, 1.0 - 0.18 * coil))
-					elif t < 0.42:
-						var p := clampf((t - 0.12) / 0.30, 0.0, 1.0)
-						amount = 1.0 - pow(1.0 - p, 2.4)
-						var arc := sin(p * PI)
-						lift = arc * 96.0 * maxf(0.85, unit_scale)
+							actor.set_dash_pose(-0.14 * coil, Vector2(1.0 + 0.20 * coil, 1.0 - 0.22 * coil))
+					elif t < 0.26:
+						var p := clampf((t - 0.08) / 0.18, 0.0, 1.0)
+						amount = 1.0 - pow(1.0 - p, 4.2)
+						var vel := pow(1.0 - p, 1.1) * sin(clampf(p * 4.0, 0.0, 1.0) * PI * 0.5)
 						if not reduced:
-							actor.set_dash_pose(0.32 * arc, Vector2(1.0 + 0.15 * arc, 1.0 - 0.09 * arc))
-						fx_dir = signf(end.x - _homes[side].x)
+							actor.set_dash_pose(0.34 * vel, Vector2(1.0 + 0.22 * vel, 1.0 - 0.14 * vel))
+						fx_dir = dir_to_target
 						fx_prog = p
 					elif t < 0.70:
 						amount = 1.0
-						if not reduced and t < 0.49:
-							var slam := sin(clampf((t - 0.42) / 0.07, 0.0, 1.0) * PI)
-							actor.set_dash_pose(0.14 * slam, Vector2(1.0 + 0.14 * slam, 1.0 - 0.14 * slam))
-					elif t < 0.96:
-						var p := clampf((t - 0.70) / 0.26, 0.0, 1.0)
-						amount = 1.0 - (1.0 - pow(1.0 - p, 2.0))
-						var arc := sin(p * PI)
-						lift = arc * 58.0 * maxf(0.85, unit_scale)
 						if not reduced:
-							actor.set_dash_pose(-0.20 * arc, Vector2(1.0 - 0.06 * arc, 1.0 + 0.08 * arc))
-						fx_dir = -signf(end.x - _homes[side].x)
+							if t < 0.32:
+								var brake := sin(clampf((t - 0.26) / 0.06, 0.0, 1.0) * PI)
+								actor.set_dash_pose(0.10 * brake, Vector2(1.0 + 0.14 * brake, 1.0 - 0.15 * brake))
+							else:
+								# 3 crisp grounded horizontal finisher impact snaps
+								var flurry_p := clampf((t - 0.32) / 0.38, 0.0, 1.0)
+								var pulse := sin(flurry_p * PI * 3.0)
+								jab_px = dir_to_target * 10.0 * absf(pulse)
+								actor.set_dash_pose(0.12 * pulse, Vector2(1.0 + 0.09 * absf(pulse), 1.0 - 0.08 * absf(pulse)))
+					elif t < 0.94:
+						var p := clampf((t - 0.70) / 0.24, 0.0, 1.0)
+						amount = pow(1.0 - p, 2.6)
+						var vel := sin(p * PI)
+						if not reduced:
+							actor.set_dash_pose(-0.20 * vel, Vector2(1.0 + 0.10 * vel, 1.0 - 0.08 * vel))
+						fx_dir = -dir_to_target
 						fx_prog = p
 					else:
 						amount = 0.0
 						if not reduced:
-							var land := sin(clampf((t - 0.96) / 0.04, 0.0, 1.0) * PI)
-							actor.set_dash_pose(0.0, Vector2(1.0 + 0.08 * land, 1.0 - 0.09 * land))
-					fighters[side].position = _homes[side].lerp(end, amount) - Vector2(0.0, lift)
+							var land := sin(clampf((t - 0.94) / 0.06, 0.0, 1.0) * PI)
+							actor.set_dash_pose(0.0, Vector2(1.0 + 0.10 * land, 1.0 - 0.11 * land))
+					fighters[side].position = _homes[side].lerp(end, amount) + Vector2(jab_px, 0.0)
 					fighters[side].apply_travel(_homes[side], amount)
 					if fx_prog >= 0.0:
-						_motion_fx.present(actor, fx_dir, fx_prog, reduced, true, Color(1.0, 0.78, 0.28, 1.0))
-				elif atk_kind == "skill":
-					# Tier 2 — Special Move: Hyper-Speed Phantom Power-Blitz with Accent Afterimages!
-					var lift := 0.0
+						_motion_fx.present(actor, fx_dir, fx_prog, reduced, true, Color(1.0, 0.78, 0.28, 1.0), 3)
+				elif atk_arch == "strike_heavy":
+					# Strike Heavy: Deep low stance coil -> ground blitz -> crushing directional smash! (100% grounded)
 					var amount := 0.0
 					var fx_dir := 0.0
 					var fx_prog := -1.0
-					if t < 0.10:
-						var coil := sin(clampf(t / 0.10, 0.0, 1.0) * PI * 0.5)
+					if t < 0.14:
+						var coil := sin(clampf(t / 0.14, 0.0, 1.0) * PI * 0.5)
 						if not reduced:
-							actor.set_dash_pose(-0.08 * coil, Vector2(1.0 + 0.10 * coil, 1.0 - 0.12 * coil))
+							actor.set_dash_pose(-0.14 * coil, Vector2(1.0 + 0.18 * coil, 1.0 - 0.20 * coil))
 					elif t < 0.34:
-						var p := clampf((t - 0.10) / 0.24, 0.0, 1.0)
-						amount = 1.0 - pow(1.0 - p, 3.6)
-						var vel := pow(1.0 - p, 1.1) * sin(clampf(p * 3.5, 0.0, 1.0) * PI * 0.5)
-						lift = sin(p * PI) * 24.0 * maxf(0.8, unit_scale)
+						var p := clampf((t - 0.14) / 0.20, 0.0, 1.0)
+						amount = 1.0 - pow(1.0 - p, 3.8)
+						var vel := pow(1.0 - p, 1.1) * sin(clampf(p * 3.8, 0.0, 1.0) * PI * 0.5)
 						if not reduced:
-							actor.set_dash_pose(0.28 * vel, Vector2(1.0 + 0.16 * vel, 1.0 - 0.10 * vel))
-						fx_dir = signf(end.x - _homes[side].x)
+							actor.set_dash_pose(0.30 * vel, Vector2(1.0 + 0.18 * vel, 1.0 - 0.12 * vel))
+						fx_dir = dir_to_target
 						fx_prog = p
 					elif t < 0.72:
 						amount = 1.0
-						if not reduced and t < 0.40:
-							var brake := sin(clampf((t - 0.34) / 0.06, 0.0, 1.0) * PI)
-							actor.set_dash_pose(0.08 * brake, Vector2(1.0 + 0.07 * brake, 1.0 - 0.08 * brake))
-					elif t < 0.96:
-						var p := clampf((t - 0.72) / 0.24, 0.0, 1.0)
-						amount = 1.0 - (1.0 - pow(1.0 - p, 2.2))
-						var arc := sin(p * PI)
-						lift = arc * 26.0 * maxf(0.8, unit_scale)
+						if not reduced and t >= 0.48 and t < 0.58:
+							var slam := sin(clampf((t - 0.48) / 0.10, 0.0, 1.0) * PI)
+							actor.set_dash_pose(0.18 * slam, Vector2(1.0 + 0.16 * slam, 1.0 - 0.16 * slam))
+					elif t < 0.95:
+						var p := clampf((t - 0.72) / 0.23, 0.0, 1.0)
+						amount = pow(1.0 - p, 2.4)
+						var vel := sin(p * PI)
 						if not reduced:
-							actor.set_dash_pose(-0.16 * arc, Vector2(1.0 - 0.05 * arc, 1.0 + 0.06 * arc))
-						fx_dir = -signf(end.x - _homes[side].x)
+							actor.set_dash_pose(-0.18 * vel, Vector2(1.0 + 0.08 * vel, 1.0 - 0.07 * vel))
+						fx_dir = -dir_to_target
 						fx_prog = p
 					else:
 						amount = 0.0
-					fighters[side].position = _homes[side].lerp(end, amount) - Vector2(0.0, lift)
+						if not reduced:
+							var land := sin(clampf((t - 0.95) / 0.05, 0.0, 1.0) * PI)
+							actor.set_dash_pose(0.0, Vector2(1.0 + 0.09 * land, 1.0 - 0.10 * land))
+					fighters[side].position = _homes[side].lerp(end, amount)
 					fighters[side].apply_travel(_homes[side], amount)
 					if fx_prog >= 0.0:
-						_motion_fx.present(actor, fx_dir, fx_prog, reduced, true, atk_accent)
+						_motion_fx.present(actor, fx_dir, fx_prog, reduced, true, atk_accent, atk_rank)
+				elif atk_kind == "skill" or atk_arch in ["strike_light", "multi_slash"]:
+					# Strike Light / Multi-Slash / Card Skill: Snappy 0.06s squash -> explosive flash-step dash with 3 afterimages -> crisp grounded strike!
+					var amount := 0.0
+					var jab_px := 0.0
+					var fx_dir := 0.0
+					var fx_prog := -1.0
+					if t < 0.06:
+						var coil := sin(clampf(t / 0.06, 0.0, 1.0) * PI * 0.5)
+						if not reduced:
+							actor.set_dash_pose(-0.07 * coil, Vector2(1.0 + 0.12 * coil, 1.0 - 0.14 * coil))
+					elif t < 0.26:
+						var p := clampf((t - 0.06) / 0.20, 0.0, 1.0)
+						amount = 1.0 - pow(1.0 - p, 4.0)
+						var vel := pow(1.0 - p, 1.1) * sin(clampf(p * 3.8, 0.0, 1.0) * PI * 0.5)
+						if not reduced:
+							actor.set_dash_pose(0.28 * vel, Vector2(1.0 + 0.18 * vel, 1.0 - 0.11 * vel))
+						fx_dir = dir_to_target
+						fx_prog = p
+					elif t < 0.70:
+						amount = 1.0
+						if not reduced:
+							if t < 0.32:
+								var brake := sin(clampf((t - 0.26) / 0.06, 0.0, 1.0) * PI)
+								actor.set_dash_pose(0.08 * brake, Vector2(1.0 + 0.09 * brake, 1.0 - 0.10 * brake))
+							elif atk_arch == "multi_slash":
+								var flurry_p := clampf((t - 0.32) / 0.36, 0.0, 1.0)
+								var pulse := sin(flurry_p * PI * 2.5)
+								jab_px = dir_to_target * 9.0 * absf(pulse)
+								actor.set_dash_pose(0.11 * pulse, Vector2(1.0 + 0.07 * absf(pulse), 1.0 - 0.07 * absf(pulse)))
+					elif t < 0.94:
+						var p := clampf((t - 0.70) / 0.24, 0.0, 1.0)
+						amount = pow(1.0 - p, 2.6)
+						var vel := sin(p * PI)
+						if not reduced:
+							actor.set_dash_pose(-0.17 * vel, Vector2(1.0 + 0.08 * vel, 1.0 - 0.07 * vel))
+						fx_dir = -dir_to_target
+						fx_prog = p
+					else:
+						amount = 0.0
+						if not reduced:
+							var land := sin(clampf((t - 0.94) / 0.06, 0.0, 1.0) * PI)
+							actor.set_dash_pose(0.0, Vector2(1.0 + 0.07 * land, 1.0 - 0.08 * land))
+					fighters[side].position = _homes[side].lerp(end, amount) + Vector2(jab_px, 0.0)
+					fighters[side].apply_travel(_homes[side], amount)
+					if fx_prog >= 0.0:
+						_motion_fx.present(actor, fx_dir, fx_prog, reduced, true, atk_accent, atk_rank)
 				elif actor.uses_dash_glide():
-					var lift := 0.0
+					# Grounded flash-step dash for fighters without advance sheets (ZERO vertical hop!)
 					var amount := 0.0
 					var fx_dir := 0.0
 					var fx_prog := -1.0
 					if t < 0.07:
-						# Brief anticipation crouch before launching forward.
 						var coil := sin(clampf(t / 0.07, 0.0, 1.0) * PI * 0.5)
 						if not reduced:
-							actor.set_dash_pose(0.08 * coil, Vector2(1.0 + 0.06 * coil, 1.0 - 0.09 * coil))
+							actor.set_dash_pose(-0.07 * coil, Vector2(1.0 + 0.10 * coil, 1.0 - 0.12 * coil))
 					elif t < 0.36:
-						# Snappy cubic ease-out burst dash-in with forward lean, speed stretch, low glide arc and trails.
 						var p := clampf((t - 0.07) / 0.29, 0.0, 1.0)
-						amount = 1.0 - pow(1.0 - p, 3.0)
-						var vel := pow(1.0 - p, 1.2) * sin(clampf(p * 3.2, 0.0, 1.0) * PI * 0.5)
-						lift = sin(p * PI) * 14.0 * unit_scale
+						amount = 1.0 - pow(1.0 - p, 3.6)
+						var vel := pow(1.0 - p, 1.15) * sin(clampf(p * 3.5, 0.0, 1.0) * PI * 0.5)
 						if not reduced:
-							actor.set_dash_pose(0.22 * vel, Vector2(1.0 + 0.11 * vel, 1.0 - 0.07 * vel))
-						fx_dir = signf(end.x - _homes[side].x)
+							actor.set_dash_pose(0.24 * vel, Vector2(1.0 + 0.14 * vel, 1.0 - 0.09 * vel))
+						fx_dir = dir_to_target
 						fx_prog = p
 					elif t < 0.72:
-						# Planted at strike range with quick brake settle into full strike + hitstop.
 						amount = 1.0
 						if t < 0.41 and not reduced:
 							var settle := sin(clampf((t - 0.36) / 0.05, 0.0, 1.0) * PI)
-							actor.set_dash_pose(0.05 * settle, Vector2(1.0 + 0.05 * settle, 1.0 - 0.06 * settle))
+							actor.set_dash_pose(0.06 * settle, Vector2(1.0 + 0.07 * settle, 1.0 - 0.08 * settle))
 					elif t < 0.96:
-						# Crisp airborne backstep glide returning home.
 						var p := clampf((t - 0.72) / 0.24, 0.0, 1.0)
-						amount = 1.0 - (1.0 - pow(1.0 - p, 2.2))
-						var arc := sin(p * PI)
-						lift = arc * 20.0 * unit_scale
+						amount = pow(1.0 - p, 2.4)
+						var vel := sin(p * PI)
 						if not reduced:
-							actor.set_dash_pose(-0.14 * arc, Vector2(1.0 - 0.04 * arc, 1.0 + 0.05 * arc))
-						fx_dir = -signf(end.x - _homes[side].x)
+							actor.set_dash_pose(-0.15 * vel, Vector2(1.0 + 0.06 * vel, 1.0 - 0.06 * vel))
+						fx_dir = -dir_to_target
 						fx_prog = p
 					else:
-						# Landing settle back at home.
 						amount = 0.0
 						if not reduced:
 							var land := sin(clampf((t - 0.96) / 0.04, 0.0, 1.0) * PI)
-							actor.set_dash_pose(0.0, Vector2(1.0 + 0.05 * land, 1.0 - 0.06 * land))
-					fighters[side].position = _homes[side].lerp(end, amount) - Vector2(0.0, lift)
+							actor.set_dash_pose(0.0, Vector2(1.0 + 0.06 * land, 1.0 - 0.07 * land))
+					fighters[side].position = _homes[side].lerp(end, amount)
 					fighters[side].apply_travel(_homes[side], amount)
 					if fx_prog >= 0.0:
-						_motion_fx.present(actor, fx_dir, fx_prog, reduced, true)
+						_motion_fx.present(actor, fx_dir, fx_prog, reduced, true, Color(0, 0, 0, 0), atk_rank)
 				else:
 					var returning := t >= 0.70
 					var phase := recovery if returning else approach
@@ -1042,10 +1247,10 @@ func _draw_cues() -> void:
 				if is_ugo_attack and t >= 0.55 and t < 0.70:
 					_duo_fx.present({"kind":"impact","origin":_duo_fx.to_local(fighters[side].strike_origin()),"member":fighters[side]._active_member,"strength":1.0-(t-0.55)/0.15,"size":clampf(absf(fighters[side].scale.x),0.6,1.4),"reduced":snapshot.get("reducedEffects",false)})
 			elif t >= 0.28 and _ensure_michele_effect("ki_blast"):
-				if str(_attack.kind) == "ultimate" and not snapshot.get("reducedEffects", false):
-					var lev := sin(clampf(t / 0.85, 0.0, 1.0) * PI) * 42.0
-					fighters[side].position = _homes[side] - Vector2(0.0, lev)
-					fighters[side].apply_travel(_homes[side], 0.0)
+				# Grounded ranged ki blast — ZERO goofy levitation!
+				if (str(_attack.kind) == "ultimate" or bool(_attack.get("ultimateOverdrive", false))) and not snapshot.get("reducedEffects", false):
+					var brace := sin(clampf(t / 0.28, 0.0, 1.0) * PI)
+					fighters[side].active_actor().set_dash_pose(-0.08 * brace, Vector2(1.0 + 0.09 * brace, 1.0 - 0.10 * brace))
 				var progress := clampf((t-0.28)/0.72,0,0.999)
 				var count: int = _effect_textures.ki_blast.size()
 				var frame_progress := lerpf(2.0/count,6.0/count,clampf(progress/0.73,0,1)) if progress<=0.73 else lerpf(6.0/count,0.999,clampf((progress-0.73)/0.27,0,1))
@@ -1117,6 +1322,9 @@ func _present_tactical_fx() -> void:
 	var attack_fx: Array = []
 	var hit_fx: Array = []
 	var skill_fx: Array = []
+	var card_fx: Array = []
+	var posture_breaks: Array = []
+	var tag_assists: Array = []
 	var highlights: Array = []
 	var shake_power := 0.0
 	var zoom_boost := 0.0
@@ -1130,6 +1338,11 @@ func _present_tactical_fx() -> void:
 		if elapsed < 0.0 or elapsed >= duration: continue
 		var side: String = str(cue.get("side", ""))
 		if not fighters.has(side) or _is_defeated(side): continue
+		var cue_accent := _resolve_cue_accent(cue)
+		var cue_rank: int = clampi(int(cue.get("rank", 1)), 1, 3)
+		var cue_elem := str(cue.get("element", ""))
+		var cue_arch := str(cue.get("animationArchetype", ""))
+		var cue_combo: int = maxi(1, int(cue.get("comboChainStep", 1)))
 		match str(cue.kind):
 			"attack":
 				# Tier 1 — Normal Attack telegraph glint + directional swing crescent so every attack reads clearly!
@@ -1158,6 +1371,21 @@ func _present_tactical_fx() -> void:
 						"height": atk_h,
 						"progress": sp,
 					})
+				if not cue_arch.is_empty() and atk_p >= 0.30 and atk_p <= 0.88:
+					var target_side_a := "enemy" if side == "player" else "player"
+					card_fx.append({
+						"archetype": cue_arch,
+						"caster": _tactical_fx.to_local(f_atk.position),
+						"target": _tactical_fx.to_local(fighters[target_side_a].position),
+						"facing": facing_dir,
+						"height": fighters[target_side_a]._base_height * absf(fighters[target_side_a].scale.y),
+						"progress": clampf((atk_p - 0.30) / 0.58, 0.0, 1.0),
+						"rank": cue_rank,
+						"combo_step": cue_combo,
+						"hits": int(cue.get("hits", 1)),
+						"element": cue_elem,
+						"color": "#" + cue_accent.to_html(false),
+					})
 			"guard":
 				guard_state[side] = true
 				guard_entry[side] = clampf(elapsed / minf(400.0, duration), 0.0, 1.0)
@@ -1174,60 +1402,141 @@ func _present_tactical_fx() -> void:
 					"height": f._base_height * absf(f.scale.y),
 					"progress": progress,
 				})
+			"posture-break":
+				var pb_p := clampf(elapsed / duration, 0.0, 1.0)
+				var f_pb: Node2D = fighters[side]
+				var recoil_dir_pb := 1.0 if side == "enemy" else -1.0
+				if not _hit_stop_seen.has(cue.id):
+					_hit_stop_seen[cue.id] = true
+					if _hit_stop_seen.size() > 128: _hit_stop_seen.erase(_hit_stop_seen.keys()[0])
+					trigger_hit_stop(0.11, 0.04)
+				if not _trauma_seen.has(cue.id):
+					_trauma_seen[cue.id] = true
+					if _trauma_seen.size() > 128: _trauma_seen.erase(_trauma_seen.keys()[0])
+					add_camera_trauma(0.92)
+				if not reduced:
+					if pb_p < 0.22 and tint_rect != null:
+						tint_rect.color = Color(1.0, 0.26, 0.22, (1.0 - pb_p / 0.22) * 0.36)
+					var knock := 26.0 * (1.0 - pb_p) * sin(minf(pb_p * 5.0, 1.0) * PI * 0.5)
+					f_pb.position = _homes[side] + Vector2(recoil_dir_pb * knock, 0.0)
+					var flash_pb := 1.0 + 1.5 * maxf(0.0, 1.0 - pb_p / 0.35)
+					f_pb.sprite.modulate = Color(flash_pb, flash_pb * 0.85, flash_pb * 0.65, 1.0)
+					shake_power = maxf(shake_power, 15.5 * (1.0 - pb_p))
+				posture_breaks.append({
+					"side": side,
+					"origin": _tactical_fx.to_local(f_pb.position),
+					"height": f_pb._base_height * absf(f_pb.scale.y),
+					"progress": pb_p,
+				})
+			"tag-assist":
+				var ta_p := clampf(elapsed / duration, 0.0, 1.0)
+				var target_side_ta := "enemy" if side == "player" else "player"
+				var f_act: Node2D = fighters[side]
+				var f_tgt_ta: Node2D = fighters[target_side_ta]
+				var is_bonded: bool = bool(cue.get("bonded", false))
+				if ta_p >= 0.38 and not _hit_stop_seen.has(cue.id):
+					_hit_stop_seen[cue.id] = true
+					if _hit_stop_seen.size() > 128: _hit_stop_seen.erase(_hit_stop_seen.keys()[0])
+					trigger_hit_stop(0.075, 0.05)
+				if ta_p >= 0.38 and not _trauma_seen.has(cue.id):
+					_trauma_seen[cue.id] = true
+					if _trauma_seen.size() > 128: _trauma_seen.erase(_trauma_seen.keys()[0])
+					add_camera_trauma(0.62 if is_bonded else 0.46)
+				if not reduced and ta_p >= 0.36 and ta_p <= 0.72:
+					shake_power = maxf(shake_power, (11.0 if is_bonded else 7.5) * sin(clampf((ta_p - 0.36) / 0.36, 0.0, 1.0) * PI))
+				tag_assists.append({
+					"side": side,
+					"active_pos": _tactical_fx.to_local(f_act.position),
+					"target_pos": _tactical_fx.to_local(f_tgt_ta.position),
+					"facing": 1.0 if side == "player" else -1.0,
+					"height": f_tgt_ta._base_height * absf(f_tgt_ta.scale.y),
+					"progress": ta_p,
+					"bonded": is_bonded,
+					"ally": str(cue.get("allyName", "")),
+					"color": "#" + cue_accent.to_html(false),
+				})
 			"impact":
 				var imp_p := clampf(elapsed / duration, 0.0, 1.0)
 				var is_crit: bool = bool(cue.get("critical", false))
+				var is_break_imp: bool = bool(cue.get("postureBroken", false))
+				var is_ult_imp: bool = bool(cue.get("ultimateOverdrive", false))
 				var has_vfx: bool = cue.has("vfx")
 				var f_imp: Node2D = fighters[side]
 				var attacker_side := "enemy" if side == "player" else "player"
 				var recoil_dir := 1.0 if side == "enemy" else -1.0
-				if not reduced and imp_p < 0.38:
-					var flash_w := 1.0 + (1.45 if is_crit or has_vfx else 0.90) * (1.0 - imp_p / 0.38)
+				# Real-time hitstop + trauma camera shake fired ONCE per impact cue!
+				if not _hit_stop_seen.has(cue.id):
+					_hit_stop_seen[cue.id] = true
+					if _hit_stop_seen.size() > 128: _hit_stop_seen.erase(_hit_stop_seen.keys()[0])
+					if is_break_imp or is_ult_imp or cue_rank >= 3:
+						trigger_hit_stop(0.115, 0.05)
+					elif is_crit or cue_rank == 2 or cue_arch == "strike_heavy":
+						trigger_hit_stop(0.075, 0.05)
+					else:
+						trigger_hit_stop(0.045, 0.06)
+				if not _trauma_seen.has(cue.id):
+					_trauma_seen[cue.id] = true
+					if _trauma_seen.size() > 128: _trauma_seen.erase(_trauma_seen.keys()[0])
+					if is_break_imp:
+						add_camera_trauma(0.90)
+					elif is_ult_imp or cue_rank >= 3:
+						add_camera_trauma(0.80)
+					elif is_crit or cue_rank == 2 or cue_arch == "strike_heavy":
+						add_camera_trauma(0.56)
+					else:
+						add_camera_trauma(0.34)
+				if not reduced and imp_p < 0.40:
+					var flash_w := 1.0 + (1.55 if is_crit or is_break_imp or cue_rank >= 3 or has_vfx else 0.95) * (1.0 - imp_p / 0.40)
 					f_imp.sprite.modulate = Color(flash_w, flash_w, flash_w, 1.0)
-					var recoil_px := (20.0 if is_crit or has_vfx else 12.0) * sin((imp_p / 0.38) * PI)
+					var knock_amp := 26.0 if is_break_imp or is_ult_imp or cue_rank >= 3 else (20.0 if is_crit or cue_rank == 2 or has_vfx else 13.0)
+					var recoil_px := knock_amp * sin((imp_p / 0.40) * PI)
 					f_imp.position = _homes[side] + Vector2(recoil_dir * recoil_px, 0.0)
-					shake_power = maxf(shake_power, (11.5 if is_crit or has_vfx else 5.8) * (1.0 - imp_p / 0.38))
+					shake_power = maxf(shake_power, (13.5 if is_break_imp or cue_rank >= 3 else (10.5 if is_crit or cue_rank == 2 or has_vfx else 5.8)) * (1.0 - imp_p / 0.40))
 				# ALWAYS emit crisp comic hit-spark impact FX even on normal non-crit attacks!
 				hit_fx.append({
 					"target": _tactical_fx.to_local(f_imp.position),
 					"dir": recoil_dir,
 					"height": f_imp._base_height * absf(f_imp.scale.y),
 					"progress": imp_p,
-					"critical": is_crit,
+					"critical": is_crit or cue_rank >= 3,
 				})
+				if is_break_imp:
+					posture_breaks.append({
+						"side": side,
+						"origin": _tactical_fx.to_local(f_imp.position),
+						"height": f_imp._base_height * absf(f_imp.scale.y),
+						"progress": imp_p,
+					})
 				if has_vfx or is_crit:
 					skill_fx.append({
 						"vfx": str(cue.get("vfx", "slash")),
-						"color": str(cue.get("accentColor", "#fde047")),
+						"color": "#" + cue_accent.to_html(false),
 						"target": _tactical_fx.to_local(f_imp.position),
 						"caster": _tactical_fx.to_local(fighters[attacker_side].position),
 						"height": f_imp._base_height * absf(f_imp.scale.y),
 						"progress": imp_p,
-						"ultimate": false,
+						"ultimate": is_ult_imp,
 						"hits": int(cue.get("hits", 1)),
 					})
 			"skill", "ultimate":
-				var is_ult := str(cue.kind) == "ultimate"
+				var is_ult := str(cue.kind) == "ultimate" or bool(cue.get("ultimateOverdrive", false)) or cue_arch == "ultimate_overdrive"
 				var target_side := "enemy" if side == "player" else "player"
 				var f_caster: Node2D = fighters[side]
 				var f_target: Node2D = fighters[target_side]
 				var caster_h: float = f_caster._base_height * absf(f_caster.scale.y)
 				var intro_ms := maxf(0.0, float(cue.get("introMs", 0.0)))
 				if intro_ms > 0.0 and elapsed < intro_ms:
-					# Phase 1: Dramatic Close-Up Character Zoom (distinct intensity for Special vs Final Move!)
+					# Phase 1: Dramatic Arena Dim + Focused Crimson/Gold Spotlight Zoom-In on Grounded Attacker
 					var hl_p := clampf(elapsed / intro_ms, 0.0, 1.0)
 					var env := 0.9 if reduced else clampf(sin(minf(hl_p * 5.2, 1.0) * PI * 0.5) * (1.0 - maxf(0.0, (hl_p - 0.92) / 0.08)), 0.0, 1.0)
 					if tint_rect != null:
 						if is_ult and not reduced and hl_p >= 0.87 and hl_p < 0.94:
-							# True Anime Impact-Frame flash right before Final Attack launches!
 							tint_rect.color = Color(1.0, 0.96, 0.82, 0.72)
 						else:
-							tint_rect.color = Color(0.05, 0.02, 0.015, (0.62 if is_ult else 0.38) * env)
-					# Dim opponent so the zoomed attacker commands 100% focus
-					f_target.sprite.modulate = Color(0.50, 0.46, 0.44, 1.0)
+							tint_rect.color = Color(0.08, 0.015, 0.02, (0.66 if is_ult else 0.40) * env)
+					f_target.sprite.modulate = Color(0.46, 0.42, 0.42, 1.0)
 					if f_target.companion != null:
-						f_target.companion.sprite.modulate = Color(0.50, 0.46, 0.44, 1.0)
-					# Energize & illuminate the zoomed caster
+						f_target.companion.sprite.modulate = Color(0.46, 0.42, 0.42, 1.0)
 					var glow_pulse := 1.0 + (0.38 if is_ult else 0.24) * (0.85 if reduced else (0.55 + 0.45 * sin(time_s * (15.0 if is_ult else 11.0))))
 					var glow_col := Color(glow_pulse, glow_pulse * 0.96, glow_pulse * 0.84, 1.0)
 					f_caster.sprite.modulate = glow_col
@@ -1236,10 +1545,9 @@ func _present_tactical_fx() -> void:
 					if not reduced:
 						var swell := (0.065 if is_ult else 0.036) * env
 						f_caster.active_actor().set_dash_pose(-0.04 * env if is_ult else 0.0, Vector2(1.0 + swell * 0.8, 1.0 + swell))
-						var zoom_target := (0.44 if is_ult else 0.28) * env * (0.84 + 0.16 * hl_p)
+						var zoom_target := (0.44 if is_ult else 0.26) * env * (0.84 + 0.16 * hl_p)
 						if zoom_target > zoom_boost:
 							zoom_boost = zoom_target
-							# Bias focus slightly away from the left/right comic starburst so the zoomed hero stands clear beside it!
 							var side_bias := -view.x * 0.055 if side == "player" else view.x * 0.055
 							zoom_focus = Vector2(
 								clampf(f_caster.position.x + side_bias, view.x * 0.14, view.x * 0.86),
@@ -1254,50 +1562,71 @@ func _present_tactical_fx() -> void:
 						"height": caster_h,
 						"progress": hl_p,
 						"ultimate": is_ult,
-						"color": str(cue.get("accentColor", "#f59e0b")),
+						"color": "#" + cue_accent.to_html(false),
 						"view": view,
 					})
 					if _title.text.is_empty() and cue.has("moveName"):
 						_title.text = str(cue.moveName).to_upper()
 						_title.modulate.a = 0.0
 				else:
-					# Phase 2: Distinct Special Blitz vs Final Meteor Finisher Execution & VFX
+					# Phase 2: Grounded Archetype / Overdrive Finisher Execution & Procedural VFX!
 					var strike_elapsed := elapsed - intro_ms
 					var strike_dur := maxf(1.0, duration - intro_ms)
 					var sk_p := clampf(strike_elapsed / strike_dur, 0.0, 1.0)
-					if intro_ms > 0.0 and not reduced and tint_rect != null:
-						if is_ult and sk_p >= 0.42 and sk_p < 0.49:
-							# Anime Impact-Frame flash on Ultimate Meteor Contact!
-							tint_rect.color = Color(1.0, 0.96, 0.84, (1.0 - (sk_p - 0.42) / 0.07) * 0.62)
-						elif sk_p < 0.08:
-							tint_rect.color = Color(1.0, 0.92, 0.74, (1.0 - sk_p / 0.08) * (0.34 if is_ult else 0.20))
+					var effective_arch := cue_arch
+					if effective_arch.is_empty():
+						effective_arch = "ultimate_overdrive" if is_ult else ("strike_heavy" if cue_rank >= 3 else "strike_light")
+					var is_self_cast := effective_arch in ["stance_aura", "guard_barrier", "support_pulse", "debuff_hex"]
+					if is_ult and not reduced and tint_rect != null:
+						if sk_p >= 0.50 and sk_p < 0.58:
+							tint_rect.color = Color(1.0, 0.94, 0.78, (1.0 - (sk_p - 0.50) / 0.08) * 0.58)
+						elif intro_ms > 0.0 and sk_p < 0.08:
+							tint_rect.color = Color(1.0, 0.90, 0.72, (1.0 - sk_p / 0.08) * 0.34)
 					if is_ult and not reduced:
-						zoom_boost = maxf(zoom_boost, 0.13 * sin(sk_p * PI))
-					elif not reduced:
-						zoom_boost = maxf(zoom_boost, 0.06 * sin(sk_p * PI))
-					if sk_p >= 0.34 and sk_p <= 0.92:
-						var fx_p := clampf((sk_p - 0.34) / 0.58, 0.0, 1.0)
-						skill_fx.append({
-							"vfx": str(cue.get("vfx", "burst" if is_ult else "slash")),
-							"color": str(cue.get("accentColor", "#f59e0b")),
-							"target": _tactical_fx.to_local(f_target.position),
+						zoom_boost = maxf(zoom_boost, 0.14 * sin(sk_p * PI))
+					elif not reduced and not is_self_cast:
+						zoom_boost = maxf(zoom_boost, (0.09 if cue_rank >= 3 else 0.05) * sin(sk_p * PI))
+					var fx_start := 0.08 if is_self_cast else (0.18 if effective_arch == "ranged_burst" else 0.28)
+					var fx_end := 0.94 if is_self_cast else 0.92
+					if sk_p >= fx_start and sk_p <= fx_end:
+						var fx_p := clampf((sk_p - fx_start) / maxf(0.01, fx_end - fx_start), 0.0, 1.0)
+						card_fx.append({
+							"archetype": effective_arch,
 							"caster": _tactical_fx.to_local(f_caster.position),
-							"height": f_target._base_height * absf(f_target.scale.y),
+							"target": _tactical_fx.to_local(f_target.position),
+							"facing": 1.0 if side == "player" else -1.0,
+							"height": (caster_h if is_self_cast else f_target._base_height * absf(f_target.scale.y)),
 							"progress": fx_p,
-							"ultimate": is_ult,
-							"hits": int(cue.get("hits", 1)),
+							"rank": 3 if is_ult else cue_rank,
+							"combo_step": cue_combo,
+							"hits": int(cue.get("hits", 3 if is_ult else 1)),
+							"element": cue_elem,
+							"color": "#" + cue_accent.to_html(false),
 						})
-						if not reduced:
-							shake_power = maxf(shake_power, (16.5 if is_ult else 10.2) * sin(fx_p * PI))
+						if cue.has("vfx"):
+							skill_fx.append({
+								"vfx": str(cue.get("vfx", "burst" if is_ult else "slash")),
+								"color": "#" + cue_accent.to_html(false),
+								"target": _tactical_fx.to_local(f_target.position),
+								"caster": _tactical_fx.to_local(f_caster.position),
+								"height": f_target._base_height * absf(f_target.scale.y),
+								"progress": fx_p,
+								"ultimate": is_ult,
+								"hits": int(cue.get("hits", 1)),
+							})
+						if not reduced and not is_self_cast:
+							var rank_shake := 16.5 if is_ult else (13.5 if cue_rank >= 3 else (10.5 if cue_rank == 2 else 7.8))
+							shake_power = maxf(shake_power, rank_shake * sin(fx_p * PI))
 
-	# Dynamic impact camera shake & spotlight focus zoom (resets cleanly to identity when idle)
-	if not reduced and (shake_power > 0.1 or zoom_boost > 0.002):
+	# Dynamic trauma-squared smooth sine camera shake & spotlight focus zoom (resets cleanly to identity when idle)
+	var trauma_shake := _cam_trauma * _cam_trauma
+	if not reduced and (trauma_shake > 0.002 or shake_power > 0.1 or zoom_boost > 0.002):
 		var z := 1.0 + zoom_boost
-		var sx := sin(_now * 0.075) * shake_power
-		var sy := cos(_now * 0.092) * shake_power * 0.55
+		var sx := CAM_MAX_OFFSET.x * trauma_shake * sin(_cam_shake_t * 1.7) + sin(_now * 0.075) * shake_power * 0.65
+		var sy := CAM_MAX_OFFSET.y * trauma_shake * sin(_cam_shake_t * 2.3) + cos(_now * 0.092) * shake_power * 0.35
 		var pivot := zoom_focus if has_custom_focus else (view * 0.5)
 		scale = Vector2(z, z)
-		var target_pos := (view * 0.5) - pivot * z + Vector2(sx, sy)
+		var target_pos := (view * 0.5) - pivot * z
 		# Keep zoomed viewport tightly inside stage bounds so edges never reveal black bars
 		position = Vector2(
 			clampf(target_pos.x, view.x * (1.0 - z), 0.0),
@@ -1309,8 +1638,13 @@ func _present_tactical_fx() -> void:
 
 	var guards: Array = []
 	var telegraphs: Array = []
+	var staggers: Array = []
 	var sleeps: Array = []
 	var glints: Array = []
+	var stagger_state := {
+		"player": bool(snapshot.get("playerPostureBroken", false)),
+		"enemy": bool(snapshot.get("enemyPostureBroken", false)),
+	}
 	for side in ["player", "enemy"]:
 		if _is_defeated(side):
 			fighters[side].set_tactical_stance()
@@ -1321,6 +1655,16 @@ func _present_tactical_fx() -> void:
 		var c_val := float(counter_strength[side])
 		f.set_tactical_stance(g_val, t_val, c_val, time_s, reduced)
 		var f_height: float = f._base_height * absf(f.scale.y)
+		if stagger_state[side]:
+			if not reduced:
+				var wobble := sin(time_s * 16.0) * 4.0
+				f.position = f.position + Vector2(wobble, 0.0)
+				f.sprite.modulate = f.sprite.modulate.lerp(Color(1.0, 0.62, 0.50, 1.0), 0.38)
+			staggers.append({
+				"side": side,
+				"origin": _tactical_fx.to_local(f.position),
+				"height": f_height,
+			})
 		if guard_state[side]:
 			guards.append({
 				"side": side,
@@ -1355,7 +1699,7 @@ func _present_tactical_fx() -> void:
 					"height": f_height,
 				})
 
-	if not highlights.is_empty() or not guards.is_empty() or not telegraphs.is_empty() or not counters.is_empty() or not _ranged_shots.is_empty() or not sleeps.is_empty() or not glints.is_empty() or not attack_fx.is_empty() or not hit_fx.is_empty() or not skill_fx.is_empty():
+	if not highlights.is_empty() or not guards.is_empty() or not telegraphs.is_empty() or not counters.is_empty() or not _ranged_shots.is_empty() or not sleeps.is_empty() or not glints.is_empty() or not attack_fx.is_empty() or not hit_fx.is_empty() or not skill_fx.is_empty() or not card_fx.is_empty() or not posture_breaks.is_empty() or not staggers.is_empty() or not tag_assists.is_empty():
 		_tactical_fx.present({
 			"highlights": highlights,
 			"guards": guards,
@@ -1367,12 +1711,24 @@ func _present_tactical_fx() -> void:
 			"attack_fx": attack_fx,
 			"hit_fx": hit_fx,
 			"skill_fx": skill_fx,
+			"card_fx": card_fx,
+			"posture_breaks": posture_breaks,
+			"staggers": staggers,
+			"tag_assists": tag_assists,
 			"time_s": time_s,
 			"reduced": reduced,
 		})
 
 func _apply_tactical_badges() -> void:
 	if not _badge.text.is_empty() or not _outcome.is_empty() or _tactical_fx == null or _tactical_fx.frame.is_empty():
+		return
+	var posture_breaks: Array = _tactical_fx.frame.get("posture_breaks", [])
+	if not posture_breaks.is_empty():
+		_badge.text = "ROTTO!"
+		return
+	var tag_assists: Array = _tactical_fx.frame.get("tag_assists", [])
+	if not tag_assists.is_empty():
+		_badge.text = "ATTACCO LEGATO!" if bool(tag_assists[0].get("bonded", false)) else "ASSIST!"
 		return
 	var counters: Array = _tactical_fx.frame.get("counters", [])
 	if not counters.is_empty():
@@ -1500,4 +1856,8 @@ func _is_defeated(side: String) -> bool:
 	return (_outcome=="victory" and side=="enemy") or (_outcome=="defeat" and side=="player")
 
 func _exit_tree() -> void:
+	if _hit_stop_active:
+		_hit_stop_id += 1
+		_hit_stop_active = false
+		Engine.time_scale = 1.0
 	if _window != null: _window.removeEventListener("message",_listener)

@@ -8,6 +8,8 @@ import './styles/gacha.css';
 import './styles/game.css';
 import './styles/rpg-adventure.css';
 import './styles/app-shell.css';
+import './styles/card-combat.css';
+import './styles/battle-prep-v2.css';
 
 export const metadata: Metadata = {
   title: 'CardGameAmici',

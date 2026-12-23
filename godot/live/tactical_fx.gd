@@ -66,6 +66,22 @@ func _draw() -> void:
 	for fx in skill_fx:
 		_draw_skill_fx(fx, time_s, reduced)
 
+	var card_fx: Array = frame.get("card_fx", [])
+	for cfx in card_fx:
+		_draw_card_archetype_fx(cfx, time_s, reduced)
+
+	var posture_breaks: Array = frame.get("posture_breaks", [])
+	for pb in posture_breaks:
+		_draw_posture_break(pb, time_s, reduced)
+
+	var staggers: Array = frame.get("staggers", [])
+	for st in staggers:
+		_draw_stagger_indicator(st, time_s, reduced)
+
+	var tag_assists: Array = frame.get("tag_assists", [])
+	for ta in tag_assists:
+		_draw_tag_assist(ta, time_s, reduced)
+
 func _draw_guard_shield(g: Dictionary, time_s: float, reduced: bool) -> void:
 	var origin: Vector2 = g.origin
 	var facing: float = float(g.get("facing", 1.0))
@@ -603,3 +619,496 @@ func _draw_special_highlight(hl: Dictionary, time_s: float, reduced: bool) -> vo
 		var burst_r := scale_h * (0.36 + (1.65 if is_ult else 1.20) * bp)
 		draw_arc(torso, burst_r, 0.0, TAU, 32, Color(white.r, white.g, white.b, burst_a), maxf(4.8, scale_h * 0.036), true)
 		draw_circle(torso, burst_r * 0.44, Color(gold.r, gold.g, gold.b, burst_a * (0.48 if is_ult else 0.30)))
+
+func _element_secondary(element: String, primary: Color) -> Color:
+	match element:
+		"caos":
+			return Color("ff6b3d")
+		"brezza":
+			return Color("6ee7b7")
+		"estro":
+			return Color("8b5cf6")
+		"assoluto":
+			return Color("e0f2fe")
+		_:
+			return Color(minf(1.0, primary.r + 0.25), minf(1.0, primary.g + 0.22), minf(1.0, primary.b + 0.18), 1.0)
+
+func _draw_rank_overdrive_overlay(center: Vector2, scale_h: float, progress: float, rank: int, accent: Color, secondary: Color, time_s: float, reduced: bool) -> void:
+	if rank < 2:
+		return
+	var alpha := 0.85 if reduced else sin(clampf(progress, 0.0, 1.0) * PI)
+	if alpha <= 0.03:
+		return
+	# Rank ★2: Extra outer luminous shock ring + directional arc
+	var ring_r := scale_h * (0.32 + 0.56 * progress)
+	draw_arc(center, ring_r, 0.0, TAU, 28, Color(accent.r, accent.g, accent.b, alpha * 0.86), maxf(2.8, scale_h * 0.022), true)
+	draw_arc(center, ring_r * 1.14, -PI * 0.45, PI * 0.45, 16, Color(secondary.r, secondary.g, secondary.b, alpha * 0.78), maxf(2.2, scale_h * 0.016), true)
+	draw_arc(center, ring_r * 1.14, PI * 0.55, PI * 1.45, 16, Color(1.0, 0.99, 0.94, alpha * 0.78), maxf(1.8, scale_h * 0.013), true)
+	if rank < 3:
+		return
+	# Rank ★3: Electric overdrive crackle + inner impact diamond burst
+	var bolt_count := 3 if reduced else 6
+	for b in range(bolt_count):
+		var fb := float(b)
+		var ang0 := TAU * fb / float(bolt_count) + floorf(time_s * 18.0) * 0.55
+		var start_p := center + Vector2.from_angle(ang0) * (scale_h * 0.18)
+		var end_p := center + Vector2.from_angle(ang0 + 0.36) * (scale_h * (0.58 + 0.36 * progress))
+		var bolt := PackedVector2Array()
+		for s in range(5):
+			var f := float(s) / 4.0
+			var perp := (end_p - start_p).orthogonal().normalized()
+			var zig := (1.0 if s % 2 == 0 else -1.0) * scale_h * 0.065 * sin(f * PI)
+			bolt.append(start_p.lerp(end_p, f) + perp * zig)
+		draw_polyline(bolt, Color(secondary.r, secondary.g, secondary.b, alpha * 0.95), maxf(3.4, scale_h * 0.022), true)
+		draw_polyline(bolt, Color(1.0, 0.99, 0.95, alpha), maxf(1.6, scale_h * 0.010), true)
+	var dia_r := scale_h * (0.16 + 0.28 * sin(progress * PI))
+	var diamond := PackedVector2Array([
+		center + Vector2(0.0, -dia_r),
+		center + Vector2(dia_r * 0.72, 0.0),
+		center + Vector2(0.0, dia_r),
+		center + Vector2(-dia_r * 0.72, 0.0),
+		center + Vector2(0.0, -dia_r),
+	])
+	draw_polyline(diamond, Color(1.0, 0.96, 0.78, alpha * 0.92), maxf(2.4, scale_h * 0.016), true)
+
+func _draw_card_archetype_fx(cfx: Dictionary, time_s: float, reduced: bool) -> void:
+	var archetype: String = str(cfx.get("archetype", "strike_light"))
+	var caster: Vector2 = cfx.caster
+	var target: Vector2 = cfx.target
+	var facing: float = float(cfx.get("facing", 1.0))
+	var scale_h: float = maxf(64.0, float(cfx.get("height", 220.0)))
+	var progress: float = clampf(float(cfx.get("progress", 0.0)), 0.0, 1.0)
+	var rank: int = clampi(int(cfx.get("rank", 1)), 1, 3)
+	var combo_step: int = maxi(1, int(cfx.get("combo_step", 1)))
+	var hits: int = maxi(1, int(cfx.get("hits", 1)))
+	var element: String = str(cfx.get("element", ""))
+	var accent := Color(str(cfx.get("color", "#f5b841")))
+	var secondary := _element_secondary(element, accent)
+	var alpha := 0.88 if reduced else sin(progress * PI)
+	if alpha <= 0.02:
+		return
+
+	var ink := Color(0.06, 0.04, 0.03, alpha * 0.90)
+	var core := Color(1.0, 0.99, 0.94, alpha)
+	var glow := Color(accent.r, accent.g, accent.b, alpha * 0.94)
+	var sec_glow := Color(secondary.r, secondary.g, secondary.b, alpha * 0.86)
+	var caster_center := caster + Vector2(0.0, -scale_h * 0.50)
+	var target_center := target + Vector2(0.0, -scale_h * 0.50)
+	var rank_scale := 1.0 + float(rank - 1) * 0.16
+
+	match archetype:
+		"strike_light", "multi_slash":
+			# 2-3 crisp hand-inked crescent slash arcs + directional impact sparks
+			var slash_count := maxi(hits, 3 if archetype == "multi_slash" else (2 if rank >= 2 else 1))
+			for i in range(slash_count):
+				var span_start := float(i) * (0.48 / float(maxi(1, slash_count)))
+				var local_p := clampf((progress - span_start) / maxf(0.28, 0.62 - span_start * 0.35), 0.0, 1.0)
+				if local_p <= 0.01 or local_p >= 0.99:
+					continue
+				var sa := 0.88 if reduced else sin(local_p * PI)
+				var base_ang := (-0.52 + float(i) * 0.82) * facing
+				var r := scale_h * (0.34 + 0.24 * local_p) * rank_scale
+				var sweep := PI * 0.78
+				var pts := PackedVector2Array()
+				for s in range(15):
+					var a := base_ang - sweep * 0.5 + sweep * (float(s) / 14.0)
+					pts.append(target_center + Vector2(cos(a) * r, sin(a) * r * 0.72))
+				draw_polyline(pts, Color(0.05, 0.03, 0.02, sa * 0.88), maxf(8.5, scale_h * 0.052 * rank_scale), true)
+				draw_polyline(pts, Color(accent.r, accent.g, accent.b, sa * 0.95), maxf(5.2, scale_h * 0.034 * rank_scale), true)
+				draw_polyline(pts, Color(1.0, 0.99, 0.94, sa), maxf(2.2, scale_h * 0.015 * rank_scale), true)
+			# Crisp directional spark needles bursting past the target
+			if not reduced:
+				var spark_count := 6 + rank * 2
+				for i in range(spark_count):
+					var spread := (float(i) / float(maxi(1, spark_count - 1)) - 0.5) * 1.55
+					var ang := (0.0 if facing >= 0.0 else PI) + spread
+					var d := Vector2.from_angle(ang)
+					var p1 := target_center + d * (scale_h * (0.10 + 0.22 * progress))
+					var p2 := target_center + d * (scale_h * (0.28 + 0.44 * progress) * rank_scale)
+					draw_line(p1, p2, ink, maxf(3.8, scale_h * 0.018), true)
+					draw_line(p1, p2, core if i % 2 == 0 else sec_glow, maxf(1.8, scale_h * 0.009), true)
+			_draw_rank_overdrive_overlay(target_center, scale_h, progress, rank, accent, secondary, time_s, reduced)
+
+		"strike_heavy":
+			# Ground crack shockwave + heavy directional smash + directional dust plume!
+			# 1. Floor fissure cracks radiating under target
+			var crack_reach := scale_h * (0.35 + 0.72 * clampf(progress * 1.35, 0.0, 1.0)) * rank_scale
+			var crack_dirs := [-1.0, -0.58, -0.22, 0.28, 0.68, 1.0]
+			for idx in range(crack_dirs.size()):
+				var cd: float = crack_dirs[idx]
+				var pts := PackedVector2Array()
+				var steps := 4
+				for s in range(steps + 1):
+					var f := float(s) / float(steps)
+					var zig := (1.0 if s % 2 == 0 else -1.0) * scale_h * 0.024 * f
+					pts.append(target + Vector2(cd * crack_reach * f, scale_h * 0.035 * f + zig))
+				draw_polyline(pts, ink, maxf(4.6, scale_h * 0.024), true)
+				draw_polyline(pts, glow, maxf(2.2, scale_h * 0.012), true)
+			# 2. Ground shockwave ellipse
+			var grx := scale_h * (0.26 + 0.68 * progress) * rank_scale
+			var gry := scale_h * (0.06 + 0.12 * progress) * rank_scale
+			var ring := PackedVector2Array()
+			for i in range(25):
+				var a := TAU * float(i) / 24.0
+				ring.append(target + Vector2(cos(a) * grx, sin(a) * gry))
+			draw_polyline(ring, ink, maxf(5.5, scale_h * 0.028), true)
+			draw_polyline(ring, glow, maxf(3.0, scale_h * 0.016), true)
+			# 3. Heavy directional smash impact cone
+			var sm_r := scale_h * (0.22 + 0.42 * progress) * rank_scale
+			draw_arc(target_center, sm_r, 0.0, TAU, 24, glow, maxf(4.2, scale_h * 0.028), true)
+			draw_arc(target_center, sm_r * 0.62, 0.0, TAU, 20, core, maxf(2.2, scale_h * 0.015), true)
+			# 4. Directional dust plume cones shooting behind target
+			if not reduced:
+				for p in range(4):
+					var fp := float(p)
+					var base := target + Vector2(facing * scale_h * (0.14 + 0.18 * fp * progress), -scale_h * (0.06 + 0.09 * fp))
+					var sz := scale_h * (0.12 + 0.08 * progress) * (1.0 - fp * 0.15)
+					var plume := PackedVector2Array([
+						base,
+						base + Vector2(facing * sz * 1.55, -sz * 0.72),
+						base + Vector2(facing * sz * 1.15, sz * 0.24),
+					])
+					draw_colored_polygon(plume, Color(0.94, 0.88, 0.76, alpha * 0.52))
+					draw_polyline(plume, ink, maxf(2.0, scale_h * 0.010), true)
+			_draw_rank_overdrive_overlay(target_center, scale_h, progress, rank, accent, secondary, time_s, reduced)
+
+		"ranged_burst":
+			# Grounded casting muzzle burst -> high-speed energy lance stream -> target explosion ring!
+			var muzzle := caster_center + Vector2(facing * scale_h * 0.28, -scale_h * 0.04)
+			var flight := clampf(progress / 0.56, 0.0, 1.0)
+			var imp_p := clampf((progress - 0.42) / 0.58, 0.0, 1.0)
+			# 1. Grounded firing recoil ring at muzzle
+			if progress < 0.55:
+				var mz_a := sin(clampf(progress / 0.55, 0.0, 1.0) * PI)
+				var mz_r := scale_h * (0.14 + 0.18 * progress)
+				draw_arc(muzzle, mz_r, 0.0, TAU, 20, Color(accent.r, accent.g, accent.b, mz_a * 0.92), maxf(3.0, scale_h * 0.020), true)
+				draw_circle(muzzle, mz_r * 0.48, Color(1.0, 0.99, 0.92, mz_a * 0.90))
+			# 2. High-speed energy lance + parallel energy bolts
+			if flight > 0.02 and progress < 0.78:
+				var beam_a := sin(clampf(progress / 0.78, 0.0, 1.0) * PI)
+				var head := muzzle.lerp(target_center, 0.85 if reduced else flight)
+				var tail := muzzle.lerp(target_center, 0.0 if reduced else maxf(0.0, flight - 0.58))
+				draw_line(tail, head, Color(0.06, 0.04, 0.03, beam_a * 0.82), maxf(11.0, scale_h * 0.064 * rank_scale), true)
+				draw_line(tail, head, Color(accent.r, accent.g, accent.b, beam_a * 0.96), maxf(7.0, scale_h * 0.042 * rank_scale), true)
+				draw_line(tail.lerp(head, 0.18), head, Color(1.0, 0.99, 0.94, beam_a), maxf(3.0, scale_h * 0.018 * rank_scale), true)
+				var lance_tip := PackedVector2Array([
+					head + Vector2(facing * scale_h * 0.14, 0.0),
+					head + Vector2(-facing * scale_h * 0.06, -scale_h * 0.065),
+					head + Vector2(-facing * scale_h * 0.06, scale_h * 0.065),
+				])
+				draw_colored_polygon(lance_tip, Color(1.0, 0.99, 0.94, beam_a))
+				if not reduced and rank >= 2:
+					for lane in [-1.0, 1.0]:
+						var off := Vector2(0.0, lane * scale_h * 0.12)
+						draw_line(tail + off, head + off * 0.45, Color(secondary.r, secondary.g, secondary.b, beam_a * 0.85), maxf(2.4, scale_h * 0.014), true)
+			# 3. Target explosion ring
+			if imp_p > 0.01:
+				var ex_a := 0.88 if reduced else sin(imp_p * PI)
+				var ex_r := scale_h * (0.18 + 0.62 * imp_p) * rank_scale
+				draw_circle(target_center, ex_r * 0.42, Color(accent.r, accent.g, accent.b, ex_a * 0.28))
+				draw_arc(target_center, ex_r, 0.0, TAU, 26, Color(accent.r, accent.g, accent.b, ex_a * 0.94), maxf(4.0, scale_h * 0.028), true)
+				draw_arc(target_center, ex_r * 0.65, 0.0, TAU, 20, Color(1.0, 0.99, 0.94, ex_a), maxf(2.2, scale_h * 0.015), true)
+				_draw_rank_overdrive_overlay(target_center, scale_h, imp_p, rank, accent, secondary, time_s, reduced)
+
+		"stance_aura", "guard_barrier":
+			# Planted feet geometric arcane barrier & pulsing counter ring around CASTER (zero jump!)
+			var expand := 1.0 if reduced else (0.72 + 0.28 * sin(minf(progress * 2.4, 1.0) * PI * 0.5))
+			var dome_r := scale_h * 0.48 * expand * (1.0 + float(rank - 1) * 0.09)
+			draw_circle(caster_center, dome_r, Color(accent.r, accent.g, accent.b, alpha * 0.16))
+			draw_arc(caster_center, dome_r, 0.0, TAU, 32, ink, maxf(5.0, scale_h * 0.026), true)
+			draw_arc(caster_center, dome_r, 0.0, TAU, 32, glow, maxf(2.8, scale_h * 0.016), true)
+			# Geometric rotating octagon / hexagon frame
+			var sides := 8 if archetype == "guard_barrier" else 6
+			var rot := 0.0 if reduced else (time_s * 1.6 * facing)
+			var poly := PackedVector2Array()
+			for i in range(sides + 1):
+				var a := TAU * float(i) / float(sides) + rot
+				poly.append(caster_center + Vector2(cos(a), sin(a)) * (dome_r * 0.80))
+			draw_polyline(poly, core, maxf(2.0, scale_h * 0.013), true)
+			# Inner counter-rotating ring
+			if not reduced:
+				var inner_r := dome_r * 0.56
+				draw_arc(caster_center, inner_r, -rot, -rot + PI * 1.45, 22, sec_glow, maxf(2.2, scale_h * 0.013), true)
+			# Planted ground anchor ring under feet
+			var grx := scale_h * (0.44 + 0.14 * progress)
+			var gry := scale_h * (0.08 + 0.025 * progress)
+			var base_ring := PackedVector2Array()
+			for i in range(25):
+				var a := TAU * float(i) / 24.0
+				base_ring.append(caster + Vector2(cos(a) * grx, sin(a) * gry))
+			draw_polyline(base_ring, glow, maxf(2.6, scale_h * 0.015), true)
+			_draw_rank_overdrive_overlay(caster_center, scale_h, progress, rank, accent, secondary, time_s, reduced)
+
+		"support_pulse":
+			# Rising harmonic rings & golden/emerald runes on self
+			var ring_count := 2 if reduced else (2 + rank)
+			for i in range(ring_count):
+				var rp := clampf(progress * 1.35 - float(i) * 0.18, 0.0, 1.0)
+				if rp <= 0.01 or rp >= 0.99:
+					continue
+				var ra := sin(rp * PI)
+				var y_lift := -rp * scale_h * 0.96
+				var rx := scale_h * (0.44 - 0.10 * rp)
+				var ry := scale_h * 0.085
+				var hring := PackedVector2Array()
+				for s in range(25):
+					var a := TAU * float(s) / 24.0
+					hring.append(caster + Vector2(cos(a) * rx, y_lift + sin(a) * ry))
+				var rc := accent if i % 2 == 0 else secondary
+				draw_polyline(hring, Color(rc.r, rc.g, rc.b, ra * 0.92), maxf(2.8, scale_h * 0.016), true)
+				draw_polyline(hring, Color(1.0, 0.99, 0.92, ra * 0.72), maxf(1.3, scale_h * 0.008), true)
+			# Ascending rune diamonds
+			var rune_count := 4 if reduced else (5 + rank * 2)
+			for i in range(rune_count):
+				var fi := float(i)
+				var rp := clampf(progress * 1.25 - fi * 0.06, 0.0, 1.0)
+				var ra := sin(rp * PI)
+				if ra <= 0.04:
+					continue
+				var ang := TAU * fi / float(rune_count) + (0.0 if reduced else progress * 1.4)
+				var rpos := caster + Vector2(cos(ang) * scale_h * 0.34, -scale_h * (0.12 + rp * 0.85))
+				var sz := scale_h * 0.055
+				var dia := PackedVector2Array([
+					rpos + Vector2(0.0, -sz),
+					rpos + Vector2(sz * 0.65, 0.0),
+					rpos + Vector2(0.0, sz),
+					rpos + Vector2(-sz * 0.65, 0.0),
+					rpos + Vector2(0.0, -sz),
+				])
+				draw_colored_polygon(dia, Color(secondary.r, secondary.g, secondary.b, ra * 0.55))
+				draw_polyline(dia, Color(1.0, 0.99, 0.92, ra * 0.95), 1.6, true)
+
+		"debuff_hex":
+			# Geometric crimson/violet hex sigil locks on target then shatters!
+			var hex_r := scale_h * (0.44 if progress < 0.62 else (0.44 + 0.38 * (progress - 0.62) / 0.38)) * rank_scale
+			var rot := 0.0 if reduced else (progress * 1.8)
+			if progress < 0.62:
+				var lock_a := sin(clampf(progress / 0.62, 0.0, 1.0) * PI * 0.85)
+				var hex := PackedVector2Array()
+				for i in range(7):
+					var a := TAU * float(i) / 6.0 + rot
+					hex.append(target_center + Vector2(cos(a), sin(a)) * hex_r)
+				draw_polyline(hex, Color(0.06, 0.03, 0.07, lock_a * 0.9), maxf(5.0, scale_h * 0.026), true)
+				draw_polyline(hex, Color(secondary.r, secondary.g, secondary.b, lock_a * 0.95), maxf(2.6, scale_h * 0.015), true)
+				# Inverted inner hex triangle
+				var tri := PackedVector2Array()
+				for i in range(4):
+					var a := TAU * float(i) / 3.0 + PI * 0.5 - rot * 0.7
+					tri.append(target_center + Vector2(cos(a), sin(a)) * (hex_r * 0.78))
+				draw_polyline(tri, Color(accent.r, accent.g, accent.b, lock_a * 0.95), maxf(2.4, scale_h * 0.014), true)
+			else:
+				var sh_p := clampf((progress - 0.62) / 0.38, 0.0, 1.0)
+				var sh_a := 1.0 - sh_p
+				var shards := 6 if reduced else 10
+				for i in range(shards):
+					var ang := TAU * float(i) / float(shards) + 0.25
+					var pos := target_center + Vector2.from_angle(ang) * (scale_h * (0.20 + 0.55 * sh_p))
+					var sz := scale_h * 0.075 * (1.0 - sh_p * 0.4)
+					var frag := PackedVector2Array([
+						pos + Vector2.from_angle(ang) * sz * 1.4,
+						pos + Vector2.from_angle(ang + 2.2) * sz * 0.85,
+						pos + Vector2.from_angle(ang - 2.2) * sz * 0.85,
+					])
+					draw_colored_polygon(frag, Color(secondary.r, secondary.g, secondary.b, sh_a * 0.85))
+					draw_polyline(frag, Color(accent.r, accent.g, accent.b, sh_a), 1.6, true)
+
+		"ultimate_overdrive":
+			# Rapid multi-impact flurry -> screen-cutting overdrive finisher slash + crater!
+			var burst_angles := [-0.55, 0.48, -0.18]
+			for b in range(burst_angles.size()):
+				var bp := clampf((progress - float(b) * 0.16) / 0.42, 0.0, 1.0)
+				if bp <= 0.01 or bp >= 0.99:
+					continue
+				var ba := sin(bp * PI)
+				var br := scale_h * (0.38 + 0.46 * bp)
+				var ang: float = burst_angles[b] * facing
+				var sweep := PI * 0.86
+				var pts := PackedVector2Array()
+				for s in range(15):
+					var a := ang - sweep * 0.5 + sweep * (float(s) / 14.0)
+					pts.append(target_center + Vector2(cos(a) * br, sin(a) * br * 0.72))
+				var col := accent if b % 2 == 0 else Color(1.0, 0.84, 0.34, 1.0)
+				draw_polyline(pts, Color(0.05, 0.02, 0.02, ba * 0.92), maxf(11.0, scale_h * 0.068), true)
+				draw_polyline(pts, Color(col.r, col.g, col.b, ba * 0.96), maxf(6.8, scale_h * 0.044), true)
+				draw_polyline(pts, Color(1.0, 0.99, 0.94, ba), maxf(2.8, scale_h * 0.018), true)
+			# Final Overdrive Shockwave & Diagonal Cut (progress >= 0.38)
+			if progress >= 0.38:
+				var fp := clampf((progress - 0.38) / 0.62, 0.0, 1.0)
+				var fa := 0.90 if reduced else sin(fp * PI)
+				var diag_len := scale_h * (1.35 + 0.95 * fp)
+				var s_from := target_center + Vector2(-facing * diag_len * 0.68, -diag_len * 0.40)
+				var s_to := target_center + Vector2(facing * diag_len * 0.68, diag_len * 0.36)
+				draw_line(s_from, s_to, Color(0.06, 0.03, 0.02, fa * 0.90), maxf(16.0, scale_h * 0.105), true)
+				draw_line(s_from, s_to, Color(accent.r, accent.g, accent.b, fa * 0.98), maxf(10.0, scale_h * 0.068), true)
+				draw_line(s_from, s_to, Color(1.0, 0.99, 0.92, fa), maxf(4.2, scale_h * 0.028), true)
+				var crx := scale_h * (0.42 + 1.05 * fp)
+				var cry := scale_h * (0.09 + 0.19 * fp)
+				var crater := PackedVector2Array()
+				for i in range(29):
+					var a := TAU * float(i) / 28.0
+					crater.append(target + Vector2(cos(a) * crx, sin(a) * cry))
+				draw_polyline(crater, Color(0.06, 0.03, 0.02, fa * 0.85), maxf(6.0, scale_h * 0.032), true)
+				draw_polyline(crater, Color(1.0, 0.86, 0.40, fa * 0.96), maxf(3.2, scale_h * 0.020), true)
+				_draw_rank_overdrive_overlay(target_center, scale_h, fp, 3, accent, secondary, time_s, reduced)
+
+	# Combo Chain Resonance Ring (Catena Amici step >= 2)
+	if combo_step >= 2 and not reduced:
+		var chain_r := scale_h * (0.30 + 0.24 * progress)
+		var chain_col := Color(1.0, 0.86, 0.36, alpha * 0.78) if combo_step == 2 else Color(1.0, 0.42, 0.24, alpha * 0.88)
+		draw_arc(target_center, chain_r, 0.0, TAU, 24, chain_col, maxf(2.2, scale_h * 0.015), true)
+
+func _draw_posture_break(pb: Dictionary, _time_s: float, reduced: bool) -> void:
+	var origin: Vector2 = pb.origin
+	var scale_h: float = maxf(64.0, float(pb.get("height", 220.0)))
+	var progress: float = clampf(float(pb.get("progress", 0.0)), 0.0, 1.0)
+	var strength := 0.90 if reduced else (1.0 - pow(progress, 1.5)) * sin(minf(progress * 6.0, 1.0) * PI * 0.5)
+	if strength <= 0.02:
+		return
+	var center := origin + Vector2(0.0, -scale_h * 0.52)
+	var crimson := Color(0.95, 0.18, 0.22, strength * 0.96)
+	var gold := Color(1.0, 0.84, 0.32, strength * 0.96)
+	var glass := Color(0.92, 0.97, 1.0, strength * 0.92)
+	var ink := Color(0.07, 0.04, 0.05, strength * 0.92)
+
+	# 1. Twin crimson-gold shockwave flash rings
+	var ring_r := scale_h * (0.20 + 0.78 * progress)
+	draw_arc(center, ring_r, 0.0, TAU, 32, crimson, maxf(5.0, scale_h * 0.032), true)
+	draw_arc(center, ring_r * 0.76, 0.0, TAU, 28, gold, maxf(3.0, scale_h * 0.020), true)
+
+	# 2. Dramatic glass-shatter crystal shards bursting outward!
+	var shard_count := 8 if reduced else 14
+	for i in range(shard_count):
+		var fi := float(i)
+		var ang := TAU * fi / float(shard_count) + 0.22 * sin(fi * 1.7)
+		var speed_var := 0.75 + 0.45 * fposmod(fi * 0.37, 1.0)
+		var dist := scale_h * (0.14 + 0.76 * progress * speed_var)
+		var grav_drop := scale_h * 0.18 * progress * progress
+		var pos := center + Vector2.from_angle(ang) * dist + Vector2(0.0, grav_drop)
+		var sz := scale_h * (0.095 + 0.035 * fposmod(fi * 0.61, 1.0)) * (1.0 - progress * 0.35)
+		var spin := ang + progress * (2.6 if i % 2 == 0 else -2.2)
+		var shard := PackedVector2Array([
+			pos + Vector2.from_angle(spin) * sz * 1.45,
+			pos + Vector2.from_angle(spin + 1.85) * sz * 0.62,
+			pos + Vector2.from_angle(spin + 3.10) * sz * 0.90,
+			pos + Vector2.from_angle(spin - 1.55) * sz * 0.58,
+		])
+		var fill := gold if i % 3 == 0 else (crimson if i % 3 == 1 else glass)
+		fill.a = strength * 0.84
+		draw_colored_polygon(shard, fill)
+		var closed := shard.duplicate()
+		closed.append(shard[0])
+		draw_polyline(closed, ink, maxf(2.0, scale_h * 0.011), true)
+		draw_line(shard[0], shard[2], Color(1.0, 1.0, 1.0, strength * 0.85), 1.4, true)
+
+	# 3. Shatter fracture lightning lines across torso
+	if progress < 0.55:
+		var fa := 1.0 - progress / 0.55
+		for k in range(3):
+			var base_a := -PI * 0.65 + float(k) * 0.72
+			var p0 := center + Vector2.from_angle(base_a) * (scale_h * 0.42)
+			var p1 := center + Vector2.from_angle(base_a + PI) * (scale_h * 0.42)
+			var mid := center + Vector2.from_angle(base_a + 1.5) * (scale_h * 0.08)
+			draw_polyline(PackedVector2Array([p0, mid, p1]), Color(1.0, 0.98, 0.92, fa * 0.96), maxf(3.2, scale_h * 0.018), true)
+
+func _draw_stagger_indicator(st: Dictionary, time_s: float, reduced: bool) -> void:
+	var origin: Vector2 = st.origin
+	var scale_h: float = maxf(64.0, float(st.get("height", 220.0)))
+	var pulse := 0.85 if reduced else (0.68 + 0.32 * sin(time_s * 7.5))
+	var crimson := Color(0.95, 0.24, 0.22, 0.82 * pulse)
+	var gold := Color(1.0, 0.82, 0.30, 0.92 * pulse)
+	# Cracked ground stance ring
+	var rx := scale_h * 0.38
+	var ry := scale_h * 0.075
+	for seg in range(4):
+		var a0 := float(seg) * PI * 0.5 + 0.14
+		var a1 := a0 + PI * 0.34
+		var pts := PackedVector2Array()
+		for i in range(7):
+			var a := lerpf(a0, a1, float(i) / 6.0)
+			pts.append(origin + Vector2(cos(a) * rx, sin(a) * ry))
+		draw_polyline(pts, crimson, maxf(2.4, scale_h * 0.014), true)
+	# Floating cracked posture shards orbiting above head
+	var halo := origin + Vector2(0.0, -scale_h * 1.02)
+	for i in range(3):
+		var ang := TAU * float(i) / 3.0 + (0.0 if reduced else time_s * 3.4)
+		var pos := halo + Vector2(cos(ang) * scale_h * 0.22, sin(ang) * scale_h * 0.055)
+		var sz := clampf(scale_h * 0.045, 5.0, 11.0)
+		var shard := PackedVector2Array([
+			pos + Vector2(0.0, -sz),
+			pos + Vector2(sz * 0.7, 0.0),
+			pos + Vector2(0.0, sz),
+			pos + Vector2(-sz * 0.7, 0.0),
+		])
+		draw_colored_polygon(shard, gold)
+		draw_polyline(shard, Color(0.08, 0.03, 0.03, 0.9), 1.4, true)
+
+func _draw_tag_assist(ta: Dictionary, _time_s: float, reduced: bool) -> void:
+	var active_pos: Vector2 = ta.active_pos
+	var target_pos: Vector2 = ta.target_pos
+	var facing: float = float(ta.get("facing", 1.0))
+	var scale_h: float = maxf(64.0, float(ta.get("height", 220.0)))
+	var progress: float = clampf(float(ta.get("progress", 0.0)), 0.0, 1.0)
+	var bonded: bool = bool(ta.get("bonded", false))
+	var accent := Color(str(ta.get("color", "#fbbf24")))
+	var alpha := 0.90 if reduced else sin(progress * PI)
+	if alpha <= 0.02:
+		return
+
+	var assist_entry := active_pos + Vector2(-facing * scale_h * 0.42, 0.0)
+	var strike_spot := target_pos + Vector2(-facing * scale_h * 0.26, 0.0)
+	var target_center := target_pos + Vector2(0.0, -scale_h * 0.50)
+	var active_center := active_pos + Vector2(0.0, -scale_h * 0.50)
+	var gold := Color(1.0, 0.86, 0.36, alpha)
+	var ink := Color(0.06, 0.04, 0.03, alpha * 0.92)
+	var core := Color(1.0, 0.99, 0.94, alpha)
+
+	# 1. Dynamic flash-in warp pillar & kinetic striker dash beside active fighter
+	var striker_pos := assist_entry
+	if progress < 0.28:
+		var p := clampf(progress / 0.28, 0.0, 1.0)
+		striker_pos = assist_entry.lerp(strike_spot, 1.0 - pow(1.0 - p, 3.6))
+		# Flash-in vertical warp streaks at entry
+		var wa := 1.0 - p
+		for k in range(3):
+			var x_off := (float(k) - 1.0) * scale_h * 0.09
+			draw_line(assist_entry + Vector2(x_off, -scale_h * 1.15), assist_entry + Vector2(x_off, 0.0), Color(accent.r, accent.g, accent.b, wa * 0.85), maxf(3.0, scale_h * 0.020), true)
+	elif progress < 0.72:
+		striker_pos = strike_spot
+	else:
+		var p := clampf((progress - 0.72) / 0.28, 0.0, 1.0)
+		striker_pos = strike_spot.lerp(assist_entry + Vector2(-facing * scale_h * 0.35, 0.0), pow(p, 2.2))
+
+	# Kinetic fighting-game flash silhouette & trailing speedlines
+	var s_center := striker_pos + Vector2(0.0, -scale_h * 0.48)
+	if not reduced:
+		for g in range(3):
+			var ga := alpha * (0.48 / float(g + 1))
+			var g_pos := s_center + Vector2(-facing * scale_h * 0.10 * float(g + 1), 0.0)
+			var dash_tri := PackedVector2Array([
+				g_pos + Vector2(facing * scale_h * 0.24, -scale_h * 0.10),
+				g_pos + Vector2(-facing * scale_h * 0.16, -scale_h * 0.34),
+				g_pos + Vector2(-facing * scale_h * 0.22, scale_h * 0.30),
+			])
+			draw_colored_polygon(dash_tri, Color(accent.r, accent.g, accent.b, ga))
+
+	# 2. Golden Bond Resonance Tether ('ATTACCO LEGATO!') connecting active fighter & bench striker
+	if bonded:
+		draw_line(active_center, s_center, Color(1.0, 0.84, 0.32, alpha * 0.65), maxf(3.2, scale_h * 0.018), true)
+		draw_line(active_center, s_center, Color(1.0, 0.99, 0.92, alpha * 0.85), maxf(1.4, scale_h * 0.008), true)
+
+	# 3. Quick explosive cross-slash X-burst across target (progress 0.26..0.78)
+	if progress >= 0.24 and progress <= 0.82:
+		var xp := clampf((progress - 0.24) / 0.58, 0.0, 1.0)
+		var xa := 0.90 if reduced else sin(xp * PI)
+		var len_x := scale_h * (0.46 + 0.44 * xp) * (1.22 if bonded else 1.0)
+		var a1 := target_center + Vector2(-len_x, -len_x * 0.56)
+		var b1 := target_center + Vector2(len_x, len_x * 0.56)
+		var a2 := target_center + Vector2(-len_x * 0.88, len_x * 0.62)
+		var b2 := target_center + Vector2(len_x * 0.88, -len_x * 0.62)
+		draw_line(a1, b1, Color(0.05, 0.03, 0.02, xa * 0.9), maxf(11.0, scale_h * 0.064), true)
+		draw_line(a1, b1, Color(accent.r, accent.g, accent.b, xa * 0.96), maxf(6.6, scale_h * 0.038), true)
+		draw_line(a1, b1, Color(1.0, 0.99, 0.94, xa), maxf(2.6, scale_h * 0.016), true)
+		draw_line(a2, b2, Color(0.05, 0.03, 0.02, xa * 0.9), maxf(11.0, scale_h * 0.064), true)
+		draw_line(a2, b2, gold if bonded else Color(accent.r, accent.g, accent.b, xa * 0.92), maxf(6.6, scale_h * 0.038), true)
+		draw_line(a2, b2, core, maxf(2.6, scale_h * 0.016), true)
+		draw_arc(target_center, scale_h * (0.18 + 0.52 * xp), 0.0, TAU, 24, gold if bonded else Color(accent.r, accent.g, accent.b, xa * 0.88), maxf(2.8, scale_h * 0.018), true)

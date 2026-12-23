@@ -12,6 +12,20 @@ import {
   type Side,
 } from '../game/engine';
 import { compactStatusIcons } from '../game/active-combat';
+import {
+  applyCardCombatToEngine,
+  buildPublicCardHandView,
+  createCardCombatFromEngine,
+  endActiveTurn,
+  executeActionQueue,
+  mergeCardsNow,
+  queueCardAction,
+  switchActiveFighter,
+  syncCardCombatFromExternal,
+  triggerTagAssist,
+  type CardCombatEvent,
+  type QueuedCardAction,
+} from '../game/card-combat';
 import { clampCardLevel } from '../game/card-mastery';
 import { buildPvpFighterSpecs, PVP_COST_CAP, type PvpMatchSetup } from '../game/pvp-rules';
 import { squadCost, SQUAD_MAX_SIZE, validateSquad } from '../game/squad';
@@ -304,6 +318,13 @@ export function toRoomView(room: RoomRecord, viewerToken: string | null, now: nu
     const isOver = eng.over || m.forfeitWinner !== null;
     const eventLimit = isOver ? MAX_FINISHED_VIEW_EVENTS : MAX_LIVE_VIEW_EVENTS;
     const visibleEvents = m.events.length > eventLimit ? m.events.slice(-eventLimit) : m.events;
+    const visibleCardEvents = m.cardEvents
+      ? m.cardEvents.length > 48
+        ? m.cardEvents.slice(-48)
+        : m.cardEvents
+      : [];
+    const viewerSide = you ? seatToSide(you) : 'player';
+    const cardCombatView = m.cardCombat ? buildPublicCardHandView(m.cardCombat, viewerSide) : null;
 
     matchView = {
       matchNumber: m.matchNumber,
@@ -326,6 +347,8 @@ export function toRoomView(room: RoomRecord, viewerToken: string | null, now: nu
         p1: toPublicFighter(eng.player, eng.playerBench, eng.playerBenchStates, eng.playerTagIns),
         p2: toPublicFighter(eng.enemy, eng.enemyBench, eng.enemyBenchStates, eng.enemyTagIns),
       },
+      cardCombat: cardCombatView,
+      cardEvents: visibleCardEvents,
       events: visibleEvents,
       impact: {
         p1: eng.impact.player,
@@ -414,6 +437,7 @@ function startMatchOnRoom(
     enemyBench: p2Specs.slice(1),
     firstSide,
   });
+  const cardInit = createCardCombatFromEngine(state, 'pvp');
 
   room.phase = 'playing';
   room.players.p1.rematchRequested = false;
@@ -425,6 +449,8 @@ function startMatchOnRoom(
     startedAt: now,
     turnDeadlineAt: now + room.settings.turnTimeoutMs,
     engine: state,
+    cardCombat: cardInit.state,
+    cardEvents: [...cardInit.events],
     events: [...events],
     processedActionIds: [],
     timeoutTurns: 0,
@@ -1149,6 +1175,18 @@ export function createRoomService(store: RoomStore = getRoomStore(), options: Ro
 
             room.match.engine = step.state;
             room.match.events.push(...step.events);
+            if (room.match.cardCombat) {
+              const swCard = switchActiveFighter(room.match.cardCombat, benchIndex);
+              if (swCard.switched) {
+                room.match.cardCombat = syncCardCombatFromExternal(swCard.state, {
+                  playerHp: room.match.engine.player.hp,
+                  playerMaxHp: room.match.engine.player.maxHp,
+                  enemyHp: room.match.engine.enemy.hp,
+                  enemyMaxHp: room.match.engine.enemy.maxHp,
+                });
+                room.match.cardEvents = [...(room.match.cardEvents ?? []), ...swCard.events];
+              }
+            }
             if (actionId) {
               room.match.processedActionIds.push(actionId);
               if (room.match.processedActionIds.length > MAX_PROCESSED_ACTION_IDS) {
@@ -1156,6 +1194,296 @@ export function createRoomService(store: RoomStore = getRoomStore(), options: Ro
               }
             }
             room.match.turnDeadlineAt = now + room.settings.turnTimeoutMs;
+            return { ok: true, changed: true };
+          }
+
+          case 'card_turn': {
+            if (room.phase !== 'playing' || !room.match) {
+              return { ok: false, status: 409, code: 'not-playing', error: 'Nessuno scontro attivo.' };
+            }
+            if (room.match.engine.over || room.match.forfeitWinner) {
+              return { ok: true, changed: presenceChanged, idempotent: true };
+            }
+
+            const actionId =
+              typeof payload.actionId === 'string' && payload.actionId.trim().length > 0
+                ? payload.actionId.trim().slice(0, 64)
+                : null;
+            if (actionId && room.match.processedActionIds.includes(actionId)) {
+              return { ok: true, changed: presenceChanged, idempotent: true };
+            }
+
+            if (typeof payload.expectedTurn === 'number' && payload.expectedTurn !== room.match.engine.turn) {
+              return {
+                ok: false,
+                status: 409,
+                code: 'stale-turn',
+                error: 'Turno già risolto: stato riallineato.',
+              };
+            }
+
+            const activeSeat = sideToSeat(room.match.engine.activeSide);
+            if (activeSeat !== seat) {
+              return { ok: false, status: 409, code: 'not-your-turn', error: 'Non è il tuo turno.' };
+            }
+
+            const rawActions = Array.isArray(payload.actions) ? payload.actions : [];
+            if (rawActions.length === 0) {
+              return { ok: false, status: 400, code: 'empty-queue', error: 'Seleziona almeno una carta prima di eseguire.' };
+            }
+
+            let cc = room.match.cardCombat ?? createCardCombatFromEngine(room.match.engine, 'pvp').state;
+            cc = syncCardCombatFromExternal(cc, {
+              playerHp: room.match.engine.player.hp,
+              playerMaxHp: room.match.engine.player.maxHp,
+              enemyHp: room.match.engine.enemy.hp,
+              enemyMaxHp: room.match.engine.enemy.maxHp,
+            });
+            cc = { ...cc, queue: [] };
+
+            for (const act of rawActions as QueuedCardAction[]) {
+              const q = queueCardAction(cc, act);
+              if (q.queued) cc = q.state;
+            }
+            if (cc.queue.length === 0) {
+              return { ok: false, status: 409, code: 'invalid-card-action', error: 'Azione carta non valida per la mano corrente.' };
+            }
+
+            const execRes = executeActionQueue(cc, { autoEndTurn: true, forceEndTurn: true });
+            let nextCc = execRes.state;
+            const emittedCardEvents: CardCombatEvent[] = [...execRes.events];
+
+            // Se l'avversario è ROTTO! o stordito (actionsRemaining === 0), chiude automaticamente il turno saltato
+            if (!nextCc.over && nextCc.actionsRemaining <= 0) {
+              const skipRes = endActiveTurn(nextCc);
+              nextCc = skipRes.state;
+              emittedCardEvents.push(...skipRes.events);
+            }
+
+            room.match.cardCombat = nextCc;
+            room.match.cardEvents = [...(room.match.cardEvents ?? []), ...emittedCardEvents];
+            room.match.engine = applyCardCombatToEngine(nextCc, room.match.engine);
+
+            // Aggiorna nomi/panchine in caso di staffetta KO automatica dal motore Card-Combo
+            if (nextCc.player.active.name !== room.match.engine.player.name) {
+              const idx = room.match.engine.playerBench.findIndex((b) => b.name === nextCc.player.active.name);
+              if (idx >= 0) {
+                const switched = stepCombatSwitch(
+                  { ...room.match.engine, activeSide: 'player' },
+                  idx,
+                );
+                if (switched.switched) {
+                  room.match.engine = applyCardCombatToEngine(nextCc, switched.state);
+                }
+              }
+            }
+            if (nextCc.enemy.active.name !== room.match.engine.enemy.name) {
+              const idx = room.match.engine.enemyBench.findIndex((b) => b.name === nextCc.enemy.active.name);
+              if (idx >= 0) {
+                const switched = stepCombatSwitch(
+                  { ...room.match.engine, activeSide: 'enemy' },
+                  idx,
+                );
+                if (switched.switched) {
+                  room.match.engine = applyCardCombatToEngine(nextCc, switched.state);
+                }
+              }
+            }
+
+            // Registra gli eventi leggibili anche nel registro standard di combattimento
+            for (const cev of emittedCardEvents) {
+              if (
+                cev.type === 'card_play' ||
+                cev.type === 'posture_break' ||
+                cev.type === 'catena_trigger' ||
+                cev.type === 'card_merge' ||
+                cev.type === 'slide_card' ||
+                cev.type === 'ko' ||
+                cev.type === 'outcome'
+              ) {
+                room.match.events.push({
+                  seq: ++room.match.engine.seq,
+                  turn: cev.turn,
+                  window: cev.type === 'ko' || cev.type === 'outcome' ? 'onKO' : 'onAfterDamaged',
+                  type:
+                    cev.type === 'outcome'
+                      ? 'outcome'
+                      : cev.type === 'ko'
+                        ? 'ko'
+                        : cev.type === 'card_play'
+                          ? cev.slot === 'ultimate'
+                            ? 'ultimate'
+                            : 'skill'
+                          : 'passive-trigger',
+                  actor: cev.actor,
+                  target: cev.target,
+                  amount: cev.damage ?? cev.healAmount,
+                  critical: cev.isCrit,
+                  vfx: cev.vfx,
+                  accentColor: cev.accentColor,
+                  moveName: cev.cardName,
+                  hits: cev.hits,
+                  hitDamages: cev.hitDamages,
+                  callout: cev.callout,
+                  winner: cev.winner,
+                  label: cev.label,
+                });
+              }
+            }
+
+            if (actionId) {
+              room.match.processedActionIds.push(actionId);
+              if (room.match.processedActionIds.length > MAX_PROCESSED_ACTION_IDS) {
+                room.match.processedActionIds = room.match.processedActionIds.slice(-MAX_PROCESSED_ACTION_IDS);
+              }
+            }
+            if (room.match.engine.over) {
+              room.phase = 'finished';
+              room.match.turnDeadlineAt = now;
+            } else {
+              room.match.turnDeadlineAt = now + room.settings.turnTimeoutMs;
+            }
+            return { ok: true, changed: true };
+          }
+
+          case 'card_merge': {
+            if (room.phase !== 'playing' || !room.match) {
+              return { ok: false, status: 409, code: 'not-playing', error: 'Nessuno scontro attivo.' };
+            }
+            if (room.match.engine.over || room.match.forfeitWinner) {
+              return { ok: true, changed: presenceChanged, idempotent: true };
+            }
+            const actionId =
+              typeof payload.actionId === 'string' && payload.actionId.trim().length > 0
+                ? payload.actionId.trim().slice(0, 64)
+                : null;
+            if (actionId && room.match.processedActionIds.includes(actionId)) {
+              return { ok: true, changed: presenceChanged, idempotent: true };
+            }
+            if (typeof payload.expectedTurn === 'number' && payload.expectedTurn !== room.match.engine.turn) {
+              return {
+                ok: false,
+                status: 409,
+                code: 'stale-turn',
+                error: 'Turno già risolto: stato riallineato.',
+              };
+            }
+            const activeSeat = sideToSeat(room.match.engine.activeSide);
+            if (activeSeat !== seat) {
+              return { ok: false, status: 409, code: 'not-your-turn', error: 'Non è il tuo turno.' };
+            }
+
+            let cc = room.match.cardCombat ?? createCardCombatFromEngine(room.match.engine, 'pvp').state;
+            cc = syncCardCombatFromExternal(cc, {
+              playerHp: room.match.engine.player.hp,
+              playerMaxHp: room.match.engine.player.maxHp,
+              enemyHp: room.match.engine.enemy.hp,
+              enemyMaxHp: room.match.engine.enemy.maxHp,
+            });
+            cc = { ...cc, queue: [] };
+
+            const mergeRes = mergeCardsNow(cc, payload.sourceCardId, payload.targetCardId);
+            if (!mergeRes.merged) {
+              return {
+                ok: false,
+                status: 409,
+                code: 'invalid-merge',
+                error: 'Puoi fondere solo due carte identiche dello stesso rango.',
+              };
+            }
+
+            let nextCc = mergeRes.state;
+            const emittedCardEvents: CardCombatEvent[] = [...mergeRes.events];
+
+            // Se ha esaurito tutti e 3 gli slot azione del turno solo con fusioni, passa il turno
+            if (!nextCc.over && nextCc.actionsRemaining <= 0) {
+              const turnEndRes = endActiveTurn(nextCc);
+              nextCc = turnEndRes.state;
+              emittedCardEvents.push(...turnEndRes.events);
+              if (!nextCc.over && nextCc.actionsRemaining <= 0) {
+                const skipRes = endActiveTurn(nextCc);
+                nextCc = skipRes.state;
+                emittedCardEvents.push(...skipRes.events);
+              }
+            }
+
+            room.match.cardCombat = nextCc;
+            room.match.cardEvents = [...(room.match.cardEvents ?? []), ...emittedCardEvents];
+            room.match.engine = applyCardCombatToEngine(nextCc, room.match.engine);
+
+            for (const cev of emittedCardEvents) {
+              if (cev.type === 'card_merge' || cev.type === 'ult_card_spawn') {
+                room.match.events.push({
+                  seq: ++room.match.engine.seq,
+                  turn: cev.turn,
+                  window: 'onAfterDamaged',
+                  type: 'passive-trigger',
+                  actor: cev.actor,
+                  moveName: cev.cardName,
+                  callout: cev.callout,
+                  label: cev.label,
+                });
+              }
+            }
+
+            if (actionId) {
+              room.match.processedActionIds.push(actionId);
+              if (room.match.processedActionIds.length > MAX_PROCESSED_ACTION_IDS) {
+                room.match.processedActionIds = room.match.processedActionIds.slice(-MAX_PROCESSED_ACTION_IDS);
+              }
+            }
+            if (room.match.engine.over) {
+              room.phase = 'finished';
+              room.match.turnDeadlineAt = now;
+            } else {
+              room.match.turnDeadlineAt = now + room.settings.turnTimeoutMs;
+            }
+            return { ok: true, changed: true };
+          }
+
+          case 'tag_assist': {
+            if (room.phase !== 'playing' || !room.match) {
+              return { ok: false, status: 409, code: 'not-playing', error: 'Nessuno scontro attivo.' };
+            }
+            if (room.match.engine.over || room.match.forfeitWinner) {
+              return { ok: true, changed: presenceChanged, idempotent: true };
+            }
+            const activeSeat = sideToSeat(room.match.engine.activeSide);
+            if (activeSeat !== seat) {
+              return { ok: false, status: 409, code: 'not-your-turn', error: 'Non è il tuo turno.' };
+            }
+            const cc = room.match.cardCombat;
+            if (!cc) {
+              return { ok: false, status: 409, code: 'no-card-state', error: 'Attacco Legato non disponibile.' };
+            }
+            const res = triggerTagAssist(cc, typeof payload.benchIndex === 'number' ? payload.benchIndex : undefined);
+            if (!res.triggered) {
+              return { ok: false, status: 409, code: 'assist-not-ready', error: 'Barra Attacco Legato non ancora piena.' };
+            }
+            room.match.cardCombat = res.state;
+            room.match.cardEvents = [...(room.match.cardEvents ?? []), ...res.events];
+            room.match.engine = applyCardCombatToEngine(res.state, room.match.engine);
+            for (const cev of res.events) {
+              if (cev.type === 'tag_assist' || cev.type === 'posture_break' || cev.type === 'ko' || cev.type === 'outcome') {
+                room.match.events.push({
+                  seq: ++room.match.engine.seq,
+                  turn: cev.turn,
+                  window: cev.type === 'ko' || cev.type === 'outcome' ? 'onKO' : 'onAfterDamaged',
+                  type: cev.type === 'outcome' ? 'outcome' : cev.type === 'ko' ? 'ko' : 'passive-trigger',
+                  actor: cev.actor,
+                  target: cev.target,
+                  amount: cev.damage,
+                  critical: cev.isCrit,
+                  callout: cev.callout,
+                  winner: cev.winner,
+                  label: cev.label,
+                });
+              }
+            }
+            if (room.match.engine.over) {
+              room.phase = 'finished';
+              room.match.turnDeadlineAt = now;
+            }
             return { ok: true, changed: true };
           }
 

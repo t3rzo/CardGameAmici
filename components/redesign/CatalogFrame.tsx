@@ -6,6 +6,7 @@ import { sfxConfirm, sfxHover } from '@/lib/audio/global-sfx';
 import { xpToReach } from '@/lib/game/battle';
 import { useGame } from '../GameProvider';
 import AudioQuickControl from './AudioQuickControl';
+import FullscreenButton from './FullscreenButton';
 import { Glyph, RollingNumber } from './RisonanzaUI';
 import RisonanzaPanels from './RisonanzaPanels';
 import './risonanza.css';
@@ -57,6 +58,7 @@ export default function CatalogFrame({ children, activePath = '/gallery' }: { ch
             </div>
           )}
           <AudioQuickControl />
+          <FullscreenButton />
           <RisonanzaPanels />
           <div
             className="rs-level-pill"

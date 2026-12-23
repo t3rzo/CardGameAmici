@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState, type CSSProperties } from 'react';
+import { useEffect, useMemo, useState, type CSSProperties } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { getImageProps } from 'next/image';
@@ -67,6 +67,22 @@ export default function CollectionView() {
   const [rarityFilter, setRarityFilter] = useState<Rarity | 'all'>('all');
   const [archetypeFilter, setArchetypeFilter] = useState<PassiveArchetype>('all');
   const [sortBy, setSortBy] = useState<CollectionSort>('rarity');
+  const [backupOpen, setBackupOpen] = useState(false);
+
+  useEffect(() => {
+    if (typeof window !== 'undefined' && window.location.hash === '#save-tools') {
+      setBackupOpen(true);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!backupOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setBackupOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [backupOpen]);
 
   const owned = useMemo(() => ownedCards(collection), [collection]);
   const visible = useMemo(
@@ -94,69 +110,71 @@ export default function CollectionView() {
 
   return (
     <CatalogFrame activePath="/collection">
-      <header className="rs-company-heading">
-        <div><h1>La tua compagnia.</h1><p>Gli Amici che hai incontrato, una carta alla volta.</p></div>
-        <a href="#save-tools" className="rs-company-backup-link">Backup del salvataggio</a>
-      </header>
-      <div className="rs-company-summary">
-        <div><strong>{owned.length}<span>/{CARDS.length}</span></strong><span>Amici collezionati</span></div>
-        <div className="rs-company-progress" role="progressbar" aria-label="Completamento collezione" aria-valuenow={owned.length} aria-valuemin={0} aria-valuemax={CARDS.length}><span style={{ width: `${progress}%` }} /></div>
-        <p><strong>{collectionPoints(collection)}</strong> punti complessivi · <strong className="rs-company-dust">{resonanceDust}</strong> Polvere di Risonanza</p>
-      </div>
-
-      {!ready && <p role="status" className="rs-company-loading">Caricamento della collezione…</p>}
-      {ready && owned.length === 0 && <section className="rs-company-empty">
-        <Glyph name="cards" size={44} /><h2>Il primo incontro ti aspetta.</h2><p>Le carte che raccogli appariranno qui, insieme ai loro livelli e alle statistiche.</p>
-        <Link href="/summon" className="rs-action"><span>Entra nelle evocazioni <Glyph name="star" size={18} /></span></Link>
-      </section>}
-
-      {owned.length > 0 && (
-        <section className="rs-company-toolbar" aria-label="Filtra e ordina collezione">
-          <label>
-            Rarità
-            <select value={rarityFilter} onChange={(e) => setRarityFilter(e.target.value as Rarity | 'all')}>
-              <option value="all">Tutte le rarità</option>
-              {RARITIES.map((r) => (
-                <option key={r} value={r}>{r.charAt(0).toUpperCase() + r.slice(1)}</option>
-              ))}
-            </select>
-          </label>
-          <label>
-            Archetipo passive
-            <select value={archetypeFilter} onChange={(e) => setArchetypeFilter(e.target.value as PassiveArchetype)}>
-              {ARCHETYPE_OPTIONS.map((key) => (
-                <option key={key} value={key}>{ARCHETYPE_LABELS[key]}</option>
-              ))}
-            </select>
-          </label>
-          <label>
-            Ordina per
-            <select value={sortBy} onChange={(e) => setSortBy(e.target.value as CollectionSort)}>
-              {SORT_OPTIONS.map((opt) => (
-                <option key={opt.value} value={opt.value}>{opt.label}</option>
-              ))}
-            </select>
-          </label>
-          <div className="rs-company-filter-meta">
-            <span>{visible.length}/{owned.length} carte</span>
-            {activeFilters && (
-              <button
-                type="button"
-                className="rs-company-reset"
-                onClick={() => { setRarityFilter('all'); setArchetypeFilter('all'); }}
-              >
-                Reimposta
-              </button>
-            )}
+      <div className="rs-collection-shell">
+        <header className="rs-collection-topbar">
+          <div className="rs-collection-topbar-left">
+            <h1>Collezione</h1>
+            <span className="rs-collection-stat-chip">
+              <strong>{owned.length}<span>/{CARDS.length}</span></strong>
+              <span className="rs-company-progress" role="progressbar" aria-label="Completamento collezione" aria-valuenow={owned.length} aria-valuemin={0} aria-valuemax={CARDS.length}><span style={{ width: `${progress}%` }} /></span>
+            </span>
+            <span className="rs-collection-stat-chip">
+              <strong>{collectionPoints(collection)}</strong> pt · <strong className="rs-company-dust">{resonanceDust}</strong> Polvere di Risonanza
+            </span>
           </div>
-        </section>
-      )}
 
-      {owned.length > 0 && visible.length === 0 && (
-        <p role="status" className="rs-company-loading">Nessuna carta posseduta corrisponde ai filtri selezionati.</p>
-      )}
+          <div className="rs-collection-topbar-right">
+            {owned.length > 0 && (
+              <div className="rs-collection-filters-inline" aria-label="Filtra e ordina collezione">
+                <select aria-label="Filtra per rarità" value={rarityFilter} onChange={(e) => setRarityFilter(e.target.value as Rarity | 'all')}>
+                  <option value="all">Tutte le rarità</option>
+                  {RARITIES.map((r) => (
+                    <option key={r} value={r}>{r.charAt(0).toUpperCase() + r.slice(1)}</option>
+                  ))}
+                </select>
+                <select aria-label="Filtra per archetipo passive" value={archetypeFilter} onChange={(e) => setArchetypeFilter(e.target.value as PassiveArchetype)}>
+                  {ARCHETYPE_OPTIONS.map((key) => (
+                    <option key={key} value={key}>{ARCHETYPE_LABELS[key]}</option>
+                  ))}
+                </select>
+                <select aria-label="Ordina collezione" value={sortBy} onChange={(e) => setSortBy(e.target.value as CollectionSort)}>
+                  {SORT_OPTIONS.map((opt) => (
+                    <option key={opt.value} value={opt.value}>{opt.label}</option>
+                  ))}
+                </select>
+                {activeFilters && (
+                  <button
+                    type="button"
+                    className="rs-company-reset"
+                    onClick={() => { setRarityFilter('all'); setArchetypeFilter('all'); }}
+                  >
+                    Reset
+                  </button>
+                )}
+              </div>
+            )}
+            <button
+              type="button"
+              className="rs-backup-trigger-btn"
+              onClick={() => { sfxConfirm(); setBackupOpen(true); }}
+            >
+              Salvataggio
+            </button>
+          </div>
+        </header>
 
-      {visible.length > 0 && <div className="rs-company-grid">{visible.map(({ card, entry }, index) => {
+        <div className="rs-app-scroll-pane" aria-label="Carte della collezione">
+          {!ready && <p role="status" className="rs-company-loading">Caricamento della collezione…</p>}
+          {ready && owned.length === 0 && <section className="rs-company-empty">
+            <Glyph name="cards" size={44} /><h2>Il primo incontro ti aspetta.</h2><p>Le carte che raccogli appariranno qui, insieme ai loro livelli e alle statistiche.</p>
+            <Link href="/summon" className="rs-action"><span>Entra nelle evocazioni <Glyph name="star" size={18} /></span></Link>
+          </section>}
+
+          {owned.length > 0 && visible.length === 0 && (
+            <p role="status" className="rs-company-loading">Nessuna carta posseduta corrisponde ai filtri selezionati.</p>
+          )}
+
+          {visible.length > 0 && <div className="rs-company-grid">{visible.map(({ card, entry }, index) => {
         const meta = cardMeta?.[card.name];
         const copies = meta?.copies ?? 1;
         const prestige = meta?.prestige ?? 0;
@@ -241,8 +259,31 @@ export default function CollectionView() {
         </div>
       </details>
 
-      <div className="rs-company-gallery"><Link href="/gallery">Esplora tutti gli Amici</Link><Glyph name="arrow" size={16} /></div>
-      <SaveTools appearance="risonanza" />
+          <div className="rs-company-gallery"><Link href="/gallery">Esplora tutti gli Amici</Link><Glyph name="arrow" size={16} /></div>
+        </div>
+      </div>
+
+      {backupOpen && (
+        <div className="rs-save-modal-backdrop" onClick={() => setBackupOpen(false)}>
+          <div
+            className="rs-save-modal-box"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Gestione del salvataggio"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="rs-save-modal-head">
+              <h2>Backup &amp; Ripristino Salvataggio</h2>
+              <button type="button" className="bp-mini-btn" onClick={() => setBackupOpen(false)}>
+                Chiudi
+              </button>
+            </div>
+            <div className="rs-save-modal-body rs-app-scroll-pane">
+              <SaveTools appearance="risonanza" />
+            </div>
+          </div>
+        </div>
+      )}
     </CatalogFrame>
   );
 }

@@ -5,6 +5,7 @@ import './risonanza.css';
 import './banner-characters.css';
 import { Glyph, RollingNumber } from './RisonanzaUI';
 import AudioQuickControl from './AudioQuickControl';
+import FullscreenButton from './FullscreenButton';
 import SummonReveal from './SummonReveal';
 import SummonCharge from './SummonCharge';
 import SummonBannerStage from './SummonBannerStage';
@@ -148,6 +149,7 @@ export default function Risonanza(props: RisonanzaProps) {
           </div>
         )}
         <AudioQuickControl />
+        <FullscreenButton />
         {props.headerTools}
         <div
           className="rs-level-pill"

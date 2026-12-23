@@ -5,7 +5,7 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { CARDS, findCard, type Card } from '@/lib/data/cards';
 import { characterPassives } from '@/lib/data/passives';
 import { imageUrl } from '@/lib/assets';
-import { sfxError, sfxHover, sfxSwitch } from '@/lib/audio/global-sfx';
+import { sfxConfirm, sfxError, sfxHover, sfxSwitch } from '@/lib/audio/global-sfx';
 import { playerBattleStats } from '@/lib/game/battle';
 import { ownedCards, type CollectionData } from '@/lib/game/collection';
 import { projectedDropResult, removeSquadSlot } from '@/lib/game/battle-prep';
@@ -13,6 +13,7 @@ import { normalizePvpStats } from '@/lib/game/pvp-rules';
 import { cardCost, DEFAULT_COST_CAP, SQUAD_MAX_SIZE, validateSquad } from '@/lib/game/squad';
 import { passiveDensity, passiveVisualMeta } from '@/lib/passive-format';
 import { rarityPresentation } from '@/lib/rarity-presentation';
+import CharacterKitPreview from './CharacterKitPreview';
 import PassiveText from './PassiveText';
 import { CardAura } from './redesign/CardAura';
 import SafeImg from './SafeImg';
@@ -57,6 +58,7 @@ export default function MultiplayerSquadBuilder({
   const [snappedSlot, setSnappedSlot] = useState<number | null>(null);
   const [localError, setLocalError] = useState<string | null>(null);
   const [inspectedName, setInspectedName] = useState<string>(squad[0] ?? owned[0]?.name ?? CARDS[0].name);
+  const [kitModalOpen, setKitModalOpen] = useState(false);
   const [drag, setDrag] = useState<DragState | null>(null);
 
   const trayRef = useRef<HTMLDivElement>(null);
@@ -355,7 +357,7 @@ export default function MultiplayerSquadBuilder({
       )}
 
       {/* SCROLLABLE GALLERY-MATCHED 4:5 CARDS TRAY */}
-      <div>
+      <div className="bp-tray-section">
         <div className="bp-panel-title" style={{ marginBottom: 6 }}>
           <span>
             {hasOwned && !useGuestCatalog
@@ -472,92 +474,105 @@ export default function MultiplayerSquadBuilder({
         </div>
       </div>
 
-      {/* FULL WAR-ROOM TACTICAL PASSIVE INSPECTOR (IDENTICAL TO /battle) */}
+      {/* COMPACT WAR-ROOM QUICK INSPECTOR (Kit & Passives in framed modal) */}
       {inspectedCard && inspectedStats && (
-        <div
-          className="bp-inspector"
-          data-density={inspectedDensity}
-          aria-label={`Dettagli ${inspectedCard.name}`}
-        >
-          <div className="bp-inspector-head">
-            <div className="bp-inspector-title-block">
-              <div className="bp-inspector-title-row">
-                <strong className="bp-inspector-name">{inspectedCard.name}</strong>
-                <span
-                  className="bp-inspector-meta"
-                  style={{ color: rarityPresentation(inspectedCard).color }}
-                >
-                  {rarityPresentation(inspectedCard).label} · Costo {inspectedCost}
-                </span>
-                {inspectedPassives.length > 0 && (
-                  <span className="bp-inspector-count">
-                    {inspectedPassives.length === 1
-                      ? '1 passiva'
-                      : `${inspectedPassives.length} passive`}
-                  </span>
-                )}
-              </div>
-              <div className="bp-inspector-stats">
-                <span>HP <b>{inspectedStats.health}</b></span>
-                <span>ATK <b>{inspectedStats.attack}</b></span>
-                <span>DEF <b>{inspectedStats.defense}</b></span>
-                <span>SPD <b>{inspectedStats.speed}</b></span>
-                <span>CRIT <b>{Math.round(inspectedStats.critChance * 100)}%</b></span>
-              </div>
+        <div className="bp-quick-inspector" aria-label={`Dettagli ${inspectedCard.name}`}>
+          <div className="bp-quick-inspector-main">
+            <strong className="bp-quick-inspector-name">{inspectedCard.name}</strong>
+            <span
+              className="bp-inspector-meta"
+              style={{ color: rarityPresentation(inspectedCard).color }}
+            >
+              {rarityPresentation(inspectedCard).label} · Costo {inspectedCost}
+            </span>
+            <div className="bp-quick-inspector-stats">
+              <span>HP <b>{inspectedStats.health}</b></span>
+              <span>ATK <b>{inspectedStats.attack}</b></span>
+              <span>DEF <b>{inspectedStats.defense}</b></span>
+              <span>SPD <b>{inspectedStats.speed}</b></span>
             </div>
-
-            {!disabled && (
-              <div className="bp-inspector-actions">
-                {squad[0] !== inspectedCard.name && (
-                  <button
-                    type="button"
-                    className="bp-mini-btn"
-                    data-action="set-lead"
-                    onClick={() => applyDrop(0, inspectedCard.name)}
-                  >
-                    Imposta Amico 1
-                  </button>
-                )}
-                <button
-                  type="button"
-                  className="bp-mini-btn"
-                  data-action="toggle-squad"
-                  disabled={!inspectedInSquad && squad.length >= SQUAD_MAX_SIZE}
-                  onClick={() => handleCardTapOrClick(inspectedCard)}
-                >
-                  {inspectedInSquad ? 'Rimuovi' : '+ Aggiungi'}
-                </button>
-              </div>
-            )}
           </div>
 
-          {inspectedPassives.length > 0 && (
-            <ul
-              className="bp-inspector-passives"
-              data-density={inspectedDensity}
-              data-count={inspectedPassives.length}
+          <div className="bp-quick-inspector-actions">
+            <button
+              type="button"
+              className="bp-inspect-kit-btn"
+              data-action="open-kit-modal"
+              onClick={() => { sfxConfirm(); setKitModalOpen(true); }}
             >
-              {inspectedPassives.map((p) => {
-                const pMeta = passiveVisualMeta(p);
-                return (
-                  <li
-                    key={p.id}
-                    className="bp-inspector-passive"
-                    data-tone={pMeta.tone}
-                    title={`${p.name}: ${p.effect}`}
-                  >
-                    <div className="bp-inspector-passive-head">
-                      <strong className="bp-inspector-passive-name">{p.name}</strong>
-                      <span className="bp-inspector-passive-cat">{pMeta.category}</span>
-                    </div>
-                    <p className="bp-inspector-passive-effect">
-                      <PassiveText text={p.effect} />
-                    </p>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
+              Kit &amp; Passive{inspectedPassives.length > 0 ? ` (${inspectedPassives.length})` : ''}
+            </button>
+            {!disabled && squad[0] !== inspectedCard.name && (
+              <button
+                type="button"
+                className="bp-mini-btn"
+                data-action="set-lead"
+                onClick={() => applyDrop(0, inspectedCard.name)}
+              >
+                Amico 1
+              </button>
+            )}
+            {!disabled && (
+              <button
+                type="button"
+                className="bp-mini-btn"
+                data-action="toggle-squad"
+                disabled={!inspectedInSquad && squad.length >= SQUAD_MAX_SIZE}
+                onClick={() => handleCardTapOrClick(inspectedCard)}
+              >
+                {inspectedInSquad ? 'Rimuovi' : '+ Aggiungi'}
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+
+      {kitModalOpen && inspectedCard && (
+        <div className="bp-modal-backdrop" onClick={() => setKitModalOpen(false)}>
+          <div
+            className="bp-kit-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-label={`Kit e Passive di ${inspectedCard.name}`}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="bp-panel-title">
+              <span>
+                {inspectedCard.name} ·{' '}
+                <small style={{ color: rarityPresentation(inspectedCard).color }}>
+                  {rarityPresentation(inspectedCard).label}
+                </small>
+              </span>
+              <button type="button" className="bp-mini-btn" onClick={() => setKitModalOpen(false)}>
+                Chiudi
+              </button>
+            </div>
+            <div className="bp-kit-modal-scroll rs-passive-scroll">
+              <CharacterKitPreview cardName={inspectedCard.name} />
+              {inspectedPassives.length > 0 && (
+                <ul
+                  className="bp-inspector-passives"
+                  data-density={inspectedDensity}
+                  data-count={inspectedPassives.length}
+                >
+                  {inspectedPassives.map((p) => {
+                    const pMeta = passiveVisualMeta(p);
+                    return (
+                      <li key={p.id} className="bp-inspector-passive" data-tone={pMeta.tone}>
+                        <div className="bp-inspector-passive-head">
+                          <strong className="bp-inspector-passive-name">{p.name}</strong>
+                          <span className="bp-inspector-passive-cat">{pMeta.category}</span>
+                        </div>
+                        <p className="bp-inspector-passive-effect">
+                          <PassiveText text={p.effect} />
+                        </p>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </div>
+          </div>
         </div>
       )}
 

@@ -116,6 +116,8 @@ export default function BattleScouting({
   const squadCheck = validateSquad(squadNames, { collection: game.collection, costCap: effectiveCap });
 
   const [inspectedName, setInspectedName] = useState<string>(cardName);
+  const [kitModalOpen, setKitModalOpen] = useState(false);
+  const [autoFarmModalOpen, setAutoFarmModalOpen] = useState(false);
   const [expandedPassiveId, setExpandedPassiveId] = useState<string | null>(passives[0]?.id ?? null);
   const [equipModalSlot, setEquipModalSlot] = useState<EquipSlot | null>(null);
   const [dropError, setDropError] = useState<string | null>(null);
@@ -132,13 +134,17 @@ export default function BattleScouting({
   }, [cardName]);
 
   useEffect(() => {
-    if (!equipModalSlot) return;
+    if (!equipModalSlot && !kitModalOpen && !autoFarmModalOpen) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setEquipModalSlot(null);
+      if (e.key === 'Escape') {
+        setEquipModalSlot(null);
+        setKitModalOpen(false);
+        setAutoFarmModalOpen(false);
+      }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [equipModalSlot]);
+  }, [equipModalSlot, kitModalOpen, autoFarmModalOpen]);
 
   function applyDrop(targetSlot: number, droppedName: string) {
     const res = projectedDropResult(squadNames, targetSlot, droppedName, { costCap: effectiveCap });
@@ -309,7 +315,7 @@ export default function BattleScouting({
           )}
 
           {passives.length > 0 ? (
-            <div style={{ display: 'grid', gap: 6 }}>
+            <div className="bp-enemy-passives-box rs-passive-scroll" aria-label="Passive avversario">
               {passives.map((p) => {
                 const expanded = expandedPassiveId === p.id;
                 return (
@@ -497,7 +503,7 @@ export default function BattleScouting({
           </div>
 
           {/* SCROLLABLE COLLECTED CARDS TRAY */}
-          <div>
+          <div className="bp-tray-section">
             <div className="bp-panel-title" style={{ marginBottom: 6 }}>
               <span>Carte raccolte ({owned.length})</span>
               <span style={{ fontSize: 11, color: '#9ba8c7' }}>Scorri · Tieni premuto e trascina</span>
@@ -573,77 +579,52 @@ export default function BattleScouting({
             </div>
           </div>
 
-          {/* TACTICAL CARD INSPECTOR */}
+          {/* COMPACT TACTICAL CARD INSPECTOR BAR (Kit & Passives in framed modal) */}
           {inspectedCard && (
-            <div className="bp-inspector" data-density={inspectedDensity} aria-label={`Dettagli ${inspectedCard.name}`}>
-              <div className="bp-inspector-head">
-                <div className="bp-inspector-title-block">
-                  <div className="bp-inspector-title-row">
-                    <strong className="bp-inspector-name">{inspectedCard.name}</strong>
-                    <span className="bp-inspector-meta" style={{ color: rarityPresentation(inspectedCard).color }}>
-                      {rarityPresentation(inspectedCard).label} · Costo {inspectedCost}
-                    </span>
-                    {inspectedPassives.length > 0 && (
-                      <span className="bp-inspector-count">
-                        {inspectedPassives.length === 1 ? '1 passiva' : `${inspectedPassives.length} passive`}
-                      </span>
-                    )}
-                  </div>
-                  <div className="bp-inspector-stats">
-                    <span>HP <b>{inspectedCard.stats.health}</b></span>
-                    <span>ATK <b>{inspectedCard.stats.attack}</b></span>
-                    <span>DEF <b>{inspectedCard.stats.defense}</b></span>
-                    <span>SPD <b>{inspectedCard.stats.speed}</b></span>
-                  </div>
-                </div>
-                <div className="bp-inspector-actions">
-                  {inspectedCard.name !== cardName && (
-                    <button
-                      type="button"
-                      className="bp-mini-btn"
-                      data-action="set-lead"
-                      onClick={() => applyDrop(0, inspectedCard.name)}
-                    >
-                      Imposta Titolare
-                    </button>
-                  )}
-                  {inspectedCard.name !== cardName && (
-                    <button
-                      type="button"
-                      className="bp-mini-btn"
-                      data-action="toggle-squad"
-                      disabled={!inspectedInSquad && squadNames.length >= 3}
-                      onClick={() => toggleReserve(inspectedCard.name)}
-                    >
-                      {inspectedInSquad ? 'Rimuovi da Squadra' : '+ Aggiungi a Squadra'}
-                    </button>
-                  )}
+            <div className="bp-quick-inspector" aria-label={`Dettagli ${inspectedCard.name}`}>
+              <div className="bp-quick-inspector-main">
+                <strong className="bp-quick-inspector-name">{inspectedCard.name}</strong>
+                <span className="bp-inspector-meta" style={{ color: rarityPresentation(inspectedCard).color }}>
+                  {rarityPresentation(inspectedCard).label} · Costo {inspectedCost}
+                </span>
+                <div className="bp-quick-inspector-stats">
+                  <span>HP <b>{inspectedCard.stats.health}</b></span>
+                  <span>ATK <b>{inspectedCard.stats.attack}</b></span>
+                  <span>DEF <b>{inspectedCard.stats.defense}</b></span>
+                  <span>SPD <b>{inspectedCard.stats.speed}</b></span>
                 </div>
               </div>
-              {inspectedPassives.length > 0 && (
-                <ul className="bp-inspector-passives" data-density={inspectedDensity} data-count={inspectedPassives.length}>
-                  {inspectedPassives.map((p) => {
-                    const pMeta = passiveVisualMeta(p);
-                    return (
-                      <li
-                        key={p.id}
-                        className="bp-inspector-passive"
-                        data-tone={pMeta.tone}
-                        title={`${p.name}: ${p.effect}`}
-                      >
-                        <div className="bp-inspector-passive-head">
-                          <strong className="bp-inspector-passive-name">{p.name}</strong>
-                          <span className="bp-inspector-passive-cat">{pMeta.category}</span>
-                        </div>
-                        <p className="bp-inspector-passive-effect">
-                          <PassiveText text={p.effect} />
-                        </p>
-                      </li>
-                    );
-                  })}
-                </ul>
-              )}
-              <CharacterKitPreview cardName={inspectedCard.name} compact />
+              <div className="bp-quick-inspector-actions">
+                <button
+                  type="button"
+                  className="bp-inspect-kit-btn"
+                  data-action="open-kit-modal"
+                  onClick={() => { sfxConfirm(); setKitModalOpen(true); }}
+                >
+                  Kit &amp; Passive{inspectedPassives.length > 0 ? ` (${inspectedPassives.length})` : ''}
+                </button>
+                {inspectedCard.name !== cardName && (
+                  <button
+                    type="button"
+                    className="bp-mini-btn"
+                    data-action="set-lead"
+                    onClick={() => applyDrop(0, inspectedCard.name)}
+                  >
+                    Titolare
+                  </button>
+                )}
+                {inspectedCard.name !== cardName && (
+                  <button
+                    type="button"
+                    className="bp-mini-btn"
+                    data-action="toggle-squad"
+                    disabled={!inspectedInSquad && squadNames.length >= 3}
+                    onClick={() => toggleReserve(inspectedCard.name)}
+                  >
+                    {inspectedInSquad ? 'Rimuovi' : '+ Squadra'}
+                  </button>
+                )}
+              </div>
             </div>
           )}
         </article>
@@ -748,64 +729,137 @@ export default function BattleScouting({
               <Glyph name="arrow" size={16} />
             </button>
             {autoFarmEligible && autoFarmConfig && autoFarmEfficiency && onChangeAutoFarmConfig && onStartAutoFarm && (
-              <section className="bp-autofarm-box" aria-label="Auto-Farm AFK">
-                <div className="bp-autofarm-head">
-                  <strong>Auto-Farm AFK</strong>
-                  <span className={`bp-autofarm-eff ${autoFarmEfficiency.isFrontier ? 'is-frontier' : 'is-behind'}`}>
-                    {autoFarmEfficiency.isFrontier
-                      ? 'Resa 100% · Frontiera'
-                      : `Resa ${Math.round(autoFarmEfficiency.ffFactor * 100)}% FF · ${Math.round(autoFarmEfficiency.xpFactor * 100)}% XP`}
-                  </span>
-                </div>
-                {!autoFarmEfficiency.isFrontier && onSwitchZone && (
-                  <button
-                    type="button"
-                    className="bp-autofarm-advance"
-                    onClick={() => onSwitchZone(autoFarmEfficiency.frontierZone.id)}
-                  >
-                    Vai a {autoFarmEfficiency.frontierZone.nome} (100% resa)
-                  </button>
-                )}
-                <div className="bp-autofarm-pills" role="group" aria-label="Numero scontri Auto-Farm">
-                  {AUTO_FARM_PRESETS.map((preset) => (
-                    <button
-                      key={preset === null ? 'inf' : preset}
-                      type="button"
-                      className="bp-mini-btn"
-                      aria-pressed={autoFarmConfig.maxRuns === preset}
-                      onClick={() => onChangeAutoFarmConfig({ ...autoFarmConfig, maxRuns: preset })}
-                    >
-                      {preset === null ? '∞' : `${preset}×`}
-                    </button>
-                  ))}
-                  <button
-                    type="button"
-                    className="bp-mini-btn"
-                    aria-pressed={autoFarmConfig.stopOnZoneUnlock}
-                    onClick={() =>
-                      onChangeAutoFarmConfig({
-                        ...autoFarmConfig,
-                        stopOnZoneUnlock: !autoFarmConfig.stopOnZoneUnlock,
-                      })
-                    }
-                  >
-                    Stop nuova zona
-                  </button>
-                </div>
-                <button
-                  type="button"
-                  className="rs-toggle-pill bp-autofarm-cta"
-                  disabled={!squadCheck.ok}
-                  onMouseEnter={() => sfxHover()}
-                  onClick={() => { sfxConfirm(); onStartAutoFarm(); }}
-                >
-                  Avvia Auto-Farm AFK
-                </button>
-              </section>
+              <button
+                type="button"
+                className="rs-toggle-pill bp-autofarm-cta"
+                disabled={!squadCheck.ok}
+                onMouseEnter={() => sfxHover()}
+                onClick={() => { sfxConfirm(); setAutoFarmModalOpen(true); }}
+              >
+                Auto-Farm AFK · {autoFarmEfficiency.isFrontier ? '100%' : `${Math.round(autoFarmEfficiency.ffFactor * 100)}%`}
+              </button>
             )}
           </div>
         </article>
       </div>
+
+      {/* FRAMED KIT & PASSIVES MODAL (only long passive text scrolls internally) */}
+      {kitModalOpen && inspectedCard && (
+        <div className="bp-modal-backdrop" onClick={() => setKitModalOpen(false)}>
+          <div
+            className="bp-kit-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-label={`Kit e Passive di ${inspectedCard.name}`}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="bp-panel-title">
+              <span>
+                {inspectedCard.name} ·{' '}
+                <small style={{ color: rarityPresentation(inspectedCard).color }}>
+                  {rarityPresentation(inspectedCard).label}
+                </small>
+              </span>
+              <button type="button" className="bp-mini-btn" onClick={() => setKitModalOpen(false)}>
+                Chiudi
+              </button>
+            </div>
+            <div className="bp-kit-modal-scroll rs-passive-scroll">
+              <CharacterKitPreview cardName={inspectedCard.name} />
+              {inspectedPassives.length > 0 && (
+                <ul className="bp-inspector-passives" data-density={inspectedDensity} data-count={inspectedPassives.length}>
+                  {inspectedPassives.map((p) => {
+                    const pMeta = passiveVisualMeta(p);
+                    return (
+                      <li key={p.id} className="bp-inspector-passive" data-tone={pMeta.tone}>
+                        <div className="bp-inspector-passive-head">
+                          <strong className="bp-inspector-passive-name">{p.name}</strong>
+                          <span className="bp-inspector-passive-cat">{pMeta.category}</span>
+                        </div>
+                        <p className="bp-inspector-passive-effect">
+                          <PassiveText text={p.effect} />
+                        </p>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* COMPACT AUTO-FARM MODAL */}
+      {autoFarmModalOpen && autoFarmEligible && autoFarmConfig && autoFarmEfficiency && onChangeAutoFarmConfig && onStartAutoFarm && (
+        <div className="bp-modal-backdrop" onClick={() => setAutoFarmModalOpen(false)}>
+          <div
+            className="bp-kit-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Auto-Farm AFK"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="bp-panel-title">
+              <span>Auto-Farm AFK</span>
+              <button type="button" className="bp-mini-btn" onClick={() => setAutoFarmModalOpen(false)}>
+                Chiudi
+              </button>
+            </div>
+            <div className="bp-autofarm-head">
+              <strong>{zone.nome}</strong>
+              <span className={`bp-autofarm-eff ${autoFarmEfficiency.isFrontier ? 'is-frontier' : 'is-behind'}`}>
+                {autoFarmEfficiency.isFrontier
+                  ? 'Resa 100% · Frontiera'
+                  : `Resa ${Math.round(autoFarmEfficiency.ffFactor * 100)}% FF · ${Math.round(autoFarmEfficiency.xpFactor * 100)}% XP`}
+              </span>
+            </div>
+            {!autoFarmEfficiency.isFrontier && onSwitchZone && (
+              <button
+                type="button"
+                className="bp-autofarm-advance"
+                onClick={() => { onSwitchZone(autoFarmEfficiency.frontierZone.id); setAutoFarmModalOpen(false); }}
+              >
+                Vai a {autoFarmEfficiency.frontierZone.nome} (100% resa)
+              </button>
+            )}
+            <div className="bp-autofarm-pills" role="group" aria-label="Numero scontri Auto-Farm">
+              {AUTO_FARM_PRESETS.map((preset) => (
+                <button
+                  key={preset === null ? 'inf' : preset}
+                  type="button"
+                  className="bp-mini-btn"
+                  aria-pressed={autoFarmConfig.maxRuns === preset}
+                  onClick={() => onChangeAutoFarmConfig({ ...autoFarmConfig, maxRuns: preset })}
+                >
+                  {preset === null ? '∞' : `${preset}×`}
+                </button>
+              ))}
+              <button
+                type="button"
+                className="bp-mini-btn"
+                aria-pressed={autoFarmConfig.stopOnZoneUnlock}
+                onClick={() =>
+                  onChangeAutoFarmConfig({
+                    ...autoFarmConfig,
+                    stopOnZoneUnlock: !autoFarmConfig.stopOnZoneUnlock,
+                  })
+                }
+              >
+                Stop nuova zona
+              </button>
+            </div>
+            <button
+              type="button"
+              className="rs-action"
+              disabled={!squadCheck.ok}
+              onClick={() => { sfxConfirm(); setAutoFarmModalOpen(false); onStartAutoFarm(); }}
+            >
+              <Glyph name="sword" size={18} />
+              <span>Avvia Auto-Farm AFK</span>
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* FLOATING DRAG GHOST */}
       {drag?.active && (() => {

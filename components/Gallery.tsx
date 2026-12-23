@@ -48,49 +48,81 @@ export default function Gallery({ author }: { author: string }) {
 
   return (
     <CatalogFrame>
-      {card ? <div className="rs-detail-breadcrumb"><Link className="rs-back-link" href="/gallery">Tutti gli Amici</Link></div> : <header className="rs-catalog-intro">
-        <div>
-          <h1>Ogni Amico ha una storia.</h1>
-          <p>Volti che conosci. Legami che diventano carte.</p>
-        </div>
-        <span className="rs-catalog-total">{CARDS.length} Amici <span aria-hidden="true">/</span> {RARITIES.length} rarità</span>
-      </header>}
-
-      {!searchHidden && <div className="rs-catalog-tools">
-        <form role="search" onSubmit={search} className="rs-catalog-search"
-          onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setOpen(false); }}>
-          <label htmlFor="rs-author-input">Cerca un Amico</label>
-          <div className="rs-search-field">
-            <input id="rs-author-input" type="search" autoComplete="off" placeholder="Un nome, un duo, una storia…"
-              value={query} onFocus={() => setOpen(true)} onChange={(event) => { setQuery(event.target.value); setOpen(true); }}
-              aria-controls={card && open && q && matches.length ? 'rs-search-matches' : undefined} />
-            <button type="submit" aria-label="Apri il primo risultato" disabled={!(card ? matches.length : visible.length)}><Glyph name="arrow" size={20} /></button>
+      {card ? (
+        <div className="rs-detail-shell">
+          <div className="rs-detail-breadcrumb">
+            <Link className="rs-back-link" href="/gallery">← Tutti gli Amici</Link>
+            {!searchHidden && (
+              <form
+                role="search"
+                onSubmit={search}
+                className="rs-catalog-search"
+                style={{ maxWidth: 280 }}
+                onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setOpen(false); }}
+              >
+                <div className="rs-search-field">
+                  <input
+                    id="rs-author-input"
+                    type="search"
+                    autoComplete="off"
+                    placeholder="Cerca un altro Amico…"
+                    value={query}
+                    onFocus={() => setOpen(true)}
+                    onChange={(event) => { setQuery(event.target.value); setOpen(true); }}
+                    aria-controls={open && q && matches.length ? 'rs-search-matches' : undefined}
+                  />
+                  <button type="submit" aria-label="Apri il primo risultato" disabled={!matches.length}><Glyph name="arrow" size={18} /></button>
+                </div>
+                {open && q && matches.length > 0 && <ul id="rs-search-matches" className="rs-search-matches" aria-label="Amici trovati">
+                  {matches.slice(0, 8).map((item) => <li key={item.name}><Link href={`/gallery?author=${encodeURIComponent(item.name)}`} onClick={() => setOpen(false)}>{item.name}<span>{rarityPresentation(item).label}</span></Link></li>)}
+                </ul>}
+                {open && q && matches.length === 0 && <p className="rs-search-no-match" role="status">Nessun Amico con questo nome.</p>}
+              </form>
+            )}
           </div>
-          {card && open && q && matches.length > 0 && <ul id="rs-search-matches" className="rs-search-matches" aria-label="Amici trovati">
-            {matches.slice(0, 8).map((item) => <li key={item.name}><Link href={`/gallery?author=${encodeURIComponent(item.name)}`} onClick={() => setOpen(false)}>{item.name}<span>{rarityPresentation(item).label}</span></Link></li>)}
-          </ul>}
-          {card && open && q && matches.length === 0 && <p className="rs-search-no-match" role="status">Nessun Amico con questo nome. Prova un’altra ricerca.</p>}
-        </form>
-        {!card && <div className="rs-rarity-filter"><label htmlFor="rs-rarity">Rarità</label><select id="rs-rarity" value={rarity} onChange={(event) => setRarity(event.target.value as Rarity | '')}>
-          <option value="">Tutte le rarità</option>{RARITIES.map((item) => <option key={item} value={item}>{item.replace('-', ' ')}</option>)}
-        </select></div>}
-      </div>}
+          <CardDetail key={card.name} card={card} onCyber={() => setSearchHidden(true)} />
+        </div>
+      ) : (
+        <div className="rs-gallery-shell">
+          <header className="rs-gallery-topbar">
+            <div className="rs-gallery-topbar-title">
+              <h1>Galleria</h1>
+              <span className="rs-gallery-count-pill" role="status" aria-live="polite">
+                {visible.length}/{CARDS.length} Amici · {RARITIES.length} rarità
+              </span>
+            </div>
+            <div className="rs-gallery-topbar-controls">
+              <form role="search" onSubmit={search} className="rs-catalog-search">
+                <div className="rs-search-field">
+                  <input id="rs-author-input" type="search" autoComplete="off" aria-label="Cerca un Amico" placeholder="Cerca nome, duo, storia…"
+                    value={query} onChange={(event) => setQuery(event.target.value)} />
+                  <button type="submit" aria-label="Apri il primo risultato" disabled={!visible.length}><Glyph name="arrow" size={18} /></button>
+                </div>
+              </form>
+              <div className="rs-rarity-filter">
+                <select id="rs-rarity" aria-label="Filtra per rarità" value={rarity} onChange={(event) => setRarity(event.target.value as Rarity | '')}>
+                  <option value="">Tutte le rarità</option>{RARITIES.map((item) => <option key={item} value={item}>{item.replace('-', ' ')}</option>)}
+                </select>
+              </div>
+              {(q || rarity) && <button type="button" className="rs-company-reset" onClick={reset}>Reset</button>}
+            </div>
+          </header>
 
-      {card ? <CardDetail key={card.name} card={card} onCyber={() => setSearchHidden(true)} /> : <>
-        {author && <p className="rs-catalog-notice" role="status">Nessun Amico corrisponde a “{author}”. Cerca un altro nome o <button type="button" onClick={reset}>torna al catalogo</button>.</p>}
-        <div className="rs-catalog-summary"><p role="status" aria-live="polite">{visible.length} {visible.length === 1 ? 'Amico da scoprire' : 'Amici da scoprire'}</p>{(q || rarity) && <button type="button" onClick={reset}>Cancella i filtri</button>}</div>
-        {visible.length ? <div className="rs-catalog-grid">
-          {visible.map((item, index) => {
-            const owned = isOwned(game.collection, item.name);
-            const { props: portrait } = getImageProps({ src: imageUrl(item.name), alt: '', width: 600, height: 750, priority: index < 4, sizes: '(max-width: 580px) 45vw, (max-width: 1000px) 40vw, 25vw' });
-            return <Link className="rs-catalog-card" key={item.name} href={`/gallery?author=${encodeURIComponent(item.name)}`} onMouseEnter={() => sfxHover()} onClick={() => sfxConfirm()} style={{ '--card-rarity': RARITY_COLORS[item.rarity], '--portrait-position': item.name === 'Umberto Cesarini' ? '15% 50%' : undefined } as CSSProperties}>
-              <div className="rs-catalog-portrait"><SafeImg {...portrait} loading={index < 4 ? 'eager' : 'lazy'} fetchPriority={index === 0 ? 'high' : undefined} /><CardAura card={item} /><span className="rs-catalog-rarity">{rarityPresentation(item).label}</span></div>
-              <div className="rs-catalog-caption"><h2>{item.name}</h2><p>{owned ? 'Nella collezione' : 'Da incontrare'}</p><Glyph name="arrow" size={17} /></div>
-            </Link>;
-          })}
-        </div> : <section className="rs-catalog-empty"><Glyph name="cards" size={42} /><h2>Nessun incontro, per ora.</h2><p>Prova un altro nome o scegli una rarità diversa.</p><button className="rs-action rs-action-secondary" type="button" onClick={reset}><span>Mostra tutti gli Amici</span></button></section>}
-        <aside className="rs-catalog-invitation"><div><h2>Il prossimo incontro ti aspetta.</h2><p>Entra nelle evocazioni per ampliare la tua compagnia.</p></div><Link href="/summon" className="rs-action"><span>Vai alle evocazioni <Glyph name="star" size={18} /></span></Link></aside>
-      </>}
+          <div className="rs-app-scroll-pane" aria-label="Catalogo degli Amici">
+            {author && <p className="rs-catalog-notice" role="status">Nessun Amico corrisponde a “{author}”. Cerca un altro nome o <button type="button" onClick={reset}>torna al catalogo</button>.</p>}
+            {visible.length ? <div className="rs-catalog-grid">
+              {visible.map((item, index) => {
+                const owned = isOwned(game.collection, item.name);
+                const { props: portrait } = getImageProps({ src: imageUrl(item.name), alt: '', width: 600, height: 750, priority: index < 4, sizes: '(max-width: 580px) 45vw, (max-width: 1000px) 40vw, 25vw' });
+                return <Link className="rs-catalog-card" key={item.name} href={`/gallery?author=${encodeURIComponent(item.name)}`} onMouseEnter={() => sfxHover()} onClick={() => sfxConfirm()} style={{ '--card-rarity': RARITY_COLORS[item.rarity], '--portrait-position': item.name === 'Umberto Cesarini' ? '15% 50%' : undefined } as CSSProperties}>
+                  <div className="rs-catalog-portrait"><SafeImg {...portrait} loading={index < 4 ? 'eager' : 'lazy'} fetchPriority={index === 0 ? 'high' : undefined} /><CardAura card={item} /><span className="rs-catalog-rarity">{rarityPresentation(item).label}</span></div>
+                  <div className="rs-catalog-caption"><h2>{item.name}</h2><p>{owned ? 'Nella collezione' : 'Da incontrare'}</p><Glyph name="arrow" size={17} /></div>
+                </Link>;
+              })}
+            </div> : <section className="rs-catalog-empty"><Glyph name="cards" size={42} /><h2>Nessun incontro, per ora.</h2><p>Prova un altro nome o scegli una rarità diversa.</p><button className="rs-action rs-action-secondary" type="button" onClick={reset}><span>Mostra tutti gli Amici</span></button></section>}
+          </div>
+        </div>
+      )}
     </CatalogFrame>
   );
 }

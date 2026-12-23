@@ -368,10 +368,10 @@ export default function CardDetail({ card, onCyber }: { card: Card; onCyber: () 
           )}
         </section>
         {card.extraGif && <details className="rs-detail-scene"><summary>Il suo mondo</summary>{card.extraGif.endsWith('.mp4') ? <video src={publicMediaUrl(card.extraGif)} autoPlay loop muted playsInline preload="metadata" aria-label={`Scena di ${card.name}`} /> : <SafeImg src={publicMediaUrl(card.extraGif)} loading="lazy" alt={`Scena di ${card.name}`} />}<p className="rs-detail-motion-note">La scena animata è nascosta perché hai attivato la riduzione del movimento.</p></details>}
+        <CharacterPassivesPanel name={card.name} id="rs-card-passives" />
+        <section className="rs-detail-company" aria-label="La tua collezione per rarità"><h2>La tua compagnia, per rarità</h2><RarityCounter /></section>
       </div>
 
-      <CharacterPassivesPanel name={card.name} id="rs-card-passives" />
-      <section className="rs-detail-company" aria-label="La tua collezione per rarità"><h2>La tua compagnia, per rarità</h2><RarityCounter /></section>
       <dialog className="rs-equipment-dialog" ref={equipmentDialog} aria-label={`Equipaggia ${card.name}`}
         onCancel={(event) => { event.preventDefault(); setSlot(null); }}
         onClick={(event) => { if (event.target === event.currentTarget) setSlot(null); }}>

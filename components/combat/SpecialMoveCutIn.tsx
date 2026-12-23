@@ -1,7 +1,9 @@
 'use client';
 
+import type { ReactNode } from 'react';
+
 export interface SpecialCutInState {
-  kind: 'signature' | 'ultimate';
+  kind: 'signature' | 'ultimate' | 'overdrive' | 'card-call';
   side: 'player' | 'enemy';
   durationMs: number;
   name: string;
@@ -11,6 +13,25 @@ export interface SpecialCutInState {
   accentColor: string;
   portraitUrl: string;
   videoUrl?: string;
+  /** Card rank (1 = Bronze, 2 = Silver, 3 = Gold Overdrive / Ultimate). */
+  rank?: 1 | 2 | 3;
+  /** Localized card category badge (e.g. ATTACCO, STANCE, DIFESA, SUPPORTO, FIRMA, ULTIMA). */
+  categoryLabel?: string;
+  /** Optional element accent color (CAOS/BREZZA/ESTRO/ASSOLUTO). */
+  elementColor?: string;
+  /** Optional element label. */
+  elementLabel?: string;
+  /** Optional custom SVG element sigil node. */
+  elementSigil?: ReactNode;
+  /** Optional active Catena Amici step (2 or 3). */
+  comboChain?: number;
+}
+
+function rankStarsText(rank?: 1 | 2 | 3, isUltimate?: boolean): string {
+  if (isUltimate) return '★ ULTIMA ★';
+  if (rank === 3) return '★★★';
+  if (rank === 2) return '★★';
+  return '★';
 }
 
 export default function SpecialMoveCutIn({
@@ -23,18 +44,22 @@ export default function SpecialMoveCutIn({
   if (!cutIn) return null;
 
   const isUltimate = cutIn.kind === 'ultimate';
+  const isOverdrive = cutIn.kind === 'overdrive' || cutIn.rank === 3;
+  const isDramaticHalfScreen = isUltimate || isOverdrive;
 
-  return (
-    <div
-      className={`rs-ult-cutin is-${cutIn.kind} is-side-${cutIn.side}`}
-      data-special-kind={cutIn.kind}
-      data-special-side={cutIn.side}
-      style={{
-        ['--ult-accent' as string]: cutIn.accentColor,
-        ['--special-dur' as string]: `${cutIn.durationMs}ms`,
-      }}
-    >
-      {cutIn.videoUrl ? (
+  // Pluggable full-screen video cutscene hook (via lib/special-cutscenes.ts)
+  if (cutIn.videoUrl) {
+    return (
+      <div
+        className={`rs-ult-cutin is-${cutIn.kind} is-side-${cutIn.side} is-dramatic`}
+        data-special-kind={cutIn.kind}
+        data-special-side={cutIn.side}
+        data-testid="special-move-cutin"
+        style={{
+          ['--ult-accent' as string]: cutIn.accentColor,
+          ['--special-dur' as string]: `${cutIn.durationMs}ms`,
+        }}
+      >
         <video
           className="rs-cutscene-video"
           src={cutIn.videoUrl}
@@ -42,78 +67,177 @@ export default function SpecialMoveCutIn({
           muted={muted}
           playsInline
         />
-      ) : (
-        <>
-          <div className="rs-ult-cutin-flash" aria-hidden="true" />
-          <div className="rs-comic-burst" aria-hidden="true">
-            <svg
-              className="rs-comic-burst-svg"
-              viewBox="0 0 420 420"
-              preserveAspectRatio="none"
-            >
-              <defs>
-                <linearGradient id="rsBurstFillSig" x1="0%" y1="0%" x2="100%" y2="100%">
-                  <stop offset="0%" stopColor="#ef233c" />
-                  <stop offset="56%" stopColor="#f97316" />
-                  <stop offset="100%" stopColor="#ffd166" />
-                </linearGradient>
-                <linearGradient id="rsBurstFillUlt" x1="0%" y1="0%" x2="100%" y2="100%">
-                  <stop offset="0%" stopColor="#b91c1c" />
-                  <stop offset="42%" stopColor="#ef4444" />
-                  <stop offset="78%" stopColor="#f59e0b" />
-                  <stop offset="100%" stopColor="#fff3b0" />
-                </linearGradient>
-              </defs>
-              {isUltimate && (
-                <polygon
-                  className="rs-comic-burst-outer"
-                  points="0,0 296,8 228,80 412,96 276,178 408,248 250,286 352,374 0,418"
-                  fill="#ffe599"
-                  stroke="#0c0805"
-                  strokeWidth="12"
-                  strokeLinejoin="miter"
-                />
-              )}
-              <polygon
-                className="rs-comic-burst-main"
-                points={
-                  isUltimate
-                    ? '0,10 264,22 198,90 384,112 246,188 372,254 222,292 308,366 0,404'
-                    : '0,18 242,32 178,104 344,126 218,196 322,256 188,292 248,354 0,388'
-                }
-                fill={isUltimate ? 'url(#rsBurstFillUlt)' : 'url(#rsBurstFillSig)'}
-                stroke="#0c0805"
-                strokeWidth="11"
-                strokeLinejoin="miter"
-              />
-              <polyline
-                className="rs-comic-burst-rim"
-                points={
-                  isUltimate
-                    ? '12,26 244,36 182,94 352,116 228,188 340,250 206,284 282,350 12,386'
-                    : '12,32 224,44 164,108 314,130 200,196 294,250 172,284 224,338 12,370'
-                }
-                fill="none"
-                stroke="#fff8dc"
-                strokeWidth="4.5"
-                strokeOpacity="0.88"
-              />
-            </svg>
-            <div className="rs-comic-burst-content">
-              <span className="rs-comic-burst-headline">
-                {cutIn.calloutHeadline.split('\n').map((line, i) => (
-                  <span key={i} className="rs-comic-burst-line">{line}</span>
-                ))}
+      </div>
+    );
+  }
+
+  // Normal / Rank 1 / Rank 2 skill card: sleek, brief, non-blocking tactical card-call ribbon (NO corner sticker!)
+  if (!isDramaticHalfScreen) {
+    const rankNum = cutIn.rank ?? 1;
+    return (
+      <div
+        className={`cc-card-ribbon is-side-${cutIn.side} is-rank-${rankNum}`}
+        data-special-kind="card-call"
+        data-special-side={cutIn.side}
+        data-rank={rankNum}
+        data-testid="tactical-card-ribbon"
+        style={{
+          ['--ribbon-accent' as string]: cutIn.elementColor ?? cutIn.accentColor,
+          ['--ribbon-dur' as string]: `${cutIn.durationMs}ms`,
+        }}
+      >
+        <div className="cc-card-ribbon-inner">
+          {cutIn.elementSigil ? (
+            <span className="cc-card-ribbon-sigil" aria-hidden="true">
+              {cutIn.elementSigil}
+            </span>
+          ) : (
+            <span className="cc-card-ribbon-icon" aria-hidden="true">
+              {cutIn.icon}
+            </span>
+          )}
+          <div className="cc-card-ribbon-copy">
+            <div className="cc-card-ribbon-meta">
+              <span className={`cc-card-ribbon-stars is-rank-${rankNum}`}>
+                {rankStarsText(cutIn.rank, false)}
               </span>
-              <strong className="rs-comic-burst-move">
-                <span className="rs-comic-burst-icon">{cutIn.icon}</span>
-                <span>{cutIn.moveName}</span>
-              </strong>
-              <div className="rs-comic-burst-meter" aria-hidden="true"><span /></div>
+              {cutIn.categoryLabel && (
+                <span className="cc-card-ribbon-cat">{cutIn.categoryLabel}</span>
+              )}
+              {cutIn.comboChain && cutIn.comboChain >= 2 && (
+                <span className="cc-card-ribbon-chain">CATENA ×{cutIn.comboChain}</span>
+              )}
             </div>
+            <strong className="cc-card-ribbon-title">{cutIn.moveName}</strong>
           </div>
-        </>
-      )}
+          <span className="cc-card-ribbon-actor">{cutIn.name}</span>
+        </div>
+      </div>
+    );
+  }
+
+  // TRUE HALF-SCREEN RED/GOLD COMIC DRAMATIC CUT-IN for ULTIMATE ('FINAL ATT.') and Rank ★3 Overdrive!
+  const headline = isUltimate
+    ? (cutIn.calloutHeadline || 'FINAL\nATT.!')
+    : (cutIn.calloutHeadline || 'OVERDRIVE\n★★★');
+
+  return (
+    <div
+      className={`cc-halfscreen-cutin is-${isUltimate ? 'ultimate' : 'overdrive'} is-side-${cutIn.side}`}
+      data-special-kind={isUltimate ? 'ultimate' : 'overdrive'}
+      data-special-side={cutIn.side}
+      data-rank={cutIn.rank ?? 3}
+      data-testid="halfscreen-comic-cutin"
+      style={{
+        ['--cutin-accent' as string]: cutIn.accentColor || '#ef4444',
+        ['--cutin-elem' as string]: cutIn.elementColor || '#fbbf24',
+        ['--special-dur' as string]: `${cutIn.durationMs}ms`,
+      }}
+    >
+      {/* Dramatic arena slash vignette & impact flash (NO backdrop-filter) */}
+      <div className="cc-cutin-backdrop" aria-hidden="true" />
+
+      {/* Half-Screen Jagged Comic Panel Silhouette (~50% width) */}
+      <div className="cc-cutin-panel">
+        {/* Bold Red/Gold Comic Outer Border & Speedlines SVG */}
+        <svg
+          className="cc-cutin-frame-svg"
+          viewBox="0 0 640 540"
+          preserveAspectRatio="none"
+          aria-hidden="true"
+        >
+          <defs>
+            <linearGradient id="ccCutinBgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stopColor={isUltimate ? '#7f1d1d' : '#991b1b'} />
+              <stop offset="48%" stopColor={isUltimate ? '#dc2626' : '#ea580c'} />
+              <stop offset="82%" stopColor="#f59e0b" />
+              <stop offset="100%" stopColor="#fef08a" />
+            </linearGradient>
+            <linearGradient id="ccCutinGoldRim" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stopColor="#fff7cc" />
+              <stop offset="50%" stopColor="#fbbf24" />
+              <stop offset="100%" stopColor="#ef4444" />
+            </linearGradient>
+          </defs>
+          {/* Outer heavy comic gold/ink jagged spike backing */}
+          <polygon
+            points="0,0 595,0 520,108 638,162 505,274 622,366 492,456 565,540 0,540"
+            fill="url(#ccCutinGoldRim)"
+            stroke="#0b0705"
+            strokeWidth="14"
+            strokeLinejoin="miter"
+          />
+          {/* Inner fiery crimson-gold panel */}
+          <polygon
+            points="0,12 562,12 492,114 606,166 476,274 588,362 464,448 532,528 0,528"
+            fill="url(#ccCutinBgGrad)"
+            stroke="#0b0705"
+            strokeWidth="10"
+            strokeLinejoin="miter"
+          />
+        </svg>
+
+        {/* Clipped Portrait & Dynamic Diagonal Speedlines Stage */}
+        <div className="cc-cutin-art-clip">
+          {/* Dynamic diagonal speedlines */}
+          <div className="cc-cutin-speedlines" aria-hidden="true" />
+          <div className="cc-cutin-halftone" aria-hidden="true" />
+
+          {/* ACTUAL CHARACTER PORTRAIT/STANCE zoomed aggressively inside the comic panel */}
+          <div className="cc-cutin-portrait-wrap">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={cutIn.portraitUrl}
+              alt={cutIn.name}
+              className="cc-cutin-portrait"
+              draggable={false}
+            />
+            <div className="cc-cutin-portrait-rim" aria-hidden="true" />
+          </div>
+
+          {/* Crisp Comic Diagonal Slash Beam */}
+          <div className="cc-cutin-slash-beam" aria-hidden="true" />
+        </div>
+
+        {/* Comic Typography Overlay: Headline + Character + Card Title + Charge Bar */}
+        <div className="cc-cutin-copy">
+          <div className="cc-cutin-kicker-row">
+            <span className="cc-cutin-tier-pill">
+              {isUltimate ? '★ FINAL ATT. ★' : '★★★ OVERDRIVE'}
+            </span>
+            {cutIn.elementSigil && (
+              <span className="cc-cutin-elem-badge" aria-hidden="true">
+                {cutIn.elementSigil}
+              </span>
+            )}
+            {cutIn.comboChain && cutIn.comboChain >= 2 && (
+              <span className="cc-cutin-chain-pill">CATENA ×{cutIn.comboChain}</span>
+            )}
+          </div>
+
+          <div className="cc-cutin-headline">
+            {headline.split('\n').map((line, i) => (
+              <span key={i} className="cc-cutin-headline-line">
+                {line}
+              </span>
+            ))}
+          </div>
+
+          <div className="cc-cutin-nameplate">
+            <span className="cc-cutin-actor-name">{cutIn.name}</span>
+            <strong className="cc-cutin-move-name">
+              <span className="cc-cutin-move-icon" aria-hidden="true">
+                {cutIn.icon}
+              </span>
+              <span>{cutIn.moveName}</span>
+            </strong>
+          </div>
+
+          <div className="cc-cutin-charge-track" aria-hidden="true">
+            <span className="cc-cutin-charge-fill" />
+          </div>
+        </div>
+      </div>
     </div>
   );
 }

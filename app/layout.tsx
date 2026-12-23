@@ -7,12 +7,31 @@ import './styles/main.css';
 import './styles/gacha.css';
 import './styles/game.css';
 import './styles/rpg-adventure.css';
+import './styles/app-shell.css';
+import './styles/card-combat.css';
+import './styles/battle-prep-v2.css';
 
-export const metadata: Metadata = { title: 'CardGameAmici' };
+export const metadata: Metadata = {
+  title: 'CardGameAmici',
+  applicationName: 'CardGameAmici',
+  description: 'Avventura RPG 2D collezionabile in modalità orizzontale con arene animate e duelli 1v1.',
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: 'black-translucent',
+    title: 'CardGameAmici',
+  },
+  formatDetection: {
+    telephone: false,
+  },
+};
+
 export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
+  maximumScale: 1,
+  userScalable: false,
   viewportFit: 'cover',
+  themeColor: '#120d08',
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {

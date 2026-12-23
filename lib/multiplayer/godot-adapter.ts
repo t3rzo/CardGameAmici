@@ -1,6 +1,10 @@
 import type { CombatEvent } from '../game/engine';
+import type { CardCombatEvent } from '../game/card-combat';
 import {
   GODOT_ACTION_MS,
+  type GodotAnimationArchetype,
+  type GodotCombatElement,
+  type GodotMoveSlot,
   type LiveAttackPassive,
   type LiveBattleInput,
   type LiveCue,
@@ -180,6 +184,131 @@ export function buildMultiplayerLiveCues(
   return { cues, passiveFeedback, passiveEvents };
 }
 
+/** Converte i CardCombatEvent freschi del server PvP in cue ricchi Milestone 2 per Godot VFX. */
+export function buildMultiplayerCardCues(
+  freshCardEvents: readonly CardCombatEvent[],
+  viewerSeat: Seat,
+  nowMs: number,
+  nextId: () => number,
+  speed: 1 | 2 = 1,
+): LiveCue[] {
+  const cues: LiveCue[] = [];
+  let cursor = nowMs;
+
+  for (const ev of freshCardEvents) {
+    if (ev.type === 'card_play' && ev.actor) {
+      const atkSide = eventSideForViewer(ev.actor, viewerSeat);
+      const tgtSide: 'player' | 'enemy' = ev.target
+        ? eventSideForViewer(ev.target, viewerSeat)
+        : atkSide === 'player'
+          ? 'enemy'
+          : 'player';
+      const isUlt = ev.slot === 'ultimate';
+      const isRank3 = ev.rank === 3;
+      const isDramatic = isUlt || isRank3;
+      const introMs = isDramatic
+        ? speed === 2
+          ? isUlt ? 950 : 750
+          : isUlt ? 1550 : 1200
+        : 0;
+      const strikeMs = isUlt ? 1650 : 1150;
+      const cueKind: 'ultimate' | 'guard' | 'attack' | 'skill' = isUlt
+        ? 'ultimate'
+        : ev.category === 'defense' || ev.category === 'stance'
+          ? 'guard'
+          : (ev.damage ?? 0) > 0 && (ev.rank ?? 1) === 1
+            ? 'attack'
+            : 'skill';
+
+      cues.push({
+        id: nextId(),
+        kind: cueKind,
+        at: cursor,
+        duration: introMs + strikeMs,
+        side: atkSide,
+        introMs: introMs > 0 ? introMs : undefined,
+        cardCast: true,
+        rank: ev.rank ?? 1,
+        animationArchetype: ev.animationArchetype as GodotAnimationArchetype | undefined,
+        godotMoveSlot: ev.godotMoveSlot as GodotMoveSlot | undefined,
+        element: ev.element as GodotCombatElement | undefined,
+        comboChainStep: ev.comboChainStep,
+        postureBroken: ev.postureBroken,
+        ultimateOverdrive: isUlt || isRank3,
+        vfx: ev.vfx,
+        accentColor: ev.accentColor,
+        moveName: ev.cardName,
+        hits: ev.hits ?? 1,
+        amount: ev.damage,
+        critical: ev.isCrit,
+        callout: ev.callout,
+      });
+
+      if (ev.damage && ev.damage > 0) {
+        cues.push({
+          id: nextId(),
+          kind: 'impact',
+          at: cursor + introMs + 40,
+          duration: 600,
+          side: tgtSide,
+          vfx: ev.vfx,
+          accentColor: ev.accentColor,
+          element: ev.element as GodotCombatElement | undefined,
+          rank: ev.rank ?? 1,
+          hits: ev.hits ?? 1,
+          amount: ev.damage,
+          critical: ev.isCrit,
+        });
+      }
+      cursor += introMs + (speed === 2 ? 560 : 980);
+    } else if (ev.type === 'posture_break' && ev.target) {
+      const tgtSide = eventSideForViewer(ev.target, viewerSeat);
+      cues.push({
+        id: nextId(),
+        kind: 'posture-break',
+        at: cursor,
+        duration: 1100,
+        side: tgtSide,
+        postureBroken: true,
+        element: ev.element as GodotCombatElement | undefined,
+        callout: 'ROTTO! +50% DMG',
+      });
+    } else if (ev.type === 'tag_assist' && ev.actor) {
+      const atkSide = eventSideForViewer(ev.actor, viewerSeat);
+      const tgtSide: 'player' | 'enemy' = atkSide === 'player' ? 'enemy' : 'player';
+      cues.push({
+        id: nextId(),
+        kind: 'tag-assist',
+        at: cursor,
+        duration: 1200,
+        side: atkSide,
+        tagAssist: true,
+        allyName: ev.allyName,
+        bonded: ev.bonded,
+        element: ev.element as GodotCombatElement | undefined,
+        accentColor: ev.accentColor,
+        amount: ev.damage,
+        critical: ev.isCrit,
+        callout: ev.callout,
+      });
+      if (ev.damage && ev.damage > 0) {
+        cues.push({
+          id: nextId(),
+          kind: 'impact',
+          at: cursor + 80,
+          duration: 600,
+          side: tgtSide,
+          element: ev.element as GodotCombatElement | undefined,
+          amount: ev.damage,
+          critical: ev.isCrit,
+        });
+      }
+    }
+  }
+
+  return cues;
+}
+
 function toGodotForm(f: PublicFighterView): 'base' | 'charging' | 'ssj3' | 'rage' {
   const form = f.form as string;
   if (form === 'charging') return 'charging';
@@ -222,13 +351,18 @@ export function buildMultiplayerLiveInput(params: {
       ? 'victory'
       : 'defeat';
   const enemyTelegraph = !room.match.over && right.energy >= 100 && !right.guarding;
+  const cc = room.match.cardCombat;
 
   return {
     playerForm: toGodotForm(left),
     enemyForm: toGodotForm(right),
     canineActive: left.form === 'canine',
-    playerGuarding: left.guarding,
-    enemyGuarding: right.guarding,
+    playerGuarding: left.guarding || Boolean(cc?.mySide.stanceActive),
+    enemyGuarding: right.guarding || Boolean(cc?.opponentSide.stanceActive),
+    playerPostureBroken: Boolean(cc && cc.mySide.staggeredTurns > 0),
+    enemyPostureBroken: Boolean(cc && cc.opponentSide.staggeredTurns > 0),
+    playerStanceActive: Boolean(cc?.mySide.stanceActive),
+    enemyStanceActive: Boolean(cc?.opponentSide.stanceActive),
     enemyTelegraph,
     scene: { zoneId: room.settings.zoneId, isBoss: false },
     player: {

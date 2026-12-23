@@ -376,3 +376,104 @@ test('special move introMs waits before strike and aligns deferred impact to pos
   const impCue=snapStrike.cues.find(c=>c.id===121);
   assert.equal(impCue?.at,1000+2300+Math.round(1900*0.55),'impact emitted at introMs end must align to exact strike contact');
 });
+
+test('Milestone 2 card-combo cue metadata, posture-break, tag-assist, and stance flags pass through cleanly', () => {
+  const m2Input: LiveBattleInput = {
+    ...input,
+    player: { ...input.player, name: 'Michele Castaldo' },
+    enemy: { ...input.enemy, name: 'Mario Postongino' },
+    playerPostureBroken: false,
+    enemyPostureBroken: true,
+    playerStanceActive: true,
+    enemyStanceActive: false,
+    cues: [
+      {
+        id: 201,
+        kind: 'skill',
+        side: 'player',
+        at: 1000,
+        duration: 1600,
+        cardCast: true,
+        rank: 3,
+        animationArchetype: 'strike_heavy',
+        godotMoveSlot: 'attack_2',
+        element: 'caos',
+        comboChainStep: 2,
+        ultimateOverdrive: false,
+        accentColor: '#dc2626',
+        moveName: 'Schianto del Caos',
+      },
+      {
+        id: 202,
+        kind: 'impact',
+        side: 'enemy',
+        at: 1000,
+        duration: 600,
+        rank: 3,
+        element: 'caos',
+        postureBroken: true,
+        amount: 180,
+      },
+      {
+        id: 203,
+        kind: 'posture-break',
+        side: 'enemy',
+        at: 1880,
+        duration: 950,
+        element: 'caos',
+        callout: 'ROTTO!',
+      },
+      {
+        id: 204,
+        kind: 'tag-assist',
+        side: 'player',
+        at: 2900,
+        duration: 1150,
+        tagAssist: true,
+        allyName: 'Marco Manna',
+        bonded: true,
+        element: 'caos',
+        callout: 'ATTACCO LEGATO!',
+      },
+      {
+        id: 205,
+        kind: 'impact',
+        side: 'enemy',
+        at: 2900,
+        duration: 600,
+        tagAssist: true,
+        amount: 110,
+      },
+    ],
+  };
+
+  const snap1 = selectGodotSnapshot(m2Input, 1200);
+  assert.equal(snap1.playerPostureBroken, false);
+  assert.equal(snap1.enemyPostureBroken, true);
+  assert.equal(snap1.playerStanceActive, true);
+  assert.equal(snap1.enemyStanceActive, false);
+  const castCue = snap1.cues.find((c) => c.id === 201);
+  assert.equal(castCue?.cardCast, true);
+  assert.equal(castCue?.rank, 3);
+  assert.equal(castCue?.animationArchetype, 'strike_heavy');
+  assert.equal(castCue?.godotMoveSlot, 'attack_2');
+  assert.equal(castCue?.element, 'caos');
+  assert.equal(castCue?.comboChainStep, 2);
+
+  const imp1 = snap1.cues.find((c) => c.id === 202);
+  assert.equal(imp1?.at, 1000 + Math.round(1600 * 0.55));
+  assert.equal(imp1?.postureBroken, true);
+
+  const snapBreak = selectGodotSnapshot(m2Input, 2000);
+  const breakCue = snapBreak.cues.find((c) => c.id === 203);
+  assert.equal(breakCue?.kind, 'posture-break');
+  assert.equal(breakCue?.duration, 950);
+
+  const snapAssist = selectGodotSnapshot(m2Input, 3000);
+  const assistCue = snapAssist.cues.find((c) => c.id === 204);
+  const assistImp = snapAssist.cues.find((c) => c.id === 205);
+  assert.equal(assistCue?.kind, 'tag-assist');
+  assert.equal(assistCue?.allyName, 'Marco Manna');
+  assert.equal(assistCue?.bonded, true);
+  assert.equal(assistImp?.at, 2900 + Math.round(1150 * 0.44), 'impact paired with tag-assist aligns to cross-slash contact');
+});

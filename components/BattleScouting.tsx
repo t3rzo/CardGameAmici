@@ -1,13 +1,16 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import type { Enemy } from '@/lib/data/enemies';
 import type { Zone } from '@/lib/data/zones';
 import { findCard } from '@/lib/data/cards';
 import { EQUIPMENT, SLOT_LABELS, type EquipSlot } from '@/lib/data/equipment';
 import { enemyIntentForTurn, enemyPassivesFor } from '@/lib/data/enemy-passives';
 import { characterPassives } from '@/lib/data/passives';
+import { characterSkillKit, type SkillCardCategory } from '@/lib/data/character-skills';
 import { imageUrl } from '@/lib/assets';
+import { ELEMENT_META, getCardElement, getEnemyElement, getElementAdvantage } from '@/lib/data/elements';
+import { computeSquadSynergy } from '@/lib/game/team-bonds';
 import { terrainForZone } from '@/lib/game/arena-rules';
 import { playerBattleStats } from '@/lib/game/battle';
 import { getCardLevel } from '@/lib/game/card-mastery';
@@ -29,7 +32,9 @@ import { useGame } from './GameProvider';
 import { EquipmentIllustration, TonicIllustration } from './BattlePrepArt';
 import PassiveText from './PassiveText';
 import CharacterKitPreview from './CharacterKitPreview';
+import { SkillCardIcon } from './combat/SkillCardIcon';
 import { CardAura } from './redesign/CardAura';
+import { ElementSigil } from './redesign/ElementSigil';
 import { Glyph } from './redesign/RisonanzaUI';
 import SafeImg from './SafeImg';
 import './redesign/passives.css';
@@ -64,16 +69,30 @@ export interface BattleScoutingProps {
 }
 
 const SLOTS: readonly EquipSlot[] = ['weapon', 'armor', 'accessory'];
-const ROLE_LABELS = ['Titolare', 'Staffetta 2', 'Staffetta 3'] as const;
+const ROLE_LABELS = ['★ Titolare', 'Staffetta 2', 'Staffetta 3'] as const;
+
+const SKILL_CAT_LABELS: Readonly<Record<SkillCardCategory, string>> = {
+  attack: 'ATTACCO',
+  stance: 'STANCE',
+  defense: 'DIFESA',
+  support: 'SUPPORTO',
+  signature: 'FIRMA',
+  ultimate: 'ULTIMA',
+};
+
+type DossierTab = 'passives' | 'kit' | 'tonics';
 
 interface DragState {
   cardName: string;
+  source: 'collection' | 'slot';
+  sourceSlot: number | null;
   startX: number;
   startY: number;
   x: number;
   y: number;
   active: boolean;
   hoverSlot: number | null;
+  hoverCollection: boolean;
 }
 
 export default function BattleScouting({
@@ -111,18 +130,19 @@ export default function BattleScouting({
     : enemyIntentForTurn(enemy.nome, 1, enemy.stats.health, enemy.stats.health);
   const terrain = terrainForZone(zone.id);
   const potions = game.items.potions ?? 0;
-  const activeSynergies = ghostMode ? [] : equippedSynergies(cardName, game.equipmentOwnership);
   const effectiveCap = ghostMode ? PVP_COST_CAP : dailyMode || costCapEnabled ? DEFAULT_COST_CAP : null;
   const squadCheck = validateSquad(squadNames, { collection: game.collection, costCap: effectiveCap });
 
   const [inspectedName, setInspectedName] = useState<string>(cardName);
-  const [expandedPassiveId, setExpandedPassiveId] = useState<string | null>(passives[0]?.id ?? null);
+  const [dossierTab, setDossierTab] = useState<DossierTab>('passives');
+  const [kitModalOpen, setKitModalOpen] = useState(false);
+  const [autoFarmModalOpen, setAutoFarmModalOpen] = useState(false);
   const [equipModalSlot, setEquipModalSlot] = useState<EquipSlot | null>(null);
   const [dropError, setDropError] = useState<string | null>(null);
   const [snappedSlot, setSnappedSlot] = useState<number | null>(null);
   const [drag, setDrag] = useState<DragState | null>(null);
 
-  const trayRef = useRef<HTMLDivElement>(null);
+  const collectionDropRef = useRef<HTMLDivElement>(null);
   const slotRefs = useRef<(HTMLDivElement | null)[]>([]);
   const dragRef = useRef<DragState | null>(null);
   dragRef.current = drag;
@@ -132,13 +152,17 @@ export default function BattleScouting({
   }, [cardName]);
 
   useEffect(() => {
-    if (!equipModalSlot) return;
+    if (!equipModalSlot && !kitModalOpen && !autoFarmModalOpen) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setEquipModalSlot(null);
+      if (e.key === 'Escape') {
+        setEquipModalSlot(null);
+        setKitModalOpen(false);
+        setAutoFarmModalOpen(false);
+      }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [equipModalSlot]);
+  }, [equipModalSlot, kitModalOpen, autoFarmModalOpen]);
 
   function applyDrop(targetSlot: number, droppedName: string) {
     const res = projectedDropResult(squadNames, targetSlot, droppedName, { costCap: effectiveCap });
@@ -150,11 +174,28 @@ export default function BattleScouting({
     sfxSwitch();
     setDropError(null);
     setSnappedSlot(targetSlot);
-    window.setTimeout(() => setSnappedSlot((cur) => (cur === targetSlot ? null : cur)), 240);
+    window.setTimeout(() => setSnappedSlot((cur) => (cur === targetSlot ? null : cur)), 280);
     onChangeSquad(res.nextSquad);
     if (res.nextSquad[0] && res.nextSquad[0] !== cardName) {
       onChangeCard(res.nextSquad[0]);
     }
+  }
+
+  function removeFromSlot(slotIdx: number) {
+    if (squadNames.length <= 1) {
+      sfxError();
+      setDropError('Serve almeno 1 Amico titolare in squadra.');
+      return;
+    }
+    sfxSwitch();
+    setDropError(null);
+    if (slotIdx === 0) {
+      const next = squadNames.slice(1);
+      onChangeSquad(next);
+      if (next[0]) onChangeCard(next[0]);
+      return;
+    }
+    onChangeSquad(removeSquadSlot(squadNames, slotIdx));
   }
 
   useEffect(() => {
@@ -170,13 +211,21 @@ export default function BattleScouting({
       return null;
     }
 
+    function detectCollection(x: number, y: number): boolean {
+      const el = collectionDropRef.current;
+      if (!el) return false;
+      const r = el.getBoundingClientRect();
+      return x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
+    }
+
     const onMove = (e: PointerEvent) => {
       const cur = dragRef.current;
       if (!cur) return;
       const dist = Math.hypot(e.clientX - cur.startX, e.clientY - cur.startY);
-      const active = cur.active || dist >= 6;
+      const active = cur.active || dist >= 7;
       const hoverSlot = active ? detectSlot(e.clientX, e.clientY) : null;
-      setDrag({ ...cur, x: e.clientX, y: e.clientY, active, hoverSlot });
+      const hoverCollection = active && cur.source === 'slot' && hoverSlot === null ? detectCollection(e.clientX, e.clientY) : false;
+      setDrag({ ...cur, x: e.clientX, y: e.clientY, active, hoverSlot, hoverCollection });
     };
 
     const onUp = (e: PointerEvent) => {
@@ -189,7 +238,12 @@ export default function BattleScouting({
       }
       const targetSlot = detectSlot(e.clientX, e.clientY);
       if (targetSlot !== null) {
+        if (cur.source === 'slot' && cur.sourceSlot === targetSlot) return;
         applyDrop(targetSlot, cur.cardName);
+        return;
+      }
+      if (cur.source === 'slot' && cur.sourceSlot !== null && detectCollection(e.clientX, e.clientY)) {
+        removeFromSlot(cur.sourceSlot);
       }
     };
 
@@ -204,40 +258,51 @@ export default function BattleScouting({
   });
 
   function toggleReserve(name: string) {
-    if (name === cardName) return;
-    if (squadNames.includes(name)) {
-      setDropError(null);
-      onChangeSquad(squadNames.filter((n) => n !== name));
+    const existingIdx = squadNames.indexOf(name);
+    if (existingIdx !== -1) {
+      removeFromSlot(existingIdx);
       return;
     }
     const targetSlot = Math.min(2, squadNames.length);
     applyDrop(targetSlot, name);
   }
 
-  const leadCard = findCard(cardName) ?? owned[0]?.card;
-  const leadLevel = leadCard ? getCardLevel(game.collection, leadCard.name) : 1;
-  const baseLeadStats = leadCard ? playerBattleStats(leadCard, game.equipmentOwnership, leadLevel) : null;
-  const liveLeadStats = baseLeadStats
-    ? ghostMode
-      ? baseLeadStats
-      : applyTonicToStats(baseLeadStats, selectedTonic)
-    : null;
-
   const inspectedEntry = owned.find((o) => o.card.name === inspectedName) ?? owned[0];
   const inspectedCard = inspectedEntry?.card;
+  const inspectedLevel = inspectedCard ? getCardLevel(game.collection, inspectedCard.name) : 1;
+  const inspectedBaseStats = inspectedCard
+    ? playerBattleStats(inspectedCard, game.equipmentOwnership, inspectedLevel)
+    : null;
+  const inspectedLiveStats = inspectedBaseStats
+    ? ghostMode
+      ? inspectedBaseStats
+      : applyTonicToStats(inspectedBaseStats, selectedTonic)
+    : null;
   const inspectedPassives = inspectedCard ? characterPassives(inspectedCard.name) : [];
   const inspectedDensity = passiveDensity(inspectedPassives.length);
   const inspectedCost = inspectedCard ? cardCost(inspectedCard) : 1;
   const inspectedInSquad = inspectedCard ? squadNames.includes(inspectedCard.name) : false;
+  const inspectedElement = inspectedCard ? getCardElement(inspectedCard.name) : getCardElement(cardName);
+  const inspectedKit = inspectedCard ? characterSkillKit(inspectedCard.name) : null;
+  const activeSynergies = ghostMode || !inspectedCard ? [] : equippedSynergies(inspectedCard.name, game.equipmentOwnership);
 
+  const equipTargetName = inspectedCard?.name ?? cardName;
   const capLimit = effectiveCap ?? 10;
   const remainingBudget = effectiveCap !== null ? Math.max(0, effectiveCap - squadCheck.totalCost) : null;
   const displayedAlert = dropError ?? (!squadCheck.ok ? squadCheck.errors[0] : null);
+  const squadSynergy = computeSquadSynergy(squadNames);
+  const enemyElement = getEnemyElement(enemy.nome);
+  const leadElement = getCardElement(cardName);
+  const matchup = getElementAdvantage(leadElement, enemyElement);
+  const enemyMaxPosture = isBoss ? 140 : 100;
+
+  const isDraggingFromSlot = Boolean(drag?.active && drag.source === 'slot');
+  const activeTonicObj = TONICS.find((t) => t.id === selectedTonic) ?? null;
 
   return (
-    <section className="rs-scouting bp-warroom" aria-label="Preparazione scontro">
+    <section className="rs-scouting bp-warroom bp-v2" aria-label="Preparazione scontro">
       <header className="bp-header">
-        <div>
+        <div className="bp-header-title-wrap">
           <h2>
             {ghostMode && ghostDeck
               ? `Arena Fantasma (1v1) · ${ghostDeck.title}`
@@ -253,17 +318,25 @@ export default function BattleScouting({
         </div>
       </header>
 
-      <div className="bp-grid">
-        {/* LEFT: ENEMY DOSSIER */}
-        <article className="bp-panel bp-enemy-panel" aria-label="Dossier avversario">
-          <h3 className="bp-panel-title">
-            <span>{ghostMode ? 'Titolare Fantasma' : isBoss ? 'Boss di Zona' : 'Avversario'}</span>
-            <span>{enemy.nome}</span>
-          </h3>
+      <div className="bp-grid bp-v2-grid">
+        {/* LEFT COLUMN: ENEMY TACTICAL DOSSIER (Filled cleanly top-to-bottom, zero dead space) */}
+        <article className="bp-panel bp-enemy-panel bp-v2-enemy" aria-label="Dossier avversario">
+          <div className="bp-v2-enemy-head">
+            <div className="bp-v2-enemy-title-group">
+              <span className="bp-v2-kicker">
+                {ghostMode ? 'Titolare Fantasma' : isBoss ? 'Boss di Zona' : 'Avversario'}
+              </span>
+              <h3 className="bp-v2-enemy-name" title={enemy.nome}>
+                <ElementSigil element={enemyElement} size="sm" />
+                <span>{enemy.nome}</span>
+              </h3>
+            </div>
+            <span className="bp-v2-lvl-pill">Lv. {enemy.lvl}</span>
+          </div>
 
           {ghostMode && ghostDeck && onSelectGhostDeck && (
-            <label style={{ display: 'grid', gap: 4, fontSize: 12 }}>
-              Squadra fantasma avversaria
+            <label className="bp-v2-ghost-select">
+              <span>Squadra fantasma</span>
               <select value={ghostDeck.id} onChange={(e) => onSelectGhostDeck(e.target.value)}>
                 {GHOST_PVP_DECKS.map((d) => (
                   <option key={d.id} value={d.id}>
@@ -274,7 +347,7 @@ export default function BattleScouting({
             </label>
           )}
 
-          <div className="bp-enemy-hero">
+          <div className="bp-enemy-hero bp-v2-enemy-portrait">
             <SafeImg
               src={resolveEnemyPhotoUrl(enemy)}
               alt={enemy.nome}
@@ -282,19 +355,29 @@ export default function BattleScouting({
             />
             <div className="bp-enemy-badges">
               {isBoss ? <span className="bp-badge-boss">BOSS</span> : <span />}
-              <span className="bp-badge-lvl">Lv. {enemy.lvl}</span>
+              {matchup.tier !== 'neutral' && (
+                <span
+                  className={`bp-v2-matchup-chip ${matchup.isDisadvantage ? 'is-disadv' : 'is-adv'}`}
+                  title={`Confronto Essenza: ${ELEMENT_META[leadElement].label} vs ${ELEMENT_META[enemyElement].label}`}
+                >
+                  {matchup.label}
+                </span>
+              )}
             </div>
           </div>
 
-          <div className="bp-stat-grid" aria-label="Statistiche nemico">
+          <div className="bp-v2-stat-row" aria-label="Statistiche nemico">
             <div className="bp-stat-cell"><small>HP</small><strong>{enemy.stats.health}</strong></div>
             <div className="bp-stat-cell"><small>ATK</small><strong>{enemy.stats.attack}</strong></div>
             <div className="bp-stat-cell"><small>DEF</small><strong>{enemy.stats.defense}</strong></div>
             <div className="bp-stat-cell"><small>SPD</small><strong>{enemy.stats.speed}</strong></div>
+            <div className="bp-stat-cell is-posture"><small>EQ</small><strong>{enemyMaxPosture}</strong></div>
           </div>
 
-          <div className="bp-intent-box">
-            <strong>Intenzione iniziale:</strong> {firstIntent.label} — {firstIntent.detail}
+          <div className="bp-intent-box bp-v2-intent">
+            <span className="bp-v2-intent-label">Intenzione turno 1</span>
+            <strong>{firstIntent.label}</strong>
+            <p>{firstIntent.detail}</p>
           </div>
 
           {ghostMode && ghostDeck && (
@@ -308,38 +391,35 @@ export default function BattleScouting({
             </div>
           )}
 
-          {passives.length > 0 ? (
-            <div style={{ display: 'grid', gap: 6 }}>
-              {passives.map((p) => {
-                const expanded = expandedPassiveId === p.id;
-                return (
-                  <button
-                    key={p.id}
-                    type="button"
-                    className="bp-passive-item"
-                    aria-expanded={expanded}
-                    onClick={() => setExpandedPassiveId(expanded ? null : p.id)}
-                  >
-                    <strong>{p.nome}</strong>
-                    {expanded && <div className="bp-passive-item-desc"><PassiveText text={p.desc} /></div>}
-                  </button>
-                );
-              })}
+          <div className="bp-v2-enemy-passives-wrap">
+            <div className="bp-v2-subhead">
+              <span>Passive Nemico</span>
+              <span className="bp-v2-count-pill">{passives.length}</span>
             </div>
-          ) : (
-            <p style={{ margin: 0, fontSize: 12, color: '#9ba8c7' }}>
-              {ghostMode ? 'Solo attacchi normali e passive automatiche.' : 'Nessuna passiva speciale.'}
-            </p>
-          )}
+            {passives.length > 0 ? (
+              <div className="bp-v2-enemy-passives rs-passive-scroll" aria-label="Passive avversario">
+                {passives.map((p) => (
+                  <div key={p.id} className="bp-v2-passive-card is-enemy">
+                    <strong>{p.nome}</strong>
+                    <p><PassiveText text={p.desc} /></p>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="bp-v2-empty-note">
+                {ghostMode ? 'Solo attacchi normali e passive automatiche.' : 'Nessuna passiva speciale.'}
+              </p>
+            )}
+          </div>
         </article>
 
-        {/* CENTER: SQUAD DROP BOX + ILLUSTRATED EQUIPMENT + SCROLLABLE TRAY */}
-        <article className="bp-panel bp-center-stage" aria-label="Squadra, equipaggiamento e carte raccolte">
-          <div className="bp-budget-row">
+        {/* CENTER COLUMN: 3 BIG VERTICAL SQUAD CARDS + BIDIRECTIONAL VERTICAL COLLECTION GRID */}
+        <article className="bp-panel bp-center-stage bp-v2-center" aria-label="Squadra e carte raccolte">
+          <div className="bp-budget-row bp-v2-budget-bar">
             <h3 className="bp-panel-title" style={{ margin: 0 }}>
-              <span>La tua Squadra · {squadNames.length}/3 carte</span>
+              <span>La tua Squadra · {squadNames.length}/3</span>
             </h3>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <div className="bp-v2-budget-right">
               <div className="bp-budget-bar" aria-label={`Costo squadra ${squadCheck.totalCost} su ${effectiveCap ?? 'illimitato'}`}>
                 {Array.from({ length: capLimit }).map((_, idx) => (
                   <span
@@ -348,97 +428,139 @@ export default function BattleScouting({
                   />
                 ))}
               </div>
-              <strong style={{ fontSize: 13 }}>
-                Costo: {squadCheck.totalCost}{effectiveCap !== null ? ` / ${effectiveCap}` : ''}
+              <strong className="bp-v2-cost-readout">
+                {squadCheck.totalCost}{effectiveCap !== null ? `/${effectiveCap}` : ''}
               </strong>
               {remainingBudget !== null && (
-                <span
-                  style={{
-                    fontSize: 11,
-                    fontWeight: 700,
-                    padding: '3px 9px',
-                    borderRadius: 999,
-                    background: squadCheck.totalCost > (effectiveCap ?? 10) ? 'rgba(255,92,106,0.2)' : 'rgba(94,227,154,0.14)',
-                    border: `1px solid ${squadCheck.totalCost > (effectiveCap ?? 10) ? 'rgba(255,92,106,0.55)' : 'rgba(94,227,154,0.4)'}`,
-                    color: squadCheck.totalCost > (effectiveCap ?? 10) ? '#ffd4d9' : '#9ff5c7',
-                  }}
-                >
-                  {squadCheck.totalCost > (effectiveCap ?? 10) ? 'Limite superato' : `${remainingBudget} rimasti`}
+                <span className={`bp-v2-budget-chip${squadCheck.totalCost > (effectiveCap ?? 10) ? ' is-over' : ''}`}>
+                  {squadCheck.totalCost > (effectiveCap ?? 10) ? 'Oltre limite' : `${remainingBudget} liberi`}
                 </span>
               )}
               {!dailyMode && !ghostMode && (
                 <button
                   type="button"
-                  className="rs-toggle-pill"
+                  className="rs-toggle-pill bp-v2-cap-pill"
                   aria-pressed={costCapEnabled}
                   onClick={() => {
                     setDropError(null);
                     onToggleCostCap(!costCapEnabled);
                   }}
                 >
-                  Budget {DEFAULT_COST_CAP}: {costCapEnabled ? 'Attivo' : 'Off'}
+                  Budget {DEFAULT_COST_CAP}: {costCapEnabled ? 'On' : 'Off'}
                 </button>
               )}
             </div>
           </div>
 
-          {/* 3 MAGNETIC DROP SLOTS */}
-          <div className="bp-squad-slots">
+          {/* 3 BOLD VERTICAL SQUAD SLOTS (DRAGGABLE TO SWAP OR DRAG BACK TO COLLECTION!) */}
+          <div className="bp-squad-slots bp-v2-squad-slots">
             {[0, 1, 2].map((slotIdx) => {
               const memberName = squadNames[slotIdx];
               const memberCard = memberName ? findCard(memberName) : null;
               const isHover = drag?.active && drag.hoverSlot === slotIdx;
-              const preview = isHover && drag
-                ? projectedDropResult(squadNames, slotIdx, drag.cardName, { costCap: effectiveCap })
-                : null;
+              const isBeingDragged = drag?.active && drag.source === 'slot' && drag.sourceSlot === slotIdx;
+              const isInspectedSlot = Boolean(memberCard && memberCard.name === inspectedCard?.name);
+              const preview =
+                isHover && drag && !(drag.source === 'slot' && drag.sourceSlot === slotIdx)
+                  ? projectedDropResult(squadNames, slotIdx, drag.cardName, { costCap: effectiveCap })
+                  : null;
+              const pres = memberCard ? rarityPresentation(memberCard) : null;
+              const elem = memberCard ? getCardElement(memberCard.name) : null;
+
               const slotClass = [
                 'bp-slot',
-                memberCard ? 'is-occupied' : '',
+                'bp-v2-slot',
+                slotIdx === 0 ? 'is-leader' : '',
+                memberCard ? 'is-occupied' : 'is-empty',
+                isInspectedSlot ? 'is-inspected' : '',
+                isBeingDragged ? 'is-dragging-source' : '',
                 preview ? (preview.ok ? 'is-drop-valid' : 'is-drop-invalid') : '',
+                drag?.active && !isBeingDragged && !preview ? 'is-drop-guided' : '',
                 snappedSlot === slotIdx ? 'is-snapped' : '',
-              ].filter(Boolean).join(' ');
+              ]
+                .filter(Boolean)
+                .join(' ');
 
               return (
                 <div
                   key={slotIdx}
-                  ref={(el) => { slotRefs.current[slotIdx] = el; }}
+                  ref={(el) => {
+                    slotRefs.current[slotIdx] = el;
+                  }}
                   className={slotClass}
                   data-squad-slot={slotIdx}
+                  style={pres ? ({ '--card-rarity': pres.color } as CSSProperties) : undefined}
+                  onClick={() => {
+                    if (memberCard) setInspectedName(memberCard.name);
+                  }}
+                  onPointerDown={(e) => {
+                    if (!memberCard || e.button !== 0) return;
+                    if ((e.target as HTMLElement).closest('button')) return;
+                    e.preventDefault();
+                    setDrag({
+                      cardName: memberCard.name,
+                      source: 'slot',
+                      sourceSlot: slotIdx,
+                      startX: e.clientX,
+                      startY: e.clientY,
+                      x: e.clientX,
+                      y: e.clientY,
+                      active: false,
+                      hoverSlot: null,
+                      hoverCollection: false,
+                    });
+                  }}
                 >
-                  <span className="bp-slot-role">{ROLE_LABELS[slotIdx]}</span>
-                  {memberCard ? (
-                    <>
-                      <div
-                        className="bp-gallery-portrait bp-slot-portrait"
-                        style={{ '--card-rarity': rarityPresentation(memberCard).color } as React.CSSProperties}
-                      >
-                        <SafeImg src={imageUrl(memberCard.name)} alt={memberCard.name} />
-                        <CardAura card={memberCard} quiet />
-                        <span className="bp-cost-badge" title={`Costo ${cardCost(memberCard)}`}>
-                          Costo {cardCost(memberCard)}
+                  {/* Clean Top Header Bar (NEVER overlaps face!) */}
+                  <div className="bp-v2-slot-top">
+                    <span className="bp-slot-role">{ROLE_LABELS[slotIdx]}</span>
+                    {memberCard && elem && (
+                      <div className="bp-v2-slot-top-right">
+                        <span className="bp-v2-cost-dot" title={`Costo ${cardCost(memberCard)}`}>
+                          {cardCost(memberCard)}
                         </span>
-                        {slotIdx > 0 && (
+                        <ElementSigil element={elem} size="xs" />
+                        {squadNames.length > 1 && (
                           <button
                             type="button"
-                            className="bp-slot-remove"
+                            className="bp-v2-slot-x"
                             aria-label={`Rimuovi ${memberCard.name}`}
-                            onClick={() => {
-                              setDropError(null);
-                              onChangeSquad(removeSquadSlot(squadNames, slotIdx));
+                            title="Rimuovi dalla squadra (o trascina verso la collezione)"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              removeFromSlot(slotIdx);
                             }}
                           >
                             ×
                           </button>
                         )}
-                        <span className="bp-gallery-rarity">
-                          {rarityPresentation(memberCard).label}
+                      </div>
+                    )}
+                  </div>
+
+                  {memberCard && pres ? (
+                    <>
+                      <div className="bp-v2-slot-art">
+                        <SafeImg src={imageUrl(memberCard.name)} alt={memberCard.name} draggable={false} />
+                        <CardAura card={memberCard} quiet />
+                        <span className="bp-v2-rarity-strip" style={{ borderColor: pres.color, color: pres.color }}>
+                          {pres.label}
                         </span>
                       </div>
-                      <span className="bp-slot-name">{memberCard.name}</span>
+                      <div className="bp-v2-slot-foot">
+                        <span className="bp-slot-name">{memberCard.name}</span>
+                      </div>
                     </>
                   ) : (
-                    <span style={{ fontSize: 11, color: '#8f9cbd', textAlign: 'center' }}>
-                      Trascina o clicca una carta
+                    <div className="bp-v2-slot-empty-body">
+                      <span className="bp-v2-slot-plus">+</span>
+                      <span className="bp-v2-slot-hint">Trascina qui una carta</span>
+                    </div>
+                  )}
+
+                  {preview && (
+                    <span className={`bp-v2-drop-pill ${preview.ok ? 'is-ok' : 'is-bad'}`}>
+                      {preview.ok ? (memberCard ? '⇄ Scambia' : '+ Assegna') : 'Budget pieno'}
                     </span>
                   )}
                 </div>
@@ -448,155 +570,150 @@ export default function BattleScouting({
 
           {displayedAlert && (
             <div className="bp-budget-alert" role="alert">
-              <span>⚠️</span>
+              <span>⚠</span>
               <span>{displayedAlert}</span>
             </div>
           )}
 
-          {/* ILLUSTRATED EQUIPMENT BAR */}
-          <div>
-            <h3 className="bp-panel-title" style={{ marginBottom: 8 }}>
-              <span>Equipaggiamento · {cardName}</span>
-              {activeSynergies.length > 0 && (
-                <span style={{ fontSize: 11, color: '#5ee39a' }}>{activeSynergies.length} sinergie attive</span>
+          {/* LIVE LEADER AURA & LEGAMI D'AMICIZIA SYNERGY RIBBON */}
+          {(squadSynergy.leaderAura || squadSynergy.activeBonds.length > 0) && (
+            <div className="cc-prep-synergy-strip bp-v2-synergy" data-testid="bp-synergy-strip" aria-label="Aura Capitano e Legami d'Amicizia">
+              {squadSynergy.leaderAura && (
+                <span className="cc-prep-aura-pill" title={squadSynergy.leaderAura.summary}>
+                  <ElementSigil element={squadSynergy.leaderAura.element} size="xs" />
+                  <strong>Aura: {squadSynergy.leaderAura.name}</strong>
+                  <span>· {squadSynergy.leaderAura.shortTag}</span>
+                </span>
               )}
-            </h3>
-            {ghostMode ? (
-              <p style={{ margin: 0, fontSize: 12, color: '#9ba8c7' }}>
-                Statistiche normalizzate: gli equipaggiamenti non applicano bonus in Arena Fantasma.
-              </p>
-            ) : (
-              <div className="bp-equip-grid">
-                {SLOTS.map((slot) => {
-                  const eq = game.save.equipped[cardName]?.[slot];
-                  const eqDef = eq ? EQUIPMENT.find((i) => i.nome === eq.nome) : null;
-                  const eqBonus = eqDef
-                    ? Object.entries(eqDef.bonus)
-                        .map(([k, v]) => `${v && v > 0 ? '+' : ''}${v} ${k.slice(0, 3).toUpperCase()}`)
-                        .join(' · ')
-                    : null;
-                  return (
-                    <button
-                      key={slot}
-                      type="button"
-                      className="bp-equip-slot"
-                      data-equip-slot={slot}
-                      onClick={() => setEquipModalSlot(slot)}
-                    >
-                      <EquipmentIllustration slot={slot} itemName={eq?.nome} rarity={eq?.rarity} size={46} />
-                      <span className="bp-equip-meta">
-                        <small>{SLOT_LABELS[slot].singular}</small>
-                        <strong>{eq ? eq.nome : 'Nessuno'}</strong>
-                        {eqBonus && <small style={{ color: '#5ee39a' }}>{eqBonus}</small>}
-                      </span>
-                    </button>
-                  );
-                })}
+              {squadSynergy.activeBonds.map((bond) => (
+                <span key={bond.id} className="cc-prep-bond-pill" title={bond.summary}>
+                  <strong>Legame: {bond.name}</strong>
+                  <span>· {bond.shortTag}</span>
+                </span>
+              ))}
+            </div>
+          )}
+
+          {/* VERTICAL COLLECTIBLE CARD GRID (Fills all remaining height, supports DRAG-BACK-TO-REMOVE!) */}
+          <div
+            ref={collectionDropRef}
+            className={`bp-tray-section bp-v2-collection${isDraggingFromSlot ? ' is-remove-zone' : ''}${drag?.hoverCollection ? ' is-remove-hover' : ''}`}
+            data-testid="bp-collection-dropzone"
+          >
+            <div className="bp-v2-collection-head">
+              <span>Carte raccolte ({owned.length})</span>
+              <span className="bp-v2-drag-guide">
+                {isDraggingFromSlot
+                  ? '↙ Rilascia qui per rimuovere dalla squadra'
+                  : 'Trascina negli slot · Trascina dagli slot qui per rimuovere'}
+              </span>
+            </div>
+
+            {isDraggingFromSlot && (
+              <div className={`bp-v2-remove-banner${drag?.hoverCollection ? ' is-hot' : ''}`} aria-live="polite">
+                ↙ Rilascia qui per rimuovere <strong>{drag?.cardName}</strong> dalla squadra
               </div>
             )}
-          </div>
 
-          {/* SCROLLABLE COLLECTED CARDS TRAY */}
-          <div>
-            <div className="bp-panel-title" style={{ marginBottom: 6 }}>
-              <span>Carte raccolte ({owned.length})</span>
-              <span style={{ fontSize: 11, color: '#9ba8c7' }}>Scorri · Tieni premuto e trascina</span>
-            </div>
-            <div className="bp-tray-wrap">
-              <button
-                type="button"
-                className="bp-tray-nav"
-                aria-label="Scorri carte a sinistra"
-                onClick={() => trayRef.current?.scrollBy({ left: -240, behavior: 'smooth' })}
-              >
-                ‹
-              </button>
-              <div
-                ref={trayRef}
-                className="bp-tray-scroll"
-                onWheel={(e) => {
-                  if (trayRef.current && Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
-                    trayRef.current.scrollLeft += e.deltaY;
-                  }
-                }}
-              >
-                {owned.map(({ card }) => {
-                  const inSquad = squadNames.includes(card.name);
-                  const inspected = inspectedName === card.name;
-                  const cost = cardCost(card);
-                  const overBudget = !inSquad && remainingBudget !== null && cost > remainingBudget;
-                  const pres = rarityPresentation(card);
-                  return (
-                    <button
-                      key={card.name}
-                      type="button"
-                      className={`bp-tray-card bp-gallery-card${inspected ? ' is-inspected' : ''}${inSquad ? ' is-in-squad' : ''}`}
-                      data-card-name={card.name}
-                      style={{ '--card-rarity': pres.color } as React.CSSProperties}
-                      onPointerDown={(e) => {
-                        if (e.button !== 0) return;
-                        setDrag({
-                          cardName: card.name,
-                          startX: e.clientX,
-                          startY: e.clientY,
-                          x: e.clientX,
-                          y: e.clientY,
-                          active: false,
-                          hoverSlot: null,
-                        });
-                      }}
-                      onMouseEnter={() => { if (!drag?.active) setInspectedName(card.name); }}
-                      onClick={() => setInspectedName(card.name)}
-                    >
-                      <div className="bp-gallery-portrait">
-                        <SafeImg src={imageUrl(card.name)} alt={card.name} />
-                        <CardAura card={card} quiet />
-                        <span className={`bp-cost-badge${overBudget ? ' is-over-budget' : ''}`}>
-                          Costo {cost}
-                        </span>
-                        {inSquad && <span className="bp-in-squad-pill">In squadra</span>}
-                        <span className="bp-gallery-rarity">{pres.label}</span>
-                      </div>
-                      <span className="bp-gallery-name">{card.name}</span>
-                    </button>
-                  );
-                })}
-              </div>
-              <button
-                type="button"
-                className="bp-tray-nav"
-                aria-label="Scorri carte a destra"
-                onClick={() => trayRef.current?.scrollBy({ left: 240, behavior: 'smooth' })}
-              >
-                ›
-              </button>
-            </div>
-          </div>
+            <div className="bp-v2-card-grid rs-app-scroll-pane" role="list" aria-label="Collezione carte disponibili">
+              {owned.map(({ card }) => {
+                const slotIdx = squadNames.indexOf(card.name);
+                const inSquad = slotIdx !== -1;
+                const inspected = inspectedCard?.name === card.name;
+                const cost = cardCost(card);
+                const overBudget = !inSquad && remainingBudget !== null && cost > remainingBudget;
+                const pres = rarityPresentation(card);
+                const elem = getCardElement(card.name);
+                const lvl = getCardLevel(game.collection, card.name);
 
-          {/* TACTICAL CARD INSPECTOR */}
-          {inspectedCard && (
-            <div className="bp-inspector" data-density={inspectedDensity} aria-label={`Dettagli ${inspectedCard.name}`}>
-              <div className="bp-inspector-head">
-                <div className="bp-inspector-title-block">
-                  <div className="bp-inspector-title-row">
-                    <strong className="bp-inspector-name">{inspectedCard.name}</strong>
-                    <span className="bp-inspector-meta" style={{ color: rarityPresentation(inspectedCard).color }}>
-                      {rarityPresentation(inspectedCard).label} · Costo {inspectedCost}
-                    </span>
-                    {inspectedPassives.length > 0 && (
-                      <span className="bp-inspector-count">
-                        {inspectedPassives.length === 1 ? '1 passiva' : `${inspectedPassives.length} passive`}
+                return (
+                  <button
+                    key={card.name}
+                    type="button"
+                    role="listitem"
+                    className={`bp-v2-vcard${inspected ? ' is-inspected' : ''}${inSquad ? ' is-in-squad' : ''}${overBudget ? ' is-over-budget' : ''}`}
+                    data-card-name={card.name}
+                    style={{ '--card-rarity': pres.color } as CSSProperties}
+                    onPointerDown={(e) => {
+                      if (e.button !== 0) return;
+                      e.preventDefault();
+                      setDrag({
+                        cardName: card.name,
+                        source: 'collection',
+                        sourceSlot: null,
+                        startX: e.clientX,
+                        startY: e.clientY,
+                        x: e.clientX,
+                        y: e.clientY,
+                        active: false,
+                        hoverSlot: null,
+                        hoverCollection: false,
+                      });
+                    }}
+                    onMouseEnter={() => {
+                      if (!drag?.active) setInspectedName(card.name);
+                    }}
+                    onClick={() => setInspectedName(card.name)}
+                    onDoubleClick={() => toggleReserve(card.name)}
+                  >
+                    {/* Clean Top Header Strip — NO overlapping text on faces! */}
+                    <div className="bp-v2-vcard-top">
+                      <span className={`bp-v2-cost-dot${overBudget ? ' is-over' : ''}`}>
+                        {cost}
                       </span>
-                    )}
+                      <span className="bp-v2-vcard-lvl">Lv.{lvl}</span>
+                      <ElementSigil element={elem} size="xs" />
+                    </div>
+
+                    {/* Tall Vertical 2:3 Portrait Frame */}
+                    <div className="bp-v2-vcard-art">
+                      <SafeImg src={imageUrl(card.name)} alt={card.name} draggable={false} />
+                      <CardAura card={card} quiet />
+                      {inSquad && (
+                        <span className="bp-v2-squad-ribbon">
+                          {slotIdx === 0 ? '★ TITOLARE' : `STAFFETTA ${slotIdx + 1}`}
+                        </span>
+                      )}
+                    </div>
+
+                    {/* Clean Bottom Nameplate */}
+                    <div className="bp-v2-vcard-foot">
+                      <span className="bp-v2-vcard-name">{card.name}</span>
+                      <span className="bp-v2-vcard-rarity" style={{ color: pres.color }}>
+                        {pres.label}
+                      </span>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </article>
+
+        {/* RIGHT COLUMN: ALLY TACTICAL DOSSIER (BIG READABLE PASSIVES + 4 CARDS + EQUIP + TONICS + LAUNCH) */}
+        <article className="bp-panel bp-consumables-panel bp-v2-dossier" aria-label="Dossier alleato, elisir e avvio scontro">
+          {inspectedCard && inspectedLiveStats && (
+            <>
+              {/* Ally Header + Quick Actions */}
+              <div className="bp-v2-ally-head">
+                <div className="bp-v2-ally-id">
+                  <div
+                    className="bp-v2-ally-thumb"
+                    style={{ borderColor: rarityPresentation(inspectedCard).color }}
+                  >
+                    <SafeImg src={imageUrl(inspectedCard.name)} alt={inspectedCard.name} />
                   </div>
-                  <div className="bp-inspector-stats">
-                    <span>HP <b>{inspectedCard.stats.health}</b></span>
-                    <span>ATK <b>{inspectedCard.stats.attack}</b></span>
-                    <span>DEF <b>{inspectedCard.stats.defense}</b></span>
-                    <span>SPD <b>{inspectedCard.stats.speed}</b></span>
+                  <div className="bp-v2-ally-copy">
+                    <div className="bp-v2-ally-name-row">
+                      <ElementSigil element={inspectedElement} size="xs" />
+                      <strong>{inspectedCard.name}</strong>
+                    </div>
+                    <span className="bp-v2-ally-meta" style={{ color: rarityPresentation(inspectedCard).color }}>
+                      {rarityPresentation(inspectedCard).label} · Lv. {inspectedLevel} · Costo {inspectedCost}
+                    </span>
                   </div>
                 </div>
-                <div className="bp-inspector-actions">
+                <div className="bp-v2-ally-btns">
                   {inspectedCard.name !== cardName && (
                     <button
                       type="button"
@@ -604,33 +721,304 @@ export default function BattleScouting({
                       data-action="set-lead"
                       onClick={() => applyDrop(0, inspectedCard.name)}
                     >
-                      Imposta Titolare
+                      Titolare
                     </button>
                   )}
-                  {inspectedCard.name !== cardName && (
-                    <button
-                      type="button"
-                      className="bp-mini-btn"
-                      data-action="toggle-squad"
-                      disabled={!inspectedInSquad && squadNames.length >= 3}
-                      onClick={() => toggleReserve(inspectedCard.name)}
-                    >
-                      {inspectedInSquad ? 'Rimuovi da Squadra' : '+ Aggiungi a Squadra'}
-                    </button>
-                  )}
+                  <button
+                    type="button"
+                    className="bp-mini-btn"
+                    data-action="toggle-squad"
+                    disabled={(!inspectedInSquad && squadNames.length >= 3) || (inspectedInSquad && squadNames.length <= 1)}
+                    onClick={() => toggleReserve(inspectedCard.name)}
+                  >
+                    {inspectedInSquad ? 'Rimuovi' : '+ Squadra'}
+                  </button>
                 </div>
               </div>
+
+              {/* Live 5-Stat Strip */}
+              <div className="bp-v2-stat-row is-ally" aria-label={`Statistiche ${inspectedCard.name}`}>
+                <div className="bp-stat-cell">
+                  <small>HP</small>
+                  <strong>{inspectedLiveStats.health}</strong>
+                  {inspectedLiveStats.health > inspectedCard.stats.health && (
+                    <span className="bp-stat-delta">+{inspectedLiveStats.health - inspectedCard.stats.health}</span>
+                  )}
+                </div>
+                <div className="bp-stat-cell">
+                  <small>ATK</small>
+                  <strong>{inspectedLiveStats.attack}</strong>
+                  {inspectedLiveStats.attack > inspectedCard.stats.attack && (
+                    <span className="bp-stat-delta">+{inspectedLiveStats.attack - inspectedCard.stats.attack}</span>
+                  )}
+                </div>
+                <div className="bp-stat-cell">
+                  <small>DEF</small>
+                  <strong>{inspectedLiveStats.defense}</strong>
+                  {inspectedLiveStats.defense > inspectedCard.stats.defense && (
+                    <span className="bp-stat-delta">+{inspectedLiveStats.defense - inspectedCard.stats.defense}</span>
+                  )}
+                </div>
+                <div className="bp-stat-cell">
+                  <small>SPD</small>
+                  <strong>{inspectedLiveStats.speed}</strong>
+                  {inspectedLiveStats.speed > inspectedCard.stats.speed && (
+                    <span className="bp-stat-delta">+{inspectedLiveStats.speed - inspectedCard.stats.speed}</span>
+                  )}
+                </div>
+                <div className="bp-stat-cell">
+                  <small>CRIT</small>
+                  <strong>{Math.round(inspectedLiveStats.critChance * 100)}%</strong>
+                </div>
+              </div>
+
+              {/* Compact 3-Slot Equipment Bar for Inspected Ally */}
+              {!ghostMode && (
+                <div className="bp-v2-equip-row" aria-label={`Equipaggiamento ${equipTargetName}`}>
+                  {SLOTS.map((slot) => {
+                    const eq = game.save.equipped[equipTargetName]?.[slot];
+                    return (
+                      <button
+                        key={slot}
+                        type="button"
+                        className={`bp-v2-equip-chip${eq ? ' is-equipped' : ''}`}
+                        data-equip-slot={slot}
+                        onClick={() => setEquipModalSlot(slot)}
+                        title={`${SLOT_LABELS[slot].singular}: ${eq ? eq.nome : 'Nessuno'}`}
+                      >
+                        <EquipmentIllustration slot={slot} itemName={eq?.nome} rarity={eq?.rarity} size={26} />
+                        <span className="bp-v2-equip-copy">
+                          <small>{SLOT_LABELS[slot].singular}</small>
+                          <strong>{eq ? eq.nome : 'Vuoto'}</strong>
+                        </span>
+                      </button>
+                    );
+                  })}
+                  {activeSynergies.length > 0 && (
+                    <span className="bp-v2-syn-badge" title={`${activeSynergies.length} sinergie equipaggiamento attive`}>
+                      +{activeSynergies.length}
+                    </span>
+                  )}
+                </div>
+              )}
+
+              {/* 3-TAB TACTICAL DOSSIER (BIG READABLE PASSIVES / 4 SKILL CARDS / ELISIR — ZERO DEAD SPACE!) */}
+              <div className="bp-v2-tabs" role="tablist" aria-label="Dettagli tattici alleato">
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={dossierTab === 'passives'}
+                  className={`bp-v2-tab${dossierTab === 'passives' ? ' is-active' : ''}`}
+                  onClick={() => setDossierTab('passives')}
+                >
+                  Passive ({inspectedPassives.length})
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={dossierTab === 'kit'}
+                  className={`bp-v2-tab${dossierTab === 'kit' ? ' is-active' : ''}`}
+                  onClick={() => setDossierTab('kit')}
+                >
+                  4 Carte
+                </button>
+                {!ghostMode && (
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={dossierTab === 'tonics'}
+                    className={`bp-v2-tab${dossierTab === 'tonics' ? ' is-active' : ''}`}
+                    onClick={() => setDossierTab('tonics')}
+                  >
+                    Elisir{activeTonicObj ? ' ✓' : ` (${potions})`}
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className="bp-v2-tab-expand"
+                  data-action="open-kit-modal"
+                  title="Apri scheda completa Kit & Passive"
+                  onClick={() => {
+                    sfxConfirm();
+                    setKitModalOpen(true);
+                  }}
+                >
+                  ⤢
+                </button>
+              </div>
+
+              <div className="bp-v2-tab-body rs-passive-scroll">
+                {dossierTab === 'passives' && (
+                  <div className="bp-v2-passives-list" data-density={inspectedDensity}>
+                    {inspectedPassives.length > 0 ? (
+                      inspectedPassives.map((p) => {
+                        const pMeta = passiveVisualMeta(p);
+                        return (
+                          <div key={p.id} className="bp-v2-passive-card" data-tone={pMeta.tone}>
+                            <div className="bp-v2-passive-card-head">
+                              <strong>{p.name}</strong>
+                              <span className="bp-v2-passive-cat">{pMeta.category}</span>
+                            </div>
+                            <p><PassiveText text={p.effect} /></p>
+                          </div>
+                        );
+                      })
+                    ) : (
+                      <p className="bp-v2-empty-note">Nessuna passiva automatica per questo personaggio.</p>
+                    )}
+                  </div>
+                )}
+
+                {dossierTab === 'kit' && inspectedKit && (
+                  <div className="bp-v2-mini-kit-grid">
+                    {inspectedKit.cards.map((skill) => (
+                      <div key={skill.id} className="bp-v2-mini-skill">
+                        <div className="bp-v2-mini-skill-icon">
+                          <SkillCardIcon
+                            archetype={skill.animationArchetype}
+                            category={skill.category}
+                            element={inspectedKit.element}
+                            rank={2}
+                          />
+                        </div>
+                        <div className="bp-v2-mini-skill-copy">
+                          <small>{SKILL_CAT_LABELS[skill.category]}</small>
+                          <strong>{skill.name}</strong>
+                          <span>★1 {skill.ranks[1].summary}</span>
+                        </div>
+                      </div>
+                    ))}
+                    <div className="bp-v2-mini-skill is-ultimate">
+                      <div className="bp-v2-mini-skill-icon">
+                        <SkillCardIcon
+                          archetype={inspectedKit.ultimateCard.animationArchetype}
+                          category="ultimate"
+                          element={inspectedKit.element}
+                          rank={3}
+                          isUltimate
+                        />
+                      </div>
+                      <div className="bp-v2-mini-skill-copy">
+                        <small>★ ULTIMA · 5 SFERE</small>
+                        <strong>{inspectedKit.ultimateCard.name}</strong>
+                        <span>{inspectedKit.ultimateCard.ranks[3].summary}</span>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {dossierTab === 'tonics' && !ghostMode && (
+                  <div className="bp-tonic-grid bp-v2-tonic-grid" role="radiogroup" aria-label="Elisir pre-scontro">
+                    <button
+                      type="button"
+                      className="bp-tonic-tile"
+                      aria-pressed={selectedTonic === 'none'}
+                      onClick={() => onSelectTonic('none')}
+                    >
+                      <TonicIllustration tonicId="none" size={32} />
+                      <span className="bp-tonic-copy">
+                        <strong>Nessuno</strong>
+                        <small>0 pozioni</small>
+                      </span>
+                    </button>
+                    {TONICS.map((tonic) => (
+                      <button
+                        key={tonic.id}
+                        type="button"
+                        className="bp-tonic-tile"
+                        disabled={potions < 1}
+                        aria-pressed={selectedTonic === tonic.id}
+                        title={tonic.desc}
+                        onClick={() => onSelectTonic(tonic.id)}
+                      >
+                        <TonicIllustration tonicId={tonic.id} size={32} />
+                        <span className="bp-tonic-copy">
+                          <strong>{tonic.nome}</strong>
+                          <small>{tonic.summary}</small>
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </>
+          )}
+
+          {/* PINNED LAUNCH DOCK */}
+          <div className="rs-scouting-actions bp-v2-launch-dock">
+            <button
+              type="button"
+              className="rs-action bp-v2-start-cta"
+              disabled={!squadCheck.ok}
+              onMouseEnter={() => sfxHover()}
+              onClick={() => {
+                sfxConfirm();
+                onStartBattle();
+              }}
+            >
+              <Glyph name="sword" size={18} />
+              <span>Inizia scontro</span>
+              <Glyph name="arrow" size={16} />
+            </button>
+            <div className="bp-v2-secondary-actions">
+              {!dailyMode && onToggleSkipScouting && (
+                <button
+                  type="button"
+                  className="rs-toggle-pill"
+                  aria-pressed={!!skipScouting}
+                  onClick={() => onToggleSkipScouting(!skipScouting)}
+                >
+                  Salta prep: {skipScouting ? 'On' : 'Off'}
+                </button>
+              )}
+              {autoFarmEligible && autoFarmConfig && autoFarmEfficiency && onChangeAutoFarmConfig && onStartAutoFarm && (
+                <button
+                  type="button"
+                  className="rs-toggle-pill bp-autofarm-cta"
+                  disabled={!squadCheck.ok}
+                  onMouseEnter={() => sfxHover()}
+                  onClick={() => {
+                    sfxConfirm();
+                    setAutoFarmModalOpen(true);
+                  }}
+                >
+                  AFK · {autoFarmEfficiency.isFrontier ? '100%' : `${Math.round(autoFarmEfficiency.ffFactor * 100)}%`}
+                </button>
+              )}
+            </div>
+          </div>
+        </article>
+      </div>
+
+      {/* FRAMED KIT & PASSIVES MODAL (useful on compact mobile landscape or full expansion) */}
+      {kitModalOpen && inspectedCard && (
+        <div className="bp-modal-backdrop" onClick={() => setKitModalOpen(false)}>
+          <div
+            className="bp-kit-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-label={`Kit e Passive di ${inspectedCard.name}`}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="bp-panel-title">
+              <span>
+                {inspectedCard.name} ·{' '}
+                <small style={{ color: rarityPresentation(inspectedCard).color }}>
+                  {rarityPresentation(inspectedCard).label}
+                </small>
+              </span>
+              <button type="button" className="bp-mini-btn" onClick={() => setKitModalOpen(false)}>
+                Chiudi
+              </button>
+            </div>
+            <div className="bp-kit-modal-scroll rs-passive-scroll">
+              <CharacterKitPreview cardName={inspectedCard.name} />
               {inspectedPassives.length > 0 && (
                 <ul className="bp-inspector-passives" data-density={inspectedDensity} data-count={inspectedPassives.length}>
                   {inspectedPassives.map((p) => {
                     const pMeta = passiveVisualMeta(p);
                     return (
-                      <li
-                        key={p.id}
-                        className="bp-inspector-passive"
-                        data-tone={pMeta.tone}
-                        title={`${p.name}: ${p.effect}`}
-                      >
+                      <li key={p.id} className="bp-inspector-passive" data-tone={pMeta.tone}>
                         <div className="bp-inspector-passive-head">
                           <strong className="bp-inspector-passive-name">{p.name}</strong>
                           <span className="bp-inspector-passive-cat">{pMeta.category}</span>
@@ -643,185 +1031,106 @@ export default function BattleScouting({
                   })}
                 </ul>
               )}
-              <CharacterKitPreview cardName={inspectedCard.name} compact />
             </div>
-          )}
-        </article>
+          </div>
+        </div>
+      )}
 
-        {/* RIGHT: CONSUMABLES & BATTLE LAUNCH */}
-        <article className="bp-panel bp-consumables-panel" aria-label="Elisir e avvio scontro">
-          {!ghostMode && (
-            <>
-              <h3 className="bp-panel-title">
-                <span>Elisir pre-scontro</span>
-                <span>{potions} pozioni</span>
-              </h3>
-              <div className="bp-tonic-grid" role="radiogroup" aria-label="Elisir pre-scontro">
-                <button
-                  type="button"
-                  className="bp-tonic-tile"
-                  aria-pressed={selectedTonic === 'none'}
-                  onClick={() => onSelectTonic('none')}
-                >
-                  <TonicIllustration tonicId="none" size={38} />
-                  <span className="bp-tonic-copy">
-                    <strong>Nessuno</strong>
-                    <small>Nessuna pozione consumata</small>
-                  </span>
-                </button>
-                {TONICS.map((tonic) => (
-                  <button
-                    key={tonic.id}
-                    type="button"
-                    className="bp-tonic-tile"
-                    disabled={potions < 1}
-                    aria-pressed={selectedTonic === tonic.id}
-                    title={tonic.desc}
-                    onClick={() => onSelectTonic(tonic.id)}
-                  >
-                    <TonicIllustration tonicId={tonic.id} size={38} />
-                    <span className="bp-tonic-copy">
-                      <strong>{tonic.nome}</strong>
-                      <small>{tonic.summary}</small>
-                    </span>
-                  </button>
-                ))}
-              </div>
-            </>
-          )}
-
-          {liveLeadStats && leadCard && (
-            <div>
-              <h3 className="bp-panel-title" style={{ marginBottom: 6 }}>
-                <span>Statistiche Titolare</span>
-                <span style={{ fontSize: 11, color: '#fff' }}>{cardName}</span>
-              </h3>
-              <div className="bp-stat-grid" style={{ gridTemplateColumns: 'repeat(5, minmax(0, 1fr))' }}>
-                <div className="bp-stat-cell">
-                  <small>HP</small>
-                  <strong>{liveLeadStats.health}</strong>
-                  {liveLeadStats.health > leadCard.stats.health && <span className="bp-stat-delta">+{liveLeadStats.health - leadCard.stats.health}</span>}
-                </div>
-                <div className="bp-stat-cell">
-                  <small>ATK</small>
-                  <strong>{liveLeadStats.attack}</strong>
-                  {liveLeadStats.attack > leadCard.stats.attack && <span className="bp-stat-delta">+{liveLeadStats.attack - leadCard.stats.attack}</span>}
-                </div>
-                <div className="bp-stat-cell">
-                  <small>DEF</small>
-                  <strong>{liveLeadStats.defense}</strong>
-                  {liveLeadStats.defense > leadCard.stats.defense && <span className="bp-stat-delta">+{liveLeadStats.defense - leadCard.stats.defense}</span>}
-                </div>
-                <div className="bp-stat-cell">
-                  <small>SPD</small>
-                  <strong>{liveLeadStats.speed}</strong>
-                  {liveLeadStats.speed > leadCard.stats.speed && <span className="bp-stat-delta">+{liveLeadStats.speed - leadCard.stats.speed}</span>}
-                </div>
-                <div className="bp-stat-cell">
-                  <small>CRIT</small>
-                  <strong>{Math.round(liveLeadStats.critChance * 100)}%</strong>
-                </div>
-              </div>
+      {/* COMPACT AUTO-FARM MODAL */}
+      {autoFarmModalOpen && autoFarmEligible && autoFarmConfig && autoFarmEfficiency && onChangeAutoFarmConfig && onStartAutoFarm && (
+        <div className="bp-modal-backdrop" onClick={() => setAutoFarmModalOpen(false)}>
+          <div
+            className="bp-kit-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Auto-Farm AFK"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="bp-panel-title">
+              <span>Auto-Farm AFK</span>
+              <button type="button" className="bp-mini-btn" onClick={() => setAutoFarmModalOpen(false)}>
+                Chiudi
+              </button>
             </div>
-          )}
-
-          <div className="rs-scouting-actions" style={{ marginTop: 'auto', flexDirection: 'column', alignItems: 'stretch' }}>
-            {!dailyMode && onToggleSkipScouting && (
+            <div className="bp-autofarm-head">
+              <strong>{zone.nome}</strong>
+              <span className={`bp-autofarm-eff ${autoFarmEfficiency.isFrontier ? 'is-frontier' : 'is-behind'}`}>
+                {autoFarmEfficiency.isFrontier
+                  ? 'Resa 100% · Frontiera'
+                  : `Resa ${Math.round(autoFarmEfficiency.ffFactor * 100)}% FF · ${Math.round(autoFarmEfficiency.xpFactor * 100)}% XP`}
+              </span>
+            </div>
+            {!autoFarmEfficiency.isFrontier && onSwitchZone && (
               <button
                 type="button"
-                className="rs-toggle-pill"
-                aria-pressed={!!skipScouting}
-                onClick={() => onToggleSkipScouting(!skipScouting)}
+                className="bp-autofarm-advance"
+                onClick={() => {
+                  onSwitchZone(autoFarmEfficiency.frontierZone.id);
+                  setAutoFarmModalOpen(false);
+                }}
               >
-                Salta preparazione ai prossimi incontri: {skipScouting ? 'On' : 'Off'}
+                Vai a {autoFarmEfficiency.frontierZone.nome} (100% resa)
               </button>
             )}
+            <div className="bp-autofarm-pills" role="group" aria-label="Numero scontri Auto-Farm">
+              {AUTO_FARM_PRESETS.map((preset) => (
+                <button
+                  key={preset === null ? 'inf' : preset}
+                  type="button"
+                  className="bp-mini-btn"
+                  aria-pressed={autoFarmConfig.maxRuns === preset}
+                  onClick={() => onChangeAutoFarmConfig({ ...autoFarmConfig, maxRuns: preset })}
+                >
+                  {preset === null ? '∞' : `${preset}×`}
+                </button>
+              ))}
+              <button
+                type="button"
+                className="bp-mini-btn"
+                aria-pressed={autoFarmConfig.stopOnZoneUnlock}
+                onClick={() =>
+                  onChangeAutoFarmConfig({
+                    ...autoFarmConfig,
+                    stopOnZoneUnlock: !autoFarmConfig.stopOnZoneUnlock,
+                  })
+                }
+              >
+                Stop nuova zona
+              </button>
+            </div>
             <button
               type="button"
               className="rs-action"
               disabled={!squadCheck.ok}
-              onMouseEnter={() => sfxHover()}
-              onClick={() => { sfxConfirm(); onStartBattle(); }}
+              onClick={() => {
+                sfxConfirm();
+                setAutoFarmModalOpen(false);
+                onStartAutoFarm();
+              }}
             >
               <Glyph name="sword" size={18} />
-              <span>Inizia scontro</span>
-              <Glyph name="arrow" size={16} />
+              <span>Avvia Auto-Farm AFK</span>
             </button>
-            {autoFarmEligible && autoFarmConfig && autoFarmEfficiency && onChangeAutoFarmConfig && onStartAutoFarm && (
-              <section className="bp-autofarm-box" aria-label="Auto-Farm AFK">
-                <div className="bp-autofarm-head">
-                  <strong>Auto-Farm AFK</strong>
-                  <span className={`bp-autofarm-eff ${autoFarmEfficiency.isFrontier ? 'is-frontier' : 'is-behind'}`}>
-                    {autoFarmEfficiency.isFrontier
-                      ? 'Resa 100% · Frontiera'
-                      : `Resa ${Math.round(autoFarmEfficiency.ffFactor * 100)}% FF · ${Math.round(autoFarmEfficiency.xpFactor * 100)}% XP`}
-                  </span>
-                </div>
-                {!autoFarmEfficiency.isFrontier && onSwitchZone && (
-                  <button
-                    type="button"
-                    className="bp-autofarm-advance"
-                    onClick={() => onSwitchZone(autoFarmEfficiency.frontierZone.id)}
-                  >
-                    Vai a {autoFarmEfficiency.frontierZone.nome} (100% resa)
-                  </button>
-                )}
-                <div className="bp-autofarm-pills" role="group" aria-label="Numero scontri Auto-Farm">
-                  {AUTO_FARM_PRESETS.map((preset) => (
-                    <button
-                      key={preset === null ? 'inf' : preset}
-                      type="button"
-                      className="bp-mini-btn"
-                      aria-pressed={autoFarmConfig.maxRuns === preset}
-                      onClick={() => onChangeAutoFarmConfig({ ...autoFarmConfig, maxRuns: preset })}
-                    >
-                      {preset === null ? '∞' : `${preset}×`}
-                    </button>
-                  ))}
-                  <button
-                    type="button"
-                    className="bp-mini-btn"
-                    aria-pressed={autoFarmConfig.stopOnZoneUnlock}
-                    onClick={() =>
-                      onChangeAutoFarmConfig({
-                        ...autoFarmConfig,
-                        stopOnZoneUnlock: !autoFarmConfig.stopOnZoneUnlock,
-                      })
-                    }
-                  >
-                    Stop nuova zona
-                  </button>
-                </div>
-                <button
-                  type="button"
-                  className="rs-toggle-pill bp-autofarm-cta"
-                  disabled={!squadCheck.ok}
-                  onMouseEnter={() => sfxHover()}
-                  onClick={() => { sfxConfirm(); onStartAutoFarm(); }}
-                >
-                  Avvia Auto-Farm AFK
-                </button>
-              </section>
-            )}
           </div>
-        </article>
-      </div>
+        </div>
+      )}
 
-      {/* FLOATING DRAG GHOST */}
+      {/* FLOATING VERTICAL DRAG GHOST */}
       {drag?.active && (() => {
         const dragCard = findCard(drag.cardName);
         const dragColor = dragCard ? rarityPresentation(dragCard).color : '#f5ce87';
         return (
           <div
-            className="bp-drag-ghost"
-            style={{ left: drag.x, top: drag.y, '--card-rarity': dragColor } as React.CSSProperties}
+            className={`bp-drag-ghost bp-v2-drag-ghost${drag.hoverCollection ? ' is-removing' : ''}`}
+            style={{ left: drag.x, top: drag.y, '--card-rarity': dragColor } as CSSProperties}
             aria-hidden="true"
           >
-            <div className="bp-gallery-portrait">
+            <div className="bp-v2-drag-art">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={imageUrl(drag.cardName)} alt="" />
-              {dragCard && <span className="bp-cost-badge">Costo {cardCost(dragCard)}</span>}
+              {dragCard && <span className="bp-v2-cost-dot">{cardCost(dragCard)}</span>}
             </div>
-            <strong>{drag.cardName}</strong>
+            <strong>{drag.hoverCollection ? '↙ Rimuovi' : drag.cardName}</strong>
           </div>
         );
       })()}
@@ -837,7 +1146,7 @@ export default function BattleScouting({
             onClick={(e) => e.stopPropagation()}
           >
             <div className="bp-panel-title">
-              <span>{SLOT_LABELS[equipModalSlot].singular} per {cardName}</span>
+              <span>{SLOT_LABELS[equipModalSlot].singular} per {equipTargetName}</span>
               <button type="button" className="bp-mini-btn" onClick={() => setEquipModalSlot(null)}>
                 Chiudi
               </button>
@@ -845,10 +1154,10 @@ export default function BattleScouting({
             <div className="bp-modal-list">
               <button
                 type="button"
-                className={`bp-modal-item${!game.save.equipped[cardName]?.[equipModalSlot] ? ' is-selected' : ''}`}
+                className={`bp-modal-item${!game.save.equipped[equipTargetName]?.[equipModalSlot] ? ' is-selected' : ''}`}
                 onClick={() => {
                   sfxSwitch();
-                  game.unequip(cardName, equipModalSlot);
+                  game.unequip(equipTargetName, equipModalSlot);
                   setEquipModalSlot(null);
                 }}
               >
@@ -861,10 +1170,10 @@ export default function BattleScouting({
               {EQUIPMENT.filter(
                 (item) =>
                   item.slot === equipModalSlot &&
-                  (game.save.equipped[cardName]?.[equipModalSlot]?.nome === item.nome ||
+                  (game.save.equipped[equipTargetName]?.[equipModalSlot]?.nome === item.nome ||
                     game.equipmentOwnership.stock.some((s) => s.item.nome === item.nome && s.available > 0)),
               ).map((item) => {
-                const isSelected = game.save.equipped[cardName]?.[equipModalSlot]?.nome === item.nome;
+                const isSelected = game.save.equipped[equipTargetName]?.[equipModalSlot]?.nome === item.nome;
                 const bonusText = Object.entries(item.bonus)
                   .map(([k, v]) => `${v && v > 0 ? '+' : ''}${v} ${k.slice(0, 3).toUpperCase()}`)
                   .join(' · ');
@@ -875,7 +1184,7 @@ export default function BattleScouting({
                     className={`bp-modal-item${isSelected ? ' is-selected' : ''}`}
                     data-equip-item={item.nome}
                     onClick={() => {
-                      game.equip(cardName, equipModalSlot, item.nome);
+                      game.equip(equipTargetName, equipModalSlot, item.nome);
                       setEquipModalSlot(null);
                     }}
                   >

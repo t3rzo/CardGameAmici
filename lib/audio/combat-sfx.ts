@@ -2,6 +2,7 @@ import type { PassiveFeedbackKind } from '@/components/PassiveCombatFeedback';
 import { hasBrowserUserActivation, sliderToBusGain } from './start-thud';
 
 export type CombatAttackVariant = 'punch' | 'slash' | 'kick' | 'heavy';
+export type CombatCardRank = 1 | 2 | 3;
 
 export interface CombatSfxOptions {
   createContext?: () => AudioContext | null;
@@ -16,8 +17,14 @@ export interface CombatSfxEngine {
   unlock(): void;
   setMuted(muted: boolean): void;
   setVolume(volume: number): void;
-  playAttack(variant?: CombatAttackVariant): void;
-  playHit(isCrit?: boolean, variant?: CombatAttackVariant): void;
+  playAttack(variant?: CombatAttackVariant, rank?: CombatCardRank): void;
+  playHit(isCrit?: boolean, variant?: CombatAttackVariant, rank?: CombatCardRank): void;
+  playCardStrike(rank?: CombatCardRank, variant?: CombatAttackVariant): void;
+  playCardRankMerge(newRank?: 2 | 3): void;
+  playComboChainStep(step?: number): void;
+  playStanceLock(isCounter?: boolean): void;
+  playPostureBreak(): void;
+  playTagAssist(bonded?: boolean): void;
   playBlock(isCounter?: boolean): void;
   playSpecial(vfx?: string, phase?: 'cutin' | 'impact'): void;
   playUltimate(vfx?: string, phase?: 'cutin' | 'impact'): void;
@@ -369,44 +376,73 @@ export function createCombatSfx(options: CombatSfxOptions = {}): CombatSfxEngine
       syncGain();
     },
 
-    playAttack(variant?: CombatAttackVariant) {
+    playAttack(variant?: CombatAttackVariant, rank: CombatCardRank = 1) {
       const audio = ensureReady();
       if (!audio) return;
       const activeVariant = variant ?? NORMAL_ATTACK_CYCLE[attackCycleIdx++ % NORMAL_ATTACK_CYCLE.length];
       const p = jitterPitch(0.055);
       const g = jitterGain(0.08);
+      const rankBoost = rank === 3 ? 1.24 : rank === 2 ? 1.12 : 1.0;
 
       if (activeVariant === 'slash') {
         // Fendente supersonico + bagliore acciaio + taglio sub
-        noise(audio, { duration: 0.16, peak: 0.28 * g, filterType: 'bandpass', startHz: 3600 * p, endHz: 620 * p, q: 2.1 });
-        tone(audio, { type: 'triangle', startHz: 1180 * p, endHz: 1760 * p, duration: 0.11, peak: 0.12 * g, filterHz: 3200 });
-        tone(audio, { type: 'sine', startHz: 185 * p, endHz: 54 * p, duration: 0.12, peak: 0.24 * g, shaper: 'crunch', filterHz: 780 });
-        return;
-      }
-
-      if (activeVariant === 'kick') {
+        noise(audio, { duration: 0.16, peak: 0.28 * g * rankBoost, filterType: 'bandpass', startHz: 3600 * p, endHz: 620 * p, q: 2.1 });
+        tone(audio, { type: 'triangle', startHz: 1180 * p, endHz: 1760 * p, duration: 0.11, peak: 0.12 * g * rankBoost, filterHz: 3200 });
+        tone(audio, { type: 'sine', startHz: 185 * p, endHz: 54 * p, duration: 0.12, peak: 0.24 * g * rankBoost, shaper: 'crunch', filterHz: 780 });
+      } else if (activeVariant === 'kick') {
         // Calcio pesante: sweep sub profondo da petto + strappo d'aria basso
-        noise(audio, { duration: 0.15, peak: 0.26 * g, filterType: 'bandpass', startHz: 1450 * p, endHz: 240 * p, q: 1.3 });
-        tone(audio, { type: 'sine', startHz: 165 * p, endHz: 42 * p, duration: 0.15, peak: 0.34 * g, shaper: 'crunch', filterHz: 620 });
-        tone(audio, { type: 'triangle', startHz: 310 * p, endHz: 88 * p, duration: 0.09, peak: 0.2 * g, shaper: 'warm' });
-        return;
-      }
-
-      if (activeVariant === 'heavy') {
+        noise(audio, { duration: 0.15, peak: 0.26 * g * rankBoost, filterType: 'bandpass', startHz: 1450 * p, endHz: 240 * p, q: 1.3 });
+        tone(audio, { type: 'sine', startHz: 165 * p, endHz: 42 * p, duration: 0.15, peak: 0.34 * g * rankBoost, shaper: 'crunch', filterHz: 620 });
+        tone(audio, { type: 'triangle', startHz: 310 * p, endHz: 88 * p, duration: 0.09, peak: 0.2 * g * rankBoost, shaper: 'warm' });
+      } else if (activeVariant === 'heavy') {
         // Caricamento/fendente massiccio con basso sismico saturo
-        noise(audio, { duration: 0.22, peak: 0.32 * g, filterType: 'bandpass', startHz: 1050 * p, endHz: 175 * p, q: 1.2, shaper: 'warm' });
-        tone(audio, { type: 'sine', startHz: 145 * p, endHz: 34 * p, duration: 0.22, peak: 0.42 * g, shaper: 'crunch', filterHz: 540 });
-        tone(audio, { type: 'sawtooth', startHz: 220 * p, endHz: 62 * p, duration: 0.16, peak: 0.2 * g, shaper: 'crunch', filterHz: 850 });
-        return;
+        noise(audio, { duration: 0.22, peak: 0.32 * g * rankBoost, filterType: 'bandpass', startHz: 1050 * p, endHz: 175 * p, q: 1.2, shaper: 'warm' });
+        tone(audio, { type: 'sine', startHz: 145 * p, endHz: 34 * p, duration: 0.22, peak: 0.42 * g * rankBoost, shaper: 'crunch', filterHz: 540 });
+        tone(audio, { type: 'sawtooth', startHz: 220 * p, endHz: 62 * p, duration: 0.16, peak: 0.2 * g * rankBoost, shaper: 'crunch', filterHz: 850 });
+      } else {
+        // 'punch': strappo d'aria veloce + sweep di basso + snap netto
+        noise(audio, { duration: 0.13, peak: 0.26 * g * rankBoost, filterType: 'bandpass', startHz: 2200 * p, endHz: 380 * p, q: 1.5 });
+        tone(audio, { type: 'triangle', startHz: 230 * p, endHz: 62 * p, duration: 0.12, peak: 0.28 * g * rankBoost, shaper: 'crunch', filterHz: 920 });
+        tone(audio, { type: 'sine', startHz: 490 * p, endHz: 140 * p, duration: 0.06, peak: 0.16 * g * rankBoost });
       }
 
-      // 'punch': strappo d'aria veloce + sweep di basso + snap netto
-      noise(audio, { duration: 0.13, peak: 0.26 * g, filterType: 'bandpass', startHz: 2200 * p, endHz: 380 * p, q: 1.5 });
-      tone(audio, { type: 'triangle', startHz: 230 * p, endHz: 62 * p, duration: 0.12, peak: 0.28 * g, shaper: 'crunch', filterHz: 920 });
-      tone(audio, { type: 'sine', startHz: 490 * p, endHz: 140 * p, duration: 0.06, peak: 0.16 * g });
+      // Escalation Fire Force per carte Rank ★2 / ★3
+      if (rank >= 2) {
+        tone(audio, {
+          type: 'sine',
+          startHz: (rank === 3 ? 155 : 132) * p,
+          endHz: rank === 3 ? 28 : 38,
+          startOffset: 0.014,
+          duration: rank === 3 ? 0.26 : 0.18,
+          peak: (rank === 3 ? 0.42 : 0.28) * g,
+          shaper: rank === 3 ? 'drop' : 'crunch',
+          filterHz: 540,
+        });
+      }
+      if (rank === 3) {
+        triggerDuck(-7, 260);
+        noise(audio, {
+          startOffset: 0.012,
+          duration: 0.14,
+          peak: 0.24 * g,
+          filterType: 'bandpass',
+          startHz: 4400 * p,
+          endHz: 1100,
+          q: 2.0,
+          shaper: 'crunch',
+        });
+        tone(audio, {
+          type: 'triangle',
+          startHz: 1568 * p,
+          endHz: 2349 * p,
+          startOffset: 0.01,
+          duration: 0.16,
+          peak: 0.14 * g,
+        });
+      }
     },
 
-    playHit(isCrit = false, variant?: CombatAttackVariant) {
+    playHit(isCrit = false, variant?: CombatAttackVariant, rank: CombatCardRank = 1) {
       const audio = ensureReady();
       if (!audio) return;
       const p = jitterPitch(0.05);
@@ -519,6 +555,319 @@ export function createCombatSfx(options: CombatSfxOptions = {}): CombatSfxEngine
         noise(audio, { duration: 0.21, peak: 0.24 * g, filterType: 'lowpass', startHz: 850, endHz: 120 });
       } else if (variant === 'punch') {
         tone(audio, { type: 'triangle', startHz: 320 * p, endHz: 92, duration: 0.085, peak: 0.26 * g, shaper: 'crunch', filterHz: 1200 });
+      }
+
+      // 5) Escalation Rank ★2 / ★3 sull'impatto
+      if (rank >= 2) {
+        tone(audio, {
+          type: 'sine',
+          startHz: (rank === 3 ? 168 : 138) * p,
+          endHz: rank === 3 ? 24 : 32,
+          startOffset: 0.008,
+          duration: rank === 3 ? 0.36 : 0.24,
+          attack: 0.004,
+          peak: (rank === 3 ? 0.5 : 0.34) * g,
+          shaper: rank === 3 ? 'drop' : 'crunch',
+          filterHz: 520,
+        });
+      }
+      if (rank === 3) {
+        triggerDuck(-8, 300);
+        tone(audio, {
+          type: 'sawtooth',
+          startHz: 680 * p,
+          endHz: 1120 * p,
+          startOffset: 0.012,
+          duration: 0.2,
+          peak: 0.14 * g,
+          shaper: 'crunch',
+          filterHz: 2400,
+        });
+        noise(audio, {
+          startOffset: 0.01,
+          duration: 0.16,
+          peak: 0.26 * g,
+          filterType: 'bandpass',
+          startHz: 4200,
+          endHz: 950,
+          q: 1.9,
+          shaper: 'crunch',
+        });
+      }
+    },
+
+    playCardStrike(rank: CombatCardRank = 1, variant?: CombatAttackVariant) {
+      this.playAttack(variant, rank);
+    },
+
+    playCardRankMerge(newRank: 2 | 3 = 2) {
+      const audio = ensureReady(true);
+      if (!audio) return;
+      const p = jitterPitch(0.02);
+      const g = jitterGain(0.06);
+      const isGold = newRank >= 3;
+      // Risonanza metallica di fusione carta + sub-lock tattile
+      tone(audio, {
+        type: 'sine',
+        startHz: (isGold ? 118 : 96) * p,
+        endHz: isGold ? 42 : 48,
+        duration: isGold ? 0.28 : 0.2,
+        attack: 0.004,
+        peak: (isGold ? 0.36 : 0.26) * g,
+        shaper: isGold ? 'crunch' : 'warm',
+        filterHz: 520,
+      });
+      const notes = isGold ? [587.33, 880, 1174.66, 1760] : [440, 659.25, 987.77];
+      notes.forEach((hz, idx) => {
+        tone(audio, {
+          type: idx % 2 === 0 ? 'triangle' : 'sine',
+          startHz: hz * p,
+          endHz: hz * (isGold ? 1.015 : 1.005) * p,
+          startOffset: idx * 0.036,
+          duration: isGold ? 0.32 : 0.24,
+          peak: (isGold ? 0.18 : 0.15) * g,
+          filterHz: 3600,
+        });
+      });
+      noise(audio, {
+        startOffset: 0.02,
+        duration: 0.13,
+        peak: (isGold ? 0.2 : 0.14) * g,
+        filterType: 'highpass',
+        startHz: 4200 * p,
+        endHz: 1900,
+      });
+    },
+
+    playComboChainStep(step = 1) {
+      const audio = ensureReady();
+      if (!audio) return;
+      const clamped = Math.max(1, Math.min(4, Math.round(step)));
+      const p = jitterPitch(0.025);
+      const g = jitterGain(0.06);
+      // Scala armonica ascendente (D4 -> F#4 -> A4 -> D5) + punch Fire Force progressivo
+      const harmonicHz = [293.66, 369.99, 440.0, 587.33][clamped - 1];
+      const subStart = 128 + clamped * 16;
+      const subEnd = Math.max(26, 44 - clamped * 4);
+      tone(audio, {
+        type: 'sine',
+        startHz: subStart * p,
+        endHz: subEnd,
+        duration: 0.16 + clamped * 0.035,
+        attack: 0.003,
+        peak: (0.34 + clamped * 0.05) * g,
+        shaper: clamped >= 3 ? 'drop' : 'crunch',
+        filterHz: 560,
+      });
+      tone(audio, {
+        type: 'triangle',
+        startHz: harmonicHz * p,
+        endHz: harmonicHz * 1.5 * p,
+        startOffset: 0.008,
+        duration: 0.18,
+        peak: (0.16 + clamped * 0.02) * g,
+        filterHz: 2800,
+      });
+      tone(audio, {
+        type: 'sine',
+        startHz: harmonicHz * 2.0 * p,
+        startOffset: 0.022,
+        duration: 0.2,
+        peak: (0.11 + clamped * 0.018) * g,
+      });
+      noise(audio, {
+        duration: 0.09,
+        peak: (0.18 + clamped * 0.03) * g,
+        filterType: 'bandpass',
+        startHz: (2200 + clamped * 550) * p,
+        endHz: 520,
+        q: 1.8,
+      });
+      if (clamped >= 3) {
+        triggerDuck(-6, 220);
+      }
+    },
+
+    playStanceLock(isCounter = false) {
+      const audio = ensureReady();
+      if (!audio) return;
+      const p = jitterPitch(0.03);
+      const g = jitterGain(0.07);
+      // Ancoraggio a terra: sub-thump profondo + scatto geometrico d'acciaio
+      tone(audio, {
+        type: 'sine',
+        startHz: 98 * p,
+        endHz: 30,
+        duration: 0.26,
+        attack: 0.004,
+        peak: 0.46 * g,
+        shaper: 'crunch',
+        filterHz: 420,
+      });
+      tone(audio, {
+        type: 'triangle',
+        startHz: 340 * p,
+        endHz: 260 * p,
+        startOffset: 0.01,
+        duration: 0.18,
+        peak: 0.22 * g,
+        shaper: 'warm',
+        filterHz: 1600,
+      });
+      tone(audio, {
+        type: 'sine',
+        startHz: 784 * p,
+        endHz: 740 * p,
+        startOffset: 0.02,
+        duration: 0.24,
+        peak: 0.14 * g,
+      });
+      noise(audio, {
+        duration: 0.1,
+        peak: 0.2 * g,
+        filterType: 'bandpass',
+        startHz: 2600 * p,
+        endHz: 900,
+        q: 2.2,
+      });
+      if (isCounter) {
+        tone(audio, {
+          type: 'triangle',
+          startHz: 1318.5 * p,
+          endHz: 1975.5 * p,
+          startOffset: 0.024,
+          duration: 0.24,
+          peak: 0.16 * g,
+        });
+      }
+    },
+
+    playPostureBreak() {
+      const audio = ensureReady();
+      if (!audio) return;
+      const p = jitterPitch(0.03);
+      const g = jitterGain(0.06);
+      // ROTTO! Frantumazione cristallo + bass drop Fire Force pesantissimo
+      triggerDuck(-10, 420);
+      noise(audio, {
+        duration: 0.016,
+        attack: 0.013,
+        peak: 0.22 * g,
+        filterType: 'bandpass',
+        startHz: 760 * p,
+        endHz: 3600 * p,
+        q: 1.7,
+      });
+      const hitAt = 0.016;
+      tone(audio, {
+        type: 'sine',
+        startHz: 184 * p,
+        endHz: 23,
+        startOffset: hitAt,
+        duration: 0.48,
+        attack: 0.004,
+        peak: 0.6 * g,
+        shaper: 'drop',
+        filterHz: 480,
+      });
+      tone(audio, {
+        type: 'sawtooth',
+        startHz: 240 * p,
+        endHz: 38,
+        startOffset: hitAt,
+        duration: 0.34,
+        attack: 0.004,
+        peak: 0.32 * g,
+        shaper: 'crunch',
+        filterHz: 920,
+      });
+      // Cascata di schegge di vetro/armatura ad alta frequenza
+      [2640, 3320, 2180, 3960, 1780].forEach((hz, idx) => {
+        tone(audio, {
+          type: 'triangle',
+          startHz: hz * p,
+          endHz: hz * 0.82 * p,
+          startOffset: hitAt + idx * 0.022,
+          duration: 0.17,
+          peak: 0.13 * g,
+        });
+      });
+      noise(audio, {
+        startOffset: hitAt,
+        duration: 0.28,
+        peak: 0.36 * g,
+        filterType: 'highpass',
+        startHz: 4600,
+        endHz: 1350,
+        shaper: 'crunch',
+      });
+      noise(audio, {
+        startOffset: hitAt,
+        duration: 0.34,
+        peak: 0.32 * g,
+        filterType: 'lowpass',
+        startHz: 2400,
+        endHz: 140,
+        shaper: 'crunch',
+      });
+    },
+
+    playTagAssist(bonded = false) {
+      const audio = ensureReady();
+      if (!audio) return;
+      const p = jitterPitch(0.035);
+      const g = jitterGain(0.07);
+      // ATTACCO LEGATO! Flash-in supersonico + taglio incrociato + impatto sub
+      if (bonded) {
+        triggerDuck(-8, 300);
+      }
+      noise(audio, {
+        duration: 0.14,
+        attack: 0.015,
+        peak: (bonded ? 0.32 : 0.26) * g,
+        filterType: 'bandpass',
+        startHz: 420 * p,
+        endHz: 4200 * p,
+        q: 1.9,
+      });
+      tone(audio, {
+        type: 'triangle',
+        startHz: 980 * p,
+        endHz: 1860 * p,
+        startOffset: 0.045,
+        duration: 0.14,
+        peak: 0.16 * g,
+      });
+      tone(audio, {
+        type: 'sine',
+        startHz: (bonded ? 172 : 148) * p,
+        endHz: bonded ? 26 : 34,
+        startOffset: 0.065,
+        duration: bonded ? 0.36 : 0.24,
+        attack: 0.004,
+        peak: (bonded ? 0.52 : 0.4) * g,
+        shaper: bonded ? 'drop' : 'crunch',
+        filterHz: 540,
+      });
+      noise(audio, {
+        startOffset: 0.065,
+        duration: 0.16,
+        peak: 0.28 * g,
+        filterType: 'bandpass',
+        startHz: 3800 * p,
+        endHz: 780,
+        q: 2.0,
+      });
+      if (bonded) {
+        [523.25, 783.99, 1046.5].forEach((hz, idx) => {
+          tone(audio, {
+            type: 'triangle',
+            startHz: hz * p,
+            startOffset: 0.075 + idx * 0.025,
+            duration: 0.26,
+            peak: 0.13 * g,
+          });
+        });
       }
     },
 

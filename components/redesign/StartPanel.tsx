@@ -20,6 +20,7 @@ import {
   type StartAudioState,
   type StartThudEngine,
 } from '@/lib/audio/start-thud';
+import { isTouchDevice, requestLandscapeFullscreen } from '@/lib/app-shell';
 import './start-panel.css';
 
 export const RIFFLE_INTERVAL_MS = 260;
@@ -355,6 +356,10 @@ export default function StartPanel({ onEnter }: StartPanelProps) {
   const handleEnter = () => {
     if (enteringRef.current) return;
     enteringRef.current = true;
+    // Su mobile touch entra in schermo intero orizzontale dove supportato (Android Chrome / PWA).
+    if (isTouchDevice()) {
+      void requestLandscapeFullscreen();
+    }
     // Sblocca audio sincronamente nel clic su PLAY e lancia THUD + accordo conferma che prosegue su /hub.
     void engineRef.current?.playPlayImpact();
     setExiting(true);

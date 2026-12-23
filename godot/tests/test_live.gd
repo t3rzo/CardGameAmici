@@ -759,15 +759,27 @@ func _test_special_highlight_and_scale(tree: SceneTree, script, failures: Array[
 			failures.append("Special highlight phase must zoom camera onto highlighted caster")
 		if hl._title.text != "FURIA SUPREMA":
 			failures.append("Special highlight phase must display uppercase moveName title")
-	# Phase 2: Post-highlight execution (elapsed 2750ms -> 450ms into 1900ms strike -> airborne meteor leap!)
-	hl._now = 2750
+	# Phase 2: Post-highlight execution (elapsed 2560ms -> 260ms into 1900ms strike -> grounded supersonic overdrive flash-step!)
+	hl._now = 2560
 	hl._draw_cues()
 	if not hl._tactical_fx.frame.get("highlights", []).is_empty():
 		failures.append("Special highlight FX must clear once attack execution begins")
 	if hl.fighters.player.position.x <= hl._homes.player.x + 10.0:
 		failures.append("Caster must advance into attack after special highlight wait completes")
-	if hl.fighters.player.position.y >= hl._homes.player.y - 15.0:
-		failures.append("Ultimate attack must perform distinct airborne meteor leap (y lifted above ground)")
+	if absf(hl.fighters.player.position.y - hl._homes.player.y) > 0.5:
+		failures.append("Ultimate overdrive must stay 100% grounded (no goofy airborne meteor float)")
+	var visible_ghosts := 0
+	for ghost in hl._motion_fx._ghosts:
+		if ghost.visible:
+			visible_ghosts += 1
+	if visible_ghosts < 3:
+		failures.append("Ultimate overdrive flash-step must render 3 fading silhouette afterimages, got: " + str(visible_ghosts))
+	# Check overdrive impact VFX at strike peak (elapsed 3250ms -> 950ms into 1900ms strike)
+	hl._now = 3250
+	hl._draw_cues()
+	var ult_card_fx: Array = hl._tactical_fx.frame.get("card_fx", [])
+	if ult_card_fx.is_empty() or str(ult_card_fx[0].get("archetype", "")) != "ultimate_overdrive":
+		failures.append("Ultimate overdrive strike must emit ultimate_overdrive procedural finisher FX")
 	# Normal attack & normal non-crit impact must emit crisp attack_fx and hit_fx!
 	pkt.revision += 1
 	snap.nowMs = 5900

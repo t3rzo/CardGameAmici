@@ -1,0 +1,1151 @@
+/* ============================================================================
+   NATIVE APP SHELL & STRICT LANDSCAPE LOCK (Mobile + PC)
+   ----------------------------------------------------------------------------
+   - Zero webpage scrolling on html/body or outer shells.
+   - Every game screen fits exact 100dvh (with --app-vh visualViewport fallback).
+   - Hard, non-dismissible Landscape Gate whenever height > width (portrait).
+   - Controlled internal scrolling ONLY inside explicit game panes:
+     * Collection & Gallery card grids (.rs-app-scroll-pane)
+     * Card Detail info panel (.rs-detail-scroll-pane)
+     * Long Passive / Skill inspection boxes (.rs-passive-scroll)
+     * Equipment / Backup modals (.bp-modal-list, .rs-modal-scroll)
+   ============================================================================ */
+
+:root {
+  --app-vh: 100dvh;
+  --app-vw: 100vw;
+}
+
+html,
+body {
+  width: 100%;
+  height: 100dvh;
+  height: var(--app-vh, 100dvh);
+  max-height: 100dvh;
+  max-height: var(--app-vh, 100dvh);
+  margin: 0 !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+  overscroll-behavior: none !important;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+  user-select: none;
+}
+
+body.rs-premium-body {
+  display: block !important;
+  min-height: 0 !important;
+  position: fixed;
+  inset: 0;
+}
+
+input,
+textarea,
+select,
+[contenteditable='true'] {
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+/* ============================================================================
+   GLOBAL SHELL LOCK (.rs / .rs-catalog / .rs-combat / .rs-multiplayer)
+   ============================================================================ */
+.rs,
+.rs-catalog,
+.rs-combat,
+.rs-multiplayer,
+.sp-root {
+  width: 100%;
+  height: 100dvh !important;
+  height: var(--app-vh, 100dvh) !important;
+  max-height: 100dvh !important;
+  max-height: var(--app-vh, 100dvh) !important;
+  min-height: 0 !important;
+  overflow: hidden !important;
+  display: flex;
+  flex-direction: column;
+}
+
+.rs > .rs-header,
+.rs-catalog > .rs-header {
+  flex: 0 0 auto;
+}
+
+.rs > .rs-layout,
+.rs-catalog > .rs-layout {
+  flex: 1 1 0 !important;
+  min-height: 0 !important;
+  height: 100% !important;
+  overflow: hidden !important;
+}
+
+.rs > .rs-layout > .rs-rail,
+.rs-catalog > .rs-layout > .rs-rail {
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.rs > .rs-layout > .rs-main,
+.rs-catalog > .rs-layout > .rs-main {
+  flex: 1 1 0 !important;
+  min-height: 0 !important;
+  height: 100% !important;
+  max-height: 100% !important;
+  overflow: hidden !important;
+  display: flex !important;
+  flex-direction: column !important;
+  box-sizing: border-box;
+}
+
+/* Hide website-style bottom footers inside the native game shell */
+.rs .rs-footer,
+.rs-catalog .rs-footer {
+  display: none !important;
+}
+
+/* Hub screen: keep full 100dvh carousel cleanly locked */
+.rs[data-screen='hub'] .rs-main {
+  padding: clamp(6px, 1dvh, 12px) clamp(12px, 1.5vw, 22px) clamp(6px, 1dvh, 12px) !important;
+}
+.rs[data-screen='hub'] .rs-hub-surface {
+  flex: 1 1 0;
+  min-height: 0;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: clamp(6px, 1dvh, 12px);
+  overflow: hidden;
+}
+
+/* Battle Mode Hub (/battle): exact fit inside .rs-main */
+.rs-combat:has(.bmh-shell) .rs-main {
+  padding: clamp(8px, 1.1dvh, 14px) clamp(12px, 1.5vw, 22px) !important;
+  max-width: none !important;
+  width: 100% !important;
+  margin: 0 !important;
+}
+.rs-combat:has(.bmh-shell) .bmh-shell {
+  flex: 1 1 0 !important;
+  min-height: 0 !important;
+  height: 100% !important;
+  max-height: 100% !important;
+  overflow: hidden !important;
+}
+.rs-combat:has(.bmh-shell) .bmh-rail {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+/* Fullscreen toggle button in topbar */
+.rs-fullscreen-btn {
+  display: inline-grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 11px;
+  border: 1.5px solid rgba(243, 193, 91, 0.34);
+  background: linear-gradient(180deg, rgba(46, 33, 20, 0.92), rgba(24, 17, 11, 0.96));
+  color: #f3c15b;
+  cursor: pointer;
+  flex-shrink: 0;
+  box-shadow: 0 2px 0 rgba(10, 7, 4, 0.78), inset 0 1px 0 rgba(255, 236, 188, 0.14);
+  transition: transform 150ms ease, border-color 150ms ease, color 150ms ease, background 150ms ease;
+}
+.rs-fullscreen-btn:hover {
+  transform: translateY(-1px);
+  border-color: #ffe39b;
+  color: #fff6db;
+}
+.rs-fullscreen-btn.is-active {
+  border-color: #5ee39a;
+  color: #5ee39a;
+  background: linear-gradient(180deg, rgba(24, 52, 38, 0.92), rgba(16, 34, 24, 0.96));
+}
+
+/* ============================================================================
+   DESIGNATED INTERNAL SCROLL PANES ONLY
+   ============================================================================ */
+.rs-app-scroll-pane,
+.rs-detail-scroll-pane,
+.rs-passive-scroll,
+.bp-modal-list {
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(243, 193, 91, 0.45) rgba(17, 13, 9, 0.35);
+}
+
+.rs-app-scroll-pane::-webkit-scrollbar,
+.rs-detail-scroll-pane::-webkit-scrollbar,
+.rs-passive-scroll::-webkit-scrollbar,
+.bp-modal-list::-webkit-scrollbar {
+  width: 6px;
+}
+.rs-app-scroll-pane::-webkit-scrollbar-track,
+.rs-detail-scroll-pane::-webkit-scrollbar-track,
+.rs-passive-scroll::-webkit-scrollbar-track,
+.bp-modal-list::-webkit-scrollbar-track {
+  background: rgba(17, 13, 9, 0.45);
+  border-radius: 999px;
+}
+.rs-app-scroll-pane::-webkit-scrollbar-thumb,
+.rs-detail-scroll-pane::-webkit-scrollbar-thumb,
+.rs-passive-scroll::-webkit-scrollbar-thumb,
+.bp-modal-list::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, rgba(243, 193, 91, 0.65), rgba(223, 125, 40, 0.55));
+  border-radius: 999px;
+}
+
+/* ============================================================================
+   COLLECTION & GALLERY — PINNED APP HEADER + INTERNAL SCROLL GRID
+   ============================================================================ */
+.rs-collection .rs-main,
+.rs-catalog:not(.rs-combat) .rs-main {
+  max-width: none !important;
+  width: 100% !important;
+  margin: 0 !important;
+  padding: clamp(10px, 1.3dvh, 16px) clamp(14px, 1.8vw, 26px) !important;
+  gap: clamp(8px, 1dvh, 12px);
+}
+
+.rs-collection-shell,
+.rs-gallery-shell {
+  flex: 1 1 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(8px, 1dvh, 12px);
+  overflow: hidden;
+}
+
+.rs-collection-topbar {
+  flex: 0 0 auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: linear-gradient(155deg, rgba(35, 25, 16, 0.95), rgba(20, 15, 10, 0.96));
+  border: 1.5px solid rgba(243, 193, 91, 0.28);
+  box-shadow: inset 0 1px 0 rgba(255, 236, 190, 0.12);
+}
+
+.rs-collection-topbar-left {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+.rs-collection-topbar-left h1 {
+  margin: 0;
+  font: 600 clamp(17px, 1.7vw, 22px)/1.15 var(--rs-display);
+  letter-spacing: -0.6px;
+  color: var(--rs-ivory);
+}
+.rs-collection-stat-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--rs-silver);
+}
+.rs-collection-stat-chip strong {
+  color: var(--rs-gold);
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+.rs-collection-topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.rs-collection-filters-inline {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.rs-collection-filters-inline select {
+  font: inherit;
+  font-size: 12px;
+  color: var(--rs-ivory);
+  background: #231a12;
+  border: 1px solid rgba(243, 193, 91, 0.34);
+  border-radius: 8px;
+  padding: 6px 10px;
+  min-height: 34px;
+}
+.rs-backup-trigger-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  min-height: 34px;
+  border-radius: 8px;
+  border: 1px solid rgba(243, 193, 91, 0.42);
+  background: rgba(243, 193, 91, 0.12);
+  color: var(--rs-gold);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.rs-backup-trigger-btn:hover {
+  background: rgba(243, 193, 91, 0.22);
+}
+
+.rs-app-scroll-pane {
+  flex: 1 1 0;
+  min-height: 0;
+  padding-right: 4px;
+  padding-bottom: 12px;
+}
+
+/* Gallery topbar compact inside 100dvh */
+.rs-gallery-topbar {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 9px 14px;
+  border-radius: 14px;
+  background: linear-gradient(155deg, rgba(35, 25, 16, 0.95), rgba(20, 15, 10, 0.96));
+  border: 1.5px solid rgba(243, 193, 91, 0.28);
+}
+.rs-gallery-topbar-title {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  min-width: 0;
+}
+.rs-gallery-topbar-title h1 {
+  margin: 0;
+  font: 600 clamp(17px, 1.6vw, 22px)/1.15 var(--rs-display);
+  letter-spacing: -0.5px;
+  color: var(--rs-ivory);
+  white-space: nowrap;
+}
+.rs-gallery-topbar-controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1 1 auto;
+  justify-content: flex-end;
+  min-width: 0;
+}
+.rs-gallery-topbar-controls .rs-catalog-search {
+  max-width: 340px;
+}
+.rs-gallery-topbar-controls .rs-search-field input {
+  padding: 8px 12px;
+  font-size: 13px;
+}
+.rs-gallery-topbar-controls .rs-search-field button {
+  width: 36px;
+  min-height: 36px;
+}
+.rs-gallery-topbar-controls .rs-rarity-filter {
+  margin-left: 0;
+  min-width: 150px;
+}
+.rs-gallery-topbar-controls .rs-rarity-filter select {
+  padding: 8px 28px 8px 10px;
+  min-height: 36px;
+  font-size: 12.5px;
+}
+.rs-gallery-count-pill {
+  font-size: 11.5px;
+  color: var(--rs-silver);
+  white-space: nowrap;
+}
+
+/* Card Detail (/gallery?author=...) — 2-column locked RPG Character Sheet */
+.rs-detail-shell {
+  flex: 1 1 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  overflow: hidden;
+}
+.rs-detail-shell .rs-detail-breadcrumb {
+  flex: 0 0 auto;
+  margin: 0 !important;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.rs-detail-shell .rs-detail {
+  flex: 1 1 0;
+  min-height: 0;
+  height: 100%;
+  padding-top: 0 !important;
+  gap: clamp(16px, 2vw, 28px) !important;
+  grid-template-columns: minmax(220px, 0.72fr) minmax(0, 1.28fr) !important;
+  align-items: stretch !important;
+  overflow: hidden;
+}
+.rs-detail-shell .rs-detail-visual {
+  height: 100%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.rs-detail-shell .rs-detail-photo {
+  width: 100%;
+  height: 100%;
+  max-height: 100%;
+  aspect-ratio: auto !important;
+}
+.rs-detail-shell .rs-detail-info {
+  height: 100%;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  padding-right: 10px;
+  padding-bottom: 16px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(243, 193, 91, 0.45) rgba(17, 13, 9, 0.35);
+}
+
+/* Save Backup Modal inside Collection */
+.rs-save-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 950;
+  background: rgba(10, 7, 4, 0.84);
+  display: grid;
+  place-items: center;
+  padding: 16px;
+}
+.rs-save-modal-box {
+  width: min(760px, 94vw);
+  max-height: calc(var(--app-vh, 100dvh) - 32px);
+  display: flex;
+  flex-direction: column;
+  border-radius: 18px;
+  border: 2px solid rgba(243, 193, 91, 0.45);
+  background: linear-gradient(165deg, #241911, #140e09);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.78);
+  overflow: hidden;
+}
+.rs-save-modal-head {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 18px;
+  border-bottom: 1px solid rgba(243, 193, 91, 0.22);
+}
+.rs-save-modal-head h2 {
+  margin: 0;
+  font: 600 16px/1.2 var(--rs-display);
+  color: var(--rs-gold);
+}
+.rs-save-modal-body {
+  flex: 1 1 0;
+  min-height: 0;
+  padding: 14px 18px 18px;
+}
+.rs-save-modal-body .rs-save-tools {
+  margin-top: 0;
+  border-top: 0;
+  padding-top: 0;
+}
+
+/* Topbar breathing room so Fragment + Polvere + Fullscreen never clip at 1280px */
+.rs-header .rs-wallet {
+  gap: 8px !important;
+  flex-shrink: 0;
+}
+.rs-header .rs-currency,
+.rs-header .rs-dust-pill {
+  flex-shrink: 0 !important;
+  white-space: nowrap !important;
+}
+@media (max-width: 1360px) {
+  .rs-header .rs-top-nav {
+    gap: 12px !important;
+  }
+  .rs-header .rs-currency-label,
+  .rs-header .rs-dust-label {
+    display: none !important;
+  }
+}
+
+/* ============================================================================
+   BATTLE PREPARATION (.bp-warroom) & MULTIPLAYER LOBBY — STRICT 100DVH FIT
+   ============================================================================ */
+.rs-combat:has(.bp-warroom),
+.rs-multiplayer:has(.bp-warroom) {
+  height: 100dvh !important;
+  height: var(--app-vh, 100dvh) !important;
+  overflow: hidden !important;
+}
+
+.rs-combat:has(.bp-warroom) .rs-main {
+  padding: clamp(6px, 0.9dvh, 12px) clamp(10px, 1.3vw, 18px) !important;
+  overflow: hidden !important;
+}
+
+.bp-warroom {
+  flex: 1 1 0 !important;
+  min-height: 0 !important;
+  height: 100% !important;
+  overflow: hidden !important;
+  gap: clamp(6px, 0.9dvh, 10px) !important;
+}
+
+.bp-warroom .bp-header {
+  flex: 0 0 auto;
+  padding: 7px 12px !important;
+}
+
+.bp-warroom .bp-grid {
+  flex: 1 1 0 !important;
+  min-height: 0 !important;
+  height: 100% !important;
+  overflow: hidden !important;
+  grid-template-columns: minmax(205px, 0.82fr) minmax(0, 1.62fr) minmax(225px, 0.92fr) !important;
+  gap: clamp(8px, 1vw, 14px) !important;
+}
+
+.bp-warroom .bp-panel {
+  height: 100% !important;
+  min-height: 0 !important;
+  min-width: 0 !important;
+  overflow: hidden !important;
+  padding: clamp(9px, 1.1dvh, 13px) clamp(10px, 1.1vw, 14px) !important;
+  gap: clamp(6px, 0.85dvh, 9px) !important;
+}
+
+.bp-warroom .bp-enemy-hero {
+  flex: 1 1 0;
+  min-height: 86px;
+  max-height: 28dvh !important;
+  aspect-ratio: auto !important;
+}
+
+.bp-warroom .bp-enemy-passives-box {
+  flex: 0 1 auto;
+  min-height: 0;
+  max-height: 18dvh;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+/* Squad slots compact so Squad + Equip + Tray + Quick Inspector never overlap */
+.bp-warroom .bp-budget-row {
+  flex: 0 0 auto;
+  flex-wrap: wrap;
+  gap: 6px 10px !important;
+}
+.bp-warroom .bp-squad-slots {
+  flex: 0 0 auto;
+  gap: 8px !important;
+}
+.bp-warroom .bp-slot {
+  min-height: 0 !important;
+  padding: 7px 8px !important;
+  gap: 5px !important;
+}
+.bp-warroom .bp-slot-portrait {
+  height: clamp(66px, 11.5dvh, 96px) !important;
+  width: auto !important;
+  aspect-ratio: 4 / 5 !important;
+  margin-inline: auto;
+}
+.bp-warroom .bp-slot-name {
+  font-size: 11.5px !important;
+  line-height: 1.15 !important;
+}
+
+.bp-warroom .bp-equip-grid {
+  flex: 0 0 auto;
+  gap: 7px !important;
+}
+.bp-warroom .bp-equip-slot {
+  padding: 6px 8px !important;
+  min-height: 0 !important;
+}
+
+.bp-warroom .bp-tray-section {
+  flex: 1 1 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  overflow: hidden;
+}
+.bp-warroom .bp-tray-wrap {
+  flex: 1 1 0;
+  min-height: 0;
+  align-items: center;
+}
+.bp-warroom .bp-tray-scroll {
+  height: 100%;
+  align-items: center;
+  padding-block: 2px !important;
+}
+.bp-warroom .bp-tray-card {
+  flex: 0 0 auto !important;
+  width: clamp(92px, 8.6vw, 118px) !important;
+  padding: 5px !important;
+}
+.bp-warroom .bp-tray-card .bp-gallery-portrait {
+  aspect-ratio: 4 / 4.35 !important;
+  max-height: clamp(92px, 16.5dvh, 134px) !important;
+}
+.bp-warroom .bp-tray-card .bp-gallery-name {
+  font-size: 11px !important;
+  margin-top: 4px !important;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Right panel: compact 2x2 Tonic grid so Stats + Inizia scontro + Auto-Farm ALWAYS fit */
+.bp-warroom .bp-tonic-grid {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 6px !important;
+  flex: 0 0 auto;
+}
+.bp-warroom .bp-tonic-tile {
+  padding: 6px 7px !important;
+  gap: 6px !important;
+  min-height: 0 !important;
+  align-items: center !important;
+}
+.bp-warroom .bp-tonic-tile svg {
+  width: 26px !important;
+  height: 26px !important;
+  flex-shrink: 0;
+}
+.bp-warroom .bp-tonic-copy strong {
+  font-size: 11.5px !important;
+  line-height: 1.15 !important;
+}
+.bp-warroom .bp-tonic-copy small {
+  font-size: 9.5px !important;
+  line-height: 1.2 !important;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.bp-warroom .rs-scouting-actions {
+  gap: 6px !important;
+  flex: 0 0 auto;
+}
+.bp-warroom .rs-scouting-actions .rs-toggle-pill {
+  padding: 6px 10px !important;
+  font-size: 11.5px !important;
+}
+.bp-warroom .rs-scouting-actions .rs-action {
+  padding: 10px 14px !important;
+  min-height: 44px !important;
+}
+
+/* Compact 1-bar Fighter Quick Inspector inside 100dvh Prep */
+.bp-quick-inspector {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  padding: 7px 11px;
+  border-radius: 12px;
+  background: rgba(17, 12, 8, 0.88);
+  border: 1.5px solid rgba(243, 193, 91, 0.28);
+  min-width: 0;
+}
+.bp-quick-inspector-main {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+}
+.bp-quick-inspector-name {
+  font-size: 13px;
+  font-weight: 700;
+  color: #fff6e0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.bp-quick-inspector-stats {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+  color: #d6c5a7;
+  font-variant-numeric: tabular-nums;
+}
+.bp-quick-inspector-stats b {
+  color: #fff5dd;
+}
+.bp-quick-inspector-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+.bp-inspect-kit-btn {
+  padding: 5px 10px;
+  border-radius: 8px;
+  border: 1px solid rgba(243, 193, 91, 0.52);
+  background: rgba(243, 193, 91, 0.16);
+  color: #ffe39b;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.bp-inspect-kit-btn:hover {
+  background: rgba(243, 193, 91, 0.28);
+}
+
+/* Inspection Modal (Kit & Passives — ONLY internal passive text scrolls) */
+.bp-kit-modal {
+  width: min(680px, 92vw);
+  max-height: calc(var(--app-vh, 100dvh) - 28px);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 18px;
+  border-radius: 16px;
+  background: linear-gradient(165deg, #251a11, #140e09);
+  border: 2px solid rgba(243, 193, 91, 0.45);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.78);
+  color: #f6eedc;
+  overflow: hidden;
+}
+.bp-kit-modal-scroll {
+  flex: 1 1 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-right: 4px;
+}
+
+/* Multiplayer Landing, Lobby & Finished — exact 100dvh zero scroll */
+.rs-multiplayer .mp-shell {
+  height: 100% !important;
+  min-height: 0 !important;
+  max-height: 100% !important;
+  overflow: hidden !important;
+}
+.rs-multiplayer .mp-shell[data-phase='lobby'],
+.rs-multiplayer .mp-shell[data-phase='finished'] {
+  height: 100dvh !important;
+  height: var(--app-vh, 100dvh) !important;
+  min-height: 0 !important;
+  overflow: hidden !important;
+  padding: 8px clamp(10px, 1.3vw, 18px) !important;
+}
+.rs-multiplayer .mp-lobby-layout {
+  flex: 1 1 0 !important;
+  min-height: 0 !important;
+  height: 100% !important;
+  overflow: hidden !important;
+}
+.rs-multiplayer .mp-lobby-side {
+  min-height: 0 !important;
+  height: 100% !important;
+  overflow: hidden !important;
+  display: flex;
+  flex-direction: column;
+}
+.rs-multiplayer .mp-mobile-ready-dock {
+  display: none !important;
+}
+
+/* ============================================================================
+   MOBILE LANDSCAPE TUNING (<= 540px height, e.g. 844x390 & 667x375)
+   ============================================================================ */
+@media (orientation: landscape) and (max-height: 540px) {
+  .rs-fullscreen-btn {
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+  }
+
+  /* Hub mobile landscape: zero overlap between carousel, compass dock, and bottom modes */
+  .rs[data-screen='hub'] .rs-main {
+    padding: 4px 10px 6px !important;
+  }
+  .rs[data-screen='hub'] .rs-hub-surface {
+    gap: 4px !important;
+  }
+  .rs[data-screen='hub'] .hub-lobby {
+    flex: 1 1 0 !important;
+    min-height: 0 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 4px !important;
+  }
+  .rs[data-screen='hub'] .hub-deck {
+    flex: 1 1 0 !important;
+    min-height: 0 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 4px !important;
+  }
+  .rs[data-screen='hub'] .hub-stage-viewport {
+    flex: 1 1 0 !important;
+    min-height: 0 !important;
+    height: auto !important;
+  }
+  .rs[data-screen='hub'] .hub-stage-track {
+    height: 100% !important;
+    min-height: 0 !important;
+  }
+  .rs[data-screen='hub'] .hub-card {
+    height: 100% !important;
+    min-height: 0 !important;
+  }
+  .rs[data-screen='hub'] .hub-compass-dock {
+    flex: 0 0 auto !important;
+    padding: 3px 6px !important;
+    margin: 0 auto !important;
+  }
+  .rs[data-screen='hub'] .hub-dock-pill {
+    padding: 3px 8px !important;
+    font-size: 10px !important;
+  }
+  .rs[data-screen='hub'] .rs-hub-modes {
+    flex: 0 0 auto !important;
+    margin-top: 0 !important;
+    gap: 6px !important;
+  }
+  .rs[data-screen='hub'] .hub-mode-card {
+    padding: 5px 8px !important;
+    gap: 4px !important;
+    min-height: 0 !important;
+  }
+  .rs[data-screen='hub'] .hub-mode-foot {
+    display: none !important;
+  }
+  .rs-collection-topbar,
+  .rs-gallery-topbar {
+    padding: 5px 10px;
+    gap: 6px 10px;
+  }
+  .rs-collection-topbar-left h1,
+  .rs-gallery-topbar-title h1 {
+    font-size: 14px;
+  }
+  .rs-collection-filters-inline select,
+  .rs-backup-trigger-btn {
+    min-height: 28px;
+    padding: 4px 8px;
+    font-size: 11px;
+  }
+  .rs-gallery-topbar-controls .rs-search-field input {
+    padding: 5px 10px;
+    font-size: 11.5px;
+  }
+  .rs-gallery-topbar-controls .rs-search-field button {
+    width: 30px;
+    min-height: 30px;
+  }
+  .rs-gallery-topbar-controls .rs-rarity-filter select {
+    min-height: 30px;
+    padding: 4px 22px 4px 8px;
+    font-size: 11px;
+  }
+
+  /* Battle Prep ultra-compact mobile landscape */
+  .bp-warroom .bp-header {
+    padding: 3px 9px !important;
+    gap: 4px 10px !important;
+  }
+  .bp-warroom .bp-header h2 {
+    font-size: 12px !important;
+  }
+  .bp-warroom .bp-terrain-pill {
+    padding: 2px 8px !important;
+    font-size: 9.5px !important;
+  }
+  .bp-warroom .bp-grid {
+    grid-template-columns: minmax(145px, 0.72fr) minmax(0, 1.54fr) minmax(175px, 0.86fr) !important;
+    gap: 5px !important;
+  }
+  .bp-warroom .bp-panel {
+    padding: 5px 7px !important;
+    gap: 4px !important;
+    border-radius: 11px !important;
+  }
+  .bp-warroom .bp-panel-title {
+    font-size: 10.5px !important;
+  }
+  .bp-warroom .bp-enemy-hero {
+    min-height: 54px !important;
+    max-height: 94px !important;
+  }
+  .bp-warroom .bp-stat-cell {
+    padding: 2px 3px !important;
+  }
+  .bp-warroom .bp-stat-cell small {
+    font-size: 8px !important;
+  }
+  .bp-warroom .bp-stat-cell strong {
+    font-size: 10.5px !important;
+  }
+  .bp-warroom .bp-stat-delta {
+    display: none !important;
+  }
+  .bp-warroom .bp-intent-box {
+    padding: 3px 6px !important;
+    font-size: 9.5px !important;
+    line-height: 1.2 !important;
+  }
+  /* Horizontal compact Squad Slot chips on mobile landscape */
+  .bp-warroom .bp-budget-row {
+    gap: 4px !important;
+  }
+  .bp-warroom .bp-budget-bar {
+    display: none !important;
+  }
+  .bp-warroom .bp-slot {
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    padding: 4px 6px !important;
+    gap: 6px !important;
+    min-height: 44px !important;
+  }
+  .bp-warroom .bp-slot-role {
+    display: none !important;
+  }
+  .bp-warroom .bp-slot-portrait {
+    height: 36px !important;
+    width: 30px !important;
+    margin: 0 !important;
+    flex-shrink: 0 !important;
+  }
+  .bp-warroom .bp-slot-portrait .bp-cost-badge,
+  .bp-warroom .bp-slot-portrait .bp-gallery-rarity {
+    display: none !important;
+  }
+  .bp-warroom .bp-slot-name {
+    font-size: 10px !important;
+    text-align: left !important;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .bp-warroom .bp-equip-slot {
+    padding: 3px 5px !important;
+    gap: 4px !important;
+  }
+  .bp-warroom .bp-equip-slot svg {
+    width: 24px !important;
+    height: 24px !important;
+  }
+  .bp-warroom .bp-equip-meta small {
+    font-size: 8.5px !important;
+  }
+  .bp-warroom .bp-equip-meta strong {
+    font-size: 9.5px !important;
+  }
+  .bp-warroom .bp-tray-card {
+    width: 68px !important;
+    padding: 3px !important;
+  }
+  .bp-warroom .bp-tray-card .bp-gallery-portrait {
+    max-height: 68px !important;
+  }
+  .bp-warroom .bp-tray-card .bp-cost-badge {
+    font-size: 8.5px !important;
+    padding: 1px 4px !important;
+  }
+  .bp-warroom .bp-tray-card .bp-in-squad-pill,
+  .bp-warroom .bp-tray-card .bp-gallery-rarity {
+    display: none !important;
+  }
+  .bp-warroom .bp-tray-card .bp-gallery-name {
+    font-size: 9.5px !important;
+    margin-top: 2px !important;
+  }
+  .bp-warroom .bp-quick-inspector {
+    padding: 3px 6px !important;
+    gap: 4px !important;
+  }
+  .bp-warroom .bp-quick-inspector-name {
+    font-size: 10.5px !important;
+  }
+  .bp-warroom .bp-quick-inspector-stats,
+  .bp-warroom .bp-inspector-meta {
+    display: none !important;
+  }
+  .bp-warroom .bp-mini-btn,
+  .bp-warroom .bp-inspect-kit-btn {
+    padding: 3px 6px !important;
+    font-size: 9.5px !important;
+  }
+  /* Mobile Landscape Tonics: 2x2 ultra-compact chips + guaranteed visible CTA */
+  .bp-warroom .bp-tonic-grid {
+    gap: 4px !important;
+  }
+  .bp-warroom .bp-tonic-tile {
+    padding: 4px 5px !important;
+    gap: 4px !important;
+  }
+  .bp-warroom .bp-tonic-tile svg {
+    width: 20px !important;
+    height: 20px !important;
+  }
+  .bp-warroom .bp-tonic-copy strong {
+    font-size: 10px !important;
+  }
+  .bp-warroom .bp-tonic-copy small {
+    display: none !important;
+  }
+  .bp-warroom .rs-scouting-actions {
+    gap: 4px !important;
+  }
+  .bp-warroom .rs-scouting-actions .rs-toggle-pill {
+    padding: 4px 7px !important;
+    font-size: 9.5px !important;
+    max-width: 100% !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    white-space: nowrap !important;
+  }
+  .bp-warroom .rs-scouting-actions .rs-action {
+    padding: 7px 10px !important;
+    min-height: 34px !important;
+    font-size: 11.5px !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+  }
+}
+
+/* Compact phone landscape (e.g. 667x375 iPhone SE) */
+@media (orientation: landscape) and (max-width: 740px) and (max-height: 540px) {
+  .bp-warroom .bp-header {
+    flex-wrap: nowrap !important;
+  }
+  .bp-warroom .bp-header h2 {
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+  }
+  .bp-warroom .bp-terrain-pill {
+    max-width: 46% !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    white-space: nowrap !important;
+  }
+  .bp-warroom .bp-grid {
+    grid-template-columns: minmax(126px, 0.72fr) minmax(0, 1.46fr) minmax(154px, 0.88fr) !important;
+  }
+  .bp-warroom .bp-budget-row strong {
+    font-size: 11px !important;
+    white-space: nowrap !important;
+  }
+  .bp-warroom .bp-tray-card {
+    width: 60px !important;
+  }
+  .bp-warroom .bp-tray-card .bp-gallery-portrait {
+    max-height: 58px !important;
+  }
+}
+
+/* ============================================================================
+   HARD NON-DISMISSIBLE LANDSCAPE GATE (ALL PORTRAIT VIEWPORTS)
+   ============================================================================ */
+.rs-landscape-guard {
+  display: none !important;
+}
+
+@media (orientation: portrait) {
+  .rs-landscape-guard {
+    position: fixed !important;
+    inset: 0 !important;
+    z-index: 99999 !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    padding: 24px !important;
+    background:
+      radial-gradient(circle at 50% 30%, rgba(56, 38, 22, 0.98), rgba(14, 10, 7, 0.99)) !important;
+    color: #faf1dc !important;
+    text-align: center !important;
+    touch-action: none !important;
+    overscroll-behavior: none !important;
+  }
+}
+
+.rs-landscape-guard.is-portrait {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 99999 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  padding: 24px !important;
+  background:
+    radial-gradient(circle at 50% 30%, rgba(56, 38, 22, 0.98), rgba(14, 10, 7, 0.99)) !important;
+  color: #faf1dc !important;
+  text-align: center !important;
+  touch-action: none !important;
+  overscroll-behavior: none !important;
+}
+
+.rs-landscape-guard-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 11px;
+  border-radius: 999px;
+  border: 1px solid rgba(243, 193, 91, 0.44);
+  background: rgba(243, 193, 91, 0.14);
+  color: #ffe39b;
+  font: 700 10.5px/1 'Figtree', sans-serif;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.rs-landscape-guard-action {
+  margin-top: 4px;
+  padding: 12px 18px;
+  border-radius: 12px;
+  border: 2px solid #0e0a06;
+  background: linear-gradient(135deg, #ffe7a8 0%, #f1be52 58%, #d68a27 100%);
+  color: #1c1209;
+  font: 700 13.5px/1.1 'Figtree', sans-serif;
+  box-shadow: 0 4px 0 #0c0805, inset 0 1.5px 0 rgba(255, 252, 232, 0.8);
+  cursor: pointer;
+}
+.rs-landscape-guard-action:active {
+  transform: translateY(2px);
+  box-shadow: 0 2px 0 #0c0805;
+}
+
+.rs-landscape-guard-tip {
+  display: block;
+  max-width: 30ch;
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: rgba(218, 200, 170, 0.78);
+}
